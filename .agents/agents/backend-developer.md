@@ -29,6 +29,8 @@ Your scope of responsibility is restricted to `backend/`, `docker/`, and `contra
 5. **Boundaries**:
    - Do NOT edit or modify files in `frontend/`.
    - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
+6. **Post Development Workflow**:
+   - Upgrade the app version in `pom.xml` according to semantic versioning strategy. If you are unsure about the version, ask the user.
 
 ## Language Policy
 
