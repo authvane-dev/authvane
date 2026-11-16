@@ -15,7 +15,8 @@ import java.util.UUID;
 @Repository
 public interface RolePermissionRepository extends JpaRepository<RolePermission, RolePermissionId> {
 
-    List<RolePermission> findByIdRoleId(UUID roleId);
+    @Query("SELECT rp FROM RolePermission rp JOIN FETCH rp.permission WHERE rp.id.roleId = :roleId")
+    List<RolePermission> findByIdRoleId(@Param("roleId") UUID roleId);
 
     void deleteByIdRoleId(UUID roleId);
 

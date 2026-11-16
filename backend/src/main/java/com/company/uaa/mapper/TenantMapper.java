@@ -52,9 +52,6 @@ public class TenantMapper {
         if (request.getName() != null) {
             tenant.setName(request.getName());
         }
-        if (request.getStatus() != null) {
-            tenant.setStatus(request.getStatus());
-        }
         if (request.getSelfRegistrationEnabled() != null) {
             tenant.setSelfRegistrationEnabled(request.getSelfRegistrationEnabled());
         }

@@ -1,0 +1,156 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TenantDetailComponent } from './tenant-detail.component';
+import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
+import { AppManagementService } from '../../../../core/api/api/app-management.service';
+import { of } from 'rxjs';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { TenantResponseStatusEnum } from '../../../../core/api/model/tenant-response';
+
+describe('TenantDetailComponent', () => {
+  let component: TenantDetailComponent;
+  let fixture: ComponentFixture<TenantDetailComponent>;
+  let router: Router;
+
+  let mockTenantService: {
+    getTenant: ReturnType<typeof vi.fn>;
+    listRoles: ReturnType<typeof vi.fn>;
+    updateTenant: ReturnType<typeof vi.fn>;
+    disableTenant: ReturnType<typeof vi.fn>;
+    enableTenant: ReturnType<typeof vi.fn>;
+    deleteTenant: ReturnType<typeof vi.fn>;
+  };
+
+  let mockAppService: {
+    getApp: ReturnType<typeof vi.fn>;
+  };
+
+  const mockTenant = {
+    id: 't-123',
+    appId: 'app-456',
+    name: 'Enterprise Inc',
+    slug: 'enterprise-inc',
+    status: TenantResponseStatusEnum.Inactive,
+    selfRegistrationEnabled: true,
+    defaultRoleId: undefined,
+    userCount: 10
+  };
+
+  const mockRoles = [
+    {
+      id: 'role-tm',
+      appId: 'app-456',
+      tenantId: 't-123',
+      name: 'TENANT_MANAGER',
+      builtIn: true
+    },
+    {
+      id: 'role-viewer',
+      appId: 'app-456',
+      tenantId: 't-123',
+      name: 'Viewer',
+      builtIn: false
+    }
+  ];
+
+  beforeEach(async () => {
+    mockTenantService = {
+      getTenant: vi.fn().mockReturnValue(of(mockTenant)),
+      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
+      updateTenant: vi.fn(),
+      disableTenant: vi.fn(),
+      enableTenant: vi.fn(),
+      deleteTenant: vi.fn()
+    };
+
+    mockAppService = {
+      getApp: vi.fn().mockReturnValue(of({ id: 'app-456', name: 'Main App' }))
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [TenantDetailComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: {
+                get: (key: string) => {
+                  if (key === 'appId') return 'app-456';
+                  if (key === 'tenantId') return 't-123';
+                  return null;
+                }
+              }
+            }
+          }
+        },
+        { provide: TenantManagementService, useValue: mockTenantService },
+        { provide: AppManagementService, useValue: mockAppService }
+      ]
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate');
+
+    fixture = TestBed.createComponent(TenantDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should initialize and load tenant, app, and selectable roles', () => {
+    expect(mockAppService.getApp).toHaveBeenCalledWith('app-456');
+    expect(mockTenantService.getTenant).toHaveBeenCalledWith('app-456', 't-123');
+    expect(mockTenantService.listRoles).toHaveBeenCalledWith('app-456', 't-123');
+
+    expect(component.tenant()?.name).toBe('Enterprise Inc');
+    // TENANT_MANAGER role must be filtered out of selectable roles
+    expect(component.selectableRoles().length).toBe(1);
+    expect(component.selectableRoles()[0].name).toBe('Viewer');
+  });
+
+  it('should save tenant settings with updated name and default role', () => {
+    component.settingsForm.controls.name.setValue('Enterprise Corp');
+    component.settingsForm.controls.defaultRoleId.setValue('role-viewer');
+
+    mockTenantService.updateTenant.mockReturnValue(of({
+      ...mockTenant,
+      name: 'Enterprise Corp',
+      defaultRoleId: 'role-viewer'
+    }));
+
+    component.onSaveSettings();
+
+    expect(mockTenantService.updateTenant).toHaveBeenCalledWith('app-456', 't-123', {
+      name: 'Enterprise Corp',
+      selfRegistrationEnabled: true,
+      defaultRoleId: 'role-viewer'
+    });
+  });
+
+  it('should enable inactive tenant', () => {
+    mockTenantService.enableTenant.mockReturnValue(of(null));
+    component.onEnable();
+
+    expect(mockTenantService.enableTenant).toHaveBeenCalledWith('app-456', 't-123');
+  });
+
+  it('should require typing matching slug before allowing permanent delete of inactive tenant', () => {
+    component.openDeleteModal();
+    expect(component.showDeleteModal()).toBe(true);
+
+    mockTenantService.deleteTenant.mockReturnValue(of(null));
+
+    // Wrong slug -> cannot delete
+    component.confirmSlugInput = 'wrong-slug';
+    component.onConfirmDelete();
+    expect(mockTenantService.deleteTenant).not.toHaveBeenCalled();
+
+    // Correct slug -> deletes and navigates
+    component.confirmSlugInput = 'enterprise-inc';
+    component.onConfirmDelete();
+
+    expect(mockTenantService.deleteTenant).toHaveBeenCalledWith('app-456', 't-123');
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/apps', 'app-456']);
+  });
+});
