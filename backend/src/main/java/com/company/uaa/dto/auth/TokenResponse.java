@@ -15,8 +15,13 @@ public class TokenResponse {
     @Builder.Default
     private String tokenType = "Bearer";
     private long expiresIn;
+    private long refreshExpiresIn;
 
     public TokenResponse(String accessToken, String refreshToken, long expiresIn) {
-        this(accessToken, refreshToken, "Bearer", expiresIn);
+        this(accessToken, refreshToken, "Bearer", expiresIn, 0L);
+    }
+
+    public TokenResponse(String accessToken, String refreshToken, long expiresIn, long refreshExpiresIn) {
+        this(accessToken, refreshToken, "Bearer", expiresIn, refreshExpiresIn);
     }
 }

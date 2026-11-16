@@ -46,6 +46,14 @@ public class RateLimiter {
     }
 
     /**
+     * Consumes 1 token from the bucket without throwing an exception if depleted.
+     */
+    public void consume(RateLimitPolicy policy, String key) {
+        Bucket bucket = resolveBucket(policy, key);
+        bucket.tryConsume(1);
+    }
+
+    /**
      * Checks whether the bucket has 0 tokens available without consuming any tokens.
      */
     public boolean isBlocked(RateLimitPolicy policy, String key) {

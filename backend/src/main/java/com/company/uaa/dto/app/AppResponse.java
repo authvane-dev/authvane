@@ -20,6 +20,7 @@ public class AppResponse {
     private String description;
     private String emailLinkBaseUrl;
     private AppStatus status;
+    private boolean primaryOwner;
     private Instant createdAt;
     private Instant updatedAt;
     private String createdBy;

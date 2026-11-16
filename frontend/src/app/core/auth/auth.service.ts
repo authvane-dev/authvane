@@ -4,13 +4,15 @@ import { Router } from '@angular/router';
 import { Observable, throwError, of } from 'rxjs';
 import { map, shareReplay, finalize, tap, catchError } from 'rxjs/operators';
 import { SessionStore } from './session-store';
+import { PlatformAuthService } from '../api/api/platform-auth.service';
+import { PlatformLoginRequest } from '../api/model/platform-login-request';
+import { PlatformSignupRequest } from '../api/model/platform-signup-request';
+import { VerifyEmailRequest } from '../api/model/verify-email-request';
+import { PasswordResetRequest } from '../api/model/password-reset-request';
+import { PasswordResetConfirmRequest } from '../api/model/password-reset-confirm-request';
+import { TokenResponse } from '../api/model/token-response';
 
-export interface TokenResponse {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn?: number;
-  tokenType?: string;
-}
+export type { TokenResponse };
 
 @Injectable({
   providedIn: 'root'
@@ -19,10 +21,52 @@ export class AuthService {
   private http = inject(HttpClient);
   private sessionStore = inject(SessionStore);
   private router = inject(Router);
+  private platformAuthApi = inject(PlatformAuthService);
 
   // Single-flight refresh observables to prevent concurrent refresh calls
   private platformRefresh$: Observable<string> | null = null;
   private appRefresh$ = new Map<string, Observable<string>>();
+
+  /**
+   * Platform Login.
+   */
+  loginPlatform(request: PlatformLoginRequest): Observable<TokenResponse> {
+    return this.platformAuthApi.login(request).pipe(
+      tap(res => {
+        if (res.accessToken && res.refreshToken) {
+          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
+        }
+      })
+    );
+  }
+
+  /**
+   * Platform Signup.
+   */
+  signupPlatform(request: PlatformSignupRequest): Observable<void> {
+    return this.platformAuthApi.signup(request);
+  }
+
+  /**
+   * Platform Verify Email.
+   */
+  verifyEmail(token: string): Observable<void> {
+    return this.platformAuthApi.verifyEmail({ token });
+  }
+
+  /**
+   * Platform Forgot Password.
+   */
+  forgotPassword(email: string): Observable<void> {
+    return this.platformAuthApi.forgotPassword({ email });
+  }
+
+  /**
+   * Platform Reset Password.
+   */
+  resetPassword(request: PasswordResetConfirmRequest): Observable<void> {
+    return this.platformAuthApi.resetPassword(request);
+  }
 
   /**
    * Refreshes the platform access token using single-flight deduplication.
@@ -43,8 +87,10 @@ export class AuthService {
       .post<TokenResponse>('/platform/auth/refresh', { refreshToken })
       .pipe(
         map(res => {
-          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
-          return res.accessToken;
+          if (res.accessToken && res.refreshToken) {
+            this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
+          }
+          return res.accessToken || '';
         }),
         catchError(err => {
           this.sessionStore.clearPlatformSession();
@@ -80,8 +126,10 @@ export class AuthService {
       .post<TokenResponse>(`/${appSlug}/auth/refresh`, { refreshToken })
       .pipe(
         map(res => {
-          this.sessionStore.setAppSession(appSlug, res.accessToken, res.refreshToken);
-          return res.accessToken;
+          if (res.accessToken && res.refreshToken) {
+            this.sessionStore.setAppSession(appSlug, res.accessToken, res.refreshToken);
+          }
+          return res.accessToken || '';
         }),
         catchError(err => {
           this.sessionStore.clearAppSession(appSlug);
