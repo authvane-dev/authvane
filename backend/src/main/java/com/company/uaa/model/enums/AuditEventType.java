@@ -23,5 +23,6 @@ public enum AuditEventType {
     TENANT_UPDATED,
     TENANT_DISABLED,
     TENANT_ENABLED,
-    TENANT_DELETED
+    TENANT_DELETED,
+    APP_UPDATED
 }

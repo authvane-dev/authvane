@@ -38,4 +38,13 @@ class EmailLinkBuilderTest {
         String linkWithoutTrailingSlash = linkBuilder.forApp("my-app", "https://app.client.com", EmailLinkType.ACCEPT_INVITATION, "token-789");
         assertEquals("https://app.client.com/accept-invitation#token=token-789", linkWithoutTrailingSlash);
     }
+
+    @Test
+    @DisplayName("urlForApp should produce correct base url paths for custom base url and fallback")
+    void testUrlForApp() {
+        assertEquals("https://app.client.com/verify-email",
+                linkBuilder.urlForApp("my-app", "https://app.client.com", EmailLinkType.VERIFY_EMAIL));
+        assertEquals("https://console.uaa.company.com/my-app/reset-password",
+                linkBuilder.urlForApp("my-app", null, EmailLinkType.RESET_PASSWORD));
+    }
 }

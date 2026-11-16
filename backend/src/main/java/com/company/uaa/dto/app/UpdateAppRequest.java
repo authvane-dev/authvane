@@ -1,5 +1,6 @@
 package com.company.uaa.dto.app;
 
+import com.company.uaa.dto.validation.ValidLinkBaseUrl;
 import com.company.uaa.model.enums.AppStatus;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -18,6 +19,7 @@ public class UpdateAppRequest {
 
     private String description;
 
+    @ValidLinkBaseUrl
     @Size(max = 500)
     private String emailLinkBaseUrl;
 
