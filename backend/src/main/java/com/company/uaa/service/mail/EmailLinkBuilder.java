@@ -25,6 +25,10 @@ public class EmailLinkBuilder {
         return consoleOrigin + "/" + appSlug + "/" + linkType.getPath();
     }
 
+    public String loginUrlForApp(String appSlug) {
+        return consoleOrigin + "/" + appSlug + "/login";
+    }
+
     public String forPlatform(EmailLinkType linkType, String rawToken) {
         return consoleOrigin + "/platform/" + linkType.getPath() + "#token=" + rawToken;
     }

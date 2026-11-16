@@ -32,6 +32,7 @@ import java.util.UUID;
 public class TenantController {
 
     private final TenantManagementService tenantManagementService;
+    private final com.company.uaa.service.access.TenantAccessGuard tenantAccessGuard;
 
     @GetMapping
     @Operation(summary = "List tenants for an application with pagination and search")
@@ -40,6 +41,7 @@ public class TenantController {
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20) Pageable pageable,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         return ResponseEntity.ok(tenantManagementService.listTenants(appId, principal.appManagerId(), query, pageable));
     }
 
@@ -49,6 +51,7 @@ public class TenantController {
             @PathVariable UUID appId,
             @Valid @RequestBody CreateTenantRequest request,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         TenantResponse response = tenantManagementService.createTenant(appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -57,9 +60,9 @@ public class TenantController {
     @Operation(summary = "Get tenant details by ID")
     public ResponseEntity<TenantResponse> getTenant(
             @PathVariable UUID appId,
-            @PathVariable UUID tenantId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        return ResponseEntity.ok(tenantManagementService.getTenant(appId, principal.appManagerId(), tenantId));
+            @PathVariable UUID tenantId) {
+        tenantAccessGuard.require(appId, tenantId);
+        return ResponseEntity.ok(tenantManagementService.getTenant(appId, tenantId));
     }
 
     @GetMapping("/{tenantId}/roles")
@@ -68,6 +71,7 @@ public class TenantController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         return ResponseEntity.ok(tenantManagementService.listRoles(appId, principal.appManagerId(), tenantId));
     }
 
@@ -78,6 +82,7 @@ public class TenantController {
             @PathVariable UUID tenantId,
             @Valid @RequestBody UpdateTenantRequest request,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         return ResponseEntity.ok(tenantManagementService.updateTenant(appId, principal.appManagerId(), tenantId, request));
     }
 
@@ -87,6 +92,7 @@ public class TenantController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         tenantManagementService.disableTenant(appId, principal.appManagerId(), tenantId);
         return ResponseEntity.noContent().build();
     }
@@ -97,6 +103,7 @@ public class TenantController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         tenantManagementService.enableTenant(appId, principal.appManagerId(), tenantId);
         return ResponseEntity.noContent().build();
     }
@@ -107,7 +114,17 @@ public class TenantController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
+        requireAppManagerPrincipal(principal);
         tenantManagementService.deleteTenant(appId, principal.appManagerId(), tenantId);
         return ResponseEntity.noContent().build();
+    }
+
+    private void requireAppManagerPrincipal(AppManagerPrincipal principal) {
+        if (principal == null) {
+            throw new com.company.uaa.controller.error.ApiException(
+                    com.company.uaa.controller.error.ErrorCode.FORBIDDEN,
+                    "App Manager privilege required"
+            );
+        }
     }
 }

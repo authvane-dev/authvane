@@ -26,6 +26,7 @@ public class MeController {
 
     private final AppManagerRepository appManagerRepository;
     private final UserRepository userRepository;
+    private final com.company.uaa.repository.UserRoleRepository userRoleRepository;
 
     @GetMapping
     @Operation(summary = "Get current authenticated principal")
@@ -54,6 +55,9 @@ public class MeController {
                 return ResponseEntity.status(401).build();
             }
             User user = userOpt.get();
+            java.util.List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
+            boolean isTenantManager = roleNames.contains(com.company.uaa.model.BuiltInRoles.TENANT_MANAGER);
+
             return ResponseEntity.ok(MeResponse.builder()
                     .principalType("USER")
                     .id(user.getId().toString())
@@ -61,8 +65,11 @@ public class MeController {
                     .firstName(user.getFirstName())
                     .lastName(user.getLastName())
                     .appId(user.getApp().getId().toString())
+                    .appSlug(user.getApp().getSlug())
                     .tenantId(user.getTenant().getId().toString())
-                    .roles(aup.roles())
+                    .tenantName(user.getTenant().getName())
+                    .roles(roleNames)
+                    .isTenantManager(isTenantManager)
                     .build());
         }
 

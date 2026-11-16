@@ -32,6 +32,7 @@ public class RoleTemplateController {
             @PathVariable UUID appId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
 
+        requirePrincipal(principal);
         List<RoleTemplateResponse> templates = roleTemplateService.listRoleTemplates(appId, principal.appManagerId());
         return ResponseEntity.ok(templates);
     }
@@ -42,7 +43,7 @@ public class RoleTemplateController {
             @PathVariable UUID appId,
             @PathVariable UUID templateId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
-
+        requirePrincipal(principal);
         RoleTemplateResponse template = roleTemplateService.getRoleTemplate(appId, principal.appManagerId(), templateId);
         return ResponseEntity.ok(template);
     }
@@ -53,7 +54,7 @@ public class RoleTemplateController {
             @PathVariable UUID appId,
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody CreateRoleTemplateRequest request) {
-
+        requirePrincipal(principal);
         RoleTemplateResponse response = roleTemplateService.createRoleTemplate(appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -65,7 +66,7 @@ public class RoleTemplateController {
             @PathVariable UUID templateId,
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody UpdateRoleTemplateRequest request) {
-
+        requirePrincipal(principal);
         RoleTemplateResponse response = roleTemplateService.updateRoleTemplate(appId, principal.appManagerId(), templateId, request);
         return ResponseEntity.ok(response);
     }
@@ -76,7 +77,7 @@ public class RoleTemplateController {
             @PathVariable UUID appId,
             @PathVariable UUID templateId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
-
+        requirePrincipal(principal);
         roleTemplateService.deleteRoleTemplate(appId, principal.appManagerId(), templateId);
         return ResponseEntity.noContent().build();
     }
@@ -88,8 +89,17 @@ public class RoleTemplateController {
             @PathVariable UUID templateId,
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody SetPermissionsRequest request) {
-
+        requirePrincipal(principal);
         RoleTemplateResponse response = roleTemplateService.setPermissions(appId, principal.appManagerId(), templateId, request);
         return ResponseEntity.ok(response);
+    }
+
+    private void requirePrincipal(AppManagerPrincipal principal) {
+        if (principal == null) {
+            throw new com.company.uaa.controller.error.ApiException(
+                    com.company.uaa.controller.error.ErrorCode.FORBIDDEN,
+                    "Platform AppManager credentials required"
+            );
+        }
     }
 }

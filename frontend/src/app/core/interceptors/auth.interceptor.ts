@@ -19,10 +19,8 @@ export const authInterceptor: HttpInterceptorFn = (
     return next(req);
   }
 
-  const appSlug = extractAppSlug(req.url);
-  const token = appSlug
-    ? sessionStore.getAppAccessToken(appSlug)
-    : sessionStore.getPlatformAccessToken();
+  const appSlug = extractAppSlug(req.url) || sessionStore.getCurrentAppSlug();
+  const token = sessionStore.getPlatformAccessToken() || (appSlug ? sessionStore.getAppAccessToken(appSlug) : null);
 
   let authReq = req;
   if (token && !req.headers.has('Authorization')) {
@@ -37,9 +35,9 @@ export const authInterceptor: HttpInterceptorFn = (
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !req.context.get(IS_RETRY)) {
         // Trigger single-flight refresh based on scope
-        const refresh$ = appSlug
-          ? authService.refreshApp(appSlug)
-          : authService.refreshPlatform();
+        const refresh$ = (sessionStore.getPlatformAccessToken() || !appSlug)
+          ? authService.refreshPlatform()
+          : authService.refreshApp(appSlug);
 
         return refresh$.pipe(
           switchMap(newToken => {
