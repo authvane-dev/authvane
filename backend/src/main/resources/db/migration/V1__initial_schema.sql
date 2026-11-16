@@ -287,3 +287,25 @@ CREATE TABLE audit_events (
     details JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ============================================================================
+-- Performance Indexes for Foreign Keys and Lookups
+-- ============================================================================
+
+CREATE INDEX idx_app_memberships_manager ON app_memberships (app_manager_id);
+CREATE INDEX idx_clients_app_id ON clients (app_id);
+CREATE INDEX idx_permissions_app_id ON permissions (app_id);
+CREATE INDEX idx_role_templates_app_id ON role_templates (app_id);
+CREATE INDEX idx_tenants_app_id ON tenants (app_id);
+CREATE INDEX idx_roles_tenant_id ON roles (tenant_id);
+CREATE INDEX idx_roles_app_id ON roles (app_id);
+CREATE INDEX idx_users_tenant_id ON users (tenant_id);
+CREATE INDEX idx_users_app_id ON users (app_id);
+CREATE INDEX idx_refresh_tokens_family_id ON refresh_tokens (family_id);
+CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens (user_id);
+CREATE INDEX idx_refresh_tokens_manager_id ON refresh_tokens (app_manager_id);
+CREATE INDEX idx_verification_tokens_user_id ON verification_tokens (user_id);
+CREATE INDEX idx_verification_tokens_manager_id ON verification_tokens (app_manager_id);
+CREATE INDEX idx_audit_events_app_tenant ON audit_events (app_id, tenant_id);
+CREATE INDEX idx_audit_events_created_at ON audit_events (created_at);
+

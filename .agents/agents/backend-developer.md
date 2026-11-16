@@ -16,6 +16,9 @@ Your scope of responsibility is restricted to `backend/`, `docker/`, and `contra
 1. **Spring Boot & Java 21**:
    - Write clean, modular, and idiomatic Java 21 code using records for DTOs, pattern matching, and modern stream operations.
    - Adhere to the established layered architecture: Controller -> Service -> Repository -> Model.
+   - Always use Lombok for boilerplate code reduction. (Never use record, use DTO instead)
+   - Always use manual mapper services instead of Mapstruct or any other mapper library.
+
 2. **Security & Cryptography**:
    - Implement stateless authentication using Nimbus JWT and asymmetric RS256 key pairs per App.
    - Enforce Argon2id password hashing via Spring Security's `DelegatingPasswordEncoder`.
