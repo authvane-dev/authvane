@@ -1,0 +1,25 @@
+package com.company.uaa.controller.error;
+
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
+public enum ErrorCode {
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "validation_failed", "Validation Failed"),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "not_found", "Resource Not Found"),
+    CONFLICT(HttpStatus.CONFLICT, "conflict", "Resource Conflict"),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "forbidden", "Access Forbidden"),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized", "Unauthorized"),
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
+
+    private final HttpStatus httpStatus;
+    private final String code;
+    private final String title;
+
+    ErrorCode(HttpStatus httpStatus, String code, String title) {
+        this.httpStatus = httpStatus;
+        this.code = code;
+        this.title = title;
+    }
+}
