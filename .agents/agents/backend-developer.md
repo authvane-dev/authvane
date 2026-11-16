@@ -28,6 +28,7 @@ Your scope of responsibility is restricted to `backend/`, `docker/`, and `contra
    - Run `./mvnw clean verify` to export the updated contract to `contracts/openapi.json`.
 5. **Boundaries**:
    - Do NOT edit or modify files in `frontend/`.
+   - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
 
 ## Language Policy
 

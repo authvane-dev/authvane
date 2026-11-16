@@ -24,6 +24,7 @@ Your scope of responsibility is restricted to `frontend/` and `contracts/`.
    - Always rely on `npm run api:generate` to refresh `src/app/core/api/` from `contracts/openapi.json`.
 4. **Boundaries**:
    - Do NOT edit or modify files in `backend/` or `docker/`.
+   - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
 
 ## Language Policy
 
