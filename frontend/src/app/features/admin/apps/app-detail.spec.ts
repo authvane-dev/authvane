@@ -388,4 +388,44 @@ describe('AppDetailComponent', () => {
     expect(mockPermissionService.deletePermission).toHaveBeenCalledWith('test-app-id', 'p2');
     expect(component.showDeletePermissionModal()).toBe(false);
   });
+
+  it('should validate emailLinkBaseUrl and submit valid address to updateApp', () => {
+    // 1. Invalid remote HTTP
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('http://insecure.remote.com');
+    expect(component.settingsForm.controls.emailLinkBaseUrl.hasError('invalidScheme')).toBe(true);
+    expect(component.settingsForm.invalid).toBe(true);
+
+    // 2. Invalid with query
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('https://app.com?query=1');
+    expect(component.settingsForm.controls.emailLinkBaseUrl.hasError('invalidQueryOrFragment')).toBe(true);
+    expect(component.settingsForm.invalid).toBe(true);
+
+    // 3. Invalid with fragment
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('https://app.com#hash');
+    expect(component.settingsForm.controls.emailLinkBaseUrl.hasError('invalidQueryOrFragment')).toBe(true);
+    expect(component.settingsForm.invalid).toBe(true);
+
+    // 4. Valid localhost
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('http://localhost:3000');
+    expect(component.settingsForm.controls.emailLinkBaseUrl.errors).toBeNull();
+
+    // 5. Valid HTTPS
+    component.settingsForm.controls.name.setValue('Updated App Name');
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('https://auth.clientapp.com');
+    expect(component.settingsForm.valid).toBe(true);
+
+    mockAppManagementService.updateApp.mockReturnValue(of({
+      ...mockApp,
+      name: 'Updated App Name',
+      emailLinkBaseUrl: 'https://auth.clientapp.com'
+    }));
+
+    component.onSaveSettings();
+
+    expect(mockAppManagementService.updateApp).toHaveBeenCalledWith('test-app-id', {
+      name: 'Updated App Name',
+      description: undefined,
+      emailLinkBaseUrl: 'https://auth.clientapp.com'
+    });
+  });
 });

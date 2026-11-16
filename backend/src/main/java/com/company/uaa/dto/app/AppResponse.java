@@ -19,6 +19,9 @@ public class AppResponse {
     private String name;
     private String description;
     private String emailLinkBaseUrl;
+    private String verifyEmailUrl;
+    private String resetPasswordUrl;
+    private String acceptInvitationUrl;
     private AppStatus status;
     private boolean primaryOwner;
     private Instant createdAt;

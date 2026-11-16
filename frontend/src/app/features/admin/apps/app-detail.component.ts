@@ -154,6 +154,73 @@ export interface GroupedPermissionList {
             ></textarea>
           </div>
 
+          <!-- Email Links Configuration -->
+          <div class="pt-4 border-t space-y-3">
+            <h3 class="text-sm font-semibold text-foreground">Email Link Routing</h3>
+            <p class="text-xs text-muted-foreground">
+              Define the base URL of your frontend application where user email verification, password reset, and invitation links will redirect.
+            </p>
+
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="emailLinkBaseUrl">
+                Email Link Base URL
+              </label>
+              <input
+                id="emailLinkBaseUrl"
+                type="text"
+                formControlName="emailLinkBaseUrl"
+                placeholder="e.g. https://auth.myapp.com or http://localhost:3000"
+                class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+              />
+              <p *ngIf="settingsForm.get('emailLinkBaseUrl')?.hasError('invalidScheme')" class="text-[11px] text-destructive mt-1">
+                URL must start with https:// or http://localhost (for local testing).
+              </p>
+              <p *ngIf="settingsForm.get('emailLinkBaseUrl')?.hasError('invalidQueryOrFragment')" class="text-[11px] text-destructive mt-1">
+                URL cannot contain query parameters (?) or fragments (#).
+              </p>
+              <p *ngIf="settingsForm.get('emailLinkBaseUrl')?.hasError('maxLength')" class="text-[11px] text-destructive mt-1">
+                URL cannot exceed 500 characters.
+              </p>
+              <p class="text-[11px] text-muted-foreground mt-1">
+                Leave empty to route email links to the default UAA console.
+              </p>
+            </div>
+
+            <!-- Target Routes Preview -->
+            <div class="mt-3 p-3.5 bg-muted/40 border rounded-md space-y-2.5">
+              <span class="text-xs font-semibold text-foreground block">Expected Frontend Routes</span>
+              <p class="text-[11px] text-muted-foreground">
+                Your application must handle these routes, extract the token from the URL fragment (<code>#token=&lt;token&gt;</code>), and call the appropriate REST endpoint:
+              </p>
+
+              <div class="space-y-2 text-xs">
+                <div class="flex flex-col space-y-0.5">
+                  <span class="font-medium text-foreground">Email Verification:</span>
+                  <code class="text-[11px] bg-background border px-2 py-1 rounded font-mono text-primary break-all">
+                    {{ app()?.verifyEmailUrl || '—' }}#token=&lt;token&gt;
+                  </code>
+                  <span class="text-[10px] text-muted-foreground">Calls POST /api/v1/auth/verify-email</span>
+                </div>
+
+                <div class="flex flex-col space-y-0.5">
+                  <span class="font-medium text-foreground">Password Reset:</span>
+                  <code class="text-[11px] bg-background border px-2 py-1 rounded font-mono text-primary break-all">
+                    {{ app()?.resetPasswordUrl || '—' }}#token=&lt;token&gt;
+                  </code>
+                  <span class="text-[10px] text-muted-foreground">Calls POST /api/v1/auth/password/reset</span>
+                </div>
+
+                <div class="flex flex-col space-y-0.5">
+                  <span class="font-medium text-foreground">Accept Invitation:</span>
+                  <code class="text-[11px] bg-background border px-2 py-1 rounded font-mono text-primary break-all">
+                    {{ app()?.acceptInvitationUrl || '—' }}#token=&lt;token&gt;
+                  </code>
+                  <span class="text-[10px] text-muted-foreground">Calls POST /api/v1/auth/invitations/accept</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="pt-2">
             <button
               type="submit"
@@ -1287,7 +1354,24 @@ export class AppDetailComponent implements OnInit {
 
   settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-    description: ['']
+    description: [''],
+    emailLinkBaseUrl: ['', [(control: any) => {
+      const val = control.value;
+      if (!val || typeof val !== 'string' || val.trim() === '') {
+        return null;
+      }
+      const trimmed = val.trim();
+      if (trimmed.length > 500) {
+        return { maxLength: true };
+      }
+      if (trimmed.includes('?') || trimmed.includes('#')) {
+        return { invalidQueryOrFragment: true };
+      }
+      if (!trimmed.startsWith('https://') && !trimmed.startsWith('http://localhost') && !trimmed.startsWith('http://127.0.0.1')) {
+        return { invalidScheme: true };
+      }
+      return null;
+    }]]
   });
 
   inviteForm = this.fb.group({
@@ -1333,7 +1417,8 @@ export class AppDetailComponent implements OnInit {
         this.app.set(app);
         this.settingsForm.patchValue({
           name: app.name,
-          description: app.description || ''
+          description: app.description || '',
+          emailLinkBaseUrl: app.emailLinkBaseUrl || ''
         });
       },
       error: () => {
@@ -1387,9 +1472,13 @@ export class AppDetailComponent implements OnInit {
     this.settingsMessage.set(null);
     this.settingsError.set(null);
 
-    const { name, description } = this.settingsForm.value;
+    const { name, description, emailLinkBaseUrl } = this.settingsForm.value;
 
-    this.appManagementService.updateApp(this.appId, { name: name!, description: description || undefined }).subscribe({
+    this.appManagementService.updateApp(this.appId, {
+      name: name!,
+      description: description || undefined,
+      emailLinkBaseUrl: emailLinkBaseUrl !== undefined ? (emailLinkBaseUrl?.trim() || '') : undefined
+    }).subscribe({
       next: (updated) => {
         this.savingSettings.set(false);
         this.app.set(updated);

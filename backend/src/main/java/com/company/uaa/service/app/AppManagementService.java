@@ -15,6 +15,8 @@ import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.AppAccessGuard;
+import com.company.uaa.service.mail.EmailLinkBuilder;
+import com.company.uaa.service.mail.EmailLinkType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class AppManagementService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AppAccessGuard appAccessGuard;
     private final AuditEventService auditEventService;
+    private final EmailLinkBuilder emailLinkBuilder;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -86,10 +89,21 @@ public class AppManagementService {
             app.setDescription(request.getDescription().trim());
         }
         if (request.getEmailLinkBaseUrl() != null) {
-            app.setEmailLinkBaseUrl(request.getEmailLinkBaseUrl().trim());
+            String trimmed = request.getEmailLinkBaseUrl().trim();
+            app.setEmailLinkBaseUrl(trimmed.isEmpty() ? null : trimmed);
         }
 
         App updated = appRepository.save(app);
+
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.APP_UPDATED,
+                "APP",
+                appId,
+                Map.of("name", updated.getName(), "emailLinkBaseUrl", updated.getEmailLinkBaseUrl() != null ? updated.getEmailLinkBaseUrl() : "cleared")
+        );
+
         return toAppResponse(updated, membership.isPrimaryOwner());
     }
 
@@ -126,12 +140,17 @@ public class AppManagementService {
     }
 
     private AppResponse toAppResponse(App app, boolean primaryOwner) {
+        String base = app.getEmailLinkBaseUrl();
+        String slug = app.getSlug();
         return AppResponse.builder()
                 .id(app.getId())
-                .slug(app.getSlug())
+                .slug(slug)
                 .name(app.getName())
                 .description(app.getDescription())
-                .emailLinkBaseUrl(app.getEmailLinkBaseUrl())
+                .emailLinkBaseUrl(base)
+                .verifyEmailUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.VERIFY_EMAIL))
+                .resetPasswordUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.RESET_PASSWORD))
+                .acceptInvitationUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.ACCEPT_INVITATION))
                 .status(app.getStatus())
                 .primaryOwner(primaryOwner)
                 .createdAt(app.getCreatedAt())

@@ -13,12 +13,16 @@ public class EmailLinkBuilder {
     }
 
     public String forApp(String appSlug, String emailLinkBaseUrl, EmailLinkType linkType, String rawToken) {
+        return urlForApp(appSlug, emailLinkBaseUrl, linkType) + "#token=" + rawToken;
+    }
+
+    public String urlForApp(String appSlug, String emailLinkBaseUrl, EmailLinkType linkType) {
         if (emailLinkBaseUrl != null && !emailLinkBaseUrl.isBlank()) {
             String baseUrl = trimTrailingSlash(emailLinkBaseUrl.trim());
-            return baseUrl + "/" + linkType.getPath() + "#token=" + rawToken;
+            return baseUrl + "/" + linkType.getPath();
         }
 
-        return consoleOrigin + "/" + appSlug + "/" + linkType.getPath() + "#token=" + rawToken;
+        return consoleOrigin + "/" + appSlug + "/" + linkType.getPath();
     }
 
     public String forPlatform(EmailLinkType linkType, String rawToken) {
