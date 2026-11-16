@@ -12,6 +12,11 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized", "Unauthorized"),
     INVALID_TOKEN(HttpStatus.BAD_REQUEST, "invalid_token", "Invalid Verification Token"),
     INVALID_GRANT(HttpStatus.UNAUTHORIZED, "invalid_grant", "Invalid Grant"),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "invalid_credentials", "Invalid Credentials"),
+    ACCOUNT_NOT_VERIFIED(HttpStatus.FORBIDDEN, "account_not_verified", "Account Not Verified"),
+    ACCOUNT_DISABLED(HttpStatus.FORBIDDEN, "account_disabled", "Account Disabled"),
+    SLUG_TAKEN(HttpStatus.CONFLICT, "slug_taken", "Slug Already Taken"),
+    INVALID_SLUG(HttpStatus.BAD_REQUEST, "invalid_slug", "Invalid Slug Format"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 

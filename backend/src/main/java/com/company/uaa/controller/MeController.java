@@ -2,41 +2,70 @@ package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.config.security.AppUserPrincipal;
+import com.company.uaa.dto.MeResponse;
+import com.company.uaa.model.entity.AppManager;
+import com.company.uaa.model.entity.User;
+import com.company.uaa.repository.AppManagerRepository;
+import com.company.uaa.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/me")
+@RequiredArgsConstructor
 @Tag(name = "Me", description = "Current authenticated principal information")
 public class MeController {
 
+    private final AppManagerRepository appManagerRepository;
+    private final UserRepository userRepository;
+
     @GetMapping
     @Operation(summary = "Get current authenticated principal")
-    public ResponseEntity<Map<String, Object>> me(Authentication authentication) {
+    public ResponseEntity<MeResponse> me(Authentication authentication) {
         if (authentication == null) {
             return ResponseEntity.status(401).build();
         }
+
         Object principal = authentication.getPrincipal();
         if (principal instanceof AppManagerPrincipal amp) {
-            return ResponseEntity.ok(Map.of(
-                    "principalType", "APP_MANAGER",
-                    "id", amp.appManagerId().toString()
-            ));
+            Optional<AppManager> managerOpt = appManagerRepository.findById(amp.appManagerId());
+            if (managerOpt.isEmpty()) {
+                return ResponseEntity.status(401).build();
+            }
+            AppManager manager = managerOpt.get();
+            return ResponseEntity.ok(MeResponse.builder()
+                    .principalType("APP_MANAGER")
+                    .id(manager.getId().toString())
+                    .email(manager.getEmail())
+                    .firstName(manager.getFirstName())
+                    .lastName(manager.getLastName())
+                    .build());
         } else if (principal instanceof AppUserPrincipal aup) {
-            return ResponseEntity.ok(Map.of(
-                    "principalType", "USER",
-                    "id", aup.userId().toString(),
-                    "appId", aup.appId().toString(),
-                    "tenantId", aup.tenantId().toString()
-            ));
+            Optional<User> userOpt = userRepository.findById(aup.userId());
+            if (userOpt.isEmpty()) {
+                return ResponseEntity.status(401).build();
+            }
+            User user = userOpt.get();
+            return ResponseEntity.ok(MeResponse.builder()
+                    .principalType("USER")
+                    .id(user.getId().toString())
+                    .email(user.getEmail())
+                    .firstName(user.getFirstName())
+                    .lastName(user.getLastName())
+                    .appId(user.getApp().getId().toString())
+                    .tenantId(user.getTenant().getId().toString())
+                    .roles(aup.roles())
+                    .build());
         }
-        return ResponseEntity.ok(Map.of("principalType", "UNKNOWN"));
+
+        return ResponseEntity.ok(MeResponse.builder().principalType("UNKNOWN").build());
     }
 }

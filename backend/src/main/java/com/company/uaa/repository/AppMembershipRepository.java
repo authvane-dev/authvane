@@ -17,6 +17,9 @@ public interface AppMembershipRepository extends JpaRepository<AppMembership, UU
 
     List<AppMembership> findByAppManagerId(UUID appManagerId);
 
+    @org.springframework.data.jpa.repository.Query("SELECT m FROM AppMembership m JOIN FETCH m.app WHERE m.appManager.id = :managerId AND m.status = 'ACTIVE'")
+    List<AppMembership> findActiveWithAppByAppManagerId(@org.springframework.data.repository.query.Param("managerId") UUID managerId);
+
     Optional<AppMembership> findByAppIdAndPrimaryOwnerTrue(UUID appId);
 
     boolean existsByAppIdAndPrimaryOwnerTrue(UUID appId);

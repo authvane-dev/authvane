@@ -47,6 +47,8 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
             @Param("tokenType") VerificationTokenType tokenType,
             @Param("now") Instant now);
 
+    List<VerificationToken> findByAppManagerId(UUID appManagerId);
+
     @Query("SELECT vt.id FROM VerificationToken vt WHERE vt.expiresAt < :threshold")
     List<UUID> findExpiredTokenIds(@Param("threshold") Instant threshold, Pageable pageable);
 

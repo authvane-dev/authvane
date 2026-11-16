@@ -1,0 +1,56 @@
+package com.company.uaa.service.app;
+
+import com.company.uaa.controller.error.ApiException;
+import com.company.uaa.controller.error.ErrorCode;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SlugValidatorTest {
+
+    private final SlugValidator validator = new SlugValidator();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"app", "my-app", "app-123", "company-saas-v2", "abc"})
+    @DisplayName("Valid slugs pass validation")
+    void testValidSlugs(String slug) {
+        assertTrue(validator.isValid(slug));
+        assertDoesNotThrow(() -> validator.validate(slug));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"platform", "admin", "api", ".well-known"})
+    @DisplayName("Reserved slugs are rejected")
+    void testReservedSlugs(String slug) {
+        assertFalse(validator.isValid(slug));
+        ApiException ex = assertThrows(ApiException.class, () -> validator.validate(slug));
+        assertEquals(ErrorCode.INVALID_SLUG, ex.getErrorCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ab", "-app", "app-", "my--app", "My-App", "app_name", "app.name", "app@name"})
+    @DisplayName("Invalid slug formats are rejected")
+    void testInvalidSlugFormats(String slug) {
+        assertFalse(validator.isValid(slug));
+        ApiException ex = assertThrows(ApiException.class, () -> validator.validate(slug));
+        assertEquals(ErrorCode.INVALID_SLUG, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Slug with length over 63 characters is rejected")
+    void testTooLongSlug() {
+        String longSlug = "a".repeat(64);
+        assertFalse(validator.isValid(longSlug));
+        assertThrows(ApiException.class, () -> validator.validate(longSlug));
+    }
+
+    @Test
+    @DisplayName("Null slug is rejected")
+    void testNullSlug() {
+        assertFalse(validator.isValid(null));
+        assertThrows(ApiException.class, () -> validator.validate(null));
+    }
+}

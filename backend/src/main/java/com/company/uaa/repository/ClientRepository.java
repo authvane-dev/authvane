@@ -11,6 +11,8 @@ import java.util.UUID;
 @Repository
 public interface ClientRepository extends JpaRepository<Client, UUID> {
 
+    Optional<Client> findByClientId(String clientId);
+
     Optional<Client> findByAppIdAndClientId(UUID appId, String clientId);
 
     List<Client> findByAppId(UUID appId);

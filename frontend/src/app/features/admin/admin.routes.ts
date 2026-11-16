@@ -1,10 +1,28 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '../../core/guards/auth.guard';
+import { authenticatedGuard } from '../../core/guards/authenticated.guard';
+import { AdminLayoutComponent } from '../../shared/layout/admin-layout.component';
 
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
-    canActivate: [authGuard],
-    loadComponent: () => import('./admin-dashboard.component').then((m) => m.AdminDashboardComponent)
+    component: AdminLayoutComponent,
+    canActivate: [authenticatedGuard],
+    children: [
+      {
+        path: 'apps',
+        loadComponent: () =>
+          import('./apps/app-list.component').then((m) => m.AppListComponent)
+      },
+      {
+        path: 'apps/:appId',
+        loadComponent: () =>
+          import('./apps/app-detail.component').then((m) => m.AppDetailComponent)
+      },
+      {
+        path: '',
+        redirectTo: 'apps',
+        pathMatch: 'full'
+      }
+    ]
   }
 ];
