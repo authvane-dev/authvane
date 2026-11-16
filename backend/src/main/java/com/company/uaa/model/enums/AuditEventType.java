@@ -1,0 +1,14 @@
+package com.company.uaa.model.enums;
+
+public enum AuditEventType {
+    LOGIN_SUCCEEDED,
+    LOGIN_FAILED,
+    ROLE_ASSIGNED,
+    ROLE_REVOKED,
+    PERMISSION_GRANTED,
+    PERMISSION_REVOKED,
+    ACCOUNT_DISABLED,
+    OWNERSHIP_TRANSFERRED,
+    CLIENT_SECRET_ROTATED,
+    SIGNING_KEY_ROTATED
+}
