@@ -1,0 +1,16 @@
+package com.company.uaa.repository;
+
+import com.company.uaa.model.entity.AppManager;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface AppManagerRepository extends JpaRepository<AppManager, UUID> {
+
+    Optional<AppManager> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+}

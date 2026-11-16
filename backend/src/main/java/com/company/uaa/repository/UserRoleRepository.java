@@ -1,0 +1,32 @@
+package com.company.uaa.repository;
+
+import com.company.uaa.model.entity.UserRole;
+import com.company.uaa.model.entity.UserRoleId;
+import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> {
+
+    @Query("""
+        SELECT new com.company.uaa.repository.projection.UserRoleAssignmentInfo(ur.id.userId, ur.id.roleId, r.name)
+        FROM UserRole ur
+        JOIN ur.role r
+        WHERE ur.id.userId IN :userIds
+    """)
+    List<UserRoleAssignmentInfo> findRolesByUserIds(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("SELECT ur.id.roleId FROM UserRole ur WHERE ur.id.userId = :userId")
+    List<UUID> findRoleIdsByUserId(@Param("userId") UUID userId);
+
+    List<UserRole> findByIdUserId(UUID userId);
+
+    void deleteByIdUserId(UUID userId);
+}
