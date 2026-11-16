@@ -1,0 +1,108 @@
+package com.company.uaa.service.crypto;
+
+import com.company.uaa.config.UaaProperties;
+import com.company.uaa.model.entity.App;
+import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.repository.AppRepository;
+import com.company.uaa.repository.SigningKeyRepository;
+import com.company.uaa.service.cleanup.SigningKeyRetirementJob;
+import com.company.uaa.support.IntegrationTest;
+import com.company.uaa.support.MutableClock;
+import com.nimbusds.jose.jwk.RSAKey;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@IntegrationTest
+class SigningKeyRotationTest {
+
+    @Autowired
+    private SigningKeyService signingKeyService;
+
+    @Autowired
+    private SigningKeyRepository signingKeyRepository;
+
+    @Autowired
+    private AppRepository appRepository;
+
+    @Autowired
+    private UaaProperties uaaProperties;
+
+    @Test
+    @DisplayName("Rotation transitions current key to RETIRING, creates new ACTIVE key, and publishes both")
+    void testRotationPublishesBothActiveAndRetiring() {
+        App app = appRepository.save(App.builder()
+                .slug("rot-app-" + UUID.randomUUID())
+                .name("Rotation App")
+                .status(AppStatus.ACTIVE)
+                .build());
+
+        // Create initial active key
+        SigningKey initialKey = signingKeyService.createActiveKey(app.getId());
+        assertEquals(SigningKeyStatus.ACTIVE, initialKey.getStatus());
+
+        // Rotate
+        SigningKey newKey = signingKeyService.rotate(app.getId());
+        assertEquals(SigningKeyStatus.ACTIVE, newKey.getStatus());
+        assertNotEquals(initialKey.getKid(), newKey.getKid());
+
+        // Check DB statuses
+        SigningKey oldKeyReloaded = signingKeyRepository.findById(initialKey.getId()).orElseThrow();
+        assertEquals(SigningKeyStatus.RETIRING, oldKeyReloaded.getStatus());
+
+        // Both are published
+        List<RSAKey> published = signingKeyService.getPublishedKeys(app.getId());
+        assertEquals(2, published.size());
+        List<String> publishedKids = published.stream().map(RSAKey::getKeyID).toList();
+        assertTrue(publishedKids.contains(initialKey.getKid()));
+        assertTrue(publishedKids.contains(newKey.getKid()));
+    }
+
+    @Test
+    @DisplayName("Advancing clock past grace period transitions RETIRING key to RETIRED and removes it from published keys")
+    void testRetirementJobRetiresKeyAfterGracePeriod() {
+        App app = appRepository.save(App.builder()
+                .slug("retire-app-" + UUID.randomUUID())
+                .name("Retire App")
+                .status(AppStatus.ACTIVE)
+                .build());
+
+        SigningKey initialKey = signingKeyService.createActiveKey(app.getId());
+        SigningKey replacementKey = signingKeyService.rotate(app.getId());
+
+        MutableClock mutableClock = new MutableClock(Instant.now());
+        SigningKeyRetirementJob retirementJob = new SigningKeyRetirementJob(signingKeyRepository, uaaProperties, mutableClock);
+
+        // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL + 5m skew = 15m)
+        int retiredCount = retirementJob.retireEligibleKeys();
+        assertEquals(0, retiredCount);
+
+        SigningKey stillRetiring = signingKeyRepository.findById(initialKey.getId()).orElseThrow();
+        assertEquals(SigningKeyStatus.RETIRING, stillRetiring.getStatus());
+
+        // Advance clock by 16 minutes
+        mutableClock.advance(Duration.ofMinutes(16));
+
+        // Now run retirement job
+        retiredCount = retirementJob.retireEligibleKeys();
+        assertEquals(1, retiredCount);
+
+        SigningKey retiredKey = signingKeyRepository.findById(initialKey.getId()).orElseThrow();
+        assertEquals(SigningKeyStatus.RETIRED, retiredKey.getStatus());
+        assertNotNull(retiredKey.getRetiredAt());
+
+        // Published keys should now contain only the active key
+        List<RSAKey> publishedAfterRetirement = signingKeyService.getPublishedKeys(app.getId());
+        assertEquals(1, publishedAfterRetirement.size());
+        assertEquals(replacementKey.getKid(), publishedAfterRetirement.get(0).getKeyID());
+    }
+}

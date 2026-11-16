@@ -1,0 +1,206 @@
+package com.company.uaa.service.crypto;
+
+import com.company.uaa.model.entity.App;
+import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.repository.AppRepository;
+import com.company.uaa.repository.SigningKeyRepository;
+import com.company.uaa.service.AuditEventService;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.RSAKey;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SigningKeyService {
+
+    private final SigningKeyRepository signingKeyRepository;
+    private final AppRepository appRepository;
+    private final KeyEncryptionService keyEncryptionService;
+    private final AuditEventService auditEventService;
+    private final Clock clock;
+
+    private final Cache<String, RSAKey> activeKeyCache = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(5))
+            .maximumSize(1000)
+            .build();
+
+    /**
+     * Creates and saves a new ACTIVE 2048-bit RSA signing key for the given app (or platform if null).
+     */
+    @Transactional
+    public SigningKey createActiveKey(UUID appIdOrNull) {
+        String cacheKey = cacheKeyOf(appIdOrNull);
+        activeKeyCache.invalidate(cacheKey);
+
+        try {
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+            kpg.initialize(2048);
+            KeyPair kp = kpg.generateKeyPair();
+
+            RSAPublicKey pub = (RSAPublicKey) kp.getPublic();
+            RSAPrivateKey priv = (RSAPrivateKey) kp.getPrivate();
+
+            RSAKey rsaKeyNoKid = new RSAKey.Builder(pub)
+                    .keyUse(KeyUse.SIGNATURE)
+                    .algorithm(JWSAlgorithm.RS256)
+                    .build();
+
+            String kid = rsaKeyNoKid.computeThumbprint().toString();
+
+            RSAKey fullJwk = new RSAKey.Builder(pub)
+                    .privateKey(priv)
+                    .keyUse(KeyUse.SIGNATURE)
+                    .algorithm(JWSAlgorithm.RS256)
+                    .keyID(kid)
+                    .build();
+
+            String publicJwkJson = fullJwk.toPublicJWK().toJSONString();
+            String encryptedPrivateKey = keyEncryptionService.encrypt(priv.getEncoded());
+
+            App app = null;
+            if (appIdOrNull != null) {
+                app = appRepository.findById(appIdOrNull)
+                        .orElseThrow(() -> new IllegalArgumentException("App not found: " + appIdOrNull));
+            }
+
+            SigningKey signingKey = SigningKey.builder()
+                    .app(app)
+                    .kid(kid)
+                    .algorithm("RS256")
+                    .publicKey(publicJwkJson)
+                    .privateKeyEncrypted(encryptedPrivateKey)
+                    .status(SigningKeyStatus.ACTIVE)
+                    .activatedAt(clock.instant())
+                    .build();
+
+            SigningKey saved = signingKeyRepository.saveAndFlush(signingKey);
+            log.info("Created new active signing key with kid={} for {}", kid, cacheKey);
+            return saved;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to generate and store RSA signing key", e);
+        }
+    }
+
+    /**
+     * Gets the decrypted full active RSAKey (including private key) for token signing.
+     * Results are cached for 5 minutes.
+     */
+    @Transactional(readOnly = true)
+    public RSAKey getActiveSigningKey(UUID appIdOrNull) {
+        String cacheKey = cacheKeyOf(appIdOrNull);
+        RSAKey cached = activeKeyCache.getIfPresent(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+
+        SigningKey entity = (appIdOrNull != null
+                ? signingKeyRepository.findByAppIdAndStatus(appIdOrNull, SigningKeyStatus.ACTIVE)
+                : signingKeyRepository.findByAppIdIsNullAndStatus(SigningKeyStatus.ACTIVE))
+                .orElseThrow(() -> new IllegalStateException("No active signing key found for " + cacheKey));
+
+        RSAKey reconstituted = reconstituteRsaKey(entity);
+        activeKeyCache.put(cacheKey, reconstituted);
+        return reconstituted;
+    }
+
+    /**
+     * Returns all published (ACTIVE and RETIRING) public keys for JWKS serving.
+     */
+    @Transactional(readOnly = true)
+    public List<RSAKey> getPublishedKeys(UUID appIdOrNull) {
+        List<SigningKeyStatus> statuses = List.of(SigningKeyStatus.ACTIVE, SigningKeyStatus.RETIRING);
+        List<SigningKey> entities = appIdOrNull != null
+                ? signingKeyRepository.findByAppIdAndStatusIn(appIdOrNull, statuses)
+                : signingKeyRepository.findByAppIdIsNullAndStatusIn(statuses);
+
+        List<RSAKey> published = new ArrayList<>();
+        for (SigningKey sk : entities) {
+            try {
+                RSAKey parsed = RSAKey.parse(sk.getPublicKey());
+                published.add(parsed.toPublicJWK());
+            } catch (Exception e) {
+                log.error("Failed to parse stored public JWK for kid={}", sk.getKid(), e);
+            }
+        }
+        return published;
+    }
+
+    /**
+     * Rotates signing keys: marks the current ACTIVE key as RETIRING, then generates a new ACTIVE key.
+     * Records a SIGNING_KEY_ROTATED audit event.
+     */
+    @Transactional
+    public SigningKey rotate(UUID appIdOrNull) {
+        String cacheKey = cacheKeyOf(appIdOrNull);
+        activeKeyCache.invalidate(cacheKey);
+
+        Optional<SigningKey> currentActive = appIdOrNull != null
+                ? signingKeyRepository.findByAppIdAndStatus(appIdOrNull, SigningKeyStatus.ACTIVE)
+                : signingKeyRepository.findByAppIdIsNullAndStatus(SigningKeyStatus.ACTIVE);
+
+        if (currentActive.isPresent()) {
+            SigningKey oldKey = currentActive.get();
+            oldKey.setStatus(SigningKeyStatus.RETIRING);
+            signingKeyRepository.saveAndFlush(oldKey);
+            log.info("Transitioned active key kid={} to RETIRING for {}", oldKey.getKid(), cacheKey);
+        }
+
+        SigningKey newKey = createActiveKey(appIdOrNull);
+
+        Map<String, Object> details = new HashMap<>();
+        details.put("kid", newKey.getKid());
+        details.put("previousKeyId", currentActive.map(SigningKey::getId).map(UUID::toString).orElse("none"));
+        details.put("previousKid", currentActive.map(SigningKey::getKid).orElse("none"));
+
+        auditEventService.record(
+                appIdOrNull,
+                null,
+                AuditEventType.SIGNING_KEY_ROTATED,
+                "SIGNING_KEY",
+                newKey.getId(),
+                details
+        );
+
+        return newKey;
+    }
+
+    private RSAKey reconstituteRsaKey(SigningKey entity) {
+        try {
+            RSAKey publicJwk = RSAKey.parse(entity.getPublicKey());
+            byte[] decryptedPrivateKeyBytes = keyEncryptionService.decrypt(entity.getPrivateKeyEncrypted());
+
+            KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(decryptedPrivateKeyBytes);
+            RSAPrivateKey privKey = (RSAPrivateKey) keyFactory.generatePrivate(spec);
+
+            return new RSAKey.Builder(publicJwk)
+                    .privateKey(privKey)
+                    .build();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to reconstitute RSAKey from database record kid=" + entity.getKid(), e);
+        }
+    }
+
+    private String cacheKeyOf(UUID appIdOrNull) {
+        return appIdOrNull != null ? appIdOrNull.toString() : "PLATFORM";
+    }
+}
