@@ -5,6 +5,7 @@ import { SigningKeysManagementService } from '../../../core/api/api/signing-keys
 import { AppManagerManagementService } from '../../../core/api/api/app-manager-management.service';
 import { ClientManagementService } from '../../../core/api/api/client-management.service';
 import { PermissionCatalogManagementService } from '../../../core/api/api/permission-catalog-management.service';
+import { RoleTemplatesManagementService } from '../../../core/api/api/role-templates-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AppResponseStatusEnum } from '../../../core/api/model/app-response';
@@ -51,6 +52,14 @@ describe('AppDetailComponent', () => {
     createPermission: ReturnType<typeof vi.fn>;
     updatePermission: ReturnType<typeof vi.fn>;
     deletePermission: ReturnType<typeof vi.fn>;
+  };
+
+  let mockRoleTemplatesService: {
+    listRoleTemplates: ReturnType<typeof vi.fn>;
+    createRoleTemplate: ReturnType<typeof vi.fn>;
+    updateRoleTemplate: ReturnType<typeof vi.fn>;
+    deleteRoleTemplate: ReturnType<typeof vi.fn>;
+    setPermissions: ReturnType<typeof vi.fn>;
   };
 
   const mockApp = {
@@ -164,6 +173,14 @@ describe('AppDetailComponent', () => {
       deletePermission: vi.fn()
     };
 
+    mockRoleTemplatesService = {
+      listRoleTemplates: vi.fn().mockReturnValue(of([])),
+      createRoleTemplate: vi.fn(),
+      updateRoleTemplate: vi.fn(),
+      deleteRoleTemplate: vi.fn(),
+      setPermissions: vi.fn()
+    };
+
     await TestBed.configureTestingModule({
       imports: [AppDetailComponent],
       providers: [
@@ -182,7 +199,8 @@ describe('AppDetailComponent', () => {
         { provide: SigningKeysManagementService, useValue: mockSigningKeysService },
         { provide: AppManagerManagementService, useValue: mockAppManagerManagementService },
         { provide: ClientManagementService, useValue: mockClientManagementService },
-        { provide: PermissionCatalogManagementService, useValue: mockPermissionService }
+        { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
+        { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService }
       ]
     }).compileComponents();
 
@@ -211,6 +229,9 @@ describe('AppDetailComponent', () => {
 
     component.activeTab.set('permissions');
     expect(component.activeTab()).toBe('permissions');
+
+    component.activeTab.set('role-templates');
+    expect(component.activeTab()).toBe('role-templates');
 
     component.activeTab.set('managers');
     expect(component.activeTab()).toBe('managers');

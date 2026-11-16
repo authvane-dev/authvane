@@ -7,6 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,7 +22,11 @@ public class RoleTemplateResponse {
     private UUID appId;
     private String name;
     private String description;
-    private Set<PermissionResponse> permissions;
+    @Builder.Default
+    private List<UUID> permissionIds = new ArrayList<>();
+    @Builder.Default
+    private Set<PermissionResponse> permissions = new HashSet<>();
+    private int permissionCount;
     private Instant createdAt;
     private Instant updatedAt;
     private String createdBy;

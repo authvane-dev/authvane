@@ -13,6 +13,7 @@ import { ManagerResponse } from '../../../core/api/model/manager-response';
 import { ClientResponse } from '../../../core/api/model/client-response';
 import { PermissionResponse } from '../../../core/api/model/permission-response';
 import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
+import { RoleTemplatesComponent } from './role-templates/role-templates.component';
 
 export interface GroupedPermissionList {
   groupName: string;
@@ -22,7 +23,7 @@ export interface GroupedPermissionList {
 @Component({
   selector: 'app-admin-app-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, RoleTemplatesComponent],
   template: `
     <div class="space-y-6">
       <!-- Breadcrumbs and Header -->
@@ -77,6 +78,13 @@ export interface GroupedPermissionList {
           [ngClass]="activeTab() === 'permissions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
           Permissions
+        </button>
+        <button
+          (click)="activeTab.set('role-templates')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'role-templates' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Role Templates
         </button>
         <button
           (click)="activeTab.set('managers')"
@@ -422,6 +430,11 @@ export interface GroupedPermissionList {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Tab Content: Role Templates -->
+      <div *ngIf="activeTab() === 'role-templates' && app()?.id" class="space-y-6">
+        <app-role-templates [appId]="app()?.id || ''" />
       </div>
 
       <!-- Tab Content: Managers -->
@@ -1171,7 +1184,7 @@ export class AppDetailComponent implements OnInit {
   managers = signal<ManagerResponse[]>([]);
   clients = signal<ClientResponse[]>([]);
   permissions = signal<PermissionResponse[]>([]);
-  activeTab = signal<'settings' | 'clients' | 'permissions' | 'managers' | 'keys'>('settings');
+  activeTab = signal<'settings' | 'clients' | 'permissions' | 'role-templates' | 'managers' | 'keys'>('settings');
 
   // Filters for permissions
   permissionSearch = '';
