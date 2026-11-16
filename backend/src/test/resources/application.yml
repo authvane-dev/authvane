@@ -4,3 +4,18 @@ spring:
   mail:
     host: localhost
     port: 1025
+
+uaa:
+  key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
+  console-origin: http://localhost:4200
+  trusted-proxies: 127.0.0.1,::1
+  tokens:
+    access-token-ttl: 10m
+    refresh-token-ttl: 14d
+    session-max-lifetime: 90d
+    email-verification-ttl: 24h
+    password-reset-ttl: 15m
+    invitation-ttl: 72h
+  mail:
+    from: no-reply@uaa.company.com
+    platform-name: UAA Platform

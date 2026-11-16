@@ -39,12 +39,17 @@ management:
         include: health
 
 uaa:
-  key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+  # Base64-encoded 32-byte AES-256 key for development/testing ONLY. Override with UAA_KEY_ENCRYPTION_KEY in production.
+  key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
   console-origin: ${UAA_CONSOLE_ORIGIN:http://localhost:4200}
   trusted-proxies: ${UAA_TRUSTED_PROXIES:127.0.0.1,::1}
-  token:
-    access-token-validity-seconds: 600
-    refresh-token-validity-seconds: 2592000
+  tokens:
+    access-token-ttl: ${UAA_TOKENS_ACCESS_TOKEN_TTL:10m}
+    refresh-token-ttl: ${UAA_TOKENS_REFRESH_TOKEN_TTL:14d}
+    session-max-lifetime: ${UAA_TOKENS_SESSION_MAX_LIFETIME:90d}
+    email-verification-ttl: ${UAA_TOKENS_EMAIL_VERIFICATION_TTL:24h}
+    password-reset-ttl: ${UAA_TOKENS_PASSWORD_RESET_TTL:15m}
+    invitation-ttl: ${UAA_TOKENS_INVITATION_TTL:72h}
   mail:
     from: ${UAA_MAIL_FROM:no-reply@uaa.company.com}
     platform-name: ${UAA_MAIL_PLATFORM_NAME:UAA Platform}

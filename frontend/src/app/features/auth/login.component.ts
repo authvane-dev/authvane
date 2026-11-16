@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../core/api';
+import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-login',
@@ -63,7 +63,7 @@ import { AuthService } from '../../core/api';
   `
 })
 export class LoginComponent {
-  private authService = inject(AuthService);
+  private http = inject(HttpClient);
   private router = inject(Router);
 
   email = '';
@@ -76,7 +76,7 @@ export class LoginComponent {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    this.authService.login({
+    this.http.post<any>('/api/v1/platform/auth/login', {
       email: this.email,
       password: this.password,
       clientId: 'uaa-console'

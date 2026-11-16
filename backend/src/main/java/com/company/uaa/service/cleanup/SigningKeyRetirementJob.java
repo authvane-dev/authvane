@@ -1,0 +1,69 @@
+package com.company.uaa.service.cleanup;
+
+import com.company.uaa.config.UaaProperties;
+import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.repository.SigningKeyRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SigningKeyRetirementJob {
+
+    private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
+
+    private final SigningKeyRepository signingKeyRepository;
+    private final UaaProperties uaaProperties;
+    private final Clock clock;
+
+    @Scheduled(cron = "${uaa.signing-key.retirement-cron:0 */15 * * * *}")
+    @Transactional
+    public void run() {
+        retireEligibleKeys();
+    }
+
+    @Transactional
+    public int retireEligibleKeys() {
+        Instant now = clock.instant();
+        Duration accessTokenTtl = uaaProperties.getTokens().getAccessTokenTtl();
+        Duration gracePeriod = accessTokenTtl.plus(CLOCK_SKEW);
+
+        List<SigningKey> retiringKeys = signingKeyRepository.findByStatus(SigningKeyStatus.RETIRING);
+        int retiredCount = 0;
+
+        for (SigningKey retiringKey : retiringKeys) {
+            UUID appId = retiringKey.getApp() != null ? retiringKey.getApp().getId() : null;
+
+            Optional<SigningKey> activeReplacement = appId != null
+                    ? signingKeyRepository.findByAppIdAndStatus(appId, SigningKeyStatus.ACTIVE)
+                    : signingKeyRepository.findByAppIdIsNullAndStatus(SigningKeyStatus.ACTIVE);
+
+            if (activeReplacement.isPresent()) {
+                Instant replacementActivatedAt = activeReplacement.get().getActivatedAt();
+                Instant retirementCutoff = replacementActivatedAt.plus(gracePeriod);
+
+                if (now.isAfter(retirementCutoff)) {
+                    retiringKey.setStatus(SigningKeyStatus.RETIRED);
+                    retiringKey.setRetiredAt(now);
+                    signingKeyRepository.save(retiringKey);
+                    retiredCount++;
+                    log.info("Retired signing key kid={} for scope {}", retiringKey.getKid(), appId != null ? appId : "PLATFORM");
+                }
+            }
+        }
+
+        return retiredCount;
+    }
+}

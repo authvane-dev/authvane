@@ -18,7 +18,9 @@ public interface SigningKeyRepository extends JpaRepository<SigningKey, UUID> {
 
     Optional<SigningKey> findByKid(String kid);
 
-    List<SigningKey> findByAppId(UUID appId);
+    List<SigningKey> findByAppIdAndStatusIn(UUID appId, java.util.Collection<SigningKeyStatus> statuses);
 
-    List<SigningKey> findByAppIdIsNull();
+    List<SigningKey> findByAppIdIsNullAndStatusIn(java.util.Collection<SigningKeyStatus> statuses);
+
+    List<SigningKey> findByStatus(SigningKeyStatus status);
 }
