@@ -3,10 +3,13 @@ import { AppDetailComponent } from './app-detail.component';
 import { AppManagementService } from '../../../core/api/api/app-management.service';
 import { SigningKeysManagementService } from '../../../core/api/api/signing-keys-management.service';
 import { AppManagerManagementService } from '../../../core/api/api/app-manager-management.service';
+import { ClientManagementService } from '../../../core/api/api/client-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AppResponseStatusEnum } from '../../../core/api/model/app-response';
 import { ManagerResponseStatusEnum } from '../../../core/api/model/manager-response';
+import { ClientResponseClientTypeEnum, ClientResponseStatusEnum } from '../../../core/api/model/client-response';
+import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('AppDetailComponent', () => {
@@ -30,6 +33,15 @@ describe('AppDetailComponent', () => {
     inviteManager: ReturnType<typeof vi.fn>;
     removeManager: ReturnType<typeof vi.fn>;
     transferOwnership: ReturnType<typeof vi.fn>;
+  };
+
+  let mockClientManagementService: {
+    listClients: ReturnType<typeof vi.fn>;
+    createClient: ReturnType<typeof vi.fn>;
+    rotateSecret: ReturnType<typeof vi.fn>;
+    disableClient: ReturnType<typeof vi.fn>;
+    enableClient: ReturnType<typeof vi.fn>;
+    deleteClient: ReturnType<typeof vi.fn>;
   };
 
   const mockApp = {
@@ -61,6 +73,29 @@ describe('AppDetailComponent', () => {
     }
   ];
 
+  const mockClients = [
+    {
+      id: 'cl-uuid-1',
+      appId: 'test-app-id',
+      clientId: 'cl_builtin12345678901',
+      name: 'Default Built-in Client',
+      clientType: ClientResponseClientTypeEnum.Public,
+      status: ClientResponseStatusEnum.Active,
+      builtIn: true,
+      allowedOrigins: ['http://localhost:4200']
+    },
+    {
+      id: 'cl-uuid-2',
+      appId: 'test-app-id',
+      clientId: 'cl_service12345678901',
+      name: 'Orders Backend Service',
+      clientType: ClientResponseClientTypeEnum.Confidential,
+      status: ClientResponseStatusEnum.Active,
+      builtIn: false,
+      allowedOrigins: []
+    }
+  ];
+
   beforeEach(async () => {
     mockAppManagementService = {
       getApp: vi.fn().mockReturnValue(of(mockApp)),
@@ -81,6 +116,15 @@ describe('AppDetailComponent', () => {
       transferOwnership: vi.fn()
     };
 
+    mockClientManagementService = {
+      listClients: vi.fn().mockReturnValue(of(mockClients)),
+      createClient: vi.fn(),
+      rotateSecret: vi.fn(),
+      disableClient: vi.fn(),
+      enableClient: vi.fn(),
+      deleteClient: vi.fn()
+    };
+
     await TestBed.configureTestingModule({
       imports: [AppDetailComponent],
       providers: [
@@ -97,7 +141,8 @@ describe('AppDetailComponent', () => {
         },
         { provide: AppManagementService, useValue: mockAppManagementService },
         { provide: SigningKeysManagementService, useValue: mockSigningKeysService },
-        { provide: AppManagerManagementService, useValue: mockAppManagerManagementService }
+        { provide: AppManagerManagementService, useValue: mockAppManagerManagementService },
+        { provide: ClientManagementService, useValue: mockClientManagementService }
       ]
     }).compileComponents();
 
@@ -106,16 +151,21 @@ describe('AppDetailComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should load app, keys, and managers on initialization', () => {
+  it('should load app, keys, managers, and clients on initialization', () => {
     expect(mockAppManagementService.getApp).toHaveBeenCalledWith('test-app-id');
     expect(mockSigningKeysService.listKeys).toHaveBeenCalledWith('test-app-id');
     expect(mockAppManagerManagementService.listManagers).toHaveBeenCalledWith('test-app-id');
+    expect(mockClientManagementService.listClients).toHaveBeenCalledWith('test-app-id');
     expect(component.app()?.name).toBe('Test App');
     expect(component.managers().length).toBe(2);
+    expect(component.clients().length).toBe(2);
   });
 
-  it('should switch tabs properly', () => {
+  it('should switch tabs properly including clients', () => {
     expect(component.activeTab()).toBe('settings');
+
+    component.activeTab.set('clients');
+    expect(component.activeTab()).toBe('clients');
 
     component.activeTab.set('managers');
     expect(component.activeTab()).toBe('managers');
@@ -178,5 +228,121 @@ describe('AppDetailComponent', () => {
 
     expect(mockAppManagerManagementService.transferOwnership).toHaveBeenCalledWith('test-app-id', 'mgr-2');
     expect(component.showTransferModal()).toBe(false);
+  });
+
+  it('should create CONFIDENTIAL client and display secret modal', () => {
+    mockClientManagementService.createClient.mockReturnValue(of({
+      id: 'cl-new-1',
+      appId: 'test-app-id',
+      clientId: 'cl_confidential123456',
+      name: 'Payment Service',
+      clientType: CreateClientRequestClientTypeEnum.Confidential,
+      clientSecret: 'super-secret-key-12345',
+      builtIn: false,
+      status: ClientResponseStatusEnum.Active
+    }));
+
+    component.openCreateClientModal();
+    expect(component.showCreateClientModal()).toBe(true);
+
+    component.createClientForm.setValue({
+      name: 'Payment Service',
+      clientType: 'CONFIDENTIAL',
+      allowedOrigins: ''
+    });
+
+    component.onCreateClientSubmit();
+
+    expect(mockClientManagementService.createClient).toHaveBeenCalledWith('test-app-id', {
+      name: 'Payment Service',
+      clientType: 'CONFIDENTIAL',
+      allowedOrigins: undefined
+    });
+    expect(component.showCreateClientModal()).toBe(false);
+    expect(component.showSecretModal()).toBe(true);
+    expect(component.revealedSecret()?.secret).toBe('super-secret-key-12345');
+    expect(component.revealedSecret()?.clientId).toBe('cl_confidential123456');
+
+    component.closeSecretModal();
+    expect(component.showSecretModal()).toBe(false);
+    expect(component.revealedSecret()).toBeNull();
+  });
+
+  it('should create PUBLIC client with origins without showing secret modal', () => {
+    mockClientManagementService.createClient.mockReturnValue(of({
+      id: 'cl-new-2',
+      appId: 'test-app-id',
+      clientId: 'cl_public123456789012',
+      name: 'Angular SPA',
+      clientType: CreateClientRequestClientTypeEnum.Public,
+      builtIn: false,
+      status: ClientResponseStatusEnum.Active,
+      allowedOrigins: ['https://spa.example.com', 'http://localhost:3000']
+    }));
+
+    component.openCreateClientModal();
+    component.createClientForm.setValue({
+      name: 'Angular SPA',
+      clientType: 'PUBLIC',
+      allowedOrigins: 'https://spa.example.com\nhttp://localhost:3000'
+    });
+
+    component.onCreateClientSubmit();
+
+    expect(mockClientManagementService.createClient).toHaveBeenCalledWith('test-app-id', {
+      name: 'Angular SPA',
+      clientType: 'PUBLIC',
+      allowedOrigins: ['https://spa.example.com', 'http://localhost:3000']
+    });
+    expect(component.showCreateClientModal()).toBe(false);
+    expect(component.showSecretModal()).toBe(false);
+  });
+
+  it('should rotate secret for confidential client and display new secret modal', () => {
+    mockClientManagementService.rotateSecret.mockReturnValue(of({
+      id: 'cl-uuid-2',
+      clientId: 'cl_service12345678901',
+      name: 'Orders Backend Service',
+      clientSecret: 'newly-rotated-secret-67890'
+    }));
+
+    const client = mockClients[1];
+    component.openRotateSecretModal(client);
+    expect(component.showRotateSecretModal()).toBe(true);
+
+    component.onConfirmRotateSecret();
+
+    expect(mockClientManagementService.rotateSecret).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
+    expect(component.showRotateSecretModal()).toBe(false);
+    expect(component.showSecretModal()).toBe(true);
+    expect(component.revealedSecret()?.secret).toBe('newly-rotated-secret-67890');
+  });
+
+  it('should disable and enable a client', () => {
+    mockClientManagementService.disableClient.mockReturnValue(of(void 0));
+    mockClientManagementService.enableClient.mockReturnValue(of(void 0));
+
+    const client = mockClients[1];
+    component.openDisableClientModal(client);
+    expect(component.showDisableClientModal()).toBe(true);
+
+    component.onConfirmDisableClient();
+    expect(mockClientManagementService.disableClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
+    expect(component.showDisableClientModal()).toBe(false);
+
+    component.onEnableClient(client);
+    expect(mockClientManagementService.enableClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
+  });
+
+  it('should delete a client after confirmation', () => {
+    mockClientManagementService.deleteClient.mockReturnValue(of(void 0));
+
+    const client = mockClients[1];
+    component.openDeleteClientModal(client);
+    expect(component.showDeleteClientModal()).toBe(true);
+
+    component.onConfirmDeleteClient();
+    expect(mockClientManagementService.deleteClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
+    expect(component.showDeleteClientModal()).toBe(false);
   });
 });

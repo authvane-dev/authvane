@@ -72,8 +72,5 @@ public class ClientMapper {
         if (request.getAllowedOrigins() != null) {
             client.setAllowedOrigins(new ArrayList<>(request.getAllowedOrigins()));
         }
-        if (request.getStatus() != null) {
-            client.setStatus(request.getStatus());
-        }
     }
 }
