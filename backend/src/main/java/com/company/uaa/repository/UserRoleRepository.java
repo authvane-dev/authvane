@@ -31,5 +31,25 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
 
     List<UserRole> findByIdUserId(UUID userId);
 
+    @Query("""
+        SELECT ur FROM UserRole ur
+        JOIN FETCH ur.user u
+        JOIN ur.role r
+        WHERE ur.tenant.id = :tenantId AND r.name = :roleName
+    """)
+    List<UserRole> findByTenantIdAndRoleName(
+            @Param("tenantId") UUID tenantId,
+            @Param("roleName") String roleName);
+
+    @Query("""
+        SELECT ur FROM UserRole ur
+        JOIN ur.role r
+        WHERE ur.user.id = :userId AND ur.tenant.id = :tenantId AND r.name = :roleName
+    """)
+    java.util.Optional<UserRole> findByUserIdAndTenantIdAndRoleName(
+            @Param("userId") UUID userId,
+            @Param("tenantId") UUID tenantId,
+            @Param("roleName") String roleName);
+
     void deleteByIdUserId(UUID userId);
 }

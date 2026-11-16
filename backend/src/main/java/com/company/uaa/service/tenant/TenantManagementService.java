@@ -93,7 +93,11 @@ public class TenantManagementService {
     @Transactional(readOnly = true)
     public TenantResponse getTenant(UUID appId, UUID managerId, UUID tenantId) {
         appAccessGuard.requireMember(appId, managerId);
+        return getTenant(appId, tenantId);
+    }
 
+    @Transactional(readOnly = true)
+    public TenantResponse getTenant(UUID appId, UUID tenantId) {
         Tenant tenant = findTenant(appId, tenantId);
         long userCount = userRepository.countByTenantId(tenantId);
 

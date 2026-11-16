@@ -8,6 +8,7 @@ export type SessionType = 'platform' | 'app';
 export class SessionStore {
   // In-memory access tokens (never in localStorage)
   private platformAccessToken = signal<string | null>(null);
+  private currentAppSlug = signal<string | null>(null);
   private appAccessTokens = new Map<string, string>();
 
   private readonly PLATFORM_REFRESH_KEY = 'uaa_refresh_token_platform';
@@ -41,7 +42,16 @@ export class SessionStore {
 
   // --- App Session ---
 
+  setCurrentAppSlug(slug: string | null): void {
+    this.currentAppSlug.set(slug);
+  }
+
+  getCurrentAppSlug(): string | null {
+    return this.currentAppSlug();
+  }
+
   setAppSession(appSlug: string, accessToken: string, refreshToken?: string): void {
+    this.currentAppSlug.set(appSlug);
     this.appAccessTokens.set(appSlug, accessToken);
     if (refreshToken) {
       this.safeLocalStorageSet(this.getAppRefreshKey(appSlug), refreshToken);
@@ -57,6 +67,9 @@ export class SessionStore {
   }
 
   clearAppSession(appSlug: string): void {
+    if (this.currentAppSlug() === appSlug) {
+      this.currentAppSlug.set(null);
+    }
     this.appAccessTokens.delete(appSlug);
     this.safeLocalStorageRemove(this.getAppRefreshKey(appSlug));
   }

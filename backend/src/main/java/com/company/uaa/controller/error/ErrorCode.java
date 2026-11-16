@@ -31,6 +31,7 @@ public enum ErrorCode {
     INVALID_DEFAULT_ROLE(HttpStatus.BAD_REQUEST, "invalid_default_role", "Invalid default role"),
     TENANT_MUST_BE_INACTIVE(HttpStatus.CONFLICT, "tenant_must_be_inactive", "Tenant must be inactive before deletion"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
+    EMAIL_IN_OTHER_TENANT(HttpStatus.CONFLICT, "email_in_other_tenant", "Email Belongs To Another Tenant"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;

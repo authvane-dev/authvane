@@ -3,6 +3,11 @@ import { authGuard } from '../../core/guards/auth.guard';
 
 export const PROPERTY_ROUTES: Routes = [
   {
+    path: 'login',
+    loadComponent: () =>
+      import('../auth/app/login/tenant-login.component').then((m) => m.TenantLoginComponent)
+  },
+  {
     path: 'reset-password',
     loadComponent: () =>
       import('../auth/app/reset-password.component').then((m) => m.AppResetPasswordComponent)
@@ -16,6 +21,11 @@ export const PROPERTY_ROUTES: Routes = [
     path: 'verify-email',
     loadComponent: () =>
       import('../auth/app/verify-email.component').then((m) => m.AppVerifyEmailComponent)
+  },
+  {
+    path: 'tenant',
+    loadChildren: () =>
+      import('../tenant/tenant.routes').then((m) => m.TENANT_ROUTES)
   },
   {
     path: '',

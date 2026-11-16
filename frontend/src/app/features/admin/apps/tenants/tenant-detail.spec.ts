@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantDetailComponent } from './tenant-detail.component';
 import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
+import { TenantManagerManagementService } from '../../../../core/api/api/tenant-manager-management.service';
 import { AppManagementService } from '../../../../core/api/api/app-management.service';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
@@ -19,6 +20,12 @@ describe('TenantDetailComponent', () => {
     disableTenant: ReturnType<typeof vi.fn>;
     enableTenant: ReturnType<typeof vi.fn>;
     deleteTenant: ReturnType<typeof vi.fn>;
+  };
+
+  let mockTenantManagerService: {
+    listTenantManagers: ReturnType<typeof vi.fn>;
+    assignOrInviteTenantManager: ReturnType<typeof vi.fn>;
+    revokeTenantManager: ReturnType<typeof vi.fn>;
   };
 
   let mockAppService: {
@@ -53,6 +60,17 @@ describe('TenantDetailComponent', () => {
     }
   ];
 
+  const mockTenantManagers = [
+    {
+      userId: 'user-tm-1',
+      email: 'tm1@tenant.com',
+      firstName: 'Alice',
+      lastName: 'Manager',
+      status: 'ACTIVE' as const,
+      assignedAt: '2026-11-16T12:00:00Z'
+    }
+  ];
+
   beforeEach(async () => {
     mockTenantService = {
       getTenant: vi.fn().mockReturnValue(of(mockTenant)),
@@ -61,6 +79,12 @@ describe('TenantDetailComponent', () => {
       disableTenant: vi.fn(),
       enableTenant: vi.fn(),
       deleteTenant: vi.fn()
+    };
+
+    mockTenantManagerService = {
+      listTenantManagers: vi.fn().mockReturnValue(of(mockTenantManagers)),
+      assignOrInviteTenantManager: vi.fn(),
+      revokeTenantManager: vi.fn()
     };
 
     mockAppService = {
@@ -86,6 +110,7 @@ describe('TenantDetailComponent', () => {
           }
         },
         { provide: TenantManagementService, useValue: mockTenantService },
+        { provide: TenantManagerManagementService, useValue: mockTenantManagerService },
         { provide: AppManagementService, useValue: mockAppService }
       ]
     }).compileComponents();
@@ -152,5 +177,53 @@ describe('TenantDetailComponent', () => {
 
     expect(mockTenantService.deleteTenant).toHaveBeenCalledWith('app-456', 't-123');
     expect(router.navigate).toHaveBeenCalledWith(['/admin/apps', 'app-456']);
+  });
+
+  it('should load tenant managers when switching to tenant-managers tab', () => {
+    component.onSelectTenantManagersTab();
+
+    expect(component.activeTab()).toBe('tenant-managers');
+    expect(mockTenantManagerService.listTenantManagers).toHaveBeenCalledWith('app-456', 't-123');
+    expect(component.tenantManagers().length).toBe(1);
+    expect(component.tenantManagers()[0].email).toBe('tm1@tenant.com');
+  });
+
+  it('should invite new tenant manager through dialog', () => {
+    component.openInviteModal();
+    expect(component.showInviteModal()).toBe(true);
+
+    component.inviteForm.controls.email.setValue('new-admin@tenant.com');
+    component.inviteForm.controls.firstName.setValue('Bob');
+    component.inviteForm.controls.lastName.setValue('Smith');
+
+    mockTenantManagerService.assignOrInviteTenantManager.mockReturnValue(of({
+      userId: 'user-tm-2',
+      email: 'new-admin@tenant.com',
+      status: 'INVITED'
+    }));
+
+    component.onConfirmInvite();
+
+    expect(mockTenantManagerService.assignOrInviteTenantManager).toHaveBeenCalledWith('app-456', 't-123', {
+      email: 'new-admin@tenant.com',
+      firstName: 'Bob',
+      lastName: 'Smith'
+    });
+    expect(component.showInviteModal()).toBe(false);
+  });
+
+  it('should open confirmation dialog and revoke tenant manager privileges preserving user', () => {
+    const manager = mockTenantManagers[0];
+    component.openRevokeModal(manager as any);
+
+    expect(component.showRevokeModal()).toBe(true);
+    expect(component.managerToRevoke()).toEqual(manager);
+
+    mockTenantManagerService.revokeTenantManager.mockReturnValue(of(null));
+
+    component.onConfirmRevoke();
+
+    expect(mockTenantManagerService.revokeTenantManager).toHaveBeenCalledWith('app-456', 't-123', 'user-tm-1');
+    expect(component.showRevokeModal()).toBe(false);
   });
 });

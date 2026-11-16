@@ -35,7 +35,7 @@ public class PermissionController {
             @RequestParam(required = false) String group,
             @RequestParam(required = false) PermissionStatus status,
             @RequestParam(required = false) PermissionSource source) {
-
+        requirePrincipal(principal);
         List<PermissionResponse> permissions = permissionManagementService.listPermissions(
                 appId,
                 principal.appManagerId(),
@@ -52,7 +52,7 @@ public class PermissionController {
             @PathVariable UUID appId,
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody CreatePermissionRequest request) {
-
+        requirePrincipal(principal);
         PermissionResponse response = permissionManagementService.createPermission(
                 appId,
                 principal.appManagerId(),
@@ -68,7 +68,7 @@ public class PermissionController {
             @PathVariable UUID permissionId,
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody UpdatePermissionRequest request) {
-
+        requirePrincipal(principal);
         PermissionResponse response = permissionManagementService.updatePermission(
                 appId,
                 principal.appManagerId(),
@@ -84,8 +84,17 @@ public class PermissionController {
             @PathVariable UUID appId,
             @PathVariable UUID permissionId,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
-
+        requirePrincipal(principal);
         permissionManagementService.deletePermission(appId, principal.appManagerId(), permissionId);
         return ResponseEntity.noContent().build();
+    }
+
+    private void requirePrincipal(AppManagerPrincipal principal) {
+        if (principal == null) {
+            throw new com.company.uaa.controller.error.ApiException(
+                    com.company.uaa.controller.error.ErrorCode.FORBIDDEN,
+                    "Platform AppManager credentials required"
+            );
+        }
     }
 }

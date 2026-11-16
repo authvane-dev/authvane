@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
+import { TenantManagerManagementService } from '../../../../core/api/api/tenant-manager-management.service';
 import { AppManagementService } from '../../../../core/api/api/app-management.service';
 import { TenantResponse } from '../../../../core/api/model/tenant-response';
 import { AppResponse } from '../../../../core/api/model/app-response';
 import { RoleResponse } from '../../../../core/api/model/role-response';
+import { TenantManagerResponse } from '../../../../core/api/model/tenant-manager-response';
 
 @Component({
   selector: 'app-tenant-detail',
@@ -89,6 +91,13 @@ import { RoleResponse } from '../../../../core/api/model/role-response';
         >
           Settings
         </button>
+        <button
+          (click)="onSelectTenantManagersTab()"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'tenant-managers' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Tenant Managers
+        </button>
       </div>
 
       <!-- Settings Tab Content -->
@@ -162,41 +171,226 @@ import { RoleResponse } from '../../../../core/api/model/role-response';
         </form>
       </div>
 
-      <!-- Delete Confirmation Modal with Slug Requirement -->
-      <div
-        *ngIf="showDeleteModal()"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
-      >
-        <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+      <!-- Tenant Managers Tab Content -->
+      <div *ngIf="activeTab() === 'tenant-managers'" class="space-y-4">
+        <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base font-bold text-destructive">Delete Tenant</h2>
-            <p class="text-xs text-muted-foreground mt-2">
-              This action <strong class="text-foreground">cannot be undone</strong>. This will permanently delete the tenant
-              <span class="font-semibold text-foreground">"{{ tenant()?.name }}"</span>, all its assigned roles, and all associated users and tokens.
+            <h2 class="text-base font-semibold text-foreground">Tenant Managers</h2>
+            <p class="text-xs text-muted-foreground mt-0.5">
+              Administrators with full management access to this isolated tenant.
             </p>
+          </div>
+          <button
+            (click)="openInviteModal()"
+            class="px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            + Invite Tenant Manager
+          </button>
+        </div>
 
-            <div *ngIf="tenant()?.status === 'ACTIVE'" class="mt-3 p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
-              <strong>Cannot Delete:</strong> Active tenants cannot be deleted. Please disable the tenant first.
-            </div>
+        <div class="border rounded-lg bg-card overflow-hidden">
+          <div *ngIf="isLoadingManagers()" class="p-6 text-center text-xs text-muted-foreground">
+            Loading tenant managers...
+          </div>
 
-            <div *ngIf="tenant()?.status === 'INACTIVE'" class="mt-3">
-              <label class="block text-xs font-medium text-foreground mb-1">
-                Type the tenant slug <span class="font-mono font-bold text-destructive">{{ tenant()?.slug }}</span> to confirm:
-              </label>
+          <div *ngIf="!isLoadingManagers() && tenantManagers().length === 0" class="p-8 text-center text-xs text-muted-foreground">
+            No tenant managers assigned yet. Use the button above to invite one.
+          </div>
+
+          <table *ngIf="!isLoadingManagers() && tenantManagers().length > 0" class="w-full text-left text-xs">
+            <thead class="bg-muted/50 border-b text-muted-foreground">
+              <tr>
+                <th class="py-2.5 px-4 font-medium">User</th>
+                <th class="py-2.5 px-4 font-medium">Status</th>
+                <th class="py-2.5 px-4 font-medium">Assigned</th>
+                <th class="py-2.5 px-4 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr *ngFor="let tm of tenantManagers()" class="hover:bg-muted/30 transition-colors">
+                <td class="py-2.5 px-4">
+                  <div class="font-medium text-foreground">{{ tm.email }}</div>
+                  <div *ngIf="tm.firstName || tm.lastName" class="text-[11px] text-muted-foreground">
+                    {{ tm.firstName }} {{ tm.lastName }}
+                  </div>
+                </td>
+                <td class="py-2.5 px-4">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium"
+                    [ngClass]="{
+                      'bg-green-500/10 text-green-700 dark:text-green-300': tm.status === 'ACTIVE',
+                      'bg-blue-500/10 text-blue-700 dark:text-blue-300': tm.status === 'INVITED',
+                      'bg-amber-500/10 text-amber-700 dark:text-amber-300': tm.status === 'PENDING_VERIFICATION',
+                      'bg-zinc-500/10 text-zinc-700 dark:text-zinc-400': tm.status === 'DISABLED'
+                    }"
+                  >
+                    {{ tm.status }}
+                  </span>
+                </td>
+                <td class="py-2.5 px-4 text-muted-foreground">
+                  {{ tm.assignedAt | date:'mediumDate' }}
+                </td>
+                <td class="py-2.5 px-4 text-right">
+                  <button
+                    (click)="openRevokeModal(tm)"
+                    class="text-destructive hover:underline font-medium text-xs"
+                  >
+                    Revoke Privileges
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Invite Modal -->
+      <div
+        *ngIf="showInviteModal()"
+        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      >
+        <div class="bg-card border rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-foreground">Invite Tenant Manager</h3>
+            <p class="text-xs text-muted-foreground mt-1">
+              Invite a new user or grant Tenant Manager privileges to an existing user in this tenant.
+            </p>
+          </div>
+
+          <div *ngIf="inviteError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
+            {{ inviteError() }}
+          </div>
+
+          <form [formGroup]="inviteForm" (ngSubmit)="onConfirmInvite()" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="tmEmail">Email <span class="text-destructive">*</span></label>
               <input
-                type="text"
-                [(ngModel)]="confirmSlugInput"
-                placeholder="Enter slug to confirm..."
-                class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-destructive font-mono"
+                id="tmEmail"
+                type="email"
+                formControlName="email"
+                placeholder="manager@tenant.com"
+                class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-foreground mb-1" for="tmFirstName">First Name</label>
+                <input
+                  id="tmFirstName"
+                  type="text"
+                  formControlName="firstName"
+                  placeholder="Jane"
+                  class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-foreground mb-1" for="tmLastName">Last Name</label>
+                <input
+                  id="tmLastName"
+                  type="text"
+                  formControlName="lastName"
+                  placeholder="Doe"
+                  class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t flex items-center justify-end space-x-2">
+              <button
+                type="button"
+                (click)="closeInviteModal()"
+                class="px-3 py-1.5 border rounded-md text-xs font-semibold hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                [disabled]="inviteForm.invalid || isSubmittingInvite()"
+                class="px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+              >
+                {{ isSubmittingInvite() ? 'Assigning...' : 'Assign Privileges' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Revoke Privileges Confirmation Modal -->
+      <div
+        *ngIf="showRevokeModal()"
+        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      >
+        <div class="bg-card border rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-foreground">Revoke Tenant Manager Privileges</h3>
+            <p class="text-xs text-muted-foreground mt-2 leading-relaxed">
+              Are you sure you want to revoke Tenant Manager privileges from
+              <strong class="text-foreground">{{ managerToRevoke()?.email }}</strong>?
+            </p>
+            <div class="mt-3 p-3 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300">
+              This action immediately terminates their console access. <strong>The user will NOT be deleted</strong> and will remain as a regular user in the tenant.
+            </div>
+          </div>
+
+          <div *ngIf="revokeError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
+            {{ revokeError() }}
+          </div>
+
+          <div class="pt-4 border-t flex items-center justify-end space-x-2">
+            <button
+              (click)="closeRevokeModal()"
+              class="px-3 py-1.5 border rounded-md text-xs font-semibold hover:bg-muted transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              (click)="onConfirmRevoke()"
+              [disabled]="isRevoking()"
+              class="px-3.5 py-1.5 bg-destructive text-destructive-foreground text-xs font-semibold rounded-md hover:bg-destructive/90 transition-colors shadow-sm disabled:opacity-50"
+            >
+              {{ isRevoking() ? 'Revoking...' : 'Revoke Privileges' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delete Confirmation Modal -->
+      <div
+        *ngIf="showDeleteModal()"
+        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      >
+        <div class="bg-card border rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-foreground">Delete Tenant</h3>
+            <p class="text-xs text-muted-foreground mt-1">
+              This action cannot be undone. To delete this tenant, you must first disable it, and then type the tenant slug
+              <strong class="text-foreground">{{ tenant()?.slug }}</strong> below.
+            </p>
           </div>
 
           <div *ngIf="deleteError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
             {{ deleteError() }}
           </div>
 
-          <div class="flex justify-end space-x-2 pt-2 border-t">
+          <div *ngIf="tenant()?.status !== 'INACTIVE'" class="p-3 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300">
+            Tenant is currently ACTIVE. You must disable the tenant before it can be deleted.
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-foreground mb-1">
+              Confirm Tenant Slug
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="confirmSlugInput"
+              placeholder="Type slug to confirm"
+              [disabled]="tenant()?.status !== 'INACTIVE'"
+              class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+            />
+          </div>
+
+          <div class="pt-4 border-t flex items-center justify-end space-x-2">
             <button
               (click)="closeDeleteModal()"
               class="px-3 py-1.5 border rounded-md text-xs font-semibold hover:bg-muted transition-colors"
@@ -220,6 +414,7 @@ export class TenantDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private tenantService = inject(TenantManagementService);
+  private tenantManagerService = inject(TenantManagerManagementService);
   private appService = inject(AppManagementService);
   private fb = inject(FormBuilder);
 
@@ -229,23 +424,39 @@ export class TenantDetailComponent implements OnInit {
   tenant = signal<TenantResponse | null>(null);
   app = signal<AppResponse | null>(null);
   roles = signal<RoleResponse[]>([]);
+  tenantManagers = signal<TenantManagerResponse[]>([]);
 
-  activeTab = signal<'settings'>('settings');
+  activeTab = signal<'settings' | 'tenant-managers'>('settings');
 
   message = signal<string | null>(null);
   error = signal<string | null>(null);
   deleteError = signal<string | null>(null);
+  inviteError = signal<string | null>(null);
+  revokeError = signal<string | null>(null);
 
   isSavingSettings = signal<boolean>(false);
   isActionLoading = signal<boolean>(false);
   isDeleting = signal<boolean>(false);
+  isLoadingManagers = signal<boolean>(false);
+  isSubmittingInvite = signal<boolean>(false);
+  isRevoking = signal<boolean>(false);
+
   showDeleteModal = signal<boolean>(false);
+  showInviteModal = signal<boolean>(false);
+  showRevokeModal = signal<boolean>(false);
+  managerToRevoke = signal<TenantManagerResponse | null>(null);
   confirmSlugInput = '';
 
   settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
     selfRegistrationEnabled: [true],
     defaultRoleId: [null as string | null]
+  });
+
+  inviteForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    firstName: [''],
+    lastName: ['']
   });
 
   get selectableRoles(): () => RoleResponse[] {
@@ -292,6 +503,100 @@ export class TenantDetailComponent implements OnInit {
     this.tenantService.listRoles(this.appId(), this.tenantId()).subscribe({
       next: (roles) => this.roles.set(roles),
       error: (err) => console.error('Failed to load tenant roles', err)
+    });
+  }
+
+  onSelectTenantManagersTab(): void {
+    this.activeTab.set('tenant-managers');
+    this.loadTenantManagers();
+  }
+
+  loadTenantManagers(): void {
+    this.isLoadingManagers.set(true);
+    this.tenantManagerService.listTenantManagers(this.appId(), this.tenantId()).subscribe({
+      next: (managers) => {
+        this.tenantManagers.set(managers);
+        this.isLoadingManagers.set(false);
+      },
+      error: (err) => {
+        this.isLoadingManagers.set(false);
+        this.error.set(err?.error?.detail || err?.error?.message || 'Failed to load tenant managers.');
+      }
+    });
+  }
+
+  openInviteModal(): void {
+    this.inviteForm.reset();
+    this.inviteError.set(null);
+    this.showInviteModal.set(true);
+  }
+
+  closeInviteModal(): void {
+    this.showInviteModal.set(false);
+    this.inviteError.set(null);
+  }
+
+  onConfirmInvite(): void {
+    if (this.inviteForm.invalid || this.isSubmittingInvite()) {
+      return;
+    }
+
+    this.isSubmittingInvite.set(true);
+    this.inviteError.set(null);
+
+    const val = this.inviteForm.value;
+    const request = {
+      email: val.email!.trim().toLowerCase(),
+      firstName: val.firstName?.trim() || undefined,
+      lastName: val.lastName?.trim() || undefined
+    };
+
+    this.tenantManagerService.assignOrInviteTenantManager(this.appId(), this.tenantId(), request).subscribe({
+      next: () => {
+        this.isSubmittingInvite.set(false);
+        this.closeInviteModal();
+        this.message.set(`Tenant Manager assigned successfully.`);
+        this.loadTenantManagers();
+      },
+      error: (err) => {
+        this.isSubmittingInvite.set(false);
+        this.inviteError.set(err?.error?.detail || err?.error?.message || 'Failed to assign tenant manager.');
+      }
+    });
+  }
+
+  openRevokeModal(manager: TenantManagerResponse): void {
+    this.managerToRevoke.set(manager);
+    this.revokeError.set(null);
+    this.showRevokeModal.set(true);
+  }
+
+  closeRevokeModal(): void {
+    this.showRevokeModal.set(false);
+    this.managerToRevoke.set(null);
+    this.revokeError.set(null);
+  }
+
+  onConfirmRevoke(): void {
+    const tm = this.managerToRevoke();
+    if (!tm || this.isRevoking()) {
+      return;
+    }
+
+    this.isRevoking.set(true);
+    this.revokeError.set(null);
+
+    this.tenantManagerService.revokeTenantManager(this.appId(), this.tenantId(), tm.userId!).subscribe({
+      next: () => {
+        this.isRevoking.set(false);
+        this.closeRevokeModal();
+        this.message.set(`Tenant Manager privileges revoked for ${tm.email}. User account is preserved.`);
+        this.loadTenantManagers();
+      },
+      error: (err) => {
+        this.isRevoking.set(false);
+        this.revokeError.set(err?.error?.detail || err?.error?.message || 'Failed to revoke privileges.');
+      }
     });
   }
 
