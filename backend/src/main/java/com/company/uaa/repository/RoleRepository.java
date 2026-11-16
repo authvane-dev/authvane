@@ -18,4 +18,16 @@ public interface RoleRepository extends JpaRepository<Role, UUID> {
     List<Role> findByAppId(UUID appId);
 
     boolean existsByTenantIdAndName(UUID tenantId, String name);
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT r.id, p.name
+        FROM Role r
+        LEFT JOIN RolePermission rp ON rp.id.roleId = r.id AND rp.app.id = :appId
+        LEFT JOIN rp.permission p ON p.status = com.company.uaa.model.enums.PermissionStatus.ACTIVE
+        WHERE r.app.id = :appId
+          AND r.id IN :roleIds
+    """)
+    List<Object[]> resolveRolePermissions(
+            @org.springframework.data.repository.query.Param("appId") UUID appId,
+            @org.springframework.data.repository.query.Param("roleIds") java.util.Collection<UUID> roleIds);
 }

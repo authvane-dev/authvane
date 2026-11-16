@@ -1,5 +1,6 @@
 package com.company.uaa.dto.permission;
 
+import com.company.uaa.model.core.EndpointDefinition;
 import com.company.uaa.model.enums.PermissionSource;
 import com.company.uaa.model.enums.PermissionStatus;
 import lombok.AllArgsConstructor;
@@ -21,12 +22,10 @@ public class PermissionResponse {
     private String name;
     private String groupName;
     private String description;
-    private List<EndpointDefinitionDto> endpoints;
+    private List<EndpointDefinition> endpoints;
     private PermissionSource source;
     private UUID registeredByClientId;
     private PermissionStatus status;
     private Instant createdAt;
     private Instant updatedAt;
-    private String createdBy;
-    private String updatedBy;
 }

@@ -149,7 +149,7 @@ class MapperTests {
         App app = new App();
         app.setId(UUID.randomUUID());
 
-        List<EndpointDefinitionDto> endpoints = List.of(new EndpointDefinitionDto("GET", "/api/v1/invoices"));
+        List<com.company.uaa.model.core.EndpointDefinition> endpoints = List.of(new com.company.uaa.model.core.EndpointDefinition("GET", "/api/v1/invoices"));
         CreatePermissionRequest req = CreatePermissionRequest.builder()
                 .appId(app.getId())
                 .name("invoice:read")

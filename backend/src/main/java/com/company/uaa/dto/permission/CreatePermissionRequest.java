@@ -1,7 +1,9 @@
 package com.company.uaa.dto.permission;
 
+import com.company.uaa.model.core.EndpointDefinition;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,11 +19,11 @@ import java.util.UUID;
 @Builder
 public class CreatePermissionRequest {
 
-    @NotNull
     private UUID appId;
 
     @NotBlank
     @Size(max = 150)
+    @Pattern(regexp = "^[a-z0-9:._-]+$", message = "Permission name must contain only lowercase alphanumeric characters and ':', '.', '_', '-'")
     private String name;
 
     @NotBlank
@@ -31,5 +33,5 @@ public class CreatePermissionRequest {
     @Size(max = 255)
     private String description;
 
-    private List<EndpointDefinitionDto> endpoints;
+    private List<@Valid EndpointDefinition> endpoints;
 }

@@ -2,6 +2,7 @@ package com.company.uaa.config;
 
 import com.company.uaa.config.security.ProblemAccessDeniedHandler;
 import com.company.uaa.config.security.ProblemAuthenticationEntryPoint;
+import com.company.uaa.config.security.ServiceClientAuthenticationFilter;
 import com.company.uaa.config.security.UaaCorsConfigurationSource;
 import com.company.uaa.config.security.UaaIssuerAuthenticationManagerResolver;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -22,6 +24,7 @@ public class SecurityConfig {
     private final ProblemAuthenticationEntryPoint authenticationEntryPoint;
     private final ProblemAccessDeniedHandler accessDeniedHandler;
     private final UaaCorsConfigurationSource corsConfigurationSource;
+    private final ServiceClientAuthenticationFilter serviceClientAuthenticationFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -41,10 +44,11 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
-                        .requestMatchers("/*/service/**").denyAll()
+                        .requestMatchers("/*/service/**").hasAuthority("ROLE_SERVICE_CLIENT")
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().denyAll()
                 )
+                .addFilterBefore(serviceClientAuthenticationFilter, BearerTokenAuthenticationFilter.class)
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .authenticationManagerResolver(authenticationManagerResolver)
                         .authenticationEntryPoint(authenticationEntryPoint)

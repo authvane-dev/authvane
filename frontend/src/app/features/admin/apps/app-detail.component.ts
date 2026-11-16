@@ -1,21 +1,28 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppManagementService } from '../../../core/api/api/app-management.service';
 import { SigningKeysManagementService } from '../../../core/api/api/signing-keys-management.service';
 import { AppManagerManagementService } from '../../../core/api/api/app-manager-management.service';
 import { ClientManagementService } from '../../../core/api/api/client-management.service';
+import { PermissionCatalogManagementService } from '../../../core/api/api/permission-catalog-management.service';
 import { AppResponse } from '../../../core/api/model/app-response';
 import { SigningKeyResponse } from '../../../core/api/model/signing-key-response';
 import { ManagerResponse } from '../../../core/api/model/manager-response';
 import { ClientResponse } from '../../../core/api/model/client-response';
+import { PermissionResponse } from '../../../core/api/model/permission-response';
 import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
+
+export interface GroupedPermissionList {
+  groupName: string;
+  items: PermissionResponse[];
+}
 
 @Component({
   selector: 'app-admin-app-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
   template: `
     <div class="space-y-6">
       <!-- Breadcrumbs and Header -->
@@ -63,6 +70,13 @@ import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/creat
           [ngClass]="activeTab() === 'clients' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
           Clients
+        </button>
+        <button
+          (click)="activeTab.set('permissions')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'permissions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Permissions
         </button>
         <button
           (click)="activeTab.set('managers')"
@@ -282,6 +296,131 @@ import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/creat
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Permissions -->
+      <div *ngIf="activeTab() === 'permissions'" class="space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-foreground">Permission Catalog</h2>
+            <p class="text-xs text-muted-foreground mt-0.5">Application permissions available for role templates and tenant custom roles.</p>
+          </div>
+
+          <button
+            (click)="openCreatePermissionModal()"
+            class="px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            + Add Permission
+          </button>
+        </div>
+
+        <div *ngIf="permissionMessage()" class="p-3 rounded-md bg-green-500/10 border border-green-500/20 text-xs text-green-700 dark:text-green-300">
+          {{ permissionMessage() }}
+        </div>
+        <div *ngIf="permissionError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
+          {{ permissionError() }}
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-card border rounded-lg text-xs">
+          <div class="flex items-center space-x-3">
+            <input
+              type="text"
+              [(ngModel)]="permissionSearch"
+              placeholder="Search permissions..."
+              class="px-3 py-1.5 border rounded-md text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary w-48"
+            />
+
+            <select
+              [(ngModel)]="permissionSourceFilter"
+              class="px-2.5 py-1.5 border rounded-md text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="ALL">All Sources</option>
+              <option value="CODE">Code (Service)</option>
+              <option value="MANUAL">Manual</option>
+            </select>
+          </div>
+
+          <label class="flex items-center space-x-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              [(ngModel)]="hideDeprecatedPermissions"
+              class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+            />
+            <span class="text-muted-foreground font-medium">Hide Deprecated</span>
+          </label>
+        </div>
+
+        <!-- Grouped Permissions List -->
+        <div *ngIf="filteredGroups().length === 0" class="text-xs text-muted-foreground p-8 text-center border rounded-lg bg-card">
+          No permissions found matching your criteria.
+        </div>
+
+        <div *ngFor="let group of filteredGroups()" class="border rounded-lg bg-card overflow-hidden">
+          <div class="px-4 py-2.5 bg-muted/40 border-b flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-foreground">{{ group.groupName }}</span>
+            <span class="text-[11px] text-muted-foreground">{{ group.items.length }} permissions</span>
+          </div>
+
+          <div class="divide-y divide-border">
+            <div
+              *ngFor="let p of group.items"
+              class="p-4 flex items-start justify-between gap-4 transition-colors"
+              [ngClass]="{ 'opacity-60 bg-muted/20': p.status === 'DEPRECATED' }"
+            >
+              <div class="space-y-1">
+                <div class="flex items-center space-x-2.5">
+                  <span class="font-mono text-xs font-semibold text-foreground">{{ p.name }}</span>
+                  <span
+                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
+                    [ngClass]="{
+                      'bg-purple-500/10 text-purple-700 dark:text-purple-300': p.source === 'CODE',
+                      'bg-sky-500/10 text-sky-700 dark:text-sky-300': p.source === 'MANUAL'
+                    }"
+                  >
+                    {{ p.source }}
+                  </span>
+                  <span
+                    *ngIf="p.status === 'DEPRECATED'"
+                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-destructive/10 text-destructive"
+                  >
+                    Deprecated
+                  </span>
+                </div>
+
+                <p *ngIf="p.description" class="text-xs text-muted-foreground">{{ p.description }}</p>
+
+                <!-- Endpoints -->
+                <div *ngIf="p.endpoints && p.endpoints.length > 0" class="flex flex-wrap gap-1.5 pt-1">
+                  <span
+                    *ngFor="let ep of p.endpoints"
+                    class="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] bg-muted text-foreground border"
+                  >
+                    <span class="font-bold mr-1">{{ ep.method }}</span> {{ ep.path }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="shrink-0 flex items-center space-x-2">
+                <ng-container *ngIf="p.source === 'MANUAL'">
+                  <button
+                    (click)="openEditPermissionModal(p)"
+                    class="text-xs text-primary hover:underline font-medium"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    (click)="openDeletePermissionModal(p)"
+                    class="text-xs text-destructive hover:underline font-medium"
+                  >
+                    Delete
+                  </button>
+                </ng-container>
+                <span *ngIf="p.source === 'CODE'" class="text-[11px] text-muted-foreground italic">Code-managed</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -662,6 +801,174 @@ import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/creat
         </div>
       </div>
 
+      <!-- Create Permission Modal -->
+      <div
+        *ngIf="showCreatePermissionModal()"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
+      >
+        <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-foreground">Create Manual Permission</h2>
+            <button (click)="closeCreatePermissionModal()" class="text-muted-foreground hover:text-foreground text-sm font-semibold">✕</button>
+          </div>
+
+          <div *ngIf="createPermissionError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
+            {{ createPermissionError() }}
+          </div>
+
+          <form [formGroup]="createPermissionForm" (ngSubmit)="onCreatePermissionSubmit()" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="permName">Permission Name</label>
+              <input
+                id="permName"
+                type="text"
+                formControlName="name"
+                placeholder="e.g. invoice:charge or report:download"
+                class="w-full px-3 py-2 border rounded-md font-mono text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <p class="text-[11px] text-muted-foreground mt-1">Lowercase letters, numbers, and :, ., _, -</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="permGroup">Group Name</label>
+              <input
+                id="permGroup"
+                type="text"
+                formControlName="groupName"
+                placeholder="e.g. Invoices, Reports, System"
+                class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="permDesc">Description</label>
+              <textarea
+                id="permDesc"
+                rows="2"
+                formControlName="description"
+                placeholder="Brief description of this permission..."
+                class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              ></textarea>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+              <button
+                type="button"
+                (click)="closeCreatePermissionModal()"
+                class="px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                [disabled]="createPermissionForm.invalid || creatingPermission()"
+                class="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              >
+                <span *ngIf="creatingPermission()">Creating...</span>
+                <span *ngIf="!creatingPermission()">Create Permission</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Edit Permission Modal -->
+      <div
+        *ngIf="showEditPermissionModal() && targetPermission()"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
+      >
+        <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-foreground">Edit Manual Permission</h2>
+            <button (click)="closeEditPermissionModal()" class="text-muted-foreground hover:text-foreground text-sm font-semibold">✕</button>
+          </div>
+
+          <div *ngIf="editPermissionError()" class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
+            {{ editPermissionError() }}
+          </div>
+
+          <form [formGroup]="editPermissionForm" (ngSubmit)="onEditPermissionSubmit()" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1">Permission Name</label>
+              <input
+                type="text"
+                [value]="targetPermission()?.name"
+                disabled
+                class="w-full px-3 py-2 border rounded-md font-mono text-xs bg-muted text-muted-foreground cursor-not-allowed"
+              />
+              <p class="text-[11px] text-muted-foreground mt-1">Permission name is immutable.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="editGroup">Group Name</label>
+              <input
+                id="editGroup"
+                type="text"
+                formControlName="groupName"
+                class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-foreground mb-1" for="editDesc">Description</label>
+              <textarea
+                id="editDesc"
+                rows="2"
+                formControlName="description"
+                class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+              ></textarea>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+              <button
+                type="button"
+                (click)="closeEditPermissionModal()"
+                class="px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                [disabled]="editPermissionForm.invalid || editingPermission()"
+                class="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              >
+                <span *ngIf="editingPermission()">Saving...</span>
+                <span *ngIf="!editingPermission()">Save Changes</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Delete Permission Modal -->
+      <div
+        *ngIf="showDeletePermissionModal() && targetPermission()"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
+      >
+        <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+          <h2 class="text-lg font-bold text-foreground">Delete Permission?</h2>
+          <p class="text-xs text-muted-foreground">
+            Are you sure you want to delete permission <strong>{{ targetPermission()?.name }}</strong>? If this permission is currently assigned to any roles or role templates, it cannot be deleted.
+          </p>
+          <div class="flex justify-end space-x-2 pt-2">
+            <button
+              type="button"
+              (click)="showDeletePermissionModal.set(false)"
+              class="px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              (click)="onConfirmDeletePermission()"
+              class="px-4 py-2 bg-destructive text-destructive-foreground text-sm font-medium rounded-md hover:bg-destructive/90 transition-colors"
+            >
+              Delete Permission
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Invite Manager Modal -->
       <div
         *ngIf="showInviteModal()"
@@ -856,13 +1163,54 @@ export class AppDetailComponent implements OnInit {
   private signingKeysManagementService = inject(SigningKeysManagementService);
   private appManagerManagementService = inject(AppManagerManagementService);
   private clientManagementService = inject(ClientManagementService);
+  private permissionService = inject(PermissionCatalogManagementService);
 
   appId = '';
   app = signal<AppResponse | null>(null);
   keys = signal<SigningKeyResponse[]>([]);
   managers = signal<ManagerResponse[]>([]);
   clients = signal<ClientResponse[]>([]);
-  activeTab = signal<'settings' | 'clients' | 'managers' | 'keys'>('settings');
+  permissions = signal<PermissionResponse[]>([]);
+  activeTab = signal<'settings' | 'clients' | 'permissions' | 'managers' | 'keys'>('settings');
+
+  // Filters for permissions
+  permissionSearch = '';
+  permissionSourceFilter = 'ALL';
+  hideDeprecatedPermissions = false;
+
+  filteredGroups = computed<GroupedPermissionList[]>(() => {
+    let list = this.permissions();
+
+    if (this.hideDeprecatedPermissions) {
+      list = list.filter(p => p.status !== 'DEPRECATED');
+    }
+
+    if (this.permissionSourceFilter !== 'ALL') {
+      list = list.filter(p => p.source === this.permissionSourceFilter);
+    }
+
+    if (this.permissionSearch.trim()) {
+      const q = this.permissionSearch.trim().toLowerCase();
+      list = list.filter(p =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.groupName && p.groupName.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q))
+      );
+    }
+
+    const map = new Map<string, PermissionResponse[]>();
+    for (const p of list) {
+      const g = p.groupName || 'Default';
+      if (!map.has(g)) {
+        map.set(g, []);
+      }
+      map.get(g)!.push(p);
+    }
+
+    return Array.from(map.entries())
+      .map(([groupName, items]) => ({ groupName, items }))
+      .sort((a, b) => a.groupName.localeCompare(b.groupName));
+  });
 
   savingSettings = signal(false);
   rotatingKey = signal(false);
@@ -870,6 +1218,8 @@ export class AppDetailComponent implements OnInit {
   creatingClient = signal(false);
   rotatingSecret = signal(false);
   secretCopied = signal(false);
+  creatingPermission = signal(false);
+  editingPermission = signal(false);
 
   settingsMessage = signal<string | null>(null);
   settingsError = signal<string | null>(null);
@@ -883,6 +1233,11 @@ export class AppDetailComponent implements OnInit {
   clientError = signal<string | null>(null);
   createClientError = signal<string | null>(null);
 
+  permissionMessage = signal<string | null>(null);
+  permissionError = signal<string | null>(null);
+  createPermissionError = signal<string | null>(null);
+  editPermissionError = signal<string | null>(null);
+
   showDisableConfirm = signal(false);
   showRotateConfirm = signal(false);
   showInviteModal = signal(false);
@@ -895,8 +1250,13 @@ export class AppDetailComponent implements OnInit {
   showDisableClientModal = signal(false);
   showDeleteClientModal = signal(false);
 
+  showCreatePermissionModal = signal(false);
+  showEditPermissionModal = signal(false);
+  showDeletePermissionModal = signal(false);
+
   targetManager = signal<ManagerResponse | null>(null);
   targetClient = signal<ClientResponse | null>(null);
+  targetPermission = signal<PermissionResponse | null>(null);
   revealedSecret = signal<{ name: string; clientId: string; secret: string } | null>(null);
 
   settingsForm = this.fb.group({
@@ -916,6 +1276,17 @@ export class AppDetailComponent implements OnInit {
     allowedOrigins: ['']
   });
 
+  createPermissionForm = this.fb.group({
+    name: ['', [Validators.required, Validators.pattern(/^[a-z0-9:._-]+$/), Validators.maxLength(150)]],
+    groupName: ['', [Validators.required, Validators.maxLength(100)]],
+    description: ['', [Validators.maxLength(255)]]
+  });
+
+  editPermissionForm = this.fb.group({
+    groupName: ['', [Validators.required, Validators.maxLength(100)]],
+    description: ['', [Validators.maxLength(255)]]
+  });
+
   ngOnInit(): void {
     this.appId = this.route.snapshot.paramMap.get('appId') || '';
     if (!this.appId) {
@@ -927,6 +1298,7 @@ export class AppDetailComponent implements OnInit {
     this.loadKeys();
     this.loadManagers();
     this.loadClients();
+    this.loadPermissions();
   }
 
   loadApp(): void {
@@ -966,6 +1338,15 @@ export class AppDetailComponent implements OnInit {
     this.clientManagementService.listClients(this.appId).subscribe({
       next: (clients) => {
         this.clients.set(clients || []);
+      },
+      error: () => {}
+    });
+  }
+
+  loadPermissions(): void {
+    this.permissionService.listPermissions(this.appId).subscribe({
+      next: (perms) => {
+        this.permissions.set(perms || []);
       },
       error: () => {}
     });
@@ -1290,6 +1671,111 @@ export class AppDetailComponent implements OnInit {
       },
       error: (err) => {
         this.clientError.set(err?.error?.detail || err?.message || 'Failed to delete client.');
+      }
+    });
+  }
+
+  // --- Permissions Management ---
+
+  openCreatePermissionModal(): void {
+    this.createPermissionForm.reset();
+    this.createPermissionError.set(null);
+    this.showCreatePermissionModal.set(true);
+  }
+
+  closeCreatePermissionModal(): void {
+    this.showCreatePermissionModal.set(false);
+  }
+
+  onCreatePermissionSubmit(): void {
+    if (this.createPermissionForm.invalid) {
+      return;
+    }
+
+    this.creatingPermission.set(true);
+    this.createPermissionError.set(null);
+
+    const val = this.createPermissionForm.value;
+
+    this.permissionService.createPermission(this.appId, {
+      name: val.name!,
+      groupName: val.groupName!,
+      description: val.description || undefined
+    }).subscribe({
+      next: (res) => {
+        this.creatingPermission.set(false);
+        this.closeCreatePermissionModal();
+        this.permissionMessage.set(`Permission "${res.name}" created successfully.`);
+        this.loadPermissions();
+      },
+      error: (err) => {
+        this.creatingPermission.set(false);
+        this.createPermissionError.set(err?.error?.detail || err?.message || 'Failed to create permission.');
+      }
+    });
+  }
+
+  openEditPermissionModal(permission: PermissionResponse): void {
+    this.targetPermission.set(permission);
+    this.editPermissionError.set(null);
+    this.editPermissionForm.patchValue({
+      groupName: permission.groupName || '',
+      description: permission.description || ''
+    });
+    this.showEditPermissionModal.set(true);
+  }
+
+  closeEditPermissionModal(): void {
+    this.showEditPermissionModal.set(false);
+  }
+
+  onEditPermissionSubmit(): void {
+    const target = this.targetPermission();
+    if (!target || !target.id || this.editPermissionForm.invalid) {
+      return;
+    }
+
+    this.editingPermission.set(true);
+    this.editPermissionError.set(null);
+
+    const val = this.editPermissionForm.value;
+
+    this.permissionService.updatePermission(this.appId, target.id, {
+      groupName: val.groupName || undefined,
+      description: val.description || undefined
+    }).subscribe({
+      next: () => {
+        this.editingPermission.set(false);
+        this.closeEditPermissionModal();
+        this.permissionMessage.set(`Permission "${target.name}" updated successfully.`);
+        this.loadPermissions();
+      },
+      error: (err) => {
+        this.editingPermission.set(false);
+        this.editPermissionError.set(err?.error?.detail || err?.message || 'Failed to update permission.');
+      }
+    });
+  }
+
+  openDeletePermissionModal(permission: PermissionResponse): void {
+    this.targetPermission.set(permission);
+    this.showDeletePermissionModal.set(true);
+  }
+
+  onConfirmDeletePermission(): void {
+    const target = this.targetPermission();
+    if (!target || !target.id) {
+      return;
+    }
+
+    this.showDeletePermissionModal.set(false);
+    this.permissionService.deletePermission(this.appId, target.id).subscribe({
+      next: () => {
+        this.permissionMessage.set(`Permission "${target.name}" deleted successfully.`);
+        this.loadPermissions();
+      },
+      error: (err) => {
+        this.permissionError.set(err?.error?.detail || err?.message || 'Failed to delete permission.');
       }
     });
   }
