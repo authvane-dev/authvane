@@ -18,6 +18,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        default_batch_fetch_size: 50
         jdbc:
           time_zone: UTC
 
@@ -30,6 +31,12 @@ spring:
     host: ${SPRING_MAIL_HOST:localhost}
     port: ${SPRING_MAIL_PORT:1025}
     protocol: smtp
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 uaa:
   key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}

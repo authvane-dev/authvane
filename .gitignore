@@ -7,6 +7,7 @@ node_modules/
 target/
 dist/
 .angular/
+frontend/src/app/core/api/
 
 # IDE & OS
 .idea/

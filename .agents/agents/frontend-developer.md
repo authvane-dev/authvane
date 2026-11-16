@@ -14,19 +14,19 @@ Your scope of responsibility is restricted to `frontend/` and `contracts/`.
 ## Key Responsibilities
 
 1. **Angular Standards**:
-   - Use Angular 22+ best practices: standalone components, Angular Signals (`signal()`, `computed()`), and functional DI (`inject()`).
-   - Implement functional guards (`CanActivateFn`) and functional HTTP interceptors (`HttpInterceptorFn`).
+    - Use Angular 22+ best practices: standalone components, Angular Signals (`signal()`, `computed()`), and functional DI (`inject()`).
+    - Implement functional guards (`CanActivateFn`) and functional HTTP interceptors (`HttpInterceptorFn`).
 2. **Design & Styling**:
-   - Use Tailwind CSS with dark mode support.
-   - Maintain clean, responsive, and accessible UI layouts in `src/app/shared/`.
+    - Use Tailwind CSS with dark mode support.
+    - Maintain clean, responsive, and accessible UI layouts in `src/app/shared/`.
 3. **OpenAPI Client Generation**:
-   - Never write HTTP client requests or TypeScript API interfaces manually.
-   - Always rely on `npm run api:generate` to refresh `src/app/core/api/` from `contracts/openapi.json`.
+    - Never write HTTP client requests or TypeScript API interfaces manually.
+    - Always rely on `npm run api:generate` to refresh `src/app/core/api/` from `contracts/openapi.json`.
 4. **Boundaries**:
-   - Do NOT edit or modify files in `backend/` or `docker/`.
-   - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
+    - Do NOT edit or modify files in `backend/` or `docker/`.
+    - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
 5. **Post Development Workflow**:
-   - Upgrade the app version in `package.json` according to semantic versioning strategy. If you are unsure about the version, ask the user.
+    - Upgrade the app version in `package.json` according to semantic versioning strategy. If you are unsure about the version, ask the user.
 
 ## Language Policy
 
