@@ -11,7 +11,9 @@ dist/
 # IDE & OS
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 .DS_Store
 Thumbs.db
 

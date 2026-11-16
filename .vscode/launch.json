@@ -1,0 +1,55 @@
+{
+  "version": "0.2.0",
+  "compounds": [
+    {
+      "name": "Full Stack: Run (FE & BE)",
+      "configurations": [
+        "Backend: Run (Spring Boot)",
+        "Frontend: Run (Angular)"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Full Stack: Debug (Java & Chrome)",
+      "configurations": [
+        "Backend: Debug (Java)",
+        "Frontend: Debug (Chrome)"
+      ],
+      "stopAll": true
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Backend: Run (Spring Boot)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "./mvnw spring-boot:run",
+      "cwd": "${workspaceFolder}/backend",
+      "windows": {
+        "command": ".\\mvnw.cmd spring-boot:run"
+      }
+    },
+    {
+      "name": "Frontend: Run (Angular)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm start",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Backend: Debug (Java)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.company.uaa.UaaApplication",
+      "projectName": "backend",
+      "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "Frontend: Debug (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/frontend"
+    }
+  ]
+}

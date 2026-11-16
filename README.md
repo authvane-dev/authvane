@@ -1,10 +1,10 @@
 # UAA (User Account and Authentication) Monorepo
 
-Headless Kimlik Doğrulama ve Kullanıcı Yönetim Sistemi monorepo projesi.
+Headless Identity & Access Management (IAM) monorepo project.
 
 ---
 
-## 1. Monorepo Dizin Yapısı
+## 1. Monorepo Directory Structure
 
 ```text
 uaa/
@@ -49,9 +49,9 @@ uaa/
 
 ---
 
-## 2. Geliştirme Ortamı ve Çalıştırma Adımları
+## 2. Development Environment and Getting Started
 
-### Adım 1: Yerel Altyapının Ayağa Kaldırılması (Docker)
+### Step 1: Start Local Infrastructure (Docker)
 ```bash
 cd docker
 docker compose up -d
@@ -59,7 +59,7 @@ docker compose up -d
 - PostgreSQL: `localhost:5432` (`uaa`/`uaa`)
 - Mailpit Web UI: `http://localhost:8025` (SMTP: `localhost:1025`)
 
-### Adım 2: Backend Başlatılması ve Kontratın Güncellenmesi
+### Step 2: Start Backend and Update Contracts
 ```bash
 cd backend
 ./mvnw clean compile
@@ -68,13 +68,13 @@ cd backend
 ```
 - Backend API: `http://localhost:8080`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI Schema Doğrulama ve Üretim: `./mvnw clean verify` (PostgreSQL çalışırken `contracts/openapi.json` dosyasını günceller)
+- OpenAPI Schema Verification and Generation: `./mvnw clean verify` (updates `contracts/openapi.json` while PostgreSQL is running)
 
-### Adım 3: Frontend TypeScript API Kodlarının Üretimi ve Başlatılması
+### Step 3: Generate Frontend TypeScript API Clients and Start Console
 ```bash
 cd frontend
 npm install
 npm run api:generate
 npm start
 ```
-- Yönetim Konsolu: `http://localhost:4200`
+- Management Console: `http://localhost:4200`
