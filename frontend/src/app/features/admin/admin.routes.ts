@@ -19,6 +19,11 @@ export const ADMIN_ROUTES: Routes = [
           import('./apps/app-detail.component').then((m) => m.AppDetailComponent)
       },
       {
+        path: 'apps/:appId/tenants/:tenantId',
+        loadComponent: () =>
+          import('./apps/tenants/tenant-detail.component').then((m) => m.TenantDetailComponent)
+      },
+      {
         path: '',
         redirectTo: 'apps',
         pathMatch: 'full'

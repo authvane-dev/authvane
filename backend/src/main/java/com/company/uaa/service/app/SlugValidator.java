@@ -38,4 +38,20 @@ public class SlugValidator {
             throw new ApiException(ErrorCode.INVALID_SLUG, "Invalid or reserved slug: " + slug);
         }
     }
+
+    public boolean isValidTenantSlug(String slug) {
+        if (slug == null) {
+            return false;
+        }
+        if (slug.length() < MIN_LENGTH || slug.length() > MAX_LENGTH) {
+            return false;
+        }
+        return SLUG_PATTERN.matcher(slug).matches();
+    }
+
+    public void validateTenantSlug(String slug) {
+        if (!isValidTenantSlug(slug)) {
+            throw new ApiException(ErrorCode.INVALID_SLUG, "Invalid tenant slug format: " + slug);
+        }
+    }
 }

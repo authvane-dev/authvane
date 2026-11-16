@@ -28,6 +28,8 @@ public enum ErrorCode {
     PERMISSION_READ_ONLY(HttpStatus.CONFLICT, "permission_read_only", "Code-managed permission cannot be edited or deleted manually"),
     INVALID_PERMISSION(HttpStatus.BAD_REQUEST, "invalid_permission", "Invalid or inactive permission"),
     RESERVED_ROLE_NAME(HttpStatus.BAD_REQUEST, "reserved_role_name", "Role name is reserved"),
+    INVALID_DEFAULT_ROLE(HttpStatus.BAD_REQUEST, "invalid_default_role", "Invalid default role"),
+    TENANT_MUST_BE_INACTIVE(HttpStatus.CONFLICT, "tenant_must_be_inactive", "Tenant must be inactive before deletion"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 

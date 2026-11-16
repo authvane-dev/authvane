@@ -22,6 +22,7 @@ public class TenantResponse {
     private boolean selfRegistrationEnabled;
     private UUID defaultRoleId;
     private String defaultRoleName;
+    private long userCount;
     private Instant createdAt;
     private Instant updatedAt;
     private String createdBy;

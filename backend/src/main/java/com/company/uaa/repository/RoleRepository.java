@@ -19,6 +19,10 @@ public interface RoleRepository extends JpaRepository<Role, UUID> {
 
     boolean existsByTenantIdAndName(UUID tenantId, String name);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM Role r WHERE r.tenant.id = :tenantId")
+    void deleteByTenantId(@org.springframework.data.repository.query.Param("tenantId") UUID tenantId);
+
     @org.springframework.data.jpa.repository.Query("""
         SELECT r.id, p.name
         FROM Role r

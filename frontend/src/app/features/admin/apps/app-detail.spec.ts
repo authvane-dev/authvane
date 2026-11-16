@@ -6,6 +6,7 @@ import { AppManagerManagementService } from '../../../core/api/api/app-manager-m
 import { ClientManagementService } from '../../../core/api/api/client-management.service';
 import { PermissionCatalogManagementService } from '../../../core/api/api/permission-catalog-management.service';
 import { RoleTemplatesManagementService } from '../../../core/api/api/role-templates-management.service';
+import { TenantManagementService } from '../../../core/api/api/tenant-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AppResponseStatusEnum } from '../../../core/api/model/app-response';
@@ -60,6 +61,10 @@ describe('AppDetailComponent', () => {
     updateRoleTemplate: ReturnType<typeof vi.fn>;
     deleteRoleTemplate: ReturnType<typeof vi.fn>;
     setPermissions: ReturnType<typeof vi.fn>;
+  };
+
+  let mockTenantManagementService: {
+    listTenants: ReturnType<typeof vi.fn>;
   };
 
   const mockApp = {
@@ -181,6 +186,10 @@ describe('AppDetailComponent', () => {
       setPermissions: vi.fn()
     };
 
+    mockTenantManagementService = {
+      listTenants: vi.fn().mockReturnValue(of({ content: [], totalElements: 0, totalPages: 0 }))
+    };
+
     await TestBed.configureTestingModule({
       imports: [AppDetailComponent],
       providers: [
@@ -200,7 +209,8 @@ describe('AppDetailComponent', () => {
         { provide: AppManagerManagementService, useValue: mockAppManagerManagementService },
         { provide: ClientManagementService, useValue: mockClientManagementService },
         { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
-        { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService }
+        { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService },
+        { provide: TenantManagementService, useValue: mockTenantManagementService }
       ]
     }).compileComponents();
 
@@ -232,6 +242,9 @@ describe('AppDetailComponent', () => {
 
     component.activeTab.set('role-templates');
     expect(component.activeTab()).toBe('role-templates');
+
+    component.activeTab.set('tenants');
+    expect(component.activeTab()).toBe('tenants');
 
     component.activeTab.set('managers');
     expect(component.activeTab()).toBe('managers');

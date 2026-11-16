@@ -1,7 +1,6 @@
 package com.company.uaa.dto.tenant;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -17,17 +16,17 @@ import java.util.UUID;
 @Builder
 public class CreateTenantRequest {
 
-    @NotNull
     private UUID appId;
 
-    @NotBlank
-    @Size(min = 2, max = 100)
-    @Pattern(regexp = "^[a-z0-9-]+$", message = "Slug must contain only lowercase alphanumeric characters and hyphens")
+    @NotBlank(message = "Slug is required")
+    @Size(min = 3, max = 63, message = "Slug must be between 3 and 63 characters")
+    @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$", message = "Slug must contain only lowercase alphanumeric characters and hyphens")
     private String slug;
 
-    @NotBlank
-    @Size(max = 150)
+    @NotBlank(message = "Name is required")
+    @Size(max = 150, message = "Name must not exceed 150 characters")
     private String name;
 
-    private Boolean selfRegistrationEnabled;
+    @Builder.Default
+    private Boolean selfRegistrationEnabled = true;
 }

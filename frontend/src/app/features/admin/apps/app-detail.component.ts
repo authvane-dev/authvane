@@ -14,6 +14,7 @@ import { ClientResponse } from '../../../core/api/model/client-response';
 import { PermissionResponse } from '../../../core/api/model/permission-response';
 import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
 import { RoleTemplatesComponent } from './role-templates/role-templates.component';
+import { TenantsComponent } from './tenants/tenants.component';
 
 export interface GroupedPermissionList {
   groupName: string;
@@ -23,7 +24,7 @@ export interface GroupedPermissionList {
 @Component({
   selector: 'app-admin-app-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, RoleTemplatesComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, RoleTemplatesComponent, TenantsComponent],
   template: `
     <div class="space-y-6">
       <!-- Breadcrumbs and Header -->
@@ -85,6 +86,13 @@ export interface GroupedPermissionList {
           [ngClass]="activeTab() === 'role-templates' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
           Role Templates
+        </button>
+        <button
+          (click)="activeTab.set('tenants')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'tenants' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Tenants
         </button>
         <button
           (click)="activeTab.set('managers')"
@@ -435,6 +443,11 @@ export interface GroupedPermissionList {
       <!-- Tab Content: Role Templates -->
       <div *ngIf="activeTab() === 'role-templates' && app()?.id" class="space-y-6">
         <app-role-templates [appId]="app()?.id || ''" />
+      </div>
+
+      <!-- Tab Content: Tenants -->
+      <div *ngIf="activeTab() === 'tenants' && app()?.id" class="space-y-6">
+        <app-tenants [appId]="app()?.id || ''" />
       </div>
 
       <!-- Tab Content: Managers -->
@@ -1184,7 +1197,7 @@ export class AppDetailComponent implements OnInit {
   managers = signal<ManagerResponse[]>([]);
   clients = signal<ClientResponse[]>([]);
   permissions = signal<PermissionResponse[]>([]);
-  activeTab = signal<'settings' | 'clients' | 'permissions' | 'role-templates' | 'managers' | 'keys'>('settings');
+  activeTab = signal<'settings' | 'clients' | 'permissions' | 'role-templates' | 'tenants' | 'managers' | 'keys'>('settings');
 
   // Filters for permissions
   permissionSearch = '';
