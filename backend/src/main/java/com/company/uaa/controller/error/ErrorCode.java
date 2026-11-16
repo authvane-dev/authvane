@@ -10,6 +10,8 @@ public enum ErrorCode {
     CONFLICT(HttpStatus.CONFLICT, "conflict", "Resource Conflict"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "forbidden", "Access Forbidden"),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized", "Unauthorized"),
+    INVALID_TOKEN(HttpStatus.BAD_REQUEST, "invalid_token", "Invalid Verification Token"),
+    INVALID_GRANT(HttpStatus.UNAUTHORIZED, "invalid_grant", "Invalid Grant"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 

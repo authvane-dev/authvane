@@ -19,7 +19,33 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
 
     Optional<VerificationToken> findByTokenHash(String tokenHash);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT vt FROM VerificationToken vt WHERE vt.tokenHash = :tokenHash")
+    Optional<VerificationToken> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
+
     Optional<VerificationToken> findByTokenHashAndTokenType(String tokenHash, VerificationTokenType tokenType);
+
+    @Modifying
+    @Query("""
+        UPDATE VerificationToken vt
+        SET vt.usedAt = :now
+        WHERE vt.user.id = :userId AND vt.tokenType = :tokenType AND vt.usedAt IS NULL
+    """)
+    int invalidateUnusedByUserIdAndType(
+            @Param("userId") UUID userId,
+            @Param("tokenType") VerificationTokenType tokenType,
+            @Param("now") Instant now);
+
+    @Modifying
+    @Query("""
+        UPDATE VerificationToken vt
+        SET vt.usedAt = :now
+        WHERE vt.appManager.id = :appManagerId AND vt.tokenType = :tokenType AND vt.usedAt IS NULL
+    """)
+    int invalidateUnusedByAppManagerIdAndType(
+            @Param("appManagerId") UUID appManagerId,
+            @Param("tokenType") VerificationTokenType tokenType,
+            @Param("now") Instant now);
 
     @Query("SELECT vt.id FROM VerificationToken vt WHERE vt.expiresAt < :threshold")
     List<UUID> findExpiredTokenIds(@Param("threshold") Instant threshold, Pageable pageable);
