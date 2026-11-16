@@ -31,6 +31,7 @@ import java.util.Optional;
 public class PlatformAccountService {
 
     private final AppManagerRepository appManagerRepository;
+    private final com.company.uaa.repository.AppMembershipRepository appMembershipRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final VerificationTokenService verificationTokenService;
     private final PasswordService passwordService;
@@ -40,6 +41,40 @@ public class PlatformAccountService {
     private final RateLimiter rateLimiter;
     private final AuditEventService auditEventService;
     private final Clock clock;
+
+    /**
+     * Accepts a platform invitation, sets password and personal info, activates the manager and their memberships.
+     */
+    @Transactional
+    public void acceptInvitation(com.company.uaa.dto.common.AcceptInvitationRequest request) {
+        VerificationOwner owner = verificationTokenService.consume(VerificationTokenType.INVITATION, request.token());
+
+        if (!(owner instanceof VerificationOwner.AppManagerOwner amo)) {
+            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token is not for an AppManager");
+        }
+
+        AppManager manager = appManagerRepository.findById(amo.appManagerId())
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "AppManager not found"));
+
+        // Single transaction: hash password, update name, activate account, set email_verified_at
+        manager.setPasswordHash(passwordService.hash(request.password()));
+        manager.setFirstName(request.firstName().trim());
+        manager.setLastName(request.lastName().trim());
+        manager.setStatus(AppManagerStatus.ACTIVE);
+        manager.setEmailVerifiedAt(clock.instant());
+        appManagerRepository.save(manager);
+
+        // Activate all INVITED memberships of this manager
+        java.util.List<com.company.uaa.model.entity.AppMembership> invitedMemberships =
+                appMembershipRepository.findByAppManagerIdAndStatus(manager.getId(), com.company.uaa.model.enums.AppMembershipStatus.INVITED);
+        for (com.company.uaa.model.entity.AppMembership m : invitedMemberships) {
+            m.setStatus(com.company.uaa.model.enums.AppMembershipStatus.ACTIVE);
+        }
+        appMembershipRepository.saveAll(invitedMemberships);
+
+        log.info("AppManager id={} successfully accepted invitation and activated {} memberships",
+                manager.getId(), invitedMemberships.size());
+    }
 
     /**
      * Verifies an AppManager's email address using a single-use verification token.

@@ -84,6 +84,13 @@ public class PlatformAuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/invitation/accept")
+    @Operation(summary = "Accept platform manager invitation")
+    public ResponseEntity<Void> acceptInvitation(@Valid @RequestBody com.company.uaa.dto.common.AcceptInvitationRequest request) {
+        platformAccountService.acceptInvitation(request);
+        return ResponseEntity.noContent().build();
+    }
+
     private String getClientIp(HttpServletRequest request) {
         String xf = request.getHeader("X-Forwarded-For");
         if (xf != null && !xf.isBlank()) {

@@ -32,6 +32,11 @@ export const PLATFORM_ROUTES: Routes = [
           import('../auth/platform/reset-password.component').then((m) => m.PlatformResetPasswordComponent)
       },
       {
+        path: 'accept-invitation',
+        loadComponent: () =>
+          import('../auth/platform/accept-invitation.component').then((m) => m.PlatformAcceptInvitationComponent)
+      },
+      {
         path: '',
         redirectTo: 'login',
         pathMatch: 'full'
