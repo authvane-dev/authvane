@@ -17,6 +17,9 @@ public enum ErrorCode {
     ACCOUNT_DISABLED(HttpStatus.FORBIDDEN, "account_disabled", "Account Disabled"),
     SLUG_TAKEN(HttpStatus.CONFLICT, "slug_taken", "Slug Already Taken"),
     INVALID_SLUG(HttpStatus.BAD_REQUEST, "invalid_slug", "Invalid Slug Format"),
+    ALREADY_MEMBER(HttpStatus.CONFLICT, "already_member", "User Is Already A Member Of This Application"),
+    OWNER_CANNOT_LEAVE(HttpStatus.CONFLICT, "owner_cannot_leave", "Primary Owner Cannot Leave Or Be Removed"),
+    INVALID_OWNERSHIP_TARGET(HttpStatus.CONFLICT, "invalid_ownership_target", "Invalid Target Manager For Ownership Transfer"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
