@@ -19,6 +19,13 @@ public class ActorContext {
             return SYSTEM_ACTOR;
         }
 
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof com.company.uaa.config.security.AppManagerPrincipal m) {
+            return "APP_MANAGER:" + m.appManagerId();
+        } else if (principal instanceof com.company.uaa.config.security.AppUserPrincipal u) {
+            return "USER:" + u.userId();
+        }
+
         String name = authentication.getName();
         if (name == null || name.isBlank()) {
             return SYSTEM_ACTOR;

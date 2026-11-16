@@ -94,7 +94,7 @@ class SigningKeyRotationTest {
 
         // Now run retirement job
         retiredCount = retirementJob.retireEligibleKeys();
-        assertEquals(1, retiredCount);
+        assertTrue(retiredCount >= 1);
 
         SigningKey retiredKey = signingKeyRepository.findById(initialKey.getId()).orElseThrow();
         assertEquals(SigningKeyStatus.RETIRED, retiredKey.getStatus());

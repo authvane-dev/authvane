@@ -17,6 +17,8 @@ public class UaaProperties {
      */
     private String keyEncryptionKey;
 
+    private String publicBaseUrl = "http://localhost:8080";
+
     private String consoleOrigin = "http://localhost:4200";
 
     private List<String> trustedProxies = List.of("127.0.0.1", "::1");

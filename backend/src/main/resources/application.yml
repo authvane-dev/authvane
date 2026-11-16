@@ -41,6 +41,7 @@ management:
 uaa:
   # Base64-encoded 32-byte AES-256 key for development/testing ONLY. Override with UAA_KEY_ENCRYPTION_KEY in production.
   key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
+  public-base-url: ${UAA_PUBLIC_BASE_URL:http://localhost:8080}
   console-origin: ${UAA_CONSOLE_ORIGIN:http://localhost:4200}
   trusted-proxies: ${UAA_TRUSTED_PROXIES:127.0.0.1,::1}
   tokens:
