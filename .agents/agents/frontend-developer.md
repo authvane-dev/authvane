@@ -25,6 +25,8 @@ Your scope of responsibility is restricted to `frontend/` and `contracts/`.
 4. **Boundaries**:
    - Do NOT edit or modify files in `backend/` or `docker/`.
    - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
+5. **Post Development Workflow**:
+   - Upgrade the app version in `package.json` according to semantic versioning strategy. If you are unsure about the version, ask the user.
 
 ## Language Policy
 
