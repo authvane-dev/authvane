@@ -23,6 +23,9 @@ public enum ErrorCode {
     BUILT_IN_CLIENT(HttpStatus.CONFLICT, "built_in_client", "Built-in client cannot be modified, disabled, or deleted"),
     INVALID_CLIENT(HttpStatus.UNAUTHORIZED, "invalid_client", "Client authentication failed"),
     ORIGIN_NOT_ALLOWED(HttpStatus.FORBIDDEN, "origin_not_allowed", "Origin header is not in allowed origins list"),
+    PERMISSION_OWNED_BY_OTHER_CLIENT(HttpStatus.CONFLICT, "permission_owned_by_other_client", "Permission is registered by another client or manual"),
+    PERMISSION_IN_USE(HttpStatus.CONFLICT, "permission_in_use", "Permission is in use by roles or templates"),
+    PERMISSION_READ_ONLY(HttpStatus.CONFLICT, "permission_read_only", "Code-managed permission cannot be edited or deleted manually"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 

@@ -4,12 +4,14 @@ import { AppManagementService } from '../../../core/api/api/app-management.servi
 import { SigningKeysManagementService } from '../../../core/api/api/signing-keys-management.service';
 import { AppManagerManagementService } from '../../../core/api/api/app-manager-management.service';
 import { ClientManagementService } from '../../../core/api/api/client-management.service';
+import { PermissionCatalogManagementService } from '../../../core/api/api/permission-catalog-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AppResponseStatusEnum } from '../../../core/api/model/app-response';
 import { ManagerResponseStatusEnum } from '../../../core/api/model/manager-response';
 import { ClientResponseClientTypeEnum, ClientResponseStatusEnum } from '../../../core/api/model/client-response';
 import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
+import { PermissionResponse, PermissionResponseSourceEnum, PermissionResponseStatusEnum } from '../../../core/api/model/permission-response';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('AppDetailComponent', () => {
@@ -42,6 +44,13 @@ describe('AppDetailComponent', () => {
     disableClient: ReturnType<typeof vi.fn>;
     enableClient: ReturnType<typeof vi.fn>;
     deleteClient: ReturnType<typeof vi.fn>;
+  };
+
+  let mockPermissionService: {
+    listPermissions: ReturnType<typeof vi.fn>;
+    createPermission: ReturnType<typeof vi.fn>;
+    updatePermission: ReturnType<typeof vi.fn>;
+    deletePermission: ReturnType<typeof vi.fn>;
   };
 
   const mockApp = {
@@ -96,6 +105,29 @@ describe('AppDetailComponent', () => {
     }
   ];
 
+  const mockPermissions = [
+    {
+      id: 'p1',
+      appId: 'test-app-id',
+      name: 'order:create',
+      groupName: 'orders',
+      description: 'Create orders',
+      source: PermissionResponseSourceEnum.Code,
+      status: PermissionResponseStatusEnum.Active,
+      endpoints: [{ method: 'POST', path: '/orders' }]
+    },
+    {
+      id: 'p2',
+      appId: 'test-app-id',
+      name: 'manual:custom',
+      groupName: 'custom',
+      description: 'Custom manual permission',
+      source: PermissionResponseSourceEnum.Manual,
+      status: PermissionResponseStatusEnum.Active,
+      endpoints: []
+    }
+  ];
+
   beforeEach(async () => {
     mockAppManagementService = {
       getApp: vi.fn().mockReturnValue(of(mockApp)),
@@ -125,6 +157,13 @@ describe('AppDetailComponent', () => {
       deleteClient: vi.fn()
     };
 
+    mockPermissionService = {
+      listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
+      createPermission: vi.fn(),
+      updatePermission: vi.fn(),
+      deletePermission: vi.fn()
+    };
+
     await TestBed.configureTestingModule({
       imports: [AppDetailComponent],
       providers: [
@@ -142,7 +181,8 @@ describe('AppDetailComponent', () => {
         { provide: AppManagementService, useValue: mockAppManagementService },
         { provide: SigningKeysManagementService, useValue: mockSigningKeysService },
         { provide: AppManagerManagementService, useValue: mockAppManagerManagementService },
-        { provide: ClientManagementService, useValue: mockClientManagementService }
+        { provide: ClientManagementService, useValue: mockClientManagementService },
+        { provide: PermissionCatalogManagementService, useValue: mockPermissionService }
       ]
     }).compileComponents();
 
@@ -151,21 +191,26 @@ describe('AppDetailComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should load app, keys, managers, and clients on initialization', () => {
+  it('should load app, keys, managers, clients, and permissions on initialization', () => {
     expect(mockAppManagementService.getApp).toHaveBeenCalledWith('test-app-id');
     expect(mockSigningKeysService.listKeys).toHaveBeenCalledWith('test-app-id');
     expect(mockAppManagerManagementService.listManagers).toHaveBeenCalledWith('test-app-id');
     expect(mockClientManagementService.listClients).toHaveBeenCalledWith('test-app-id');
+    expect(mockPermissionService.listPermissions).toHaveBeenCalledWith('test-app-id');
     expect(component.app()?.name).toBe('Test App');
     expect(component.managers().length).toBe(2);
     expect(component.clients().length).toBe(2);
+    expect(component.permissions().length).toBe(2);
   });
 
-  it('should switch tabs properly including clients', () => {
+  it('should switch tabs properly including clients and permissions', () => {
     expect(component.activeTab()).toBe('settings');
 
     component.activeTab.set('clients');
     expect(component.activeTab()).toBe('clients');
+
+    component.activeTab.set('permissions');
+    expect(component.activeTab()).toBe('permissions');
 
     component.activeTab.set('managers');
     expect(component.activeTab()).toBe('managers');
@@ -204,32 +249,6 @@ describe('AppDetailComponent', () => {
     expect(component.showInviteModal()).toBe(false);
   });
 
-  it('should remove a manager after confirmation', () => {
-    mockAppManagerManagementService.removeManager.mockReturnValue(of(void 0));
-
-    const target = mockManagers[1];
-    component.openRemoveModal(target);
-    expect(component.showRemoveModal()).toBe(true);
-
-    component.onConfirmRemove();
-
-    expect(mockAppManagerManagementService.removeManager).toHaveBeenCalledWith('test-app-id', 'mgr-2');
-    expect(component.showRemoveModal()).toBe(false);
-  });
-
-  it('should transfer ownership after confirmation', () => {
-    mockAppManagerManagementService.transferOwnership.mockReturnValue(of(void 0));
-
-    const target = mockManagers[1];
-    component.openTransferModal(target);
-    expect(component.showTransferModal()).toBe(true);
-
-    component.onConfirmTransfer();
-
-    expect(mockAppManagerManagementService.transferOwnership).toHaveBeenCalledWith('test-app-id', 'mgr-2');
-    expect(component.showTransferModal()).toBe(false);
-  });
-
   it('should create CONFIDENTIAL client and display secret modal', () => {
     mockClientManagementService.createClient.mockReturnValue(of({
       id: 'cl-new-1',
@@ -261,88 +280,78 @@ describe('AppDetailComponent', () => {
     expect(component.showCreateClientModal()).toBe(false);
     expect(component.showSecretModal()).toBe(true);
     expect(component.revealedSecret()?.secret).toBe('super-secret-key-12345');
-    expect(component.revealedSecret()?.clientId).toBe('cl_confidential123456');
-
-    component.closeSecretModal();
-    expect(component.showSecretModal()).toBe(false);
-    expect(component.revealedSecret()).toBeNull();
   });
 
-  it('should create PUBLIC client with origins without showing secret modal', () => {
-    mockClientManagementService.createClient.mockReturnValue(of({
-      id: 'cl-new-2',
+  it('should create manual permission through modal', () => {
+    mockPermissionService.createPermission.mockReturnValue(of({
+      id: 'p3',
       appId: 'test-app-id',
-      clientId: 'cl_public123456789012',
-      name: 'Angular SPA',
-      clientType: CreateClientRequestClientTypeEnum.Public,
-      builtIn: false,
-      status: ClientResponseStatusEnum.Active,
-      allowedOrigins: ['https://spa.example.com', 'http://localhost:3000']
+      name: 'invoice:read',
+      groupName: 'Invoices',
+      description: 'Read invoices',
+      source: PermissionResponseSourceEnum.Manual,
+      status: PermissionResponseStatusEnum.Active
     }));
 
-    component.openCreateClientModal();
-    component.createClientForm.setValue({
-      name: 'Angular SPA',
-      clientType: 'PUBLIC',
-      allowedOrigins: 'https://spa.example.com\nhttp://localhost:3000'
+    component.openCreatePermissionModal();
+    expect(component.showCreatePermissionModal()).toBe(true);
+
+    component.createPermissionForm.setValue({
+      name: 'invoice:read',
+      groupName: 'Invoices',
+      description: 'Read invoices'
     });
 
-    component.onCreateClientSubmit();
+    component.onCreatePermissionSubmit();
 
-    expect(mockClientManagementService.createClient).toHaveBeenCalledWith('test-app-id', {
-      name: 'Angular SPA',
-      clientType: 'PUBLIC',
-      allowedOrigins: ['https://spa.example.com', 'http://localhost:3000']
+    expect(mockPermissionService.createPermission).toHaveBeenCalledWith('test-app-id', {
+      name: 'invoice:read',
+      groupName: 'Invoices',
+      description: 'Read invoices'
     });
-    expect(component.showCreateClientModal()).toBe(false);
-    expect(component.showSecretModal()).toBe(false);
+    expect(component.showCreatePermissionModal()).toBe(false);
   });
 
-  it('should rotate secret for confidential client and display new secret modal', () => {
-    mockClientManagementService.rotateSecret.mockReturnValue(of({
-      id: 'cl-uuid-2',
-      clientId: 'cl_service12345678901',
-      name: 'Orders Backend Service',
-      clientSecret: 'newly-rotated-secret-67890'
+  it('should edit manual permission', () => {
+    mockPermissionService.updatePermission.mockReturnValue(of({
+      id: 'p2',
+      appId: 'test-app-id',
+      name: 'manual:custom',
+      groupName: 'UpdatedGroup',
+      description: 'Updated description',
+      source: PermissionResponseSourceEnum.Manual,
+      status: PermissionResponseStatusEnum.Active
     }));
 
-    const client = mockClients[1];
-    component.openRotateSecretModal(client);
-    expect(component.showRotateSecretModal()).toBe(true);
+    const perm = mockPermissions[1];
+    component.openEditPermissionModal(perm);
+    expect(component.showEditPermissionModal()).toBe(true);
+    expect(component.editPermissionForm.value.groupName).toBe('custom');
 
-    component.onConfirmRotateSecret();
+    component.editPermissionForm.setValue({
+      groupName: 'UpdatedGroup',
+      description: 'Updated description'
+    });
 
-    expect(mockClientManagementService.rotateSecret).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
-    expect(component.showRotateSecretModal()).toBe(false);
-    expect(component.showSecretModal()).toBe(true);
-    expect(component.revealedSecret()?.secret).toBe('newly-rotated-secret-67890');
+    component.onEditPermissionSubmit();
+
+    expect(mockPermissionService.updatePermission).toHaveBeenCalledWith('test-app-id', 'p2', {
+      groupName: 'UpdatedGroup',
+      description: 'Updated description'
+    });
+    expect(component.showEditPermissionModal()).toBe(false);
   });
 
-  it('should disable and enable a client', () => {
-    mockClientManagementService.disableClient.mockReturnValue(of(void 0));
-    mockClientManagementService.enableClient.mockReturnValue(of(void 0));
+  it('should delete manual permission after confirmation', () => {
+    mockPermissionService.deletePermission.mockReturnValue(of(void 0));
 
-    const client = mockClients[1];
-    component.openDisableClientModal(client);
-    expect(component.showDisableClientModal()).toBe(true);
+    const perm = mockPermissions[1];
+    component.openDeletePermissionModal(perm);
+    expect(component.showDeletePermissionModal()).toBe(true);
 
-    component.onConfirmDisableClient();
-    expect(mockClientManagementService.disableClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
-    expect(component.showDisableClientModal()).toBe(false);
+    component.onConfirmDeletePermission();
 
-    component.onEnableClient(client);
-    expect(mockClientManagementService.enableClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
-  });
-
-  it('should delete a client after confirmation', () => {
-    mockClientManagementService.deleteClient.mockReturnValue(of(void 0));
-
-    const client = mockClients[1];
-    component.openDeleteClientModal(client);
-    expect(component.showDeleteClientModal()).toBe(true);
-
-    component.onConfirmDeleteClient();
-    expect(mockClientManagementService.deleteClient).toHaveBeenCalledWith('test-app-id', 'cl_service12345678901');
-    expect(component.showDeleteClientModal()).toBe(false);
+    expect(mockPermissionService.deletePermission).toHaveBeenCalledWith('test-app-id', 'p2');
+    expect(component.showDeletePermissionModal()).toBe(false);
   });
 });

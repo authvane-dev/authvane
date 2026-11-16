@@ -19,6 +19,8 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
 
     void deleteByIdRoleId(UUID roleId);
 
+    boolean existsByIdPermissionId(UUID permissionId);
+
     @Query("""
         SELECT new com.company.uaa.repository.projection.RolePermissionInfo(rp.id.roleId, p.name)
         FROM RolePermission rp

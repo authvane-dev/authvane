@@ -26,8 +26,11 @@ public class AppAccessGuard {
      */
     public AppMembership requireMember(UUID appId) {
         AppManagerPrincipal principal = getCurrentAppManagerPrincipal();
+        return requireMember(appId, principal.appManagerId());
+    }
 
-        Optional<AppMembership> membershipOpt = appMembershipRepository.findByAppIdAndAppManagerId(appId, principal.appManagerId());
+    public AppMembership requireMember(UUID appId, UUID managerId) {
+        Optional<AppMembership> membershipOpt = appMembershipRepository.findByAppIdAndAppManagerId(appId, managerId);
         if (membershipOpt.isEmpty() || membershipOpt.get().getStatus() != AppMembershipStatus.ACTIVE) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Access to app is forbidden");
         }

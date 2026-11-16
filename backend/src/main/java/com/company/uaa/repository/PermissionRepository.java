@@ -3,20 +3,26 @@ package com.company.uaa.repository;
 import com.company.uaa.model.entity.Permission;
 import com.company.uaa.model.enums.PermissionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface PermissionRepository extends JpaRepository<Permission, UUID> {
+public interface PermissionRepository extends JpaRepository<Permission, UUID>, JpaSpecificationExecutor<Permission> {
 
     Optional<Permission> findByAppIdAndName(UUID appId, String name);
 
     List<Permission> findByAppId(UUID appId);
 
     List<Permission> findByAppIdAndStatus(UUID appId, PermissionStatus status);
+
+    List<Permission> findByAppIdAndNameIn(UUID appId, Collection<String> names);
+
+    List<Permission> findByAppIdAndRegisteredByClientId(UUID appId, UUID registeredByClientId);
 
     boolean existsByAppIdAndName(UUID appId, String name);
 }

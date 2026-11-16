@@ -24,6 +24,8 @@ public class ActorContext {
             return "APP_MANAGER:" + m.appManagerId();
         } else if (principal instanceof com.company.uaa.config.security.AppUserPrincipal u) {
             return "USER:" + u.userId();
+        } else if (principal instanceof com.company.uaa.config.security.ServiceClientPrincipal c) {
+            return "CLIENT:" + c.clientId();
         }
 
         String name = authentication.getName();
