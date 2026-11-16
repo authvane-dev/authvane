@@ -46,6 +46,14 @@ class PlatformLoginTest {
     @Autowired
     private AuditEventRepository auditEventRepository;
 
+    @Autowired
+    private com.company.uaa.service.ratelimit.RateLimiter rateLimiter;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        rateLimiter.reset();
+    }
+
     @Test
     @DisplayName("Successful login returns tokens and access token is valid for /api/v1/me")
     void testSuccessfulLogin() throws Exception {

@@ -63,6 +63,14 @@ class PlatformInvitationAcceptTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private com.company.uaa.service.ratelimit.RateLimiter rateLimiter;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        rateLimiter.reset();
+    }
+
     @Test
     @DisplayName("07.2: Accepting invitation activates account, hashes password, and enables login and app access")
     void testAcceptInvitationSuccessfully() throws Exception {

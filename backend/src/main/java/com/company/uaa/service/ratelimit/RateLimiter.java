@@ -61,6 +61,10 @@ public class RateLimiter {
         return bucket.getAvailableTokens() <= 0;
     }
 
+    public void reset() {
+        buckets.invalidateAll();
+    }
+
     private Bucket resolveBucket(RateLimitPolicy policy, String key) {
         String cacheKey = policy.name() + ":" + key;
         return buckets.get(cacheKey, k -> createNewBucket(policy));
