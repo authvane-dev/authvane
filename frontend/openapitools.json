@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.10.0",
+    "generators": {
+      "uaa-api": {
+        "generatorName": "typescript-angular",
+        "inputSpec": "../contracts/openapi.json",
+        "output": "#{cwd}/src/app/core/api",
+        "additionalProperties": {
+          "providedIn": "root",
+          "fileNaming": "kebab-case",
+          "stringEnums": true
+        }
+      }
+    }
+  }
+}
