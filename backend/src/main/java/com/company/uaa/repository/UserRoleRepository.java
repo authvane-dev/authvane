@@ -4,19 +4,21 @@ import com.company.uaa.model.entity.UserRole;
 import com.company.uaa.model.entity.UserRoleId;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> {
 
     @Query("""
-        SELECT new com.company.uaa.repository.projection.UserRoleAssignmentInfo(ur.id.userId, ur.id.roleId, r.name)
+        SELECT new com.company.uaa.repository.projection.UserRoleAssignmentInfo(ur.id.userId, ur.id.roleId, r.name, r.description)
         FROM UserRole ur
         JOIN ur.role r
         WHERE ur.id.userId IN :userIds
@@ -46,10 +48,28 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
         JOIN ur.role r
         WHERE ur.user.id = :userId AND ur.tenant.id = :tenantId AND r.name = :roleName
     """)
-    java.util.Optional<UserRole> findByUserIdAndTenantIdAndRoleName(
+    Optional<UserRole> findByUserIdAndTenantIdAndRoleName(
             @Param("userId") UUID userId,
             @Param("tenantId") UUID tenantId,
             @Param("roleName") String roleName);
+
+    boolean existsByIdUserIdAndIdRoleId(UUID userId, UUID roleId);
+
+    @Query("""
+        SELECT ur.id.roleId, COUNT(ur.id.userId)
+        FROM UserRole ur
+        WHERE ur.id.roleId IN :roleIds
+        GROUP BY ur.id.roleId
+    """)
+    List<Object[]> countUsersByRoleIds(@Param("roleIds") Collection<UUID> roleIds);
+
+    @Modifying
+    @Query("DELETE FROM UserRole ur WHERE ur.id.userId = :userId AND ur.id.roleId = :roleId")
+    void deleteByIdUserIdAndIdRoleId(@Param("userId") UUID userId, @Param("roleId") UUID roleId);
+
+    @Modifying
+    @Query("DELETE FROM UserRole ur WHERE ur.id.roleId = :roleId")
+    void deleteByIdRoleId(@Param("roleId") UUID roleId);
 
     void deleteByIdUserId(UUID userId);
 }

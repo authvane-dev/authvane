@@ -4,16 +4,19 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
 import { TenantManagerManagementService } from '../../../../core/api/api/tenant-manager-management.service';
+import { RoleManagementService } from '../../../../core/api/api/role-management.service';
 import { AppManagementService } from '../../../../core/api/api/app-management.service';
 import { TenantResponse } from '../../../../core/api/model/tenant-response';
 import { AppResponse } from '../../../../core/api/model/app-response';
 import { RoleResponse } from '../../../../core/api/model/role-response';
 import { TenantManagerResponse } from '../../../../core/api/model/tenant-manager-response';
+import { UsersListComponent } from '../../../tenant/users/users-list.component';
+import { RolesListComponent } from '../../../tenant/roles/roles-list.component';
 
 @Component({
   selector: 'app-tenant-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, UsersListComponent, RolesListComponent],
   template: `
     <div class="space-y-6">
       <!-- Breadcrumbs and Header -->
@@ -97,6 +100,20 @@ import { TenantManagerResponse } from '../../../../core/api/model/tenant-manager
           [ngClass]="activeTab() === 'tenant-managers' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
           Tenant Managers
+        </button>
+        <button
+          (click)="activeTab.set('users')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'users' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Users
+        </button>
+        <button
+          (click)="activeTab.set('roles')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'roles' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Roles
         </button>
       </div>
 
@@ -242,6 +259,16 @@ import { TenantManagerResponse } from '../../../../core/api/model/tenant-manager
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Users Tab Content -->
+      <div *ngIf="activeTab() === 'users'" class="pt-2">
+        <app-users-list [appIdInput]="appId()" [tenantIdInput]="tenantId()"></app-users-list>
+      </div>
+
+      <!-- Roles Tab Content -->
+      <div *ngIf="activeTab() === 'roles'" class="pt-2">
+        <app-roles-list [appIdInput]="appId()" [tenantIdInput]="tenantId()"></app-roles-list>
       </div>
 
       <!-- Invite Modal -->
@@ -415,6 +442,7 @@ export class TenantDetailComponent implements OnInit {
   private router = inject(Router);
   private tenantService = inject(TenantManagementService);
   private tenantManagerService = inject(TenantManagerManagementService);
+  private roleManagementService = inject(RoleManagementService);
   private appService = inject(AppManagementService);
   private fb = inject(FormBuilder);
 
@@ -426,7 +454,7 @@ export class TenantDetailComponent implements OnInit {
   roles = signal<RoleResponse[]>([]);
   tenantManagers = signal<TenantManagerResponse[]>([]);
 
-  activeTab = signal<'settings' | 'tenant-managers'>('settings');
+  activeTab = signal<'settings' | 'tenant-managers' | 'users' | 'roles'>('settings');
 
   message = signal<string | null>(null);
   error = signal<string | null>(null);
@@ -500,9 +528,9 @@ export class TenantDetailComponent implements OnInit {
   }
 
   loadRoles(): void {
-    this.tenantService.listRoles(this.appId(), this.tenantId()).subscribe({
-      next: (roles) => this.roles.set(roles),
-      error: (err) => console.error('Failed to load tenant roles', err)
+    this.roleManagementService.listRoles(this.appId(), this.tenantId()).subscribe({
+      next: (roles: RoleResponse[]) => this.roles.set(roles),
+      error: (err: any) => console.error('Failed to load tenant roles', err)
     });
   }
 

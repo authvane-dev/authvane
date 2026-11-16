@@ -68,7 +68,7 @@ public class UserInvitationService {
         }
 
         if (userRepository.existsByAppIdAndEmail(appId, normalizedEmail)) {
-            throw new ApiException(ErrorCode.CONFLICT, "User with this email already exists in application");
+            throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED, "User with this email already exists in application");
         }
 
         User user = User.builder()
@@ -129,7 +129,7 @@ public class UserInvitationService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found: " + userId));
 
         if (user.getStatus() != UserStatus.INVITED) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "User is not in INVITED status");
+            throw new ApiException(ErrorCode.CONFLICT, "User is not in INVITED status");
         }
 
         App app = user.getApp();

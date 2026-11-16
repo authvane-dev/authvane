@@ -65,15 +65,6 @@ public class TenantController {
         return ResponseEntity.ok(tenantManagementService.getTenant(appId, tenantId));
     }
 
-    @GetMapping("/{tenantId}/roles")
-    @Operation(summary = "List roles of a tenant for role assignment and default role configuration")
-    public ResponseEntity<java.util.List<RoleResponse>> listRoles(
-            @PathVariable UUID appId,
-            @PathVariable UUID tenantId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
-        return ResponseEntity.ok(tenantManagementService.listRoles(appId, principal.appManagerId(), tenantId));
-    }
 
     @PatchMapping("/{tenantId}")
     @Operation(summary = "Update tenant name, self-registration, or default role")

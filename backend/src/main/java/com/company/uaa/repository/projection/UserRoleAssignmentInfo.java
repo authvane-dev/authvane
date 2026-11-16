@@ -2,5 +2,5 @@ package com.company.uaa.repository.projection;
 
 import java.util.UUID;
 
-public record UserRoleAssignmentInfo(UUID userId, UUID roleId, String roleName) {
+public record UserRoleAssignmentInfo(UUID userId, UUID roleId, String roleName, String roleDescription) {
 }

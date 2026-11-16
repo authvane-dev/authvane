@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { tenantManagerGuard } from '../../core/guards/tenant-manager.guard';
 import { TenantLayoutComponent } from './tenant-layout.component';
 import { TenantOverviewComponent } from './tenant-overview.component';
+import { UsersListComponent } from './users/users-list.component';
+import { RolesListComponent } from './roles/roles-list.component';
 
 export const TENANT_ROUTES: Routes = [
   {
@@ -17,6 +19,14 @@ export const TENANT_ROUTES: Routes = [
       {
         path: 'overview',
         component: TenantOverviewComponent
+      },
+      {
+        path: 'users',
+        component: UsersListComponent
+      },
+      {
+        path: 'roles',
+        component: RolesListComponent
       }
     ]
   }

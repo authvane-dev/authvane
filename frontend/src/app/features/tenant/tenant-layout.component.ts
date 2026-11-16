@@ -33,15 +33,21 @@ import { MeResponse } from '../../core/api/model/me-response';
             Tenant Management
           </div>
 
-          <div class="px-3 py-2 text-xs text-muted-foreground/50 cursor-not-allowed flex items-center justify-between">
-            <span>Users & Members</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Soon</span>
-          </div>
+          <a
+            [routerLink]="['/' + appSlug(), 'tenant', 'users']"
+            routerLinkActive="bg-accent text-accent-foreground font-medium"
+            class="flex items-center px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+          >
+            Users & Members
+          </a>
 
-          <div class="px-3 py-2 text-xs text-muted-foreground/50 cursor-not-allowed flex items-center justify-between">
-            <span>Roles & Permissions</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Soon</span>
-          </div>
+          <a
+            [routerLink]="['/' + appSlug(), 'tenant', 'roles']"
+            routerLinkActive="bg-accent text-accent-foreground font-medium"
+            class="flex items-center px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+          >
+            Roles & Permissions
+          </a>
 
           <div class="px-3 py-2 text-xs text-muted-foreground/50 cursor-not-allowed flex items-center justify-between">
             <span>Settings</span>
