@@ -26,6 +26,8 @@ public enum ErrorCode {
     PERMISSION_OWNED_BY_OTHER_CLIENT(HttpStatus.CONFLICT, "permission_owned_by_other_client", "Permission is registered by another client or manual"),
     PERMISSION_IN_USE(HttpStatus.CONFLICT, "permission_in_use", "Permission is in use by roles or templates"),
     PERMISSION_READ_ONLY(HttpStatus.CONFLICT, "permission_read_only", "Code-managed permission cannot be edited or deleted manually"),
+    INVALID_PERMISSION(HttpStatus.BAD_REQUEST, "invalid_permission", "Invalid or inactive permission"),
+    RESERVED_ROLE_NAME(HttpStatus.BAD_REQUEST, "reserved_role_name", "Role name is reserved"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 

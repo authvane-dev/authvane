@@ -13,6 +13,8 @@ public interface RoleTemplatePermissionRepository extends JpaRepository<RoleTemp
 
     List<RoleTemplatePermission> findByIdRoleTemplateId(UUID roleTemplateId);
 
+    List<RoleTemplatePermission> findByIdRoleTemplateIdIn(java.util.Collection<UUID> roleTemplateIds);
+
     void deleteByIdRoleTemplateId(UUID roleTemplateId);
 
     boolean existsByIdPermissionId(UUID permissionId);
