@@ -76,6 +76,21 @@ public class PermissionManagementService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<PermissionResponse> listActivePermissions(UUID appId) {
+        return permissionRepository.findByAppIdAndStatus(appId, PermissionStatus.ACTIVE)
+                .stream()
+                .sorted((a, b) -> {
+                    String gA = a.getGroupName() != null ? a.getGroupName() : "";
+                    String gB = b.getGroupName() != null ? b.getGroupName() : "";
+                    int c = gA.compareToIgnoreCase(gB);
+                    if (c != 0) return c;
+                    return a.getName().compareToIgnoreCase(b.getName());
+                })
+                .map(permissionMapper::toResponse)
+                .toList();
+    }
+
     @Transactional
     public PermissionResponse createPermission(UUID appId, UUID managerId, CreatePermissionRequest request) {
         appAccessGuard.requireMember(appId, managerId);

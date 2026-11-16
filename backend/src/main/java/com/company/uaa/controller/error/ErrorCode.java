@@ -32,6 +32,9 @@ public enum ErrorCode {
     TENANT_MUST_BE_INACTIVE(HttpStatus.CONFLICT, "tenant_must_be_inactive", "Tenant must be inactive before deletion"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     EMAIL_IN_OTHER_TENANT(HttpStatus.CONFLICT, "email_in_other_tenant", "Email Belongs To Another Tenant"),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "email_already_registered", "Email Already Registered In Application"),
+    BUILT_IN_ROLE(HttpStatus.CONFLICT, "built_in_role", "Built-in role cannot be modified or deleted"),
+    TENANT_MANAGER_ROLE_RESTRICTED(HttpStatus.FORBIDDEN, "tenant_manager_role_restricted", "Tenant Manager role cannot be assigned or revoked via this endpoint"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;

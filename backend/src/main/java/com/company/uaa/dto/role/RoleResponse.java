@@ -22,6 +22,8 @@ public class RoleResponse {
     private String description;
     private boolean builtIn;
     private Set<PermissionResponse> permissions;
+    private Long permissionCount;
+    private Long userCount;
     private Instant createdAt;
     private Instant updatedAt;
     private String createdBy;

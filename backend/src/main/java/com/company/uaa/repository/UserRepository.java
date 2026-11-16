@@ -26,6 +26,19 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     long countByTenantId(UUID tenantId);
 
     @org.springframework.data.jpa.repository.Query("""
+        SELECT u FROM User u
+        WHERE u.tenant.id = :tenantId
+          AND (:query IS NULL OR :query = '' OR
+               LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR
+               LOWER(u.firstName) LIKE LOWER(CONCAT('%', :query, '%')) OR
+               LOWER(u.lastName) LIKE LOWER(CONCAT('%', :query, '%')))
+    """)
+    org.springframework.data.domain.Page<User> findUsersByTenantWithSearch(
+            @org.springframework.data.repository.query.Param("tenantId") UUID tenantId,
+            @org.springframework.data.repository.query.Param("query") String query,
+            org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("""
         SELECT u.tenant.id, COUNT(u)
         FROM User u
         WHERE u.tenant.id IN :tenantIds

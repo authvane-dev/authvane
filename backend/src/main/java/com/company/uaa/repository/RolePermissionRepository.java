@@ -4,6 +4,7 @@ import com.company.uaa.model.entity.RolePermission;
 import com.company.uaa.model.entity.RolePermissionId;
 import com.company.uaa.repository.projection.RolePermissionInfo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -20,7 +21,21 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
 
     void deleteByIdRoleId(UUID roleId);
 
+    @Modifying
+    @Query("DELETE FROM RolePermission rp WHERE rp.id.roleId = :roleId AND rp.id.permissionId = :permissionId")
+    void deleteByIdRoleIdAndIdPermissionId(@Param("roleId") UUID roleId, @Param("permissionId") UUID permissionId);
+
+    boolean existsByIdRoleIdAndIdPermissionId(UUID roleId, UUID permissionId);
+
     boolean existsByIdPermissionId(UUID permissionId);
+
+    @Query("""
+        SELECT rp.id.roleId, COUNT(rp.id.permissionId)
+        FROM RolePermission rp
+        WHERE rp.id.roleId IN :roleIds
+        GROUP BY rp.id.roleId
+    """)
+    List<Object[]> countPermissionsByRoleIds(@Param("roleIds") Collection<UUID> roleIds);
 
     @Query("""
         SELECT new com.company.uaa.repository.projection.RolePermissionInfo(rp.id.roleId, p.name)

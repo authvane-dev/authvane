@@ -69,7 +69,7 @@ class SigningKeyServiceTest {
 
         assertNotNull(entity.getPrivateKeyEncrypted());
         assertFalse(entity.getPrivateKeyEncrypted().contains("PRIVATE KEY"));
-        assertFalse(entity.getPrivateKeyEncrypted().contains("RSA"));
+        assertFalse(entity.getPrivateKeyEncrypted().contains("BEGIN"));
     }
 
     @Test

@@ -2,6 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantDetailComponent } from './tenant-detail.component';
 import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
 import { TenantManagerManagementService } from '../../../../core/api/api/tenant-manager-management.service';
+import { RoleManagementService } from '../../../../core/api/api/role-management.service';
+import { UserManagementService } from '../../../../core/api/api/user-management.service';
+import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
+import { MeService } from '../../../../core/api/api/me.service';
 import { AppManagementService } from '../../../../core/api/api/app-management.service';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
@@ -26,6 +30,16 @@ describe('TenantDetailComponent', () => {
     listTenantManagers: ReturnType<typeof vi.fn>;
     assignOrInviteTenantManager: ReturnType<typeof vi.fn>;
     revokeTenantManager: ReturnType<typeof vi.fn>;
+  };
+
+  let mockRoleService: {
+    listRoles: ReturnType<typeof vi.fn>;
+    getRole: ReturnType<typeof vi.fn>;
+    createRole: ReturnType<typeof vi.fn>;
+    updateRole: ReturnType<typeof vi.fn>;
+    deleteRole: ReturnType<typeof vi.fn>;
+    assignPermission: ReturnType<typeof vi.fn>;
+    revokePermission: ReturnType<typeof vi.fn>;
   };
 
   let mockAppService: {
@@ -87,6 +101,16 @@ describe('TenantDetailComponent', () => {
       revokeTenantManager: vi.fn()
     };
 
+    mockRoleService = {
+      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
+      getRole: vi.fn().mockReturnValue(of(mockRoles[0])),
+      createRole: vi.fn(),
+      updateRole: vi.fn(),
+      deleteRole: vi.fn(),
+      assignPermission: vi.fn(),
+      revokePermission: vi.fn()
+    };
+
     mockAppService = {
       getApp: vi.fn().mockReturnValue(of({ id: 'app-456', name: 'Main App' }))
     };
@@ -111,6 +135,34 @@ describe('TenantDetailComponent', () => {
         },
         { provide: TenantManagementService, useValue: mockTenantService },
         { provide: TenantManagerManagementService, useValue: mockTenantManagerService },
+        { provide: RoleManagementService, useValue: mockRoleService },
+        {
+          provide: UserManagementService,
+          useValue: {
+            listUsers: vi.fn().mockReturnValue(of({ content: [], totalPages: 0, totalElements: 0 })),
+            getUser: vi.fn(),
+            inviteUser: vi.fn(),
+            updateUser: vi.fn(),
+            disableUser: vi.fn(),
+            enableUser: vi.fn(),
+            deleteUser: vi.fn(),
+            assignRole: vi.fn(),
+            revokeRole: vi.fn(),
+            resendInvitation: vi.fn()
+          }
+        },
+        {
+          provide: PermissionCatalogManagementService,
+          useValue: {
+            listPermissions: vi.fn().mockReturnValue(of([]))
+          }
+        },
+        {
+          provide: MeService,
+          useValue: {
+            me: vi.fn().mockReturnValue(of({ appId: 'app-456', tenantId: 't-123', isTenantManager: false }))
+          }
+        },
         { provide: AppManagementService, useValue: mockAppService }
       ]
     }).compileComponents();
@@ -126,7 +178,7 @@ describe('TenantDetailComponent', () => {
   it('should initialize and load tenant, app, and selectable roles', () => {
     expect(mockAppService.getApp).toHaveBeenCalledWith('app-456');
     expect(mockTenantService.getTenant).toHaveBeenCalledWith('app-456', 't-123');
-    expect(mockTenantService.listRoles).toHaveBeenCalledWith('app-456', 't-123');
+    expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-456', 't-123');
 
     expect(component.tenant()?.name).toBe('Enterprise Inc');
     // TENANT_MANAGER role must be filtered out of selectable roles

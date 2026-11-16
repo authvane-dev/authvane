@@ -2,7 +2,6 @@ package com.company.uaa.dto.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,20 +17,18 @@ import java.util.UUID;
 @Builder
 public class InviteUserRequest {
 
-    @NotNull
     private UUID appId;
 
-    @NotNull
     private UUID tenantId;
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "Email is required")
+    @Email(message = "Invalid email format")
     private String email;
 
-    @Size(max = 100)
+    @Size(max = 100, message = "First name must not exceed 100 characters")
     private String firstName;
 
-    @Size(max = 100)
+    @Size(max = 100, message = "Last name must not exceed 100 characters")
     private String lastName;
 
     private Set<UUID> roleIds;
