@@ -20,6 +20,9 @@ public enum ErrorCode {
     ALREADY_MEMBER(HttpStatus.CONFLICT, "already_member", "User Is Already A Member Of This Application"),
     OWNER_CANNOT_LEAVE(HttpStatus.CONFLICT, "owner_cannot_leave", "Primary Owner Cannot Leave Or Be Removed"),
     INVALID_OWNERSHIP_TARGET(HttpStatus.CONFLICT, "invalid_ownership_target", "Invalid Target Manager For Ownership Transfer"),
+    BUILT_IN_CLIENT(HttpStatus.CONFLICT, "built_in_client", "Built-in client cannot be modified, disabled, or deleted"),
+    INVALID_CLIENT(HttpStatus.UNAUTHORIZED, "invalid_client", "Client authentication failed"),
+    ORIGIN_NOT_ALLOWED(HttpStatus.FORBIDDEN, "origin_not_allowed", "Origin header is not in allowed origins list"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
