@@ -103,8 +103,12 @@ export class PlatformLoginComponent {
     this.authService.loginPlatform({ email, password }).subscribe({
       next: () => {
         this.loading.set(false);
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/admin/apps';
-        this.router.navigateByUrl(returnUrl);
+        const returnUrl = this.route.snapshot.queryParams['returnUrl'];
+        if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/platform/login')) {
+          this.router.navigateByUrl(returnUrl);
+        } else {
+          this.router.navigate(['/admin/apps']);
+        }
       },
       error: (err) => {
         this.loading.set(false);
