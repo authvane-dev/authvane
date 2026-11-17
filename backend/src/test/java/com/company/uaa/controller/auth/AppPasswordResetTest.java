@@ -392,4 +392,56 @@ class AppPasswordResetTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("validation_failed"));
     }
+
+    @Test
+    @DisplayName("Disabled user cannot reset password (400 invalid_token)")
+    void disabledUserCannotResetPassword() throws Exception {
+        String email = "disabled-reset-" + UUID.randomUUID() + "@example.com";
+        User user =
+                userRepository.save(
+                        User.builder()
+                                .app(app1)
+                                .tenant(tenant1)
+                                .email(email)
+                                .passwordHash(passwordService.hash("OldPassword123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(java.time.Instant.now())
+                                .build());
+
+        // Request password reset while ACTIVE
+        mockMvc.perform(
+                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                AppForgotPasswordRequest.builder()
+                                                        .clientId(client1.getClientId())
+                                                        .email(email)
+                                                        .build())))
+                .andExpect(status().isAccepted());
+
+        ArgumentCaptor<MailMessage> captor = ArgumentCaptor.forClass(MailMessage.class);
+        verify(mailSender, atLeastOnce()).send(captor.capture());
+        String resetUrl = (String) captor.getValue().variables().get("actionUrl");
+        assertNotNull(resetUrl);
+        String token = resetUrl.substring(resetUrl.indexOf("#token=") + 7);
+
+        // Disable user
+        user.setStatus(UserStatus.DISABLED);
+        userRepository.save(user);
+
+        // Attempting to reset password returns 400 invalid_token
+        PasswordResetConfirmRequest confirmRequest =
+                PasswordResetConfirmRequest.builder()
+                        .token(token)
+                        .newPassword("NewStrongPassword123!")
+                        .build();
+
+        mockMvc.perform(
+                        post("/" + app1.getSlug() + "/auth/password/reset")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(confirmRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+    }
 }

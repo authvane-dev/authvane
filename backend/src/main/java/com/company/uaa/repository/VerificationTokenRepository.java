@@ -31,6 +31,15 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
             """
         UPDATE VerificationToken vt
         SET vt.usedAt = :now
+        WHERE vt.user.id = :userId AND vt.usedAt IS NULL
+    """)
+    int invalidateAllUnusedByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    @Modifying
+    @Query(
+            """
+        UPDATE VerificationToken vt
+        SET vt.usedAt = :now
         WHERE vt.user.id = :userId AND vt.tokenType = :tokenType AND vt.usedAt IS NULL
     """)
     int invalidateUnusedByUserIdAndType(

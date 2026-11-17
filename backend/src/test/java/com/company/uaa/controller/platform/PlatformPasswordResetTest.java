@@ -160,4 +160,44 @@ class PlatformPasswordResetTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_token"));
     }
+
+    @Test
+    @DisplayName("Disabled manager cannot reset password (400 invalid_token)")
+    void disabledManagerCannotResetPassword() throws Exception {
+        String email = "disabled-reset-mgr-" + UUID.randomUUID() + "@example.com";
+        String initialPassword = "OldPassword123!";
+
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email(email)
+                                .firstName("Disabled")
+                                .lastName("Manager")
+                                .passwordHash(passwordService.hash(initialPassword))
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        // Issue reset token
+        String rawResetToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.PASSWORD_RESET,
+                        new VerificationOwner.AppManagerOwner(manager.getId()));
+
+        // Disable manager
+        manager.setStatus(AppManagerStatus.DISABLED);
+        appManagerRepository.save(manager);
+
+        PasswordResetConfirmRequest confirmRequest =
+                PasswordResetConfirmRequest.builder()
+                        .token(rawResetToken)
+                        .newPassword("NewStrongPassword456!")
+                        .build();
+
+        mockMvc.perform(
+                        post("/platform/auth/password/reset")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(confirmRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+    }
 }

@@ -436,4 +436,147 @@ class UserManagementTest {
                 .andExpect(jsonPath("$.firstName").value("Alicia"))
                 .andExpect(jsonPath("$.lastName").value("Keys"));
     }
+
+    @Test
+    @DisplayName("Disabling invited user invalidates invitation token")
+    void disablingInvitedUserInvalidatesInvitation() throws Exception {
+        String invitedEmail = "invitee-" + UUID.randomUUID() + "@example.com";
+        InviteUserRequest inviteReq =
+                InviteUserRequest.builder()
+                        .email(invitedEmail)
+                        .firstName("Invited")
+                        .lastName("Person")
+                        .roleIds(java.util.Set.of())
+                        .build();
+
+        MvcResult inviteResult =
+                mockMvc.perform(
+                                post(
+                                                "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                                app.getId(),
+                                                tenant.getId())
+                                        .header(HttpHeaders.AUTHORIZATION, appManagerToken)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(inviteReq)))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+
+        JsonNode createdUserJson =
+                objectMapper.readTree(inviteResult.getResponse().getContentAsString());
+        UUID createdUserId = UUID.fromString(createdUserJson.get("id").asText());
+
+        org.mockito.ArgumentCaptor<com.company.uaa.service.mail.MailMessage> mailCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.mail.MailMessage.class);
+        org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce())
+                .send(mailCaptor.capture());
+
+        String invitationUrl = (String) mailCaptor.getValue().variables().get("invitationUrl");
+        assertThat(invitationUrl).isNotNull();
+        String rawToken = invitationUrl.substring(invitationUrl.indexOf("#token=") + 7);
+
+        // App Manager disables user
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        createdUserId)
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isNoContent());
+
+        // Attempting to accept invitation returns 400 invalid_token
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(rawToken, "StrongPass123!", "Invited", "Person");
+
+        mockMvc.perform(
+                        post("/" + app.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+
+        User reloadedUser = userRepository.findById(createdUserId).orElseThrow();
+        assertThat(reloadedUser.getStatus()).isEqualTo(UserStatus.DISABLED);
+    }
+
+    @Test
+    @DisplayName("Tenant Manager cannot enable another Tenant Manager (403 forbidden)")
+    void tenantManagerCannotEnableAnotherTenantManager() throws Exception {
+        User secondTm =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("second-tm-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
+        userRoleRepository.save(
+                UserRole.builder().user(secondTm).role(tenantManagerRole).tenant(tenant).build());
+
+        // App Manager disables the second Tenant Manager
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isNoContent());
+
+        // First Tenant Manager attempts to enable second Tenant Manager -> 403 Forbidden
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/enable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("forbidden"));
+
+        User reloaded = userRepository.findById(secondTm.getId()).orElseThrow();
+        assertThat(reloaded.getStatus()).isEqualTo(UserStatus.DISABLED);
+    }
+
+    @Test
+    @DisplayName("App Manager can enable a Tenant Manager")
+    void appManagerCanEnableTenantManager() throws Exception {
+        User secondTm =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("tm-enable-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
+        userRoleRepository.save(
+                UserRole.builder().user(secondTm).role(tenantManagerRole).tenant(tenant).build());
+
+        // App Manager disables the Tenant Manager
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isNoContent());
+
+        // App Manager enables the Tenant Manager -> 204 No Content
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/enable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isNoContent());
+
+        User reloaded = userRepository.findById(secondTm.getId()).orElseThrow();
+        assertThat(reloaded.getStatus()).isEqualTo(UserStatus.ACTIVE);
+    }
 }
