@@ -76,7 +76,9 @@ public class SigningKeyServiceImpl implements SigningKeyService {
                             .build();
 
             String publicJwkJson = fullJwk.toPublicJWK().toJSONString();
-            String encryptedPrivateKey = keyEncryptionService.encrypt(priv.getEncoded());
+            String encryptedPrivateKey =
+                    keyEncryptionService.encrypt(
+                            priv.getEncoded(), associatedDataFor(appIdOrNull, kid));
 
             App app = null;
             if (appIdOrNull != null) {
@@ -201,11 +203,21 @@ public class SigningKeyServiceImpl implements SigningKeyService {
         return newKey;
     }
 
+    public static String associatedDataFor(UUID appIdOrNull, String kid) {
+        return "signing-key|"
+                + (appIdOrNull != null ? appIdOrNull.toString() : "platform")
+                + "|"
+                + kid;
+    }
+
     private RSAKey reconstituteRsaKey(SigningKey entity) {
         try {
             RSAKey publicJwk = RSAKey.parse(entity.getPublicKey());
+            UUID appIdOrNull = entity.getApp() != null ? entity.getApp().getId() : null;
             byte[] decryptedPrivateKeyBytes =
-                    keyEncryptionService.decrypt(entity.getPrivateKeyEncrypted());
+                    keyEncryptionService.decrypt(
+                            entity.getPrivateKeyEncrypted(),
+                            associatedDataFor(appIdOrNull, entity.getKid()));
 
             KeyFactory keyFactory = KeyFactory.getInstance("RSA");
             PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(decryptedPrivateKeyBytes);

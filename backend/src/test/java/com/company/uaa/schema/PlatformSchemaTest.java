@@ -125,7 +125,7 @@ class PlatformSchemaTest {
                         .kid("key-1-" + UUID.randomUUID())
                         .algorithm("RS256")
                         .publicKey("pub-1")
-                        .privateKeyEncrypted("priv-1")
+                        .privateKeyEncrypted("v2:dummy1")
                         .status(SigningKeyStatus.ACTIVE)
                         .build());
 
@@ -138,7 +138,7 @@ class PlatformSchemaTest {
                                     .kid("key-2-" + UUID.randomUUID())
                                     .algorithm("RS256")
                                     .publicKey("pub-2")
-                                    .privateKeyEncrypted("priv-2")
+                                    .privateKeyEncrypted("v2:dummy2")
                                     .status(SigningKeyStatus.ACTIVE)
                                     .build());
                 });
