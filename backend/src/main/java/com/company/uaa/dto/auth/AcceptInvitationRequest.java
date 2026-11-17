@@ -1,5 +1,6 @@
 package com.company.uaa.dto.auth;
 
+import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -15,9 +16,7 @@ public class AcceptInvitationRequest {
 
     @NotBlank private String token;
 
-    @NotBlank
-    @Size(min = 8, max = 100)
-    private String password;
+    @NotBlank @ValidPassword private String password;
 
     @Size(max = 100)
     private String firstName;

@@ -1,7 +1,7 @@
 package com.company.uaa.dto.auth;
 
+import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,7 +15,5 @@ public class PasswordResetConfirmRequest {
 
     @NotBlank private String token;
 
-    @NotBlank
-    @Size(min = 8, max = 100)
-    private String newPassword;
+    @NotBlank @ValidPassword private String newPassword;
 }

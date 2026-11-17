@@ -27,6 +27,7 @@ import com.company.uaa.service.ratelimit.RateLimitPolicy;
 import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
+import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
@@ -113,16 +114,22 @@ public class AppAccountServiceImpl implements AppAccountService {
                         VerificationTokenType.PASSWORD_RESET, request.getToken());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         User user =
                 userRepository
                         .findById(userOwner.userId())
-                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         if (!user.getApp().getId().equals(app.getId())) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         user.setPasswordHash(passwordService.hash(request.getNewPassword()));
@@ -150,16 +157,22 @@ public class AppAccountServiceImpl implements AppAccountService {
                 verificationTokenService.consume(VerificationTokenType.INVITATION, request.token());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         User user =
                 userRepository
                         .findById(userOwner.userId())
-                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         if (!user.getApp().getId().equals(app.getId())) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         user.setPasswordHash(passwordService.hash(request.password()));
@@ -181,16 +194,22 @@ public class AppAccountServiceImpl implements AppAccountService {
                         VerificationTokenType.EMAIL_VERIFICATION, request.getToken());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         User user =
                 userRepository
                         .findById(userOwner.userId())
-                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         if (!user.getApp().getId().equals(app.getId())) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         if (user.getStatus() != UserStatus.DISABLED) {

@@ -422,4 +422,23 @@ class AppRegistrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("rate_limited"));
     }
+
+    @Test
+    @DisplayName("Registration rejects 11-character password with 400 validation_failed")
+    void registerRejectsElevenCharacterPassword() throws Exception {
+        AppRegisterRequest req =
+                AppRegisterRequest.builder()
+                        .clientId(clientA.getClientId())
+                        .tenantSlug(tenantA.getSlug())
+                        .email("eleven-chars-" + UUID.randomUUID() + "@example.com")
+                        .password("ShortPass1!") // 11 characters
+                        .build();
+
+        mockMvc.perform(
+                        post("/{appSlug}/auth/register", appA.getSlug())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"));
+    }
 }

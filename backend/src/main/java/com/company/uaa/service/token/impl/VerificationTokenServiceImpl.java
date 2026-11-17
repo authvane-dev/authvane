@@ -26,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VerificationTokenServiceImpl implements VerificationTokenService {
 
+    public static final String INVALID_TOKEN_DETAIL =
+            "The verification token is invalid or expired";
+
     private final VerificationTokenRepository verificationTokenRepository;
     private final UserRepository userRepository;
     private final AppManagerRepository appManagerRepository;
@@ -89,7 +92,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     @Transactional
     public VerificationOwner consume(VerificationTokenType expectedType, String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Verification token cannot be empty");
+            throw new ApiException(ErrorCode.INVALID_TOKEN, INVALID_TOKEN_DETAIL);
         }
 
         Instant now = clock.instant();
@@ -101,20 +104,18 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
                         .orElseThrow(
                                 () ->
                                         new ApiException(
-                                                ErrorCode.INVALID_TOKEN,
-                                                "Invalid or expired verification token"));
+                                                ErrorCode.INVALID_TOKEN, INVALID_TOKEN_DETAIL));
 
         if (token.getTokenType() != expectedType) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token type");
+            throw new ApiException(ErrorCode.INVALID_TOKEN, INVALID_TOKEN_DETAIL);
         }
 
         if (token.getUsedAt() != null) {
-            throw new ApiException(
-                    ErrorCode.INVALID_TOKEN, "Verification token has already been used");
+            throw new ApiException(ErrorCode.INVALID_TOKEN, INVALID_TOKEN_DETAIL);
         }
 
         if (now.isAfter(token.getExpiresAt())) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Verification token has expired");
+            throw new ApiException(ErrorCode.INVALID_TOKEN, INVALID_TOKEN_DETAIL);
         }
 
         token.setUsedAt(now);
