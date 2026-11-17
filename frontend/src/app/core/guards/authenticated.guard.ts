@@ -14,7 +14,7 @@ export const authenticatedGuard: CanActivateFn = (route, state) => {
       return true;
     }
     return router.createUrlTree([`/${appSlug}/login`], {
-      queryParams: { returnUrl: state.url }
+      queryParams: { returnUrl: state.url },
     });
   }
 
@@ -24,6 +24,6 @@ export const authenticatedGuard: CanActivateFn = (route, state) => {
   }
 
   return router.createUrlTree(['/platform/login'], {
-    queryParams: { returnUrl: state.url }
+    queryParams: { returnUrl: state.url },
   });
 };

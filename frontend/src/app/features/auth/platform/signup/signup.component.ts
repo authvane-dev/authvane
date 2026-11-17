@@ -1,0 +1,78 @@
+import { Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-platform-signup',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './signup.component.html',
+  styleUrl: './signup.component.css',
+})
+export class PlatformSignupComponent {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+
+  loading = signal(false);
+  submitted = signal(false);
+  submittedEmail = signal('');
+  errorMessage = signal<string | null>(null);
+  isSlugManuallyEdited = false;
+
+  signupForm = this.fb.group({
+    firstName: ['', [Validators.required, Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(12)]],
+    appName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    appSlug: ['', [Validators.required, Validators.pattern(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)]],
+  });
+
+  onAppNameChange(): void {
+    if (!this.isSlugManuallyEdited) {
+      const name = this.signupForm.get('appName')?.value || '';
+      const slug = name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/[\s_]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      this.signupForm.get('appSlug')?.setValue(slug, { emitEvent: false });
+    }
+  }
+
+  onSubmit(): void {
+    if (this.signupForm.invalid) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    const val = this.signupForm.value;
+    const request = {
+      firstName: val.firstName!,
+      lastName: val.lastName!,
+      email: val.email!,
+      password: val.password!,
+      appName: val.appName!,
+      appSlug: val.appSlug!,
+    };
+
+    this.authService.signupPlatform(request).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.submittedEmail.set(request.email);
+        this.submitted.set(true);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(
+          err?.error?.detail || err?.message || 'Signup failed. Please try again.',
+        );
+      },
+    });
+  }
+}

@@ -5,7 +5,7 @@ export const roleGuard = (requiredRoles: string[]): CanActivateFn => {
   return (route, state) => {
     const router = inject(Router);
     const userJson = localStorage.getItem('uaa_user');
-    
+
     if (!userJson) {
       router.navigate(['/auth/login']);
       return false;

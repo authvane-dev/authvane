@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -20,9 +25,9 @@ describe('authInterceptor', () => {
         provideHttpClientTesting(),
         {
           provide: Router,
-          useValue: { navigate: vi.fn(), createUrlTree: vi.fn() }
-        }
-      ]
+          useValue: { navigate: vi.fn(), createUrlTree: vi.fn() },
+        },
+      ],
     });
 
     http = TestBed.inject(HttpClient);
@@ -60,8 +65,8 @@ describe('authInterceptor', () => {
     let res2: unknown = null;
 
     // Send two concurrent requests
-    http.get('/api/v1/users').subscribe(data => (res1 = data));
-    http.get('/api/v1/settings').subscribe(data => (res2 = data));
+    http.get('/api/v1/users').subscribe((data) => (res1 = data));
+    http.get('/api/v1/settings').subscribe((data) => (res2 = data));
 
     // Initial requests captured
     const req1 = httpMock.expectOne('/api/v1/users');

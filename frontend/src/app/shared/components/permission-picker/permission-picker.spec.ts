@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PermissionPickerComponent } from './permission-picker.component';
-import { PermissionResponse, PermissionResponseSourceEnum, PermissionResponseStatusEnum } from '../../../core/api/model/permission-response';
+import {
+  PermissionResponse,
+  PermissionResponseSourceEnum,
+  PermissionResponseStatusEnum,
+} from '../../../core/api/model/permission-response';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('PermissionPickerComponent', () => {
@@ -13,34 +17,34 @@ describe('PermissionPickerComponent', () => {
       name: 'order:create',
       groupName: 'orders',
       status: PermissionResponseStatusEnum.Active,
-      source: PermissionResponseSourceEnum.Code
+      source: PermissionResponseSourceEnum.Code,
     },
     {
       id: 'p2',
       name: 'order:read',
       groupName: 'orders',
       status: PermissionResponseStatusEnum.Active,
-      source: PermissionResponseSourceEnum.Code
+      source: PermissionResponseSourceEnum.Code,
     },
     {
       id: 'p3',
       name: 'order:legacy',
       groupName: 'orders',
       status: PermissionResponseStatusEnum.Deprecated,
-      source: PermissionResponseSourceEnum.Code
+      source: PermissionResponseSourceEnum.Code,
     },
     {
       id: 'p4',
       name: 'user:read',
       groupName: 'users',
       status: PermissionResponseStatusEnum.Active,
-      source: PermissionResponseSourceEnum.Manual
-    }
+      source: PermissionResponseSourceEnum.Manual,
+    },
   ];
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PermissionPickerComponent]
+      imports: [PermissionPickerComponent],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PermissionPickerComponent);
@@ -59,7 +63,7 @@ describe('PermissionPickerComponent', () => {
   });
 
   it('should select all active permissions in group when group is toggled, excluding deprecated', () => {
-    const ordersGroup = component.groupedPermissions().find(g => g.name === 'orders')!;
+    const ordersGroup = component.groupedPermissions().find((g) => g.name === 'orders')!;
 
     // Initial: none selected
     expect(component.isGroupFullySelected(ordersGroup)).toBe(false);

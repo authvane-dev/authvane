@@ -4,7 +4,10 @@ import { RoleTemplatesManagementService } from '../../../../core/api/api/role-te
 import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { PermissionResponseStatusEnum, PermissionResponseSourceEnum } from '../../../../core/api/model/permission-response';
+import {
+  PermissionResponseStatusEnum,
+  PermissionResponseSourceEnum,
+} from '../../../../core/api/model/permission-response';
 
 describe('RoleTemplatesComponent', () => {
   let component: RoleTemplatesComponent;
@@ -31,8 +34,8 @@ describe('RoleTemplatesComponent', () => {
       permissionIds: ['perm-1'],
       permissionCount: 1,
       createdAt: '2026-01-01T00:00:00Z',
-      updatedAt: '2026-01-01T00:00:00Z'
-    }
+      updatedAt: '2026-01-01T00:00:00Z',
+    },
   ];
 
   const mockPermissions = [
@@ -41,15 +44,15 @@ describe('RoleTemplatesComponent', () => {
       name: 'order:read',
       groupName: 'orders',
       source: PermissionResponseSourceEnum.Code,
-      status: PermissionResponseStatusEnum.Active
+      status: PermissionResponseStatusEnum.Active,
     },
     {
       id: 'perm-2',
       name: 'order:create',
       groupName: 'orders',
       source: PermissionResponseSourceEnum.Code,
-      status: PermissionResponseStatusEnum.Active
-    }
+      status: PermissionResponseStatusEnum.Active,
+    },
   ];
 
   beforeEach(async () => {
@@ -58,19 +61,19 @@ describe('RoleTemplatesComponent', () => {
       createRoleTemplate: vi.fn(),
       updateRoleTemplate: vi.fn(),
       deleteRoleTemplate: vi.fn(),
-      setPermissions: vi.fn()
+      setPermissions: vi.fn(),
     };
 
     mockPermissionService = {
-      listPermissions: vi.fn().mockReturnValue(of(mockPermissions))
+      listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
     };
 
     await TestBed.configureTestingModule({
       imports: [RoleTemplatesComponent],
       providers: [
         { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService },
-        { provide: PermissionCatalogManagementService, useValue: mockPermissionService }
-      ]
+        { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RoleTemplatesComponent);
@@ -104,21 +107,23 @@ describe('RoleTemplatesComponent', () => {
     component.templateForm.controls.description.setValue('Support team lead');
     component.selectedPermissionIds.set(['perm-1', 'perm-2']);
 
-    mockRoleTemplatesService.createRoleTemplate.mockReturnValue(of({
-      id: 'tmpl-2',
-      appId: 'app-1',
-      name: 'Support Lead',
-      description: 'Support team lead',
-      permissionIds: ['perm-1', 'perm-2'],
-      permissionCount: 2
-    }));
+    mockRoleTemplatesService.createRoleTemplate.mockReturnValue(
+      of({
+        id: 'tmpl-2',
+        appId: 'app-1',
+        name: 'Support Lead',
+        description: 'Support team lead',
+        permissionIds: ['perm-1', 'perm-2'],
+        permissionCount: 2,
+      }),
+    );
 
     component.onCreateSubmit();
 
     expect(mockRoleTemplatesService.createRoleTemplate).toHaveBeenCalledWith('app-1', {
       name: 'Support Lead',
       description: 'Support team lead',
-      permissionIds: ['perm-1', 'perm-2']
+      permissionIds: ['perm-1', 'perm-2'],
     });
     expect(component.showCreateModal()).toBe(false);
   });
@@ -135,27 +140,31 @@ describe('RoleTemplatesComponent', () => {
     component.templateForm.controls.name.setValue('Sales Director');
     component.selectedPermissionIds.set(['perm-1', 'perm-2']);
 
-    mockRoleTemplatesService.updateRoleTemplate.mockReturnValue(of({
-      ...templateToEdit,
-      name: 'Sales Director'
-    }));
+    mockRoleTemplatesService.updateRoleTemplate.mockReturnValue(
+      of({
+        ...templateToEdit,
+        name: 'Sales Director',
+      }),
+    );
 
-    mockRoleTemplatesService.setPermissions.mockReturnValue(of({
-      ...templateToEdit,
-      name: 'Sales Director',
-      permissionIds: ['perm-1', 'perm-2'],
-      permissionCount: 2
-    }));
+    mockRoleTemplatesService.setPermissions.mockReturnValue(
+      of({
+        ...templateToEdit,
+        name: 'Sales Director',
+        permissionIds: ['perm-1', 'perm-2'],
+        permissionCount: 2,
+      }),
+    );
 
     component.onEditSubmit();
 
     expect(mockRoleTemplatesService.updateRoleTemplate).toHaveBeenCalledWith('app-1', 'tmpl-1', {
       name: 'Sales Director',
-      description: 'Can manage sales'
+      description: 'Can manage sales',
     });
 
     expect(mockRoleTemplatesService.setPermissions).toHaveBeenCalledWith('app-1', 'tmpl-1', {
-      permissionIds: ['perm-1', 'perm-2']
+      permissionIds: ['perm-1', 'perm-2'],
     });
 
     expect(component.showEditModal()).toBe(false);

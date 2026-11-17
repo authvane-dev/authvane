@@ -8,8 +8,8 @@ import { cn } from '../core/utils';
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardComponent {
   private readonly _userClass = signal<string>('');
@@ -20,7 +20,7 @@ export class CardComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('rounded-xl border bg-card text-card-foreground shadow-sm block', this._userClass())
+    cn('rounded-xl border bg-card text-card-foreground shadow-sm block', this._userClass()),
   );
 }
 
@@ -30,8 +30,8 @@ export class CardComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardHeaderComponent {
   private readonly _userClass = signal<string>('');
@@ -42,7 +42,7 @@ export class CardHeaderComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('flex flex-col space-y-1.5 p-6 block', this._userClass())
+    cn('flex flex-col space-y-1.5 p-6 block', this._userClass()),
   );
 }
 
@@ -52,8 +52,8 @@ export class CardHeaderComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardTitleComponent {
   private readonly _userClass = signal<string>('');
@@ -64,7 +64,7 @@ export class CardTitleComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('font-semibold leading-none tracking-tight block text-xl', this._userClass())
+    cn('font-semibold leading-none tracking-tight block text-xl', this._userClass()),
   );
 }
 
@@ -74,8 +74,8 @@ export class CardTitleComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardDescriptionComponent {
   private readonly _userClass = signal<string>('');
@@ -86,7 +86,7 @@ export class CardDescriptionComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('text-sm text-muted-foreground block', this._userClass())
+    cn('text-sm text-muted-foreground block', this._userClass()),
   );
 }
 
@@ -96,8 +96,8 @@ export class CardDescriptionComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardContentComponent {
   private readonly _userClass = signal<string>('');
@@ -107,9 +107,7 @@ export class CardContentComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() =>
-    cn('p-6 pt-0 block', this._userClass())
-  );
+  protected readonly classes = computed(() => cn('p-6 pt-0 block', this._userClass()));
 }
 
 @Component({
@@ -118,8 +116,8 @@ export class CardContentComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class CardFooterComponent {
   private readonly _userClass = signal<string>('');
@@ -130,6 +128,6 @@ export class CardFooterComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('flex items-center p-6 pt-0 block', this._userClass())
+    cn('flex items-center p-6 pt-0 block', this._userClass()),
   );
 }

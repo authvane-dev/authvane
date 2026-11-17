@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 export type SessionType = 'platform' | 'app';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class SessionStore {
   // In-memory access tokens (never in localStorage)

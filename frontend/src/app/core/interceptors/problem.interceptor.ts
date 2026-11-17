@@ -1,4 +1,10 @@
-import { HttpInterceptorFn, HttpRequest, HttpHandlerFn, HttpEvent, HttpErrorResponse } from '@angular/common/http';
+import {
+  HttpInterceptorFn,
+  HttpRequest,
+  HttpHandlerFn,
+  HttpEvent,
+  HttpErrorResponse,
+} from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -13,12 +19,12 @@ export const PROBLEM_MESSAGES: Record<string, string> = {
   FORBIDDEN: 'Access to this resource is forbidden.',
   NOT_FOUND: 'The requested resource was not found.',
   ACCOUNT_DISABLED: 'Your account has been disabled. Please contact support.',
-  INTERNAL_SERVER_ERROR: 'An unexpected server error occurred. Please try again later.'
+  INTERNAL_SERVER_ERROR: 'An unexpected server error occurred. Please try again later.',
 };
 
 export const problemInterceptor: HttpInterceptorFn = (
   req: HttpRequest<unknown>,
-  next: HttpHandlerFn
+  next: HttpHandlerFn,
 ): Observable<HttpEvent<unknown>> => {
   return next(req).pipe(
     catchError((error: unknown) => {
@@ -32,6 +38,6 @@ export const problemInterceptor: HttpInterceptorFn = (
         }
       }
       return throwError(() => error);
-    })
+    }),
   );
 };

@@ -8,15 +8,17 @@ export const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground'
-      }
+        secondary:
+          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        destructive:
+          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
+        outline: 'text-foreground',
+      },
     },
     defaultVariants: {
-      variant: 'default'
-    }
-  }
+      variant: 'default',
+    },
+  },
 );
 
 export type BadgeVariants = VariantProps<typeof badgeVariants>;
@@ -25,8 +27,8 @@ export type BadgeVariants = VariantProps<typeof badgeVariants>;
   selector: '[appBadge], [hlmBadge]',
   standalone: true,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class BadgeDirective {
   private readonly _variant = signal<BadgeVariants['variant']>('default');
@@ -43,6 +45,6 @@ export class BadgeDirective {
   }
 
   protected readonly classes = computed(() =>
-    cn(badgeVariants({ variant: this._variant() }), this._userClass())
+    cn(badgeVariants({ variant: this._variant() }), this._userClass()),
   );
 }

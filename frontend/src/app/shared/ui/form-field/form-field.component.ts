@@ -8,8 +8,8 @@ import { cn } from '../core/utils';
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class FormFieldComponent {
   private readonly _userClass = signal<string>('');
@@ -19,9 +19,7 @@ export class FormFieldComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() =>
-    cn('space-y-2 block', this._userClass())
-  );
+  protected readonly classes = computed(() => cn('space-y-2 block', this._userClass()));
 }
 
 @Component({
@@ -30,8 +28,8 @@ export class FormFieldComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class FormErrorComponent {
   private readonly _userClass = signal<string>('');
@@ -42,6 +40,6 @@ export class FormErrorComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('text-xs font-medium text-destructive block', this._userClass())
+    cn('text-xs font-medium text-destructive block', this._userClass()),
   );
 }

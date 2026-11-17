@@ -13,6 +13,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor, problemInterceptor])),
-    { provide: BASE_PATH, useValue: environment.apiUrl }
-  ]
+    { provide: BASE_PATH, useValue: environment.apiUrl },
+  ],
 };
