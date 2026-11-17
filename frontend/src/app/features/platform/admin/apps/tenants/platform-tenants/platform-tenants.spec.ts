@@ -4,7 +4,7 @@ import { PlatformTenantService } from '../../../../../../services/platform';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { provideRouter } from '@angular/router';
-import { TenantSummaryResponseStatusEnum } from '../../../../../../core/api/model/tenant-summary-response';
+import { TenantSummaryResponseStatusEnum } from '../../../../../../core/api/model/models';
 
 describe('PlatformTenantsComponent', () => {
   let component: PlatformTenantsComponent;

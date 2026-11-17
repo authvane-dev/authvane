@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { RoleManagementService } from '../../core/api/api/role-management.service';
-import { PermissionCatalogManagementService } from '../../core/api/api/permission-catalog-management.service';
-import { MeService } from '../../core/api/api/me.service';
-import { RoleResponse } from '../../core/api/model/role-response';
-import { CreateRoleRequest } from '../../core/api/model/create-role-request';
-import { UpdateRoleRequest } from '../../core/api/model/update-role-request';
-import { PermissionResponse } from '../../core/api/model/permission-response';
-import type { MeResponse } from '../../core/api/model/me-response';
+import { MeService, PermissionCatalogManagementService, RoleManagementService } from '../../core/api/api/api';
+import {
+  CreateRoleRequest,
+  MeResponse,
+  PermissionResponse,
+  RoleResponse,
+  UpdateRoleRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

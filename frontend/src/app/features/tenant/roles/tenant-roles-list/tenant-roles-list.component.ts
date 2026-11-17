@@ -2,8 +2,7 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TenantRoleService } from '../../../../services/tenant';
-import { RoleResponse } from '../../../../core/api/model/role-response';
-import { PermissionResponse } from '../../../../core/api/model/permission-response';
+import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
 import { PermissionPickerComponent } from '../../../../shared/components/permission-picker/permission-picker.component';
 

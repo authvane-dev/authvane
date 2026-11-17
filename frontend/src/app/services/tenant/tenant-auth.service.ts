@@ -1,17 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { AppAuthService } from '../../core/api/api/app-auth.service';
-import { MeService } from '../../core/api/api/me.service';
+import { AppAuthService, MeService } from '../../core/api/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionStore } from '../../core/auth/session-store';
-import { AppLoginRequest } from '../../core/api/model/app-login-request';
-import { TokenResponse } from '../../core/api/model/token-response';
-import { AppForgotPasswordRequest } from '../../core/api/model/app-forgot-password-request';
-import { PasswordResetConfirmRequest } from '../../core/api/model/password-reset-confirm-request';
-import { VerifyEmailRequest } from '../../core/api/model/verify-email-request';
-import { AcceptInvitationRequest } from '../../core/api/model/accept-invitation-request';
-import type { MeResponse } from '../../core/api/model/me-response';
+import {
+  AcceptInvitationRequest,
+  AppForgotPasswordRequest,
+  AppLoginRequest,
+  MeResponse,
+  PasswordResetConfirmRequest,
+  TokenResponse,
+  VerifyEmailRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

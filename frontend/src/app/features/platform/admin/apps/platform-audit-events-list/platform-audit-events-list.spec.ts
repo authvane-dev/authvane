@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlatformAuditEventsListComponent } from './platform-audit-events-list.component';
 import { PlatformAuditService } from '../../../../../services/platform';
-import { PagedResponseAuditEventResponse } from '../../../../../core/api/model/paged-response-audit-event-response';
+import { PagedResponseAuditEventResponse } from '../../../../../core/api/model/models';
 
 describe('PlatformAuditEventsListComponent', () => {
   let component: PlatformAuditEventsListComponent;

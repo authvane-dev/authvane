@@ -8,7 +8,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { TenantSettingsService, TenantAuthService } from '../../../services/tenant';
-import { MeResponse } from '../../../core/api/model/me-response';
+import { MeResponse } from '../../../core/api/model/models';
 
 @Component({
   selector: 'app-tenant-layout',

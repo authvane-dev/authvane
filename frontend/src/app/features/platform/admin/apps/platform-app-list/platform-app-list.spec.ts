@@ -3,10 +3,7 @@ import { PlatformAppListComponent } from './platform-app-list.component';
 import { PlatformAppService } from '../../../../../services/platform';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import {
-  AppSummaryResponse,
-  AppSummaryResponseStatusEnum,
-} from '../../../../../core/api/model/app-summary-response';
+import { AppSummaryResponse, AppSummaryResponseStatusEnum } from '../../../../../core/api/model/models';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('PlatformAppListComponent', () => {

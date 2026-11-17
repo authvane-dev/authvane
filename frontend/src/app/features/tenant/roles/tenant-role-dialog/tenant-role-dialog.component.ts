@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantRoleService } from '../../../../services/tenant';
-import { RoleResponse } from '../../../../core/api/model/role-response';
+import { RoleResponse } from '../../../../core/api/model/models';
 
 @Component({
   selector: 'app-tenant-role-dialog',

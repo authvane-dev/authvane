@@ -2,7 +2,7 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PlatformAuditService } from '../../../../../services/platform';
-import { AuditEventResponse } from '../../../../../core/api/model/audit-event-response';
+import { AuditEventResponse } from '../../../../../core/api/model/models';
 
 @Component({
   selector: 'app-platform-audit-events-list',

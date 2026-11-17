@@ -3,9 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
-import { UserListItem } from '../../../../core/api/model/user-list-item';
-import { UserDetailResponse } from '../../../../core/api/model/user-detail-response';
-import { RoleResponse } from '../../../../core/api/model/role-response';
+import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
 
 @Component({

@@ -1,8 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AuditEventsManagementService } from '../../core/api/api/audit-events-management.service';
-import { PagedResponseAuditEventResponse } from '../../core/api/model/paged-response-audit-event-response';
-import { Pageable } from '../../core/api/model/pageable';
+import { AuditEventsManagementService } from '../../core/api/api/api';
+import { Pageable, PagedResponseAuditEventResponse } from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

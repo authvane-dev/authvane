@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlatformAppService } from '../../../../../services/platform';
-import { AppResponse } from '../../../../../core/api/model/app-response';
-import { SigningKeyResponse } from '../../../../../core/api/model/signing-key-response';
-import { ManagerResponse } from '../../../../../core/api/model/manager-response';
-import { ClientResponse } from '../../../../../core/api/model/client-response';
-import { PermissionResponse } from '../../../../../core/api/model/permission-response';
-import { CreateClientRequestClientTypeEnum } from '../../../../../core/api/model/create-client-request';
+import {
+  AppResponse,
+  ClientResponse,
+  CreateClientRequestClientTypeEnum,
+  ManagerResponse,
+  PermissionResponse,
+  SigningKeyResponse,
+} from '../../../../../core/api/model/models';
 import { PlatformRoleTemplatesComponent } from '../platform-role-templates/platform-role-templates.component';
 import { PlatformTenantsComponent } from '../tenants/platform-tenants/platform-tenants.component';
 import { PlatformAuditEventsListComponent } from '../platform-audit-events-list/platform-audit-events-list.component';

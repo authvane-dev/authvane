@@ -1,16 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { TenantManagementService } from '../../core/api/api/tenant-management.service';
-import { TenantManagerManagementService } from '../../core/api/api/tenant-manager-management.service';
-import { RoleManagementService } from '../../core/api/api/role-management.service';
-import { PagedResponseTenantSummaryResponse } from '../../core/api/model/paged-response-tenant-summary-response';
-import { TenantResponse } from '../../core/api/model/tenant-response';
-import { CreateTenantRequest } from '../../core/api/model/create-tenant-request';
-import { UpdateTenantRequest } from '../../core/api/model/update-tenant-request';
-import { Pageable } from '../../core/api/model/pageable';
-import { TenantManagerResponse } from '../../core/api/model/tenant-manager-response';
-import { InviteTenantManagerRequest } from '../../core/api/model/invite-tenant-manager-request';
-import { RoleResponse } from '../../core/api/model/role-response';
+import { RoleManagementService, TenantManagementService, TenantManagerManagementService } from '../../core/api/api/api';
+import {
+  CreateTenantRequest,
+  InviteTenantManagerRequest,
+  Pageable,
+  PagedResponseTenantSummaryResponse,
+  RoleResponse,
+  TenantManagerResponse,
+  TenantResponse,
+  UpdateTenantRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

@@ -1,9 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService, TokenResponse } from '../../core/auth/auth.service';
-import { PlatformLoginRequest } from '../../core/api/model/platform-login-request';
-import { PlatformSignupRequest } from '../../core/api/model/platform-signup-request';
-import { AcceptInvitationRequest } from '../../core/api/model/accept-invitation-request';
+import { AcceptInvitationRequest, PlatformLoginRequest, PlatformSignupRequest } from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

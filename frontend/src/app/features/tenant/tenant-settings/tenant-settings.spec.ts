@@ -4,8 +4,7 @@ import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantSettingsComponent } from './tenant-settings.component';
 import { TenantSettingsService } from '../../../services/tenant';
-import { TenantResponse, TenantResponseStatusEnum } from '../../../core/api/model/tenant-response';
-import { RoleResponse } from '../../../core/api/model/role-response';
+import { RoleResponse, TenantResponse, TenantResponseStatusEnum } from '../../../core/api/model/models';
 
 describe('TenantSettingsComponent', () => {
   let component: TenantSettingsComponent;

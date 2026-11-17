@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantLoginComponent } from './tenant-login.component';
 import { TenantAuthService } from '../../../../services/tenant';
-import { MeService } from '../../../../core/api/api/me.service';
+import { MeService } from '../../../../core/api/api/api';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { of, throwError } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';

@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { TenantManagementService } from '../../core/api/api/tenant-management.service';
-import { MeService } from '../../core/api/api/me.service';
-import { RoleManagementService } from '../../core/api/api/role-management.service';
-import { TenantResponse } from '../../core/api/model/tenant-response';
-import { UpdateTenantSettingsRequest } from '../../core/api/model/update-tenant-settings-request';
-import { MeResponse } from '../../core/api/model/me-response';
-import { RoleResponse } from '../../core/api/model/role-response';
+import { MeService, RoleManagementService, TenantManagementService } from '../../core/api/api/api';
+import {
+  MeResponse,
+  RoleResponse,
+  TenantResponse,
+  UpdateTenantSettingsRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantSettingsService } from '../../../services/tenant';
-import { TenantResponse } from '../../../core/api/model/tenant-response';
-import { RoleResponse } from '../../../core/api/model/role-response';
+import { RoleResponse, TenantResponse } from '../../../core/api/model/models';
 
 @Component({
   selector: 'app-tenant-settings',

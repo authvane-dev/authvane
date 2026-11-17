@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PlatformAppService } from '../../../../../services/platform';
-import { AppSummaryResponse } from '../../../../../core/api/model/app-summary-response';
+import { AppSummaryResponse } from '../../../../../core/api/model/models';
 
 @Component({
   selector: 'app-platform-app-list',

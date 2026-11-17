@@ -5,13 +5,15 @@ import { Observable, throwError, of } from 'rxjs';
 import { map, shareReplay, finalize, tap, catchError } from 'rxjs/operators';
 import { SessionStore } from './session-store';
 import { PlatformAuthService } from '../api/api/platform-auth.service';
-import { PlatformLoginRequest } from '../api/model/platform-login-request';
-import { PlatformSignupRequest } from '../api/model/platform-signup-request';
-import { VerifyEmailRequest } from '../api/model/verify-email-request';
-import { PasswordResetRequest } from '../api/model/password-reset-request';
-import { PasswordResetConfirmRequest } from '../api/model/password-reset-confirm-request';
-import { AcceptInvitationRequest } from '../api/model/accept-invitation-request';
-import { TokenResponse } from '../api/model/token-response';
+import {
+  AcceptInvitationRequest,
+  PasswordResetConfirmRequest,
+  PasswordResetRequest,
+  PlatformLoginRequest,
+  PlatformSignupRequest,
+  TokenResponse,
+  VerifyEmailRequest,
+} from '../api/model/models';
 import { BASE_PATH } from '../api';
 import { environment } from '../../../environments/environment';
 

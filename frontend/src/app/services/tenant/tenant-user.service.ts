@@ -1,13 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { UserManagementService } from '../../core/api/api/user-management.service';
-import { MeService } from '../../core/api/api/me.service';
-import { PagedResponseUserListItem } from '../../core/api/model/paged-response-user-list-item';
-import { UserDetailResponse } from '../../core/api/model/user-detail-response';
-import { InviteUserRequest } from '../../core/api/model/invite-user-request';
-import { UpdateUserRequest } from '../../core/api/model/update-user-request';
-import { Pageable } from '../../core/api/model/pageable';
-import type { MeResponse } from '../../core/api/model/me-response';
+import { MeService, UserManagementService } from '../../core/api/api/api';
+import {
+  InviteUserRequest,
+  MeResponse,
+  Pageable,
+  PagedResponseUserListItem,
+  UpdateUserRequest,
+  UserDetailResponse,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',
