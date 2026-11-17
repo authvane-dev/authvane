@@ -1,5 +1,6 @@
 package com.company.uaa.dto.appmanager;
 
+import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -16,9 +17,7 @@ public class CreateAppManagerRequest {
 
     @NotBlank @Email private String email;
 
-    @NotBlank
-    @Size(min = 8, max = 100)
-    private String password;
+    @NotBlank @ValidPassword private String password;
 
     @NotBlank
     @Size(max = 100)

@@ -1,5 +1,6 @@
 package com.company.uaa.dto.user;
 
+import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,9 +25,7 @@ public class CreateUserRequest {
 
     @NotBlank @Email private String email;
 
-    @NotBlank
-    @Size(min = 8, max = 100)
-    private String password;
+    @NotBlank @ValidPassword private String password;
 
     @Size(max = 100)
     private String firstName;

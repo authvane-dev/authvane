@@ -17,6 +17,7 @@ import com.company.uaa.service.ratelimit.RateLimitPolicy;
 import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
+import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +53,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                 verificationTokenService.consume(VerificationTokenType.INVITATION, request.token());
 
         if (!(owner instanceof VerificationOwner.AppManagerOwner amo)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token is not for an AppManager");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         AppManager manager =
@@ -61,7 +63,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                         .orElseThrow(
                                 () ->
                                         new ApiException(
-                                                ErrorCode.NOT_FOUND, "AppManager not found"));
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         // Single transaction: hash password, update name, activate account, set email_verified_at
         manager.setPasswordHash(passwordService.hash(request.password()));
@@ -94,7 +97,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                         VerificationTokenType.EMAIL_VERIFICATION, rawToken);
 
         if (!(owner instanceof VerificationOwner.AppManagerOwner amo)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token is not for an AppManager");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         AppManager manager =
@@ -103,7 +107,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                         .orElseThrow(
                                 () ->
                                         new ApiException(
-                                                ErrorCode.NOT_FOUND, "AppManager not found"));
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         manager.setStatus(AppManagerStatus.ACTIVE);
         manager.setEmailVerifiedAt(clock.instant());
@@ -150,7 +155,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                 verificationTokenService.consume(VerificationTokenType.PASSWORD_RESET, rawToken);
 
         if (!(owner instanceof VerificationOwner.AppManagerOwner amo)) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token is not for an AppManager");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
         AppManager manager =
@@ -159,7 +165,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                         .orElseThrow(
                                 () ->
                                         new ApiException(
-                                                ErrorCode.NOT_FOUND, "AppManager not found"));
+                                                ErrorCode.INVALID_TOKEN,
+                                                VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
         manager.setPasswordHash(passwordService.hash(newPassword));
         appManagerRepository.save(manager);

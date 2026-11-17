@@ -100,6 +100,9 @@ public class PlatformSignupServiceImpl implements PlatformSignupService {
                     savedManager.getId(),
                     savedManager.getEmail());
         } else {
+            // Equalize response time with the new-account branch, which hashes the password
+            passwordService.hash(request.getPassword());
+
             // Account already exists: Send notification email without exposing state
             String consoleOrigin =
                     uaaProperties.getConsoleOrigin() != null

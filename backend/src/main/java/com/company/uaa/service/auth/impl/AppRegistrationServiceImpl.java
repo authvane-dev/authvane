@@ -132,6 +132,9 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
                     app.getId(),
                     tenant.getId());
         } else {
+            // Equalize response time with the new-account branch, which hashes the password
+            passwordService.hash(request.getPassword());
+
             String loginUrl = emailLinkBuilder.loginUrlForApp(app.getSlug());
             String resetPasswordUrl =
                     emailLinkBuilder.urlForApp(

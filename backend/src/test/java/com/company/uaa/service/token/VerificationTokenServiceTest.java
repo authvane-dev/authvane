@@ -12,6 +12,7 @@ import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.model.enums.TenantStatus;
 import com.company.uaa.model.enums.UserStatus;
 import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.TenantRepository;
 import com.company.uaa.repository.UserRepository;
@@ -39,6 +40,8 @@ class VerificationTokenServiceTest {
     @Autowired private AppRepository appRepository;
 
     @Autowired private TenantRepository tenantRepository;
+
+    @Autowired private AppManagerRepository appManagerRepository;
 
     @Autowired private SecureTokenService secureTokenGenerator;
 
@@ -187,5 +190,93 @@ class VerificationTokenServiceTest {
                                     VerificationTokenType.INVITATION, resetToken);
                         });
         assertEquals(ErrorCode.INVALID_TOKEN, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("All failure modes return same detail: unknown, used, expired, wrong type")
+    void allFailureModesReturnSameDetail() {
+        User user = createTestUser();
+        VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
+
+        MutableClock mutableClock = new MutableClock(Instant.now());
+        VerificationTokenService serviceWithClock =
+                new VerificationTokenServiceImpl(
+                        verificationTokenRepository,
+                        userRepository,
+                        appManagerRepository,
+                        secureTokenGenerator,
+                        uaaProperties,
+                        mutableClock);
+
+        // 1. Unknown token
+        ApiException exUnknown =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                transactionTemplate.execute(
+                                        status ->
+                                                serviceWithClock.consume(
+                                                        VerificationTokenType.EMAIL_VERIFICATION,
+                                                        "unknown-raw-token")));
+        assertEquals(VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL, exUnknown.getMessage());
+
+        // 2. Used token
+        String rawToken =
+                transactionTemplate.execute(
+                        status ->
+                                serviceWithClock.issue(
+                                        VerificationTokenType.EMAIL_VERIFICATION, owner));
+        transactionTemplate.execute(
+                status -> {
+                    serviceWithClock.consume(VerificationTokenType.EMAIL_VERIFICATION, rawToken);
+                    return null;
+                });
+
+        ApiException exUsed =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                transactionTemplate.execute(
+                                        status ->
+                                                serviceWithClock.consume(
+                                                        VerificationTokenType.EMAIL_VERIFICATION,
+                                                        rawToken)));
+        assertEquals(VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL, exUsed.getMessage());
+
+        // 3. Expired token
+        String expiredToken =
+                transactionTemplate.execute(
+                        status ->
+                                serviceWithClock.issue(
+                                        VerificationTokenType.EMAIL_VERIFICATION, owner));
+        mutableClock.advance(Duration.ofDays(2)); // TTL is 24 hours
+
+        ApiException exExpired =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                transactionTemplate.execute(
+                                        status ->
+                                                serviceWithClock.consume(
+                                                        VerificationTokenType.EMAIL_VERIFICATION,
+                                                        expiredToken)));
+        assertEquals(VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL, exExpired.getMessage());
+
+        // 4. Wrong type
+        String typeToken =
+                transactionTemplate.execute(
+                        status ->
+                                serviceWithClock.issue(
+                                        VerificationTokenType.PASSWORD_RESET, owner));
+        ApiException exType =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                transactionTemplate.execute(
+                                        status ->
+                                                serviceWithClock.consume(
+                                                        VerificationTokenType.INVITATION,
+                                                        typeToken)));
+        assertEquals(VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL, exType.getMessage());
     }
 }

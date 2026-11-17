@@ -375,4 +375,21 @@ class AppPasswordResetTest {
                                                         .build())))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    @DisplayName("Password reset rejects 11-character password with 400 validation_failed")
+    void resetRejectsElevenCharacterPassword() throws Exception {
+        PasswordResetConfirmRequest req =
+                PasswordResetConfirmRequest.builder()
+                        .token("dummy-token")
+                        .newPassword("ShortPass1!") // 11 characters
+                        .build();
+
+        mockMvc.perform(
+                        post("/" + app1.getSlug() + "/auth/password/reset")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"));
+    }
 }
