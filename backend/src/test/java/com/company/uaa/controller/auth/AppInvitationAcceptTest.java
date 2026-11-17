@@ -18,6 +18,7 @@ import com.company.uaa.model.enums.ClientStatus;
 import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.model.enums.UserStatus;
 import com.company.uaa.repository.AppManagerRepository;
+import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.service.PasswordService;
@@ -61,6 +62,8 @@ class AppInvitationAcceptTest {
     @Autowired private UserInvitationService userInvitationService;
 
     @Autowired private PasswordService passwordService;
+
+    @Autowired private AuditEventRepository auditEventRepository;
 
     @MockitoBean private MailService mailSender;
 
@@ -228,5 +231,70 @@ class AppInvitationAcceptTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(newReq)))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Active user cannot accept invitation (400 invalid_token)")
+    void activeUserCannotAcceptInvitation() throws Exception {
+        String email = "active-reject-" + UUID.randomUUID() + "@example.com";
+        User user =
+                userInvitationService.inviteNewUser(
+                        appA.getId(), tenantA.getId(), email, "Active", "User", List.of());
+
+        ArgumentCaptor<MailMessage> captor = ArgumentCaptor.forClass(MailMessage.class);
+        verify(mailSender).send(captor.capture());
+        String token = extractTokenFromMail(captor.getValue());
+
+        // Make user ACTIVE manually
+        String originalHash = user.getPasswordHash();
+        user.setStatus(UserStatus.ACTIVE);
+        userRepository.save(user);
+
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(token, "NewPassword123!456", "Active", "User");
+
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+
+        User reloadedUser = userRepository.findById(user.getId()).orElseThrow();
+        assertEquals(originalHash, reloadedUser.getPasswordHash());
+    }
+
+    @Test
+    @DisplayName("Accepting invitation writes USER_INVITATION_ACCEPTED audit event")
+    void acceptingInvitationWritesAuditEvent() throws Exception {
+        String email = "audit-invite-" + UUID.randomUUID() + "@example.com";
+        User user =
+                userInvitationService.inviteNewUser(
+                        appA.getId(), tenantA.getId(), email, "Audit", "User", List.of());
+
+        ArgumentCaptor<MailMessage> captor = ArgumentCaptor.forClass(MailMessage.class);
+        verify(mailSender).send(captor.capture());
+        String token = extractTokenFromMail(captor.getValue());
+
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(token, "SecurePass123!456", "Audit", "User");
+
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
+                .andExpect(status().isNoContent());
+
+        List<com.company.uaa.model.entity.AuditEvent> events = auditEventRepository.findAll();
+        boolean found =
+                events.stream()
+                        .anyMatch(
+                                e ->
+                                        com.company.uaa.model.enums.AuditEventType
+                                                        .USER_INVITATION_ACCEPTED
+                                                        .name()
+                                                        .equals(e.getEventType())
+                                                && user.getId().equals(e.getTargetId()));
+        assertTrue(found, "Expected USER_INVITATION_ACCEPTED audit event for user");
     }
 }

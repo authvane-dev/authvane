@@ -6,6 +6,7 @@ import com.company.uaa.dto.auth.AppForgotPasswordRequest;
 import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
 import com.company.uaa.dto.auth.VerifyEmailRequest;
 import com.company.uaa.dto.common.AcceptInvitationRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.enums.AuditEventType;
@@ -132,6 +133,11 @@ public class AppAccountServiceImpl implements AppAccountService {
                     ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
+        }
+
         user.setPasswordHash(passwordService.hash(request.getNewPassword()));
         userRepository.save(user);
 
@@ -175,12 +181,25 @@ public class AppAccountServiceImpl implements AppAccountService {
                     ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
         }
 
+        if (user.getStatus() != UserStatus.INVITED) {
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
+        }
+
         user.setPasswordHash(passwordService.hash(request.password()));
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerifiedAt(clock.instant());
         userRepository.save(user);
+
+        auditEventService.record(
+                app.getId(),
+                user.getTenant().getId(),
+                AuditEventType.USER_INVITATION_ACCEPTED,
+                AuditTargetType.USER,
+                user.getId(),
+                Map.of("email", user.getEmail()));
 
         log.info("Invitation accepted for user id={} in app={}", user.getId(), app.getId());
     }

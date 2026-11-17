@@ -17,11 +17,13 @@ import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.repository.RoleRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.UserRoleRepository;
+import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.TenantAccessLevel;
 import com.company.uaa.service.user.UserInvitationService;
 import com.company.uaa.service.user.UserManagementService;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,8 +47,10 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final VerificationTokenRepository verificationTokenRepository;
     private final UserInvitationService userInvitationService;
     private final AuditEventService auditEventService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public PagedResponse<UserListItem> listUsers(
@@ -209,11 +213,13 @@ public class UserManagementServiceImpl implements UserManagementService {
                     ErrorCode.FORBIDDEN, "Only App Manager can disable a Tenant Manager");
         }
 
+        Instant now = clock.instant();
+
         user.setStatus(UserStatus.DISABLED);
         userRepository.save(user);
 
-        refreshTokenRepository.revokeByUserId(
-                userId, RevocationReason.ACCOUNT_DISABLED, Instant.now());
+        refreshTokenRepository.revokeByUserId(userId, RevocationReason.ACCOUNT_DISABLED, now);
+        verificationTokenRepository.invalidateAllUnusedByUserId(userId, now);
 
         auditEventService.record(
                 appId,
@@ -232,8 +238,17 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     @Transactional
-    public void enableUser(UUID appId, UUID tenantId, UUID userId) {
+    public void enableUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel) {
         User user = findUserInTenant(appId, tenantId, userId);
+
+        boolean isTenantManager =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .isPresent();
+        if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN, "Only App Manager can enable a Tenant Manager");
+        }
 
         if (user.getEmailVerifiedAt() != null) {
             user.setStatus(UserStatus.ACTIVE);

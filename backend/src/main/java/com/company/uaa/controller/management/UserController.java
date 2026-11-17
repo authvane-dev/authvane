@@ -102,8 +102,8 @@ public class UserController {
     @Operation(summary = "Enable user")
     public ResponseEntity<Void> enableUser(
             @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
-        tenantAccessGuard.require(appId, tenantId);
-        userManagementService.enableUser(appId, tenantId, userId);
+        TenantAccessLevel accessLevel = tenantAccessGuard.require(appId, tenantId);
+        userManagementService.enableUser(appId, tenantId, userId, accessLevel);
         return ResponseEntity.noContent().build();
     }
 

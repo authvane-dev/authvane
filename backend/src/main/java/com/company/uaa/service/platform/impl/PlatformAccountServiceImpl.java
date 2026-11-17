@@ -2,12 +2,17 @@ package com.company.uaa.service.platform.impl;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.dto.common.AcceptInvitationRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.AppManager;
+import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.enums.AppManagerStatus;
+import com.company.uaa.model.enums.AppMembershipStatus;
 import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.model.enums.RevocationReason;
 import com.company.uaa.model.enums.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
+import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.PasswordService;
@@ -19,6 +24,7 @@ import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlatformAccountServiceImpl implements PlatformAccountService {
 
     private final AppManagerRepository appManagerRepository;
-    private final com.company.uaa.repository.AppMembershipRepository appMembershipRepository;
+    private final AppMembershipRepository appMembershipRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final VerificationTokenService verificationTokenService;
     private final PasswordService passwordService;
@@ -48,7 +54,7 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
      * their memberships.
      */
     @Transactional
-    public void acceptInvitation(com.company.uaa.dto.common.AcceptInvitationRequest request) {
+    public void acceptInvitation(AcceptInvitationRequest request) {
         VerificationOwner owner =
                 verificationTokenService.consume(VerificationTokenType.INVITATION, request.token());
 
@@ -66,22 +72,35 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                                                 ErrorCode.INVALID_TOKEN,
                                                 VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
 
-        // Single transaction: hash password, update name, activate account, set email_verified_at
-        manager.setPasswordHash(passwordService.hash(request.password()));
-        manager.setFirstName(request.firstName().trim());
-        manager.setLastName(request.lastName().trim());
-        manager.setStatus(AppManagerStatus.ACTIVE);
-        manager.setEmailVerifiedAt(clock.instant());
-        appManagerRepository.save(manager);
+        if (manager.getStatus() == AppManagerStatus.DISABLED) {
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
+        }
 
-        // Activate all INVITED memberships of this manager
-        java.util.List<com.company.uaa.model.entity.AppMembership> invitedMemberships =
+        if (manager.getStatus() != AppManagerStatus.ACTIVE) {
+            manager.setPasswordHash(passwordService.hash(request.password()));
+            manager.setFirstName(request.firstName().trim());
+            manager.setLastName(request.lastName().trim());
+            manager.setStatus(AppManagerStatus.ACTIVE);
+            manager.setEmailVerifiedAt(clock.instant());
+            appManagerRepository.save(manager);
+        }
+
+        List<AppMembership> invitedMemberships =
                 appMembershipRepository.findByAppManagerIdAndStatus(
-                        manager.getId(), com.company.uaa.model.enums.AppMembershipStatus.INVITED);
-        for (com.company.uaa.model.entity.AppMembership m : invitedMemberships) {
-            m.setStatus(com.company.uaa.model.enums.AppMembershipStatus.ACTIVE);
+                        manager.getId(), AppMembershipStatus.INVITED);
+        for (AppMembership membership : invitedMemberships) {
+            membership.setStatus(AppMembershipStatus.ACTIVE);
         }
         appMembershipRepository.saveAll(invitedMemberships);
+
+        auditEventService.record(
+                null,
+                null,
+                AuditEventType.APP_MANAGER_INVITATION_ACCEPTED,
+                AuditTargetType.APP_MANAGER,
+                manager.getId(),
+                Map.of("activatedMemberships", invitedMemberships.size()));
 
         log.info(
                 "AppManager id={} successfully accepted invitation and activated {} memberships",
@@ -167,6 +186,11 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                                         new ApiException(
                                                 ErrorCode.INVALID_TOKEN,
                                                 VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL));
+
+        if (manager.getStatus() != AppManagerStatus.ACTIVE) {
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, VerificationTokenServiceImpl.INVALID_TOKEN_DETAIL);
+        }
 
         manager.setPasswordHash(passwordService.hash(newPassword));
         appManagerRepository.save(manager);

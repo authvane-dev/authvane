@@ -269,4 +269,129 @@ class PlatformInvitationAcceptTest {
                 AppMembershipStatus.ACTIVE,
                 appMembershipRepository.findById(mem2.getId()).orElseThrow().getStatus());
     }
+
+    @Test
+    @DisplayName("Disabled manager cannot accept invitation (400 invalid_token)")
+    void disabledManagerCannotAcceptInvitation() throws Exception {
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-dis-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("Dis")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Dis App",
+                        "dis-app-" + UUID.randomUUID().toString().substring(0, 8));
+
+        String managerEmail = "disabled-mgr-" + UUID.randomUUID() + "@example.com";
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email(managerEmail)
+                                .firstName("Disabled")
+                                .lastName("Manager")
+                                .status(AppManagerStatus.INVITED)
+                                .build());
+
+        appMembershipRepository.save(
+                AppMembership.builder()
+                        .app(app)
+                        .appManager(manager)
+                        .status(AppMembershipStatus.INVITED)
+                        .primaryOwner(false)
+                        .build());
+
+        String rawToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.INVITATION,
+                        new VerificationOwner.AppManagerOwner(manager.getId()));
+
+        // Mark manager as DISABLED
+        manager.setStatus(AppManagerStatus.DISABLED);
+        appManagerRepository.save(manager);
+
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(
+                        rawToken, "StrongNewPassword123!", "Disabled", "Manager");
+
+        mockMvc.perform(
+                        post("/platform/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("invalid_token"));
+
+        AppManager reloaded = appManagerRepository.findById(manager.getId()).orElseThrow();
+        assertEquals(AppManagerStatus.DISABLED, reloaded.getStatus());
+    }
+
+    @Test
+    @DisplayName(
+            "Active manager acceptance only activates memberships and does not change password")
+    void activeManagerAcceptanceOnlyActivatesMemberships() throws Exception {
+        String existingPasswordHash = "$argon2id$v=19$m=16384,t=2,p=1$fakeexistinghash";
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-act-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("Act")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Act App",
+                        "act-app-" + UUID.randomUUID().toString().substring(0, 8));
+
+        String managerEmail = "active-mgr-" + UUID.randomUUID() + "@example.com";
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email(managerEmail)
+                                .firstName("Active")
+                                .lastName("Manager")
+                                .passwordHash(existingPasswordHash)
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        AppMembership membership =
+                appMembershipRepository.save(
+                        AppMembership.builder()
+                                .app(app)
+                                .appManager(manager)
+                                .status(AppMembershipStatus.INVITED)
+                                .primaryOwner(false)
+                                .build());
+
+        String rawToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.INVITATION,
+                        new VerificationOwner.AppManagerOwner(manager.getId()));
+
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(
+                        rawToken, "BrandNewPassword123!", "DifferentFirst", "DifferentLast");
+
+        mockMvc.perform(
+                        post("/platform/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
+                .andExpect(status().isNoContent());
+
+        AppManager reloaded = appManagerRepository.findById(manager.getId()).orElseThrow();
+        assertEquals(existingPasswordHash, reloaded.getPasswordHash());
+        assertEquals("Active", reloaded.getFirstName());
+        assertEquals("Manager", reloaded.getLastName());
+
+        AppMembership reloadedMembership =
+                appMembershipRepository.findById(membership.getId()).orElseThrow();
+        assertEquals(AppMembershipStatus.ACTIVE, reloadedMembership.getStatus());
+    }
 }
