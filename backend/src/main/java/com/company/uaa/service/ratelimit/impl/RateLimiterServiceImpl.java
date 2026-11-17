@@ -21,9 +21,14 @@ public class RateLimiterServiceImpl implements RateLimiterService {
 
     private final Clock clock;
 
+    private static final long MAX_BUCKETS = 100_000L;
+
     // Cache holding buckets keyed by policy + key, expiring 1 hour after last access
     private final Cache<String, Bucket> buckets =
-            Caffeine.newBuilder().expireAfterAccess(1, TimeUnit.HOURS).build();
+            Caffeine.newBuilder()
+                    .maximumSize(MAX_BUCKETS)
+                    .expireAfterAccess(1, TimeUnit.HOURS)
+                    .build();
 
     /**
      * Checks if the rate limit has been exceeded and consumes 1 token. Throws ApiException with
