@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 @Component({
   selector: 'app-tenant-accept-invitation',
@@ -14,7 +14,7 @@ import { AppAuthService } from '../../../../core/api/api/app-auth.service';
 export class TenantAcceptInvitationComponent implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
-  private appAuthService = inject(AppAuthService);
+  private tenantAuthService = inject(TenantAuthService);
 
   appSlug = signal<string>('Application');
   loading = signal(false);
@@ -79,8 +79,8 @@ export class TenantAcceptInvitationComponent implements OnInit {
 
     const { firstName, lastName, password } = this.form.value;
 
-    this.appAuthService
-      .appAcceptInvitation(this.appSlug(), {
+    this.tenantAuthService
+      .acceptInvitation(this.appSlug(), {
         token: this.token,
         firstName: firstName!,
         lastName: lastName!,

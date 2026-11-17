@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MeService } from '../../../core/api/api/me.service';
-import { TenantManagementService } from '../../../core/api/api/tenant-management.service';
+import { TenantSettingsService } from '../../../services/tenant';
 import { TenantResponse } from '../../../core/api/model/tenant-response';
 import { MeResponse } from '../../../core/api/model/me-response';
 
@@ -13,8 +12,7 @@ import { MeResponse } from '../../../core/api/model/me-response';
   styleUrl: './tenant-overview.component.css',
 })
 export class TenantOverviewComponent implements OnInit {
-  private meService = inject(MeService);
-  private tenantManagementService = inject(TenantManagementService);
+  private tenantSettingsService = inject(TenantSettingsService);
 
   me = signal<MeResponse | null>(null);
   tenant = signal<TenantResponse | null>(null);
@@ -22,11 +20,11 @@ export class TenantOverviewComponent implements OnInit {
   errorMessage = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.meService.me().subscribe({
+    this.tenantSettingsService.getMe().subscribe({
       next: (meData) => {
         this.me.set(meData);
         if (meData.appId && meData.tenantId) {
-          this.tenantManagementService.getTenant(meData.appId, meData.tenantId).subscribe({
+          this.tenantSettingsService.getTenant(meData.appId, meData.tenantId).subscribe({
             next: (t) => {
               this.tenant.set(t);
               this.loading.set(false);

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
+import { PlatformTenantService, PlatformAppService } from '../../../../../../services/platform';
 import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
 import { TenantManagerManagementService } from '../../../../../../core/api/api/tenant-manager-management.service';
 import { RoleManagementService } from '../../../../../../core/api/api/role-management.service';
@@ -133,6 +134,15 @@ describe('PlatformTenantDetailComponent', () => {
             },
           },
         },
+        {
+          provide: PlatformTenantService,
+          useValue: {
+            ...mockTenantService,
+            ...mockTenantManagerService,
+            listRoles: mockRoleService.listRoles,
+          },
+        },
+        { provide: PlatformAppService, useValue: mockAppService },
         { provide: TenantManagementService, useValue: mockTenantService },
         { provide: TenantManagerManagementService, useValue: mockTenantManagerService },
         { provide: RoleManagementService, useValue: mockRoleService },

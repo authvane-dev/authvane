@@ -2,10 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
-import { TenantManagerManagementService } from '../../../../../../core/api/api/tenant-manager-management.service';
-import { RoleManagementService } from '../../../../../../core/api/api/role-management.service';
-import { AppManagementService } from '../../../../../../core/api/api/app-management.service';
+import { PlatformTenantService, PlatformAppService } from '../../../../../../services/platform';
 import { TenantResponse } from '../../../../../../core/api/model/tenant-response';
 import { AppResponse } from '../../../../../../core/api/model/app-response';
 import { RoleResponse } from '../../../../../../core/api/model/role-response';
@@ -30,10 +27,8 @@ import { TenantRolesListComponent } from '../../../../../tenant/roles/tenant-rol
 export class PlatformTenantDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private tenantService = inject(TenantManagementService);
-  private tenantManagerService = inject(TenantManagerManagementService);
-  private roleManagementService = inject(RoleManagementService);
-  private appService = inject(AppManagementService);
+  private platformTenantService = inject(PlatformTenantService);
+  private platformAppService = inject(PlatformAppService);
   private fb = inject(FormBuilder);
 
   appId = signal<string>('');
@@ -95,14 +90,14 @@ export class PlatformTenantDetailComponent implements OnInit {
   }
 
   loadApp(): void {
-    this.appService.getApp(this.appId()).subscribe({
+    this.platformAppService.getApp(this.appId()).subscribe({
       next: (app) => this.app.set(app),
       error: (err) => console.error('Failed to load app', err),
     });
   }
 
   loadTenant(): void {
-    this.tenantService.getTenant(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.getTenant(this.appId(), this.tenantId()).subscribe({
       next: (t) => {
         this.tenant.set(t);
         this.settingsForm.patchValue({
@@ -118,7 +113,7 @@ export class PlatformTenantDetailComponent implements OnInit {
   }
 
   loadRoles(): void {
-    this.roleManagementService.listRoles(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.listRoles(this.appId(), this.tenantId()).subscribe({
       next: (roles: RoleResponse[]) => this.roles.set(roles),
       error: (err: any) => console.error('Failed to load tenant roles', err),
     });
@@ -131,7 +126,7 @@ export class PlatformTenantDetailComponent implements OnInit {
 
   loadTenantManagers(): void {
     this.isLoadingManagers.set(true);
-    this.tenantManagerService.listTenantManagers(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.listTenantManagers(this.appId(), this.tenantId()).subscribe({
       next: (managers) => {
         this.tenantManagers.set(managers);
         this.isLoadingManagers.set(false);
@@ -171,7 +166,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       lastName: val.lastName?.trim() || undefined,
     };
 
-    this.tenantManagerService
+    this.platformTenantService
       .assignOrInviteTenantManager(this.appId(), this.tenantId(), request)
       .subscribe({
         next: () => {
@@ -210,7 +205,7 @@ export class PlatformTenantDetailComponent implements OnInit {
     this.isRevoking.set(true);
     this.revokeError.set(null);
 
-    this.tenantManagerService
+    this.platformTenantService
       .revokeTenantManager(this.appId(), this.tenantId(), tm.userId!)
       .subscribe({
         next: () => {
@@ -244,7 +239,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       defaultRoleId: val.defaultRoleId || undefined,
     };
 
-    this.tenantService.updateTenant(this.appId(), this.tenantId(), request).subscribe({
+    this.platformTenantService.updateTenant(this.appId(), this.tenantId(), request).subscribe({
       next: (updated) => {
         this.tenant.set(updated);
         this.isSavingSettings.set(false);
@@ -259,7 +254,7 @@ export class PlatformTenantDetailComponent implements OnInit {
 
   onDisable(): void {
     this.isActionLoading.set(true);
-    this.tenantService.disableTenant(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.disableTenant(this.appId(), this.tenantId()).subscribe({
       next: () => {
         this.isActionLoading.set(false);
         this.message.set('Tenant has been disabled.');
@@ -274,7 +269,7 @@ export class PlatformTenantDetailComponent implements OnInit {
 
   onEnable(): void {
     this.isActionLoading.set(true);
-    this.tenantService.enableTenant(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.enableTenant(this.appId(), this.tenantId()).subscribe({
       next: () => {
         this.isActionLoading.set(false);
         this.message.set('Tenant has been enabled.');
@@ -310,7 +305,7 @@ export class PlatformTenantDetailComponent implements OnInit {
     this.isDeleting.set(true);
     this.deleteError.set(null);
 
-    this.tenantService.deleteTenant(this.appId(), this.tenantId()).subscribe({
+    this.platformTenantService.deleteTenant(this.appId(), this.tenantId()).subscribe({
       next: () => {
         this.isDeleting.set(false);
         this.closeDeleteModal();

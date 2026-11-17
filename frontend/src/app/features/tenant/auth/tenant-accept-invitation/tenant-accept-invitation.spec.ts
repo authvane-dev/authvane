@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TenantAcceptInvitationComponent } from './tenant-accept-invitation.component';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 describe('TenantAcceptInvitationComponent', () => {
   const activatedRouteMock = {
@@ -19,13 +19,13 @@ describe('TenantAcceptInvitationComponent', () => {
   let component: TenantAcceptInvitationComponent;
   let fixture: ComponentFixture<TenantAcceptInvitationComponent>;
   let mockAppAuthService: {
-    appAcceptInvitation: ReturnType<typeof vi.fn>;
+    acceptInvitation: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     window.location.hash = '#token=sample-invite-token-456';
     mockAppAuthService = {
-      appAcceptInvitation: vi.fn(),
+      acceptInvitation: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -34,7 +34,7 @@ describe('TenantAcceptInvitationComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: activatedRouteMock },
-        { provide: AppAuthService, useValue: mockAppAuthService },
+        { provide: TenantAuthService, useValue: mockAppAuthService },
       ],
     }).compileComponents();
 
@@ -54,7 +54,7 @@ describe('TenantAcceptInvitationComponent', () => {
   });
 
   it('should submit invitation acceptance and display completion message', () => {
-    mockAppAuthService.appAcceptInvitation.mockReturnValue(of({}));
+    mockAppAuthService.acceptInvitation.mockReturnValue(of({}));
 
     component.form.patchValue({
       firstName: 'Alice',
@@ -66,7 +66,7 @@ describe('TenantAcceptInvitationComponent', () => {
     component.onSubmit();
     fixture.detectChanges();
 
-    expect(mockAppAuthService.appAcceptInvitation).toHaveBeenCalledWith('test-portal', {
+    expect(mockAppAuthService.acceptInvitation).toHaveBeenCalledWith('test-portal', {
       token: 'sample-invite-token-456',
       firstName: 'Alice',
       lastName: 'Wonderland',

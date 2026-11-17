@@ -3,9 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantSettingsComponent } from './tenant-settings.component';
-import { TenantManagementService } from '../../../core/api/api/tenant-management.service';
-import { RoleManagementService } from '../../../core/api/api/role-management.service';
-import { MeService } from '../../../core/api/api/me.service';
+import { TenantSettingsService } from '../../../services/tenant';
 import { TenantResponse, TenantResponseStatusEnum } from '../../../core/api/model/tenant-response';
 import { RoleResponse } from '../../../core/api/model/role-response';
 
@@ -98,9 +96,15 @@ describe('TenantSettingsComponent', () => {
             },
           },
         },
-        { provide: TenantManagementService, useValue: mockTenantService },
-        { provide: RoleManagementService, useValue: mockRoleService },
-        { provide: MeService, useValue: mockMeService },
+        {
+          provide: TenantSettingsService,
+          useValue: {
+            getTenant: mockTenantService.getTenant,
+            updateSettings: mockTenantService.updateTenantSettings,
+            listRoles: mockRoleService.listRoles,
+            getMe: mockMeService.me,
+          },
+        },
       ],
     }).compileComponents();
 

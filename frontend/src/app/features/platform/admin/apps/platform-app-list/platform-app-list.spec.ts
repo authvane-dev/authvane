@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformAppListComponent } from './platform-app-list.component';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
+import { PlatformAppService } from '../../../../../services/platform';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import {
@@ -12,7 +12,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 describe('PlatformAppListComponent', () => {
   let fixture: ComponentFixture<PlatformAppListComponent>;
   let component: PlatformAppListComponent;
-  let mockAppManagementService: {
+  let mockAppService: {
     listApps: ReturnType<typeof vi.fn>;
     createApp: ReturnType<typeof vi.fn>;
   };
@@ -35,17 +35,14 @@ describe('PlatformAppListComponent', () => {
   ];
 
   beforeEach(async () => {
-    mockAppManagementService = {
+    mockAppService = {
       listApps: vi.fn().mockReturnValue(of(mockApps)),
       createApp: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [PlatformAppListComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AppManagementService, useValue: mockAppManagementService },
-      ],
+      providers: [provideRouter([]), { provide: PlatformAppService, useValue: mockAppService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PlatformAppListComponent);
@@ -54,7 +51,7 @@ describe('PlatformAppListComponent', () => {
   });
 
   it('should load and render applications on initialization', () => {
-    expect(mockAppManagementService.listApps).toHaveBeenCalled();
+    expect(mockAppService.listApps).toHaveBeenCalled();
     expect(component.apps().length).toBe(2);
     expect(component.loading()).toBe(false);
   });
@@ -70,7 +67,7 @@ describe('PlatformAppListComponent', () => {
   });
 
   it('should create an app and refresh the list', () => {
-    mockAppManagementService.createApp.mockReturnValue(
+    mockAppService.createApp.mockReturnValue(
       of({
         id: 'app-3',
         name: 'Gamma App',
@@ -88,7 +85,7 @@ describe('PlatformAppListComponent', () => {
 
     component.onCreateSubmit();
 
-    expect(mockAppManagementService.createApp).toHaveBeenCalledWith({
+    expect(mockAppService.createApp).toHaveBeenCalledWith({
       name: 'Gamma App',
       slug: 'gamma-app',
     });

@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 
 @Component({
   selector: 'app-platform-login',
@@ -13,7 +13,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 })
 export class PlatformLoginComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authService = inject(PlatformAuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -38,7 +38,7 @@ export class PlatformLoginComponent {
     const email = this.loginForm.value.email!;
     const password = this.loginForm.value.password!;
 
-    this.authService.loginPlatform({ email, password }).subscribe({
+    this.authService.login({ email, password }).subscribe({
       next: () => {
         this.loading.set(false);
         const returnUrl = this.route.snapshot.queryParams['returnUrl'];

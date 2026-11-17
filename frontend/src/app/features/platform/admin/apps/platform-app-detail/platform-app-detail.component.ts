@@ -2,11 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
-import { SigningKeysManagementService } from '../../../../../core/api/api/signing-keys-management.service';
-import { AppManagerManagementService } from '../../../../../core/api/api/app-manager-management.service';
-import { ClientManagementService } from '../../../../../core/api/api/client-management.service';
-import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { PlatformAppService } from '../../../../../services/platform';
 import { AppResponse } from '../../../../../core/api/model/app-response';
 import { SigningKeyResponse } from '../../../../../core/api/model/signing-key-response';
 import { ManagerResponse } from '../../../../../core/api/model/manager-response';
@@ -41,11 +37,7 @@ export class PlatformAppDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private fb = inject(FormBuilder);
-  private appManagementService = inject(AppManagementService);
-  private signingKeysManagementService = inject(SigningKeysManagementService);
-  private appManagerManagementService = inject(AppManagerManagementService);
-  private clientManagementService = inject(ClientManagementService);
-  private permissionService = inject(PermissionCatalogManagementService);
+  private platformAppService = inject(PlatformAppService);
 
   appId = '';
   app = signal<AppResponse | null>(null);
@@ -223,7 +215,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   loadApp(): void {
-    this.appManagementService.getApp(this.appId).subscribe({
+    this.platformAppService.getApp(this.appId).subscribe({
       next: (app) => {
         this.app.set(app);
         this.settingsForm.patchValue({
@@ -239,7 +231,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   loadKeys(): void {
-    this.signingKeysManagementService.listKeys(this.appId).subscribe({
+    this.platformAppService.listSigningKeys(this.appId).subscribe({
       next: (keys) => {
         this.keys.set(keys || []);
       },
@@ -248,7 +240,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   loadManagers(): void {
-    this.appManagerManagementService.listManagers(this.appId).subscribe({
+    this.platformAppService.listManagers(this.appId).subscribe({
       next: (mgrs) => {
         this.managers.set(mgrs || []);
       },
@@ -257,7 +249,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   loadClients(): void {
-    this.clientManagementService.listClients(this.appId).subscribe({
+    this.platformAppService.listClients(this.appId).subscribe({
       next: (clients) => {
         this.clients.set(clients || []);
       },
@@ -266,7 +258,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   loadPermissions(): void {
-    this.permissionService.listPermissions(this.appId).subscribe({
+    this.platformAppService.listPermissions(this.appId).subscribe({
       next: (perms) => {
         this.permissions.set(perms || []);
       },
@@ -285,7 +277,7 @@ export class PlatformAppDetailComponent implements OnInit {
 
     const { name, description, emailLinkBaseUrl } = this.settingsForm.value;
 
-    this.appManagementService
+    this.platformAppService
       .updateApp(this.appId, {
         name: name!,
         description: description || undefined,
@@ -309,7 +301,7 @@ export class PlatformAppDetailComponent implements OnInit {
 
   onDisableApp(): void {
     this.showDisableConfirm.set(false);
-    this.appManagementService.disableApp(this.appId).subscribe({
+    this.platformAppService.disableApp(this.appId).subscribe({
       next: () => {
         this.loadApp();
       },
@@ -322,7 +314,7 @@ export class PlatformAppDetailComponent implements OnInit {
   }
 
   onEnableApp(): void {
-    this.appManagementService.enableApp(this.appId).subscribe({
+    this.platformAppService.enableApp(this.appId).subscribe({
       next: () => {
         this.loadApp();
       },
@@ -340,7 +332,7 @@ export class PlatformAppDetailComponent implements OnInit {
     this.keyMessage.set(null);
     this.keyError.set(null);
 
-    this.signingKeysManagementService.rotateKey(this.appId).subscribe({
+    this.platformAppService.rotateSigningKey(this.appId).subscribe({
       next: () => {
         this.rotatingKey.set(false);
         this.keyMessage.set('Signing key rotated successfully. New active key generated.');
@@ -378,7 +370,7 @@ export class PlatformAppDetailComponent implements OnInit {
       lastName: val.lastName!,
     };
 
-    this.appManagerManagementService.inviteManager(this.appId, req).subscribe({
+    this.platformAppService.inviteManager(this.appId, req).subscribe({
       next: () => {
         this.inviting.set(false);
         this.closeInviteModal();
@@ -404,7 +396,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.showRemoveModal.set(false);
-    this.appManagerManagementService.removeManager(this.appId, target.appManagerId).subscribe({
+    this.platformAppService.removeManager(this.appId, target.appManagerId).subscribe({
       next: () => {
         this.managerMessage.set('Manager removed successfully.');
         this.loadManagers();
@@ -427,7 +419,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.showTransferModal.set(false);
-    this.appManagerManagementService.transferOwnership(this.appId, target.appManagerId).subscribe({
+    this.platformAppService.transferOwnership(this.appId, target.appManagerId).subscribe({
       next: () => {
         this.managerMessage.set('Primary ownership transferred successfully.');
         this.loadApp();
@@ -476,7 +468,7 @@ export class PlatformAppDetailComponent implements OnInit {
         .filter((s) => s.length > 0);
     }
 
-    this.clientManagementService
+    this.platformAppService
       .createClient(this.appId, {
         name: val.name!,
         clientType,
@@ -534,7 +526,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.rotatingSecret.set(true);
-    this.clientManagementService.rotateSecret(this.appId, target.clientId).subscribe({
+    this.platformAppService.rotateClientSecret(this.appId, target.clientId).subscribe({
       next: (res) => {
         this.rotatingSecret.set(false);
         this.showRotateSecretModal.set(false);
@@ -566,7 +558,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.showDisableClientModal.set(false);
-    this.clientManagementService.disableClient(this.appId, target.clientId).subscribe({
+    this.platformAppService.disableClient(this.appId, target.clientId).subscribe({
       next: () => {
         this.clientMessage.set(`Client "${target.name}" disabled.`);
         this.loadClients();
@@ -582,7 +574,7 @@ export class PlatformAppDetailComponent implements OnInit {
       return;
     }
 
-    this.clientManagementService.enableClient(this.appId, client.clientId).subscribe({
+    this.platformAppService.enableClient(this.appId, client.clientId).subscribe({
       next: () => {
         this.clientMessage.set(`Client "${client.name}" enabled.`);
         this.loadClients();
@@ -605,7 +597,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.showDeleteClientModal.set(false);
-    this.clientManagementService.deleteClient(this.appId, target.clientId).subscribe({
+    this.platformAppService.deleteClient(this.appId, target.clientId).subscribe({
       next: () => {
         this.clientMessage.set(`Client "${target.name}" deleted.`);
         this.loadClients();
@@ -638,7 +630,7 @@ export class PlatformAppDetailComponent implements OnInit {
 
     const val = this.createPermissionForm.value;
 
-    this.permissionService
+    this.platformAppService
       .createPermission(this.appId, {
         name: val.name!,
         groupName: val.groupName!,
@@ -685,7 +677,7 @@ export class PlatformAppDetailComponent implements OnInit {
 
     const val = this.editPermissionForm.value;
 
-    this.permissionService
+    this.platformAppService
       .updatePermission(this.appId, target.id, {
         groupName: val.groupName || undefined,
         description: val.description || undefined,
@@ -718,7 +710,7 @@ export class PlatformAppDetailComponent implements OnInit {
     }
 
     this.showDeletePermissionModal.set(false);
-    this.permissionService.deletePermission(this.appId, target.id).subscribe({
+    this.platformAppService.deletePermission(this.appId, target.id).subscribe({
       next: () => {
         this.permissionMessage.set(`Permission "${target.name}" deleted successfully.`);
         this.loadPermissions();

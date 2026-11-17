@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantInviteUserDialogComponent } from './tenant-invite-user-dialog.component';
-import { UserManagementService } from '../../../../core/api/api/user-management.service';
+import { TenantUserService } from '../../../../services/tenant';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
@@ -25,7 +25,7 @@ describe('TenantInviteUserDialogComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [TenantInviteUserDialogComponent],
-      providers: [{ provide: UserManagementService, useValue: mockUserService }],
+      providers: [{ provide: TenantUserService, useValue: mockUserService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TenantInviteUserDialogComponent);

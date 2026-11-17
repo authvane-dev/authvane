@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 @Component({
   selector: 'app-tenant-verify-email',
@@ -12,7 +12,7 @@ import { AppAuthService } from '../../../../core/api/api/app-auth.service';
 })
 export class TenantVerifyEmailComponent implements OnInit {
   private route = inject(ActivatedRoute);
-  private appAuthService = inject(AppAuthService);
+  private tenantAuthService = inject(TenantAuthService);
 
   appSlug = signal<string>('Application');
   verifying = signal(true);
@@ -39,7 +39,7 @@ export class TenantVerifyEmailComponent implements OnInit {
     }
 
     this.verifying.set(true);
-    this.appAuthService.appVerifyEmail(slug, { token }).subscribe({
+    this.tenantAuthService.verifyEmail(slug, { token }).subscribe({
       next: () => {
         this.verifying.set(false);
         this.success.set(true);

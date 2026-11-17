@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantLoginComponent } from './tenant-login.component';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 import { MeService } from '../../../../core/api/api/me.service';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { of, throwError } from 'rxjs';
@@ -14,7 +14,8 @@ describe('TenantLoginComponent', () => {
   let sessionStore: SessionStore;
 
   let mockAppAuthService: {
-    appLogin: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
+    getMe: ReturnType<typeof vi.fn>;
   };
 
   let mockMeService: {
@@ -22,11 +23,12 @@ describe('TenantLoginComponent', () => {
   };
 
   beforeEach(async () => {
-    mockAppAuthService = {
-      appLogin: vi.fn(),
-    };
     mockMeService = {
       me: vi.fn(),
+    };
+    mockAppAuthService = {
+      login: vi.fn(),
+      getMe: mockMeService.me,
     };
 
     await TestBed.configureTestingModule({
@@ -34,7 +36,7 @@ describe('TenantLoginComponent', () => {
       providers: [
         provideRouter([]),
         SessionStore,
-        { provide: AppAuthService, useValue: mockAppAuthService },
+        { provide: TenantAuthService, useValue: mockAppAuthService },
         { provide: MeService, useValue: mockMeService },
         {
           provide: ActivatedRoute,
@@ -71,7 +73,7 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('admin@tenant.com');
     component.form.controls.password.setValue('ValidPassword123!');
 
-    mockAppAuthService.appLogin.mockReturnValue(
+    mockAppAuthService.login.mockReturnValue(
       of({
         accessToken: 'access-token-123',
         refreshToken: 'refresh-token-456',
@@ -89,7 +91,7 @@ describe('TenantLoginComponent', () => {
 
     component.onSubmit();
 
-    expect(mockAppAuthService.appLogin).toHaveBeenCalledWith('test-company', {
+    expect(mockAppAuthService.login).toHaveBeenCalledWith('test-company', {
       email: 'admin@tenant.com',
       password: 'ValidPassword123!',
       clientId: 'console_test-company',
@@ -103,7 +105,7 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('user@tenant.com');
     component.form.controls.password.setValue('ValidPassword123!');
 
-    mockAppAuthService.appLogin.mockReturnValue(
+    mockAppAuthService.login.mockReturnValue(
       of({
         accessToken: 'access-token-123',
         refreshToken: 'refresh-token-456',
@@ -129,7 +131,7 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('wrong@tenant.com');
     component.form.controls.password.setValue('WrongPassword!');
 
-    mockAppAuthService.appLogin.mockReturnValue(
+    mockAppAuthService.login.mockReturnValue(
       throwError(() => ({
         error: { detail: 'Invalid credentials' },
       })),

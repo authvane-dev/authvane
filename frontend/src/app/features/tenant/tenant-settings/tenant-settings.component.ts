@@ -2,9 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { TenantManagementService } from '../../../core/api/api/tenant-management.service';
-import { RoleManagementService } from '../../../core/api/api/role-management.service';
-import { MeService } from '../../../core/api/api/me.service';
+import { TenantSettingsService } from '../../../services/tenant';
 import { TenantResponse } from '../../../core/api/model/tenant-response';
 import { RoleResponse } from '../../../core/api/model/role-response';
 
@@ -16,9 +14,7 @@ import { RoleResponse } from '../../../core/api/model/role-response';
   styleUrl: './tenant-settings.component.css',
 })
 export class TenantSettingsComponent implements OnInit {
-  private tenantService = inject(TenantManagementService);
-  private roleService = inject(RoleManagementService);
-  private meService = inject(MeService);
+  private tenantSettingsService = inject(TenantSettingsService);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
@@ -46,7 +42,7 @@ export class TenantSettingsComponent implements OnInit {
       '';
     this.appSlug.set(slug);
 
-    this.meService.me().subscribe({
+    this.tenantSettingsService.getMe().subscribe({
       next: (meData) => {
         const resolvedAppId = meData.appId || '';
         const resolvedTenantId = meData.tenantId || '';
@@ -70,7 +66,7 @@ export class TenantSettingsComponent implements OnInit {
   loadData(): void {
     this.loading.set(true);
 
-    this.tenantService.getTenant(this.appId(), this.tenantId()).subscribe({
+    this.tenantSettingsService.getTenant(this.appId(), this.tenantId()).subscribe({
       next: (t) => {
         this.tenant.set(t);
         this.form.patchValue({
@@ -78,7 +74,7 @@ export class TenantSettingsComponent implements OnInit {
           defaultRoleId: t.defaultRoleId || '',
         });
 
-        this.roleService.listRoles(this.appId(), this.tenantId()).subscribe({
+        this.tenantSettingsService.listRoles(this.appId(), this.tenantId()).subscribe({
           next: (roles) => {
             // Exclude TENANT_MANAGER role from default role choices
             this.assignableRoles.set(roles.filter((r) => r.name !== 'TENANT_MANAGER'));
@@ -108,7 +104,7 @@ export class TenantSettingsComponent implements OnInit {
       defaultRoleId: formVal.defaultRoleId ? formVal.defaultRoleId : undefined,
     };
 
-    this.tenantService.updateTenantSettings(this.appId(), this.tenantId(), req).subscribe({
+    this.tenantSettingsService.updateSettings(this.appId(), this.tenantId(), req).subscribe({
       next: (updated) => {
         this.tenant.set(updated);
         this.saving.set(false);

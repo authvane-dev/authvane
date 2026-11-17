@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 
 @Component({
   selector: 'app-platform-forgot-password',
@@ -13,7 +13,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 })
 export class PlatformForgotPasswordComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authService = inject(PlatformAuthService);
 
   loading = signal(false);
   submitted = signal(false);

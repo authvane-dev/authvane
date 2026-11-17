@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
+import { TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/role-response';
 
 @Component({
@@ -13,7 +13,7 @@ import { RoleResponse } from '../../../../core/api/model/role-response';
 })
 export class TenantRoleDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private roleManagementService = inject(RoleManagementService);
+  private tenantRoleService = inject(TenantRoleService);
 
   @Input({ required: true }) appId!: string;
   @Input({ required: true }) tenantId!: string;
@@ -63,7 +63,7 @@ export class TenantRoleDialogComponent implements OnInit {
         name: this.role.builtIn ? undefined : rawName,
         description: description,
       };
-      this.roleManagementService
+      this.tenantRoleService
         .updateRole(this.appId, this.tenantId, this.role.id!, updateReq)
         .subscribe({
           next: () => {
@@ -80,7 +80,7 @@ export class TenantRoleDialogComponent implements OnInit {
         name: rawName,
         description: description,
       };
-      this.roleManagementService.createRole(this.appId, this.tenantId, createReq).subscribe({
+      this.tenantRoleService.createRole(this.appId, this.tenantId, createReq).subscribe({
         next: () => {
           this.loading.set(false);
           this.saved.emit();

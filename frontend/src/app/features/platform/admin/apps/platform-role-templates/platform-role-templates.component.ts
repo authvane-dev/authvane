@@ -1,8 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
-import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { RoleTemplateResponse } from '../../../../../core/api/model/role-template-response';
 import { PermissionResponse } from '../../../../../core/api/model/permission-response';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
@@ -17,8 +16,7 @@ import { PermissionPickerComponent } from '../../../../../shared/components/perm
 export class PlatformRoleTemplatesComponent implements OnInit {
   appId = input<string>('');
 
-  private roleTemplateService = inject(RoleTemplatesManagementService);
-  private permissionService = inject(PermissionCatalogManagementService);
+  private platformRoleTemplateService = inject(PlatformRoleTemplateService);
   private fb = inject(FormBuilder);
 
   templates = signal<RoleTemplateResponse[]>([]);
@@ -66,7 +64,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
 
   loadTemplates(): void {
     this.loading.set(true);
-    this.roleTemplateService.listRoleTemplates(this.appId()).subscribe({
+    this.platformRoleTemplateService.listRoleTemplates(this.appId()).subscribe({
       next: (data) => {
         this.templates.set(data);
         this.loading.set(false);
@@ -79,7 +77,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
   }
 
   loadPermissions(): void {
-    this.permissionService.listPermissions(this.appId()).subscribe({
+    this.platformRoleTemplateService.listPermissions(this.appId()).subscribe({
       next: (data) => {
         this.permissions.set(data);
       },
@@ -114,7 +112,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
       permissionIds: this.selectedPermissionIds(),
     };
 
-    this.roleTemplateService.createRoleTemplate(this.appId(), request).subscribe({
+    this.platformRoleTemplateService.createRoleTemplate(this.appId(), request).subscribe({
       next: (created) => {
         this.isSubmitting.set(false);
         this.closeCreateModal();
@@ -159,12 +157,12 @@ export class PlatformRoleTemplatesComponent implements OnInit {
     };
 
     // First update role template name/description
-    this.roleTemplateService
+    this.platformRoleTemplateService
       .updateRoleTemplate(this.appId(), template.id!, updateRequest)
       .subscribe({
         next: () => {
           // Then update permissions via PUT
-          this.roleTemplateService
+          this.platformRoleTemplateService
             .setPermissions(this.appId(), template.id!, {
               permissionIds: this.selectedPermissionIds(),
             })
@@ -209,7 +207,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
     this.isDeleting.set(true);
     this.deleteError.set(null);
 
-    this.roleTemplateService.deleteRoleTemplate(this.appId(), template.id!).subscribe({
+    this.platformRoleTemplateService.deleteRoleTemplate(this.appId(), template.id!).subscribe({
       next: () => {
         this.isDeleting.set(false);
         this.closeDeleteModal();

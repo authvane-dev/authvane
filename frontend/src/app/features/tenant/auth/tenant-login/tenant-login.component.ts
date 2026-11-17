@@ -2,8 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
-import { MeService } from '../../../../core/api/api/me.service';
+import { TenantAuthService } from '../../../../services/tenant';
 import { SessionStore } from '../../../../core/auth/session-store';
 
 @Component({
@@ -17,8 +16,7 @@ export class TenantLoginComponent implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private appAuthService = inject(AppAuthService);
-  private meService = inject(MeService);
+  private tenantAuthService = inject(TenantAuthService);
   private sessionStore = inject(SessionStore);
 
   appSlug = signal<string>('Application');
@@ -55,7 +53,7 @@ export class TenantLoginComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.appAuthService.appLogin(slug, { email, password, clientId }).subscribe({
+    this.tenantAuthService.login(slug, { email, password, clientId }).subscribe({
       next: (tokens) => {
         if (!tokens.accessToken) {
           this.loading.set(false);
@@ -66,7 +64,7 @@ export class TenantLoginComponent implements OnInit {
         // Store session temporarily to execute me() request
         this.sessionStore.setAppSession(slug, tokens.accessToken, tokens.refreshToken);
 
-        this.meService.me().subscribe({
+        this.tenantAuthService.getMe().subscribe({
           next: (me) => {
             this.loading.set(false);
             if (me.principalType === 'USER' && me.isTenantManager && me.appSlug === slug) {
