@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-users-list',
@@ -113,7 +114,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to load users.');
+          this.errorMessage.set(problemMessage(err, 'Failed to load users.'));
         },
       });
   }
@@ -160,7 +161,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to load user details.');
+          this.errorMessage.set(problemMessage(err, 'Failed to load user details.'));
         },
       });
   }
@@ -204,7 +205,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to update user profile.');
+          this.errorMessage.set(problemMessage(err, 'Failed to update user profile.'));
         },
       });
   }
@@ -223,7 +224,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to assign role.');
+          this.errorMessage.set(problemMessage(err, 'Failed to assign role.'));
         },
       });
   }
@@ -242,7 +243,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to revoke role.');
+          this.errorMessage.set(problemMessage(err, 'Failed to revoke role.'));
         },
       });
   }
@@ -261,7 +262,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to resend invitation.');
+          this.errorMessage.set(problemMessage(err, 'Failed to resend invitation.'));
         },
       });
   }
@@ -281,7 +282,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to disable user.');
+          this.errorMessage.set(problemMessage(err, 'Failed to disable user.'));
         },
       });
   }
@@ -301,7 +302,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to enable user.');
+          this.errorMessage.set(problemMessage(err, 'Failed to enable user.'));
         },
       });
   }
@@ -325,7 +326,7 @@ export class TenantUsersListComponent implements OnInit {
         },
         error: (err) => {
           this.actionLoading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to delete user.');
+          this.errorMessage.set(problemMessage(err, 'Failed to delete user.'));
         },
       });
   }

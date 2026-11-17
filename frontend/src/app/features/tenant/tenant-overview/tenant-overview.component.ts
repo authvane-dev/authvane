@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantSettingsService } from '../../../services/tenant';
 import { MeResponse, TenantResponse } from '../../../core/api/model/models';
+import { problemMessage } from '../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-overview',
@@ -30,7 +31,7 @@ export class TenantOverviewComponent implements OnInit {
             },
             error: (err) => {
               this.loading.set(false);
-              this.errorMessage.set(err?.error?.detail || 'Failed to load tenant details.');
+              this.errorMessage.set(problemMessage(err, 'Failed to load tenant details.'));
             },
           });
         } else {

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-verify-email',
@@ -39,9 +40,7 @@ export class PlatformVerifyEmailComponent implements OnInit {
       },
       error: (err) => {
         this.verifying.set(false);
-        this.errorMessage.set(
-          err?.error?.detail || err?.message || 'Verification link is invalid or has expired.',
-        );
+        this.errorMessage.set(problemMessage(err, 'Verification link is invalid or has expired.'));
       },
     });
   }

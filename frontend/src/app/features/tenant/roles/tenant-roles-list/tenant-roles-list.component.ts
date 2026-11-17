@@ -5,6 +5,7 @@ import { TenantRoleService } from '../../../../services/tenant';
 import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
 import { PermissionPickerComponent } from '../../../../shared/components/permission-picker/permission-picker.component';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-roles-list',
@@ -75,7 +76,7 @@ export class TenantRolesListComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err?.error?.detail || 'Failed to load roles.');
+        this.errorMessage.set(problemMessage(err, 'Failed to load roles.'));
       },
     });
   }
@@ -119,14 +120,14 @@ export class TenantRolesListComponent implements OnInit {
             error: (err) => {
               this.catalogLoading.set(false);
               this.permissionActionError.set(
-                err?.error?.detail || 'Failed to load permissions catalog.',
+                problemMessage(err, 'Failed to load permissions catalog.'),
               );
             },
           });
         },
         error: (err) => {
           this.catalogLoading.set(false);
-          this.permissionActionError.set(err?.error?.detail || 'Failed to load role details.');
+          this.permissionActionError.set(problemMessage(err, 'Failed to load role details.'));
         },
       });
   }
@@ -152,7 +153,7 @@ export class TenantRolesListComponent implements OnInit {
             this.selectedPermissionIds.set(newSelection);
           },
           error: (err) => {
-            this.permissionActionError.set(err?.error?.detail || 'Failed to assign permission.');
+            this.permissionActionError.set(problemMessage(err, 'Failed to assign permission.'));
           },
         });
     }
@@ -167,7 +168,7 @@ export class TenantRolesListComponent implements OnInit {
             this.selectedPermissionIds.set(newSelection);
           },
           error: (err) => {
-            this.permissionActionError.set(err?.error?.detail || 'Failed to revoke permission.');
+            this.permissionActionError.set(problemMessage(err, 'Failed to revoke permission.'));
           },
         });
     }
@@ -190,7 +191,7 @@ export class TenantRolesListComponent implements OnInit {
           this.loadRoles();
         },
         error: (err) => {
-          this.errorMessage.set(err?.error?.detail || 'Failed to delete role.');
+          this.errorMessage.set(problemMessage(err, 'Failed to delete role.'));
         },
       });
   }

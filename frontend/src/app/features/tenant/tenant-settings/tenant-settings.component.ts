@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantSettingsService } from '../../../services/tenant';
 import { RoleResponse, TenantResponse } from '../../../core/api/model/models';
+import { problemMessage } from '../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-settings',
@@ -81,13 +82,13 @@ export class TenantSettingsComponent implements OnInit {
           },
           error: (err) => {
             this.loading.set(false);
-            this.errorMessage.set(err?.error?.detail || 'Failed to load roles.');
+            this.errorMessage.set(problemMessage(err, 'Failed to load roles.'));
           },
         });
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err?.error?.detail || 'Failed to load tenant details.');
+        this.errorMessage.set(problemMessage(err, 'Failed to load tenant details.'));
       },
     });
   }
@@ -111,7 +112,7 @@ export class TenantSettingsComponent implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.errorMessage.set(err?.error?.detail || 'Failed to update tenant settings.');
+        this.errorMessage.set(problemMessage(err, 'Failed to update tenant settings.'));
       },
     });
   }

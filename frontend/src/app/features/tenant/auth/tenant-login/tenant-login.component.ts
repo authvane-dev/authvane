@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { consoleClientId } from '../../../../core/auth/console-client';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-login',
@@ -92,9 +93,7 @@ export class TenantLoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        const detail =
-          err?.error?.detail || err?.error?.message || 'Invalid credentials or login failed.';
-        this.errorMessage.set(detail);
+        this.errorMessage.set(problemMessage(err, 'Invalid credentials or login failed.'));
       },
     });
   }

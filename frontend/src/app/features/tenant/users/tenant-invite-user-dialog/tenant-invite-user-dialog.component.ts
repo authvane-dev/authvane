@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantUserService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/models';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-invite-user-dialog',
@@ -75,11 +76,7 @@ export class TenantInviteUserDialogComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        if (err?.error?.code === 'email_already_registered') {
-          this.errorMessage.set('This email address is already registered in the application.');
-        } else {
-          this.errorMessage.set(err?.error?.detail || 'Failed to invite user.');
-        }
+        this.errorMessage.set(problemMessage(err, 'Failed to invite user.'));
       },
     });
   }

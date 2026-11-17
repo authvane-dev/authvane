@@ -11,6 +11,7 @@ import {
 } from '../../../../../../core/api/model/models';
 import { TenantUsersListComponent } from '../../../../../tenant/users/tenant-users-list/tenant-users-list.component';
 import { TenantRolesListComponent } from '../../../../../tenant/roles/tenant-roles-list/tenant-roles-list.component';
+import { problemMessage } from '../../../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-tenant-detail',
@@ -109,7 +110,7 @@ export class PlatformTenantDetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        this.error.set(err?.error?.message || 'Failed to load tenant.');
+        this.error.set(problemMessage(err, 'Failed to load tenant.'));
       },
     });
   }
@@ -135,9 +136,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isLoadingManagers.set(false);
-        this.error.set(
-          err?.error?.detail || err?.error?.message || 'Failed to load tenant managers.',
-        );
+        this.error.set(problemMessage(err, 'Failed to load tenant managers.'));
       },
     });
   }
@@ -179,9 +178,7 @@ export class PlatformTenantDetailComponent implements OnInit {
         },
         error: (err) => {
           this.isSubmittingInvite.set(false);
-          this.inviteError.set(
-            err?.error?.detail || err?.error?.message || 'Failed to assign tenant manager.',
-          );
+          this.inviteError.set(problemMessage(err, 'Failed to assign tenant manager.'));
         },
       });
   }
@@ -220,9 +217,7 @@ export class PlatformTenantDetailComponent implements OnInit {
         },
         error: (err) => {
           this.isRevoking.set(false);
-          this.revokeError.set(
-            err?.error?.detail || err?.error?.message || 'Failed to revoke privileges.',
-          );
+          this.revokeError.set(problemMessage(err, 'Failed to revoke privileges.'));
         },
       });
   }
@@ -249,7 +244,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isSavingSettings.set(false);
-        this.error.set(err?.error?.message || 'Failed to update tenant settings.');
+        this.error.set(problemMessage(err, 'Failed to update tenant settings.'));
       },
     });
   }
@@ -264,7 +259,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isActionLoading.set(false);
-        this.error.set(err?.error?.message || 'Failed to disable tenant.');
+        this.error.set(problemMessage(err, 'Failed to disable tenant.'));
       },
     });
   }
@@ -279,7 +274,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isActionLoading.set(false);
-        this.error.set(err?.error?.message || 'Failed to enable tenant.');
+        this.error.set(problemMessage(err, 'Failed to enable tenant.'));
       },
     });
   }
@@ -315,7 +310,7 @@ export class PlatformTenantDetailComponent implements OnInit {
       },
       error: (err) => {
         this.isDeleting.set(false);
-        this.deleteError.set(err?.error?.message || 'Failed to delete tenant.');
+        this.deleteError.set(problemMessage(err, 'Failed to delete tenant.'));
       },
     });
   }

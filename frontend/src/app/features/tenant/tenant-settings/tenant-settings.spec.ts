@@ -1,10 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantSettingsComponent } from './tenant-settings.component';
 import { TenantSettingsService } from '../../../services/tenant';
-import { RoleResponse, TenantResponse, TenantResponseStatusEnum } from '../../../core/api/model/models';
+import {
+  RoleResponse,
+  TenantResponse,
+  TenantResponseStatusEnum,
+} from '../../../core/api/model/models';
 
 describe('TenantSettingsComponent', () => {
   let component: TenantSettingsComponent;
@@ -148,11 +153,19 @@ describe('TenantSettingsComponent', () => {
 
   it('should display error message on update failure', () => {
     mockTenantService.updateTenantSettings.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Role is invalid for default' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { code: 'invalid_default_role' },
+          }),
+      ),
     );
 
     component.onSubmit();
 
-    expect(component.errorMessage()).toBe('Role is invalid for default');
+    expect(component.errorMessage()).toBe(
+      'The selected default role is not valid for this tenant.',
+    );
   });
 });

@@ -3,7 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformTenantService } from '../../../../../../services/platform';
-import { PagedResponseTenantSummaryResponse, TenantSummaryResponse } from '../../../../../../core/api/model/models';
+import {
+  PagedResponseTenantSummaryResponse,
+  TenantSummaryResponse,
+} from '../../../../../../core/api/model/models';
+import { problemMessage } from '../../../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-tenants',
@@ -59,7 +63,7 @@ export class PlatformTenantsComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(err?.error?.message || 'Failed to load tenants.');
+        this.error.set(problemMessage(err, 'Failed to load tenants.'));
         this.loading.set(false);
       },
     });
@@ -135,7 +139,7 @@ export class PlatformTenantsComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        this.modalError.set(err?.error?.message || 'Failed to create tenant.');
+        this.modalError.set(problemMessage(err, 'Failed to create tenant.'));
       },
     });
   }
@@ -147,7 +151,7 @@ export class PlatformTenantsComponent implements OnInit {
           this.message.set(`Tenant "${tenant.name}" disabled.`);
           this.loadTenants();
         },
-        error: (err) => this.error.set(err?.error?.message || 'Failed to disable tenant.'),
+        error: (err) => this.error.set(problemMessage(err, 'Failed to disable tenant.')),
       });
     } else {
       this.platformTenantService.enableTenant(this.appId(), tenant.id!).subscribe({
@@ -155,7 +159,7 @@ export class PlatformTenantsComponent implements OnInit {
           this.message.set(`Tenant "${tenant.name}" enabled.`);
           this.loadTenants();
         },
-        error: (err) => this.error.set(err?.error?.message || 'Failed to enable tenant.'),
+        error: (err) => this.error.set(problemMessage(err, 'Failed to enable tenant.')),
       });
     }
   }
