@@ -33,11 +33,20 @@ public class RolePermissionServiceImpl implements RolePermissionService {
     public void assignPermission(UUID appId, UUID tenantId, UUID roleId, UUID permissionId) {
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
-        Permission permission = permissionRepository.findById(permissionId)
-                .orElseThrow(() -> new ApiException(ErrorCode.INVALID_PERMISSION, "Permission not found: " + permissionId));
+        Permission permission =
+                permissionRepository
+                        .findById(permissionId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_PERMISSION,
+                                                "Permission not found: " + permissionId));
 
-        if (!permission.getApp().getId().equals(appId) || permission.getStatus() != PermissionStatus.ACTIVE) {
-            throw new ApiException(ErrorCode.INVALID_PERMISSION, "Permission does not belong to application or is inactive");
+        if (!permission.getApp().getId().equals(appId)
+                || permission.getStatus() != PermissionStatus.ACTIVE) {
+            throw new ApiException(
+                    ErrorCode.INVALID_PERMISSION,
+                    "Permission does not belong to application or is inactive");
         }
 
         if (rolePermissionRepository.existsByIdRoleIdAndIdPermissionId(roleId, permissionId)) {
@@ -53,11 +62,15 @@ public class RolePermissionServiceImpl implements RolePermissionService {
                 AuditEventType.PERMISSION_GRANTED,
                 "role",
                 roleId,
-                Map.of("permissionId", permissionId, "permissionName", permission.getName())
-        );
+                Map.of("permissionId", permissionId, "permissionName", permission.getName()));
 
-        log.info("Assigned permission {} ({}) to role {} ({}) in tenant {}",
-                permission.getName(), permissionId, role.getName(), roleId, tenantId);
+        log.info(
+                "Assigned permission {} ({}) to role {} ({}) in tenant {}",
+                permission.getName(),
+                permissionId,
+                role.getName(),
+                roleId,
+                tenantId);
     }
 
     @Transactional
@@ -76,19 +89,26 @@ public class RolePermissionServiceImpl implements RolePermissionService {
                 AuditEventType.PERMISSION_REVOKED,
                 "role",
                 roleId,
-                Map.of("permissionId", permissionId)
-        );
+                Map.of("permissionId", permissionId));
 
         log.info("Revoked permission {} from role {} in tenant {}", permissionId, roleId, tenantId);
     }
 
     private Role findRoleInTenant(UUID appId, UUID tenantId, UUID roleId) {
-        Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role not found: " + roleId));
+        Role role =
+                roleRepository
+                        .findById(roleId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role not found: " + roleId));
 
-        if (role.getApp() == null || !role.getApp().getId().equals(appId) ||
-                role.getTenant() == null || !role.getTenant().getId().equals(tenantId)) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
+        if (role.getApp() == null
+                || !role.getApp().getId().equals(appId)
+                || role.getTenant() == null
+                || !role.getTenant().getId().equals(tenantId)) {
+            throw new ApiException(
+                    ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
         }
         return role;
     }

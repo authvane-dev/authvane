@@ -28,32 +28,36 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable)
+        http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/platform/auth/**",
-                                "/*/auth/**",
-                                "/platform/.well-known/**",
-                                "/*/.well-known/**",
-                                "/.well-known/**",
-                                "/actuator/health",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html"
-                        ).permitAll()
-                        .requestMatchers("/*/service/**").hasAuthority("ROLE_SERVICE_CLIENT")
-                        .requestMatchers("/api/v1/**").authenticated()
-                        .anyRequest().denyAll()
-                )
-                .addFilterBefore(serviceClientAuthenticationFilter, BearerTokenAuthenticationFilter.class)
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .authenticationManagerResolver(authenticationManagerResolver)
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
-                );
+                .sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(
+                        auth ->
+                                auth.requestMatchers(
+                                                "/platform/auth/**",
+                                                "/*/auth/**",
+                                                "/platform/.well-known/**",
+                                                "/*/.well-known/**",
+                                                "/.well-known/**",
+                                                "/actuator/health",
+                                                "/v3/api-docs/**",
+                                                "/swagger-ui/**",
+                                                "/swagger-ui.html")
+                                        .permitAll()
+                                        .requestMatchers("/*/service/**")
+                                        .hasAuthority("ROLE_SERVICE_CLIENT")
+                                        .requestMatchers("/api/v1/**")
+                                        .authenticated()
+                                        .anyRequest()
+                                        .denyAll())
+                .addFilterBefore(
+                        serviceClientAuthenticationFilter, BearerTokenAuthenticationFilter.class)
+                .oauth2ResourceServer(
+                        oauth2 ->
+                                oauth2.authenticationManagerResolver(authenticationManagerResolver)
+                                        .authenticationEntryPoint(authenticationEntryPoint)
+                                        .accessDeniedHandler(accessDeniedHandler));
 
         return http.build();
     }

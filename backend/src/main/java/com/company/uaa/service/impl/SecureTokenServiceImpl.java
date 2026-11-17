@@ -15,7 +15,8 @@ public class SecureTokenServiceImpl implements SecureTokenService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     /**
-     * Generates a 256-bit cryptographically secure random token in URL-safe Base64 without padding (43 characters).
+     * Generates a 256-bit cryptographically secure random token in URL-safe Base64 without padding
+     * (43 characters).
      */
     public String generate256BitToken() {
         byte[] randomBytes = new byte[32];
@@ -24,7 +25,8 @@ public class SecureTokenServiceImpl implements SecureTokenService {
     }
 
     /**
-     * Computes the SHA-256 digest of the given input string and returns it as a lowercase hex string.
+     * Computes the SHA-256 digest of the given input string and returns it as a lowercase hex
+     * string.
      */
     public String sha256Hex(String value) {
         if (value == null) {

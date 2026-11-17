@@ -1,6 +1,6 @@
 package com.company.uaa.service.token;
 
-import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
@@ -17,66 +17,62 @@ import com.company.uaa.repository.TenantRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 @IntegrationTest
 class VerificationTokenServiceTest {
 
-    @Autowired
-    private VerificationTokenService verificationTokenService;
+    @Autowired private VerificationTokenService verificationTokenService;
 
-    @Autowired
-    private VerificationTokenRepository verificationTokenRepository;
+    @Autowired private VerificationTokenRepository verificationTokenRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private AppRepository appRepository;
+    @Autowired private AppRepository appRepository;
 
-    @Autowired
-    private TenantRepository tenantRepository;
+    @Autowired private TenantRepository tenantRepository;
 
-    @Autowired
-    private SecureTokenService secureTokenGenerator;
+    @Autowired private SecureTokenService secureTokenGenerator;
 
-    @Autowired
-    private UaaProperties uaaProperties;
+    @Autowired private UaaProperties uaaProperties;
 
     @Autowired
     private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
     private User createTestUser() {
-        App app = appRepository.save(App.builder()
-                .slug("vt-app-" + UUID.randomUUID())
-                .name("VT App")
-                .status(AppStatus.ACTIVE)
-                .build());
+        App app =
+                appRepository.save(
+                        App.builder()
+                                .slug("vt-app-" + UUID.randomUUID())
+                                .name("VT App")
+                                .status(AppStatus.ACTIVE)
+                                .build());
 
-        Tenant tenant = tenantRepository.save(Tenant.builder()
-                .app(app)
-                .slug("vt-tenant-" + UUID.randomUUID())
-                .name("VT Tenant")
-                .status(TenantStatus.ACTIVE)
-                .build());
+        Tenant tenant =
+                tenantRepository.save(
+                        Tenant.builder()
+                                .app(app)
+                                .slug("vt-tenant-" + UUID.randomUUID())
+                                .name("VT Tenant")
+                                .status(TenantStatus.ACTIVE)
+                                .build());
 
-        return userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("vt-user-" + UUID.randomUUID() + "@example.com")
-                .passwordHash("argon2id$dummy")
-                .status(UserStatus.ACTIVE)
-                .build());
+        return userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email("vt-user-" + UUID.randomUUID() + "@example.com")
+                        .passwordHash("argon2id$dummy")
+                        .status(UserStatus.ACTIVE)
+                        .build());
     }
 
     @Test
@@ -85,17 +81,24 @@ class VerificationTokenServiceTest {
         User user = createTestUser();
         VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
 
-        String rawToken = verificationTokenService.issue(VerificationTokenType.EMAIL_VERIFICATION, owner);
+        String rawToken =
+                verificationTokenService.issue(VerificationTokenType.EMAIL_VERIFICATION, owner);
         assertNotNull(rawToken);
 
         // First consume -> succeeds
-        VerificationOwner consumedOwner = verificationTokenService.consume(VerificationTokenType.EMAIL_VERIFICATION, rawToken);
+        VerificationOwner consumedOwner =
+                verificationTokenService.consume(
+                        VerificationTokenType.EMAIL_VERIFICATION, rawToken);
         assertEquals(owner, consumedOwner);
 
         // Second consume -> fails
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            verificationTokenService.consume(VerificationTokenType.EMAIL_VERIFICATION, rawToken);
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            verificationTokenService.consume(
+                                    VerificationTokenType.EMAIL_VERIFICATION, rawToken);
+                        });
         assertEquals(ErrorCode.INVALID_TOKEN, ex.getErrorCode());
     }
 
@@ -106,28 +109,35 @@ class VerificationTokenServiceTest {
         VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        VerificationTokenService serviceWithClock = new VerificationTokenServiceImpl(
-                verificationTokenRepository,
-                userRepository,
-                null,
-                secureTokenGenerator,
-                uaaProperties,
-                mutableClock
-        );
+        VerificationTokenService serviceWithClock =
+                new VerificationTokenServiceImpl(
+                        verificationTokenRepository,
+                        userRepository,
+                        null,
+                        secureTokenGenerator,
+                        uaaProperties,
+                        mutableClock);
 
-        String rawToken = transactionTemplate.execute(status ->
-                serviceWithClock.issue(VerificationTokenType.PASSWORD_RESET, owner)
-        );
+        String rawToken =
+                transactionTemplate.execute(
+                        status ->
+                                serviceWithClock.issue(
+                                        VerificationTokenType.PASSWORD_RESET, owner));
 
         // Advance clock past password reset TTL (15m + 1m = 16m)
         mutableClock.advance(Duration.ofMinutes(16));
 
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            transactionTemplate.execute(status -> {
-                serviceWithClock.consume(VerificationTokenType.PASSWORD_RESET, rawToken);
-                return null;
-            });
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            transactionTemplate.execute(
+                                    status -> {
+                                        serviceWithClock.consume(
+                                                VerificationTokenType.PASSWORD_RESET, rawToken);
+                                        return null;
+                                    });
+                        });
         assertEquals(ErrorCode.INVALID_TOKEN, ex.getErrorCode());
     }
 
@@ -137,19 +147,26 @@ class VerificationTokenServiceTest {
         User user = createTestUser();
         VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
 
-        String firstToken = verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
-        String secondToken = verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
+        String firstToken =
+                verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
+        String secondToken =
+                verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
 
         assertNotEquals(firstToken, secondToken);
 
         // First token should fail because it was invalidated by the second issue
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            verificationTokenService.consume(VerificationTokenType.PASSWORD_RESET, firstToken);
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            verificationTokenService.consume(
+                                    VerificationTokenType.PASSWORD_RESET, firstToken);
+                        });
         assertEquals(ErrorCode.INVALID_TOKEN, ex.getErrorCode());
 
         // Second token should succeed
-        VerificationOwner consumed = verificationTokenService.consume(VerificationTokenType.PASSWORD_RESET, secondToken);
+        VerificationOwner consumed =
+                verificationTokenService.consume(VerificationTokenType.PASSWORD_RESET, secondToken);
         assertEquals(owner, consumed);
     }
 
@@ -159,11 +176,16 @@ class VerificationTokenServiceTest {
         User user = createTestUser();
         VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
 
-        String resetToken = verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
+        String resetToken =
+                verificationTokenService.issue(VerificationTokenType.PASSWORD_RESET, owner);
 
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            verificationTokenService.consume(VerificationTokenType.INVITATION, resetToken);
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            verificationTokenService.consume(
+                                    VerificationTokenType.INVITATION, resetToken);
+                        });
         assertEquals(ErrorCode.INVALID_TOKEN, ex.getErrorCode());
     }
 }

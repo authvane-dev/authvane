@@ -1,5 +1,11 @@
 package com.company.uaa.controller.platform;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
 import com.company.uaa.dto.auth.PasswordResetRequest;
 import com.company.uaa.dto.platform.PlatformLoginRequest;
@@ -16,68 +22,55 @@ import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
 @AutoConfigureMockMvc
 class PlatformPasswordResetTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    @Autowired private ObjectMapper objectMapper;
 
-    @Autowired
-    private AppManagerRepository appManagerRepository;
+    @Autowired private AppManagerRepository appManagerRepository;
 
-    @Autowired
-    private PasswordService passwordService;
+    @Autowired private PasswordService passwordService;
 
-    @Autowired
-    private VerificationTokenService verificationTokenService;
+    @Autowired private VerificationTokenService verificationTokenService;
 
-    @Autowired
-    private RefreshTokenService refreshTokenService;
+    @Autowired private RefreshTokenService refreshTokenService;
 
-    @MockitoBean
-    private MailService mailSender;
+    @MockitoBean private MailService mailSender;
 
     @Test
-    @DisplayName("Forgot password returns 202 for both registered and unregistered email; sends email only to registered")
+    @DisplayName(
+            "Forgot password returns 202 for both registered and unregistered email; sends email only to registered")
     void testForgotPassword() throws Exception {
         String registeredEmail = "registered-" + UUID.randomUUID() + "@example.com";
-        appManagerRepository.save(AppManager.builder()
-                .email(registeredEmail)
-                .firstName("Reg")
-                .lastName("User")
-                .passwordHash("hash")
-                .status(AppManagerStatus.ACTIVE)
-                .build());
+        appManagerRepository.save(
+                AppManager.builder()
+                        .email(registeredEmail)
+                        .firstName("Reg")
+                        .lastName("User")
+                        .passwordHash("hash")
+                        .status(AppManagerStatus.ACTIVE)
+                        .build());
 
         // 1. Registered email
-        PasswordResetRequest req1 = PasswordResetRequest.builder()
-                .email(registeredEmail)
-                .build();
+        PasswordResetRequest req1 = PasswordResetRequest.builder().email(registeredEmail).build();
 
-        mockMvc.perform(post("/platform/auth/password/forgot")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req1)))
+        mockMvc.perform(
+                        post("/platform/auth/password/forgot")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req1)))
                 .andExpect(status().isAccepted());
 
         ArgumentCaptor<MailMessage> captor = ArgumentCaptor.forClass(MailMessage.class);
@@ -86,13 +79,15 @@ class PlatformPasswordResetTest {
 
         // 2. Unregistered email
         clearInvocations(mailSender);
-        PasswordResetRequest req2 = PasswordResetRequest.builder()
-                .email("unregistered-" + UUID.randomUUID() + "@example.com")
-                .build();
+        PasswordResetRequest req2 =
+                PasswordResetRequest.builder()
+                        .email("unregistered-" + UUID.randomUUID() + "@example.com")
+                        .build();
 
-        mockMvc.perform(post("/platform/auth/password/forgot")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req2)))
+        mockMvc.perform(
+                        post("/platform/auth/password/forgot")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isAccepted());
 
         verify(mailSender, never()).send(any());
@@ -105,50 +100,63 @@ class PlatformPasswordResetTest {
         String oldPassword = "OldPassword123!";
         String newPassword = "NewStrongPassword456!";
 
-        AppManager manager = appManagerRepository.save(AppManager.builder()
-                .email(email)
-                .firstName("Reset")
-                .lastName("Target")
-                .passwordHash(passwordService.hash(oldPassword))
-                .status(AppManagerStatus.ACTIVE)
-                .build());
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email(email)
+                                .firstName("Reset")
+                                .lastName("Target")
+                                .passwordHash(passwordService.hash(oldPassword))
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
 
         // Existing session
-        String priorRefreshToken = refreshTokenService.startSession(new SessionSubject.AppManagerSession(manager.getId()));
+        String priorRefreshToken =
+                refreshTokenService.startSession(
+                        new SessionSubject.AppManagerSession(manager.getId()));
 
         // Issue reset token
-        String rawResetToken = verificationTokenService.issue(
-                VerificationTokenType.PASSWORD_RESET,
-                new VerificationOwner.AppManagerOwner(manager.getId())
-        );
+        String rawResetToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.PASSWORD_RESET,
+                        new VerificationOwner.AppManagerOwner(manager.getId()));
 
-        PasswordResetConfirmRequest confirmRequest = PasswordResetConfirmRequest.builder()
-                .token(rawResetToken)
-                .newPassword(newPassword)
-                .build();
+        PasswordResetConfirmRequest confirmRequest =
+                PasswordResetConfirmRequest.builder()
+                        .token(rawResetToken)
+                        .newPassword(newPassword)
+                        .build();
 
         // 1. Reset password
-        mockMvc.perform(post("/platform/auth/password/reset")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(confirmRequest)))
+        mockMvc.perform(
+                        post("/platform/auth/password/reset")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isNoContent());
 
         // 2. Login with old password fails
-        mockMvc.perform(post("/platform/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PlatformLoginRequest(email, oldPassword))))
+        mockMvc.perform(
+                        post("/platform/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                new PlatformLoginRequest(email, oldPassword))))
                 .andExpect(status().isUnauthorized());
 
         // 3. Login with new password succeeds
-        mockMvc.perform(post("/platform/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PlatformLoginRequest(email, newPassword))))
+        mockMvc.perform(
+                        post("/platform/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                new PlatformLoginRequest(email, newPassword))))
                 .andExpect(status().isOk());
 
         // 4. Token cannot be reused
-        mockMvc.perform(post("/platform/auth/password/reset")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(confirmRequest)))
+        mockMvc.perform(
+                        post("/platform/auth/password/reset")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_token"));
     }

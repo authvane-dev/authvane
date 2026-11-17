@@ -1,88 +1,79 @@
 package com.company.uaa.schema;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.support.IntegrationTest;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 @IntegrationTest
 class TenantIsolationSchemaTest {
 
-    @Autowired
-    private AppRepository appRepository;
+    @Autowired private AppRepository appRepository;
 
-    @Autowired
-    private TenantRepository tenantRepository;
+    @Autowired private TenantRepository tenantRepository;
 
-    @Autowired
-    private RoleRepository roleRepository;
+    @Autowired private RoleRepository roleRepository;
 
-    @Autowired
-    private RolePermissionRepository rolePermissionRepository;
+    @Autowired private RolePermissionRepository rolePermissionRepository;
 
-    @Autowired
-    private PermissionRepository permissionRepository;
+    @Autowired private PermissionRepository permissionRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private UserRoleRepository userRoleRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
 
-    @Autowired
-    private jakarta.persistence.EntityManager entityManager;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
 
     private App createApp() {
-        return appRepository.save(App.builder()
-                .slug("app-" + UUID.randomUUID())
-                .name("Test App")
-                .status(AppStatus.ACTIVE)
-                .build());
+        return appRepository.save(
+                App.builder()
+                        .slug("app-" + UUID.randomUUID())
+                        .name("Test App")
+                        .status(AppStatus.ACTIVE)
+                        .build());
     }
 
     private Tenant createTenant(App app) {
-        return tenantRepository.save(Tenant.builder()
-                .app(app)
-                .slug("tenant-" + UUID.randomUUID())
-                .name("Test Tenant")
-                .status(TenantStatus.ACTIVE)
-                .build());
+        return tenantRepository.save(
+                Tenant.builder()
+                        .app(app)
+                        .slug("tenant-" + UUID.randomUUID())
+                        .name("Test Tenant")
+                        .status(TenantStatus.ACTIVE)
+                        .build());
     }
 
     private Role createRole(App app, Tenant tenant, String name) {
-        return roleRepository.save(Role.builder()
-                .app(app)
-                .tenant(tenant)
-                .name(name)
-                .build());
+        return roleRepository.save(Role.builder().app(app).tenant(tenant).name(name).build());
     }
 
     private User createUser(App app, Tenant tenant, String email) {
-        return userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email(email)
-                .passwordHash("argon2id$dummyhash")
-                .status(UserStatus.ACTIVE)
-                .build());
+        return userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email(email)
+                        .passwordHash("argon2id$dummyhash")
+                        .status(UserStatus.ACTIVE)
+                        .build());
     }
 
     private Permission createPermission(App app, String name) {
-        return permissionRepository.save(Permission.builder()
-                .app(app)
-                .name(name)
-                .groupName("test")
-                .source(PermissionSource.MANUAL)
-                .status(PermissionStatus.ACTIVE)
-                .build());
+        return permissionRepository.save(
+                Permission.builder()
+                        .app(app)
+                        .name(name)
+                        .groupName("test")
+                        .source(PermissionSource.MANUAL)
+                        .status(PermissionStatus.ACTIVE)
+                        .build());
     }
 
     @Test
@@ -95,9 +86,11 @@ class TenantIsolationSchemaTest {
         User userA = createUser(app, tenantA, "userA@example.com");
         Role roleB = createRole(app, tenantB, "ROLE_B");
 
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            userRoleRepository.saveAndFlush(new UserRole(userA, roleB, tenantA));
-        });
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    userRoleRepository.saveAndFlush(new UserRole(userA, roleB, tenantA));
+                });
     }
 
     @Test
@@ -110,9 +103,11 @@ class TenantIsolationSchemaTest {
         Role roleA = createRole(appA, tenantA, "ROLE_A");
         Permission permB = createPermission(appB, "perm.b");
 
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            rolePermissionRepository.saveAndFlush(new RolePermission(roleA, permB, appA));
-        });
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    rolePermissionRepository.saveAndFlush(new RolePermission(roleA, permB, appA));
+                });
     }
 
     @Test
@@ -125,9 +120,11 @@ class TenantIsolationSchemaTest {
         Role roleB = createRole(app, tenantB, "ROLE_B");
 
         tenantA.setDefaultRole(roleB);
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            tenantRepository.saveAndFlush(tenantA);
-        });
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    tenantRepository.saveAndFlush(tenantA);
+                });
     }
 
     @Test
@@ -160,14 +157,17 @@ class TenantIsolationSchemaTest {
         createUser(app1, tenant1, email);
 
         // Same app duplicate -> FAILS
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            createUser(app1, tenant1, email);
-        });
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    createUser(app1, tenant1, email);
+                });
 
         // Different app duplicate -> SUCCEEDS
-        assertDoesNotThrow(() -> {
-            createUser(app2, tenant2, email);
-        });
+        assertDoesNotThrow(
+                () -> {
+                    createUser(app2, tenant2, email);
+                });
     }
 
     @Test
@@ -180,10 +180,12 @@ class TenantIsolationSchemaTest {
 
         rolePermissionRepository.saveAndFlush(new RolePermission(role, perm, app));
 
-        assertThrows(DataIntegrityViolationException.class, () -> {
-            permissionRepository.delete(perm);
-            permissionRepository.flush();
-        });
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    permissionRepository.delete(perm);
+                    permissionRepository.flush();
+                });
     }
 
     @Test

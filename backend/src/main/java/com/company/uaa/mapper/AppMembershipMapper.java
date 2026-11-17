@@ -32,11 +32,20 @@ public class AppMembershipMapper implements BaseMapper<AppMembership, AppMembers
                 .id(membership.getId())
                 .appId(membership.getApp() != null ? membership.getApp().getId() : null)
                 .appName(membership.getApp() != null ? membership.getApp().getName() : null)
-                .appManagerId(membership.getAppManager() != null ? membership.getAppManager().getId() : null)
-                .appManagerEmail(membership.getAppManager() != null ? membership.getAppManager().getEmail() : null)
+                .appManagerId(
+                        membership.getAppManager() != null
+                                ? membership.getAppManager().getId()
+                                : null)
+                .appManagerEmail(
+                        membership.getAppManager() != null
+                                ? membership.getAppManager().getEmail()
+                                : null)
                 .primaryOwner(membership.isPrimaryOwner())
                 .status(membership.getStatus())
-                .invitedBy(membership.getInvitedBy() != null ? membership.getInvitedBy().getId() : null)
+                .invitedBy(
+                        membership.getInvitedBy() != null
+                                ? membership.getInvitedBy().getId()
+                                : null)
                 .createdAt(membership.getCreatedAt())
                 .updatedAt(membership.getUpdatedAt())
                 .createdBy(membership.getCreatedBy())

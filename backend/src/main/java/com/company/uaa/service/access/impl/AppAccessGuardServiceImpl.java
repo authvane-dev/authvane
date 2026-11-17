@@ -1,7 +1,5 @@
 package com.company.uaa.service.access.impl;
 
-import com.company.uaa.model.entity.AppManager;
-
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -23,8 +21,8 @@ public class AppAccessGuardServiceImpl implements AppAccessGuardService {
     private final AppMembershipRepository appMembershipRepository;
 
     /**
-     * Ensures the current authenticated principal is an AppManager and has an ACTIVE membership in the app.
-     * Returns the membership if valid, throws 403 Forbidden otherwise.
+     * Ensures the current authenticated principal is an AppManager and has an ACTIVE membership in
+     * the app. Returns the membership if valid, throws 403 Forbidden otherwise.
      */
     public AppMembership requireMember(UUID appId) {
         AppManagerPrincipal principal = getCurrentAppManagerPrincipal();
@@ -32,8 +30,10 @@ public class AppAccessGuardServiceImpl implements AppAccessGuardService {
     }
 
     public AppMembership requireMember(UUID appId, UUID managerId) {
-        Optional<AppMembership> membershipOpt = appMembershipRepository.findByAppIdAndAppManagerId(appId, managerId);
-        if (membershipOpt.isEmpty() || membershipOpt.get().getStatus() != AppMembershipStatus.ACTIVE) {
+        Optional<AppMembership> membershipOpt =
+                appMembershipRepository.findByAppIdAndAppManagerId(appId, managerId);
+        if (membershipOpt.isEmpty()
+                || membershipOpt.get().getStatus() != AppMembershipStatus.ACTIVE) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Access to app is forbidden");
         }
 
@@ -41,9 +41,8 @@ public class AppAccessGuardServiceImpl implements AppAccessGuardService {
     }
 
     /**
-     * Ensures the current authenticated principal is an AppManager, has an ACTIVE membership in the app,
-     * and is the Primary Owner.
-     * Throws 403 Forbidden otherwise.
+     * Ensures the current authenticated principal is an AppManager, has an ACTIVE membership in the
+     * app, and is the Primary Owner. Throws 403 Forbidden otherwise.
      */
     public AppMembership requirePrimaryOwner(UUID appId) {
         AppMembership membership = requireMember(appId);

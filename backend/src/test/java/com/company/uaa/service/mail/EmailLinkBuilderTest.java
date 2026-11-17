@@ -1,12 +1,11 @@
 package com.company.uaa.service.mail;
 
-import com.company.uaa.service.mail.impl.EmailLinkServiceImpl;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.company.uaa.service.mail.impl.EmailLinkServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EmailLinkBuilderTest {
 
@@ -21,32 +20,55 @@ class EmailLinkBuilderTest {
     @DisplayName("forPlatform should produce correct platform verification link")
     void testForPlatform() {
         String link = linkBuilder.forPlatform(EmailLinkType.VERIFY_EMAIL, "sample-token-123");
-        assertEquals("https://console.uaa.company.com/platform/verify-email#token=sample-token-123", link);
+        assertEquals(
+                "https://console.uaa.company.com/platform/verify-email#token=sample-token-123",
+                link);
     }
 
     @Test
-    @DisplayName("forApp with null or blank emailLinkBaseUrl should default to console origin and appSlug")
+    @DisplayName(
+            "forApp with null or blank emailLinkBaseUrl should default to console origin and appSlug")
     void testForAppDefault() {
-        String link = linkBuilder.forApp("my-app", null, EmailLinkType.RESET_PASSWORD, "sample-token-456");
-        assertEquals("https://console.uaa.company.com/my-app/reset-password#token=sample-token-456", link);
+        String link =
+                linkBuilder.forApp(
+                        "my-app", null, EmailLinkType.RESET_PASSWORD, "sample-token-456");
+        assertEquals(
+                "https://console.uaa.company.com/my-app/reset-password#token=sample-token-456",
+                link);
     }
 
     @Test
     @DisplayName("forApp with emailLinkBaseUrl should use app custom domain without double slashes")
     void testForAppCustomUrl() {
-        String linkWithTrailingSlash = linkBuilder.forApp("my-app", "https://app.client.com/", EmailLinkType.ACCEPT_INVITATION, "token-789");
-        assertEquals("https://app.client.com/accept-invitation#token=token-789", linkWithTrailingSlash);
+        String linkWithTrailingSlash =
+                linkBuilder.forApp(
+                        "my-app",
+                        "https://app.client.com/",
+                        EmailLinkType.ACCEPT_INVITATION,
+                        "token-789");
+        assertEquals(
+                "https://app.client.com/accept-invitation#token=token-789", linkWithTrailingSlash);
 
-        String linkWithoutTrailingSlash = linkBuilder.forApp("my-app", "https://app.client.com", EmailLinkType.ACCEPT_INVITATION, "token-789");
-        assertEquals("https://app.client.com/accept-invitation#token=token-789", linkWithoutTrailingSlash);
+        String linkWithoutTrailingSlash =
+                linkBuilder.forApp(
+                        "my-app",
+                        "https://app.client.com",
+                        EmailLinkType.ACCEPT_INVITATION,
+                        "token-789");
+        assertEquals(
+                "https://app.client.com/accept-invitation#token=token-789",
+                linkWithoutTrailingSlash);
     }
 
     @Test
     @DisplayName("urlForApp should produce correct base url paths for custom base url and fallback")
     void testUrlForApp() {
-        assertEquals("https://app.client.com/verify-email",
-                linkBuilder.urlForApp("my-app", "https://app.client.com", EmailLinkType.VERIFY_EMAIL));
-        assertEquals("https://console.uaa.company.com/my-app/reset-password",
+        assertEquals(
+                "https://app.client.com/verify-email",
+                linkBuilder.urlForApp(
+                        "my-app", "https://app.client.com", EmailLinkType.VERIFY_EMAIL));
+        assertEquals(
+                "https://console.uaa.company.com/my-app/reset-password",
                 linkBuilder.urlForApp("my-app", null, EmailLinkType.RESET_PASSWORD));
     }
 }

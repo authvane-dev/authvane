@@ -43,12 +43,25 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
     private final UaaProperties uaaProperties;
 
     @Transactional
-    public ManagerResponse inviteManager(UUID appId, UUID inviterManagerId, InviteManagerRequest request) {
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
+    public ManagerResponse inviteManager(
+            UUID appId, UUID inviterManagerId, InviteManagerRequest request) {
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
 
-        AppManager inviter = appManagerRepository.findById(inviterManagerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Inviter manager not found: " + inviterManagerId));
+        AppManager inviter =
+                appManagerRepository
+                        .findById(inviterManagerId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Inviter manager not found: " + inviterManagerId));
 
         String normalizedEmail = request.email().trim().toLowerCase();
         Optional<AppManager> existingOpt = appManagerRepository.findByEmail(normalizedEmail);
@@ -57,114 +70,133 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
             AppManager existing = existingOpt.get();
 
             if (existing.getStatus() == AppManagerStatus.DISABLED) {
-                throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Cannot invite disabled account");
+                throw new ApiException(
+                        ErrorCode.ACCOUNT_DISABLED, "Cannot invite disabled account");
             }
 
-            Optional<AppMembership> existingMembership = appMembershipRepository.findByAppIdAndAppManagerId(appId, existing.getId());
+            Optional<AppMembership> existingMembership =
+                    appMembershipRepository.findByAppIdAndAppManagerId(appId, existing.getId());
             if (existingMembership.isPresent()) {
-                throw new ApiException(ErrorCode.ALREADY_MEMBER, "Manager is already a member of this application");
+                throw new ApiException(
+                        ErrorCode.ALREADY_MEMBER,
+                        "Manager is already a member of this application");
             }
 
             if (existing.getStatus() == AppManagerStatus.ACTIVE) {
-                // Flow C: Account is ACTIVE -> Create ACTIVE membership directly and send notification email
-                AppMembership membership = AppMembership.builder()
-                        .app(app)
-                        .appManager(existing)
-                        .primaryOwner(false)
-                        .status(AppMembershipStatus.ACTIVE)
-                        .invitedBy(inviter)
-                        .build();
+                // Flow C: Account is ACTIVE -> Create ACTIVE membership directly and send
+                // notification email
+                AppMembership membership =
+                        AppMembership.builder()
+                                .app(app)
+                                .appManager(existing)
+                                .primaryOwner(false)
+                                .status(AppMembershipStatus.ACTIVE)
+                                .invitedBy(inviter)
+                                .build();
                 membership = appMembershipRepository.saveAndFlush(membership);
 
-                String consoleOrigin = uaaProperties.getConsoleOrigin() != null ? uaaProperties.getConsoleOrigin() : "http://localhost:4200";
+                String consoleOrigin =
+                        uaaProperties.getConsoleOrigin() != null
+                                ? uaaProperties.getConsoleOrigin()
+                                : "http://localhost:4200";
                 String consoleUrl = consoleOrigin + "/admin/apps/" + app.getId();
 
-                mailSender.send(new MailMessage(
-                        existing.getEmail(),
-                        "UAA Platform",
-                        "You have been added to " + app.getName(),
-                        "platform-added-to-app",
-                        Map.of(
-                                "firstName", existing.getFirstName(),
-                                "appName", app.getName(),
-                                "consoleUrl", consoleUrl
-                        )
-                ));
+                mailSender.send(
+                        new MailMessage(
+                                existing.getEmail(),
+                                "UAA Platform",
+                                "You have been added to " + app.getName(),
+                                "platform-added-to-app",
+                                Map.of(
+                                        "firstName", existing.getFirstName(),
+                                        "appName", app.getName(),
+                                        "consoleUrl", consoleUrl)));
 
                 log.info("Added active manager id={} to app id={}", existing.getId(), app.getId());
                 return mapToResponse(membership, existing);
             } else {
-                // Flow B: Account is INVITED or PENDING_VERIFICATION -> Add INVITED membership and issue new invitation token
-                AppMembership membership = AppMembership.builder()
-                        .app(app)
-                        .appManager(existing)
-                        .primaryOwner(false)
-                        .status(AppMembershipStatus.INVITED)
-                        .invitedBy(inviter)
-                        .build();
+                // Flow B: Account is INVITED or PENDING_VERIFICATION -> Add INVITED membership and
+                // issue new invitation token
+                AppMembership membership =
+                        AppMembership.builder()
+                                .app(app)
+                                .appManager(existing)
+                                .primaryOwner(false)
+                                .status(AppMembershipStatus.INVITED)
+                                .invitedBy(inviter)
+                                .build();
                 membership = appMembershipRepository.saveAndFlush(membership);
 
-                String rawToken = verificationTokenService.issue(
-                        VerificationTokenType.INVITATION,
-                        new VerificationOwner.AppManagerOwner(existing.getId())
-                );
+                String rawToken =
+                        verificationTokenService.issue(
+                                VerificationTokenType.INVITATION,
+                                new VerificationOwner.AppManagerOwner(existing.getId()));
 
-                String invitationUrl = emailLinkBuilder.forPlatform(EmailLinkType.ACCEPT_INVITATION, rawToken);
+                String invitationUrl =
+                        emailLinkBuilder.forPlatform(EmailLinkType.ACCEPT_INVITATION, rawToken);
 
-                mailSender.send(new MailMessage(
-                        existing.getEmail(),
-                        "UAA Platform",
-                        "You're invited to manage " + app.getName(),
-                        "platform-invitation",
-                        Map.of(
-                                "firstName", existing.getFirstName(),
-                                "appName", app.getName(),
-                                "invitationUrl", invitationUrl
-                        )
-                ));
+                mailSender.send(
+                        new MailMessage(
+                                existing.getEmail(),
+                                "UAA Platform",
+                                "You're invited to manage " + app.getName(),
+                                "platform-invitation",
+                                Map.of(
+                                        "firstName", existing.getFirstName(),
+                                        "appName", app.getName(),
+                                        "invitationUrl", invitationUrl)));
 
-                log.info("Invited existing manager id={} to app id={}", existing.getId(), app.getId());
+                log.info(
+                        "Invited existing manager id={} to app id={}",
+                        existing.getId(),
+                        app.getId());
                 return mapToResponse(membership, existing);
             }
         } else {
-            // Flow A: No account exists -> Create INVITED account, INVITED membership, and 72h invitation token
-            AppManager newManager = AppManager.builder()
-                    .email(normalizedEmail)
-                    .firstName(request.firstName().trim())
-                    .lastName(request.lastName().trim())
-                    .status(AppManagerStatus.INVITED)
-                    .build();
+            // Flow A: No account exists -> Create INVITED account, INVITED membership, and 72h
+            // invitation token
+            AppManager newManager =
+                    AppManager.builder()
+                            .email(normalizedEmail)
+                            .firstName(request.firstName().trim())
+                            .lastName(request.lastName().trim())
+                            .status(AppManagerStatus.INVITED)
+                            .build();
             newManager = appManagerRepository.saveAndFlush(newManager);
 
-            AppMembership membership = AppMembership.builder()
-                    .app(app)
-                    .appManager(newManager)
-                    .primaryOwner(false)
-                    .status(AppMembershipStatus.INVITED)
-                    .invitedBy(inviter)
-                    .build();
+            AppMembership membership =
+                    AppMembership.builder()
+                            .app(app)
+                            .appManager(newManager)
+                            .primaryOwner(false)
+                            .status(AppMembershipStatus.INVITED)
+                            .invitedBy(inviter)
+                            .build();
             membership = appMembershipRepository.saveAndFlush(membership);
 
-            String rawToken = verificationTokenService.issue(
-                    VerificationTokenType.INVITATION,
-                    new VerificationOwner.AppManagerOwner(newManager.getId())
-            );
+            String rawToken =
+                    verificationTokenService.issue(
+                            VerificationTokenType.INVITATION,
+                            new VerificationOwner.AppManagerOwner(newManager.getId()));
 
-            String invitationUrl = emailLinkBuilder.forPlatform(EmailLinkType.ACCEPT_INVITATION, rawToken);
+            String invitationUrl =
+                    emailLinkBuilder.forPlatform(EmailLinkType.ACCEPT_INVITATION, rawToken);
 
-            mailSender.send(new MailMessage(
-                    newManager.getEmail(),
-                    "UAA Platform",
-                    "You're invited to manage " + app.getName(),
-                    "platform-invitation",
-                    Map.of(
-                            "firstName", newManager.getFirstName(),
-                            "appName", app.getName(),
-                            "invitationUrl", invitationUrl
-                    )
-            ));
+            mailSender.send(
+                    new MailMessage(
+                            newManager.getEmail(),
+                            "UAA Platform",
+                            "You're invited to manage " + app.getName(),
+                            "platform-invitation",
+                            Map.of(
+                                    "firstName", newManager.getFirstName(),
+                                    "appName", app.getName(),
+                                    "invitationUrl", invitationUrl)));
 
-            log.info("Created new invited manager id={} for app id={}", newManager.getId(), app.getId());
+            log.info(
+                    "Created new invited manager id={} for app id={}",
+                    newManager.getId(),
+                    app.getId());
             return mapToResponse(membership, newManager);
         }
     }
@@ -179,7 +211,10 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
                 .status(membership.getStatus())
                 .primaryOwner(membership.isPrimaryOwner())
                 .invitedAt(membership.getCreatedAt())
-                .invitedById(membership.getInvitedBy() != null ? membership.getInvitedBy().getId() : null)
+                .invitedById(
+                        membership.getInvitedBy() != null
+                                ? membership.getInvitedBy().getId()
+                                : null)
                 .build();
     }
 }

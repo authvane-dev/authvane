@@ -7,11 +7,10 @@ import com.company.uaa.dto.role.UpdateRoleRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.Tenant;
-import org.springframework.stereotype.Service;
-
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RoleMapper implements BaseMapper<Role, RoleResponse> {
@@ -57,12 +56,13 @@ public class RoleMapper implements BaseMapper<Role, RoleResponse> {
         if (role == null) {
             return null;
         }
-        Set<PermissionResponse> permissions = role.getPermissions() != null
-                ? role.getPermissions().stream()
-                .filter(rp -> rp.getPermission() != null)
-                .map(rp -> permissionMapper.toResponse(rp.getPermission()))
-                .collect(Collectors.toSet())
-                : new HashSet<>();
+        Set<PermissionResponse> permissions =
+                role.getPermissions() != null
+                        ? role.getPermissions().stream()
+                                .filter(rp -> rp.getPermission() != null)
+                                .map(rp -> permissionMapper.toResponse(rp.getPermission()))
+                                .collect(Collectors.toSet())
+                        : new HashSet<>();
 
         return RoleResponse.builder()
                 .id(role.getId())

@@ -1,11 +1,10 @@
 package com.company.uaa.service.token.impl;
 
-import com.company.uaa.service.token.SessionSubject;
-
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.token.SessionStateCheckerService;
+import com.company.uaa.service.token.SessionSubject;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +45,8 @@ public class SessionStateCheckerServiceImpl implements SessionStateCheckerServic
 
             return Optional.empty();
         } else if (subject instanceof SessionSubject.AppManagerSession managerSession) {
-            Optional<AppManager> manager = appManagerRepository.findById(managerSession.appManagerId());
+            Optional<AppManager> manager =
+                    appManagerRepository.findById(managerSession.appManagerId());
             if (manager.isEmpty() || manager.get().getStatus() != AppManagerStatus.ACTIVE) {
                 return Optional.of(RevocationReason.ACCOUNT_DISABLED);
             }

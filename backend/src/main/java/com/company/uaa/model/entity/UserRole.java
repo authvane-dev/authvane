@@ -14,9 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Junction entity mapping a user to a tenant role.
- */
+/** Junction entity mapping a user to a tenant role. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,9 +24,7 @@ import lombok.Setter;
 @Table(name = "user_roles")
 public class UserRole extends BaseCreatedAuditableEntity {
 
-    @EmbeddedId
-    @Builder.Default
-    private UserRoleId id = new UserRoleId();
+    @EmbeddedId @Builder.Default private UserRoleId id = new UserRoleId();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("userId")

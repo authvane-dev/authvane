@@ -2,7 +2,6 @@ package com.company.uaa.controller.management;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.common.PagedResponse;
-import com.company.uaa.dto.role.RoleResponse;
 import com.company.uaa.dto.tenant.CreateTenantRequest;
 import com.company.uaa.dto.tenant.TenantResponse;
 import com.company.uaa.dto.tenant.TenantSummaryResponse;
@@ -13,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -22,12 +22,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps/{appId}/tenants")
 @RequiredArgsConstructor
-@Tag(name = "Tenant Management", description = "Endpoints for managing tenants, isolation, and role defaults")
+@Tag(
+        name = "Tenant Management",
+        description = "Endpoints for managing tenants, isolation, and role defaults")
 @SecurityRequirement(name = "bearerAuth")
 @PreAuthorize("isAuthenticated()")
 public class TenantController {
@@ -43,7 +43,9 @@ public class TenantController {
             @PageableDefault(size = 20) Pageable pageable,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
         requireAppManagerPrincipal(principal);
-        return ResponseEntity.ok(tenantManagementService.listTenants(appId, principal.appManagerId(), query, pageable));
+        return ResponseEntity.ok(
+                tenantManagementService.listTenants(
+                        appId, principal.appManagerId(), query, pageable));
     }
 
     @PostMapping
@@ -53,19 +55,18 @@ public class TenantController {
             @Valid @RequestBody CreateTenantRequest request,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
         requireAppManagerPrincipal(principal);
-        TenantResponse response = tenantManagementService.createTenant(appId, principal.appManagerId(), request);
+        TenantResponse response =
+                tenantManagementService.createTenant(appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{tenantId}")
     @Operation(summary = "Get tenant details by ID")
     public ResponseEntity<TenantResponse> getTenant(
-            @PathVariable UUID appId,
-            @PathVariable UUID tenantId) {
+            @PathVariable UUID appId, @PathVariable UUID tenantId) {
         tenantAccessGuard.require(appId, tenantId);
         return ResponseEntity.ok(tenantManagementService.getTenant(appId, tenantId));
     }
-
 
     @PatchMapping("/{tenantId}")
     @Operation(summary = "Update tenant name, self-registration, or default role")
@@ -75,17 +76,22 @@ public class TenantController {
             @Valid @RequestBody UpdateTenantRequest request,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
         requireAppManagerPrincipal(principal);
-        return ResponseEntity.ok(tenantManagementService.updateTenant(appId, principal.appManagerId(), tenantId, request));
+        return ResponseEntity.ok(
+                tenantManagementService.updateTenant(
+                        appId, principal.appManagerId(), tenantId, request));
     }
 
     @PatchMapping("/{tenantId}/settings")
-    @Operation(summary = "Update tenant self-registration settings and default role", operationId = "updateTenantSettings")
+    @Operation(
+            summary = "Update tenant self-registration settings and default role",
+            operationId = "updateTenantSettings")
     public ResponseEntity<TenantResponse> updateTenantSettings(
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @Valid @RequestBody UpdateTenantSettingsRequest request) {
         tenantAccessGuard.require(appId, tenantId);
-        return ResponseEntity.ok(tenantManagementService.updateTenantSettings(appId, tenantId, request));
+        return ResponseEntity.ok(
+                tenantManagementService.updateTenantSettings(appId, tenantId, request));
     }
 
     @PostMapping("/{tenantId}/disable")
@@ -125,8 +131,7 @@ public class TenantController {
         if (principal == null) {
             throw new com.company.uaa.controller.error.ApiException(
                     com.company.uaa.controller.error.ErrorCode.FORBIDDEN,
-                    "App Manager privilege required"
-            );
+                    "App Manager privilege required");
         }
     }
 }

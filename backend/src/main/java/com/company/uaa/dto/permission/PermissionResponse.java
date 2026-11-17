@@ -3,14 +3,13 @@ package com.company.uaa.dto.permission;
 import com.company.uaa.model.core.EndpointDefinition;
 import com.company.uaa.model.enums.PermissionSource;
 import com.company.uaa.model.enums.PermissionStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor

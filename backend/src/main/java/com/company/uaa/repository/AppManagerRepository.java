@@ -1,12 +1,11 @@
 package com.company.uaa.repository;
 
 import com.company.uaa.model.entity.AppManager;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface AppManagerRepository extends JpaRepository<AppManager, UUID> {
@@ -15,5 +14,6 @@ public interface AppManagerRepository extends JpaRepository<AppManager, UUID> {
 
     boolean existsByEmail(String email);
 
-    List<AppManager> findByStatusAndCreatedAtBefore(com.company.uaa.model.enums.AppManagerStatus status, java.time.Instant threshold);
+    List<AppManager> findByStatusAndCreatedAtBefore(
+            com.company.uaa.model.enums.AppManagerStatus status, java.time.Instant threshold);
 }

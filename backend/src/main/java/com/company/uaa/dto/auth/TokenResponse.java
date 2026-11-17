@@ -12,8 +12,7 @@ import lombok.NoArgsConstructor;
 public class TokenResponse {
     private String accessToken;
     private String refreshToken;
-    @Builder.Default
-    private String tokenType = "Bearer";
+    @Builder.Default private String tokenType = "Bearer";
     private long expiresIn;
     private long refreshExpiresIn;
 
@@ -21,7 +20,8 @@ public class TokenResponse {
         this(accessToken, refreshToken, "Bearer", expiresIn, 0L);
     }
 
-    public TokenResponse(String accessToken, String refreshToken, long expiresIn, long refreshExpiresIn) {
+    public TokenResponse(
+            String accessToken, String refreshToken, long expiresIn, long refreshExpiresIn) {
         this(accessToken, refreshToken, "Bearer", expiresIn, refreshExpiresIn);
     }
 }

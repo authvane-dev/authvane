@@ -14,6 +14,8 @@ import com.company.uaa.service.permission.PermissionManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,13 +23,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps/{appId}/permissions")
 @RequiredArgsConstructor
-@Tag(name = "Permission Catalog Management", description = "Endpoints for viewing and managing application permissions")
+@Tag(
+        name = "Permission Catalog Management",
+        description = "Endpoints for viewing and managing application permissions")
 public class PermissionController {
 
     private final PermissionManagementService permissionManagementService;
@@ -48,22 +49,23 @@ public class PermissionController {
 
         Object principal = authentication.getPrincipal();
         if (principal instanceof AppManagerPrincipal amp) {
-            List<PermissionResponse> permissions = permissionManagementService.listPermissions(
-                    appId,
-                    amp.appManagerId(),
-                    group,
-                    status,
-                    source
-            );
+            List<PermissionResponse> permissions =
+                    permissionManagementService.listPermissions(
+                            appId, amp.appManagerId(), group, status, source);
             return ResponseEntity.ok(permissions);
         } else if (principal instanceof AppUserPrincipal aup) {
             if (!aup.appId().equals(appId)) {
                 throw new ApiException(ErrorCode.FORBIDDEN, "Application scope mismatch");
             }
-            boolean isTenantManager = userRoleRepository.findByUserIdAndTenantIdAndRoleName(
-                    aup.userId(), aup.tenantId(), "TENANT_MANAGER").isPresent();
+            boolean isTenantManager =
+                    userRoleRepository
+                            .findByUserIdAndTenantIdAndRoleName(
+                                    aup.userId(), aup.tenantId(), "TENANT_MANAGER")
+                            .isPresent();
             if (!isTenantManager) {
-                throw new ApiException(ErrorCode.FORBIDDEN, "Tenant Manager role required to access permission catalog");
+                throw new ApiException(
+                        ErrorCode.FORBIDDEN,
+                        "Tenant Manager role required to access permission catalog");
             }
             return ResponseEntity.ok(permissionManagementService.listActivePermissions(appId));
         }
@@ -78,11 +80,9 @@ public class PermissionController {
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody CreatePermissionRequest request) {
         requirePrincipal(principal);
-        PermissionResponse response = permissionManagementService.createPermission(
-                appId,
-                principal.appManagerId(),
-                request
-        );
+        PermissionResponse response =
+                permissionManagementService.createPermission(
+                        appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -94,12 +94,9 @@ public class PermissionController {
             @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody UpdatePermissionRequest request) {
         requirePrincipal(principal);
-        PermissionResponse response = permissionManagementService.updatePermission(
-                appId,
-                principal.appManagerId(),
-                permissionId,
-                request
-        );
+        PermissionResponse response =
+                permissionManagementService.updatePermission(
+                        appId, principal.appManagerId(), permissionId, request);
         return ResponseEntity.ok(response);
     }
 
@@ -116,10 +113,7 @@ public class PermissionController {
 
     private void requirePrincipal(AppManagerPrincipal principal) {
         if (principal == null) {
-            throw new ApiException(
-                    ErrorCode.FORBIDDEN,
-                    "Platform AppManager credentials required"
-            );
+            throw new ApiException(ErrorCode.FORBIDDEN, "Platform AppManager credentials required");
         }
     }
 }

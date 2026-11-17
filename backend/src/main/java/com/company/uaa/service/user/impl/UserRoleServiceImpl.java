@@ -1,7 +1,5 @@
 package com.company.uaa.service.user.impl;
 
-import com.company.uaa.model.entity.Tenant;
-
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.model.entity.Role;
@@ -36,7 +34,9 @@ public class UserRoleServiceImpl implements UserRoleService {
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
         if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
-            throw new ApiException(ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED, "Tenant Manager role cannot be assigned via this endpoint");
+            throw new ApiException(
+                    ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
+                    "Tenant Manager role cannot be assigned via this endpoint");
         }
 
         if (userRoleRepository.existsByIdUserIdAndIdRoleId(userId, roleId)) {
@@ -52,10 +52,14 @@ public class UserRoleServiceImpl implements UserRoleService {
                 AuditEventType.ROLE_ASSIGNED,
                 "user",
                 userId,
-                Map.of("roleId", roleId, "roleName", role.getName())
-        );
+                Map.of("roleId", roleId, "roleName", role.getName()));
 
-        log.info("Assigned role {} ({}) to user {} in tenant {}", role.getName(), roleId, userId, tenantId);
+        log.info(
+                "Assigned role {} ({}) to user {} in tenant {}",
+                role.getName(),
+                roleId,
+                userId,
+                tenantId);
     }
 
     @Transactional
@@ -64,7 +68,9 @@ public class UserRoleServiceImpl implements UserRoleService {
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
         if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
-            throw new ApiException(ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED, "Tenant Manager role cannot be revoked via this endpoint");
+            throw new ApiException(
+                    ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
+                    "Tenant Manager role cannot be revoked via this endpoint");
         }
 
         if (!userRoleRepository.existsByIdUserIdAndIdRoleId(userId, roleId)) {
@@ -79,30 +85,50 @@ public class UserRoleServiceImpl implements UserRoleService {
                 AuditEventType.ROLE_REVOKED,
                 "user",
                 userId,
-                Map.of("roleId", roleId, "roleName", role.getName())
-        );
+                Map.of("roleId", roleId, "roleName", role.getName()));
 
-        log.info("Revoked role {} ({}) from user {} in tenant {}", role.getName(), roleId, userId, tenantId);
+        log.info(
+                "Revoked role {} ({}) from user {} in tenant {}",
+                role.getName(),
+                roleId,
+                userId,
+                tenantId);
     }
 
     private User findUserInTenant(UUID appId, UUID tenantId, UUID userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found: " + userId));
+        User user =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "User not found: " + userId));
 
-        if (user.getApp() == null || !user.getApp().getId().equals(appId) ||
-                user.getTenant() == null || !user.getTenant().getId().equals(tenantId)) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "User not found in specified application and tenant");
+        if (user.getApp() == null
+                || !user.getApp().getId().equals(appId)
+                || user.getTenant() == null
+                || !user.getTenant().getId().equals(tenantId)) {
+            throw new ApiException(
+                    ErrorCode.NOT_FOUND, "User not found in specified application and tenant");
         }
         return user;
     }
 
     private Role findRoleInTenant(UUID appId, UUID tenantId, UUID roleId) {
-        Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role not found: " + roleId));
+        Role role =
+                roleRepository
+                        .findById(roleId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role not found: " + roleId));
 
-        if (role.getApp() == null || !role.getApp().getId().equals(appId) ||
-                role.getTenant() == null || !role.getTenant().getId().equals(tenantId)) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
+        if (role.getApp() == null
+                || !role.getApp().getId().equals(appId)
+                || role.getTenant() == null
+                || !role.getTenant().getId().equals(tenantId)) {
+            throw new ApiException(
+                    ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
         }
         return role;
     }

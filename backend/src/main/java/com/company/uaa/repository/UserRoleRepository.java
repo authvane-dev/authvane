@@ -3,21 +3,21 @@ package com.company.uaa.repository;
 import com.company.uaa.model.entity.UserRole;
 import com.company.uaa.model.entity.UserRoleId;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
 @Repository
 public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> {
 
-    @Query("""
+    @Query(
+            """
         SELECT new com.company.uaa.repository.projection.UserRoleAssignmentInfo(ur.id.userId, ur.id.roleId, r.name, r.description)
         FROM UserRole ur
         JOIN ur.role r
@@ -33,17 +33,18 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
 
     List<UserRole> findByIdUserId(UUID userId);
 
-    @Query("""
+    @Query(
+            """
         SELECT ur FROM UserRole ur
         JOIN FETCH ur.user u
         JOIN ur.role r
         WHERE ur.tenant.id = :tenantId AND r.name = :roleName
     """)
     List<UserRole> findByTenantIdAndRoleName(
-            @Param("tenantId") UUID tenantId,
-            @Param("roleName") String roleName);
+            @Param("tenantId") UUID tenantId, @Param("roleName") String roleName);
 
-    @Query("""
+    @Query(
+            """
         SELECT ur FROM UserRole ur
         JOIN ur.role r
         WHERE ur.user.id = :userId AND ur.tenant.id = :tenantId AND r.name = :roleName
@@ -55,7 +56,8 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
 
     boolean existsByIdUserIdAndIdRoleId(UUID userId, UUID roleId);
 
-    @Query("""
+    @Query(
+            """
         SELECT ur.id.roleId, COUNT(ur.id.userId)
         FROM UserRole ur
         WHERE ur.id.roleId IN :roleIds

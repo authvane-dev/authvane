@@ -1,9 +1,8 @@
 package com.company.uaa.service.mail.impl;
 
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailTemplateService;
-
 import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.mail.MailTemplateService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
@@ -49,13 +48,19 @@ public class SmtpMailServiceImpl implements MailService {
         }
     }
 
-    public void sendInternal(MailMessage message) throws MessagingException, UnsupportedEncodingException {
+    public void sendInternal(MailMessage message)
+            throws MessagingException, UnsupportedEncodingException {
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
+        MimeMessageHelper helper =
+                new MimeMessageHelper(
+                        mimeMessage,
+                        MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
+                        StandardCharsets.UTF_8.name());
 
-        String fromName = message.fromName() != null && !message.fromName().isBlank()
-                ? message.fromName()
-                : platformName;
+        String fromName =
+                message.fromName() != null && !message.fromName().isBlank()
+                        ? message.fromName()
+                        : platformName;
 
         helper.setFrom(defaultFromAddress, fromName);
         helper.setTo(message.to());

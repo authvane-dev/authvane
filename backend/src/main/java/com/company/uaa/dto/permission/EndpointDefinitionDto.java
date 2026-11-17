@@ -12,9 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class EndpointDefinitionDto {
 
-    @NotBlank
-    private String method;
+    @NotBlank private String method;
 
-    @NotBlank
-    private String path;
+    @NotBlank private String path;
 }

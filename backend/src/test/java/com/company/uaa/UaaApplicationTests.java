@@ -7,7 +7,5 @@ import org.junit.jupiter.api.Test;
 class UaaApplicationTests {
 
     @Test
-    void contextLoads() {
-    }
-
+    void contextLoads() {}
 }

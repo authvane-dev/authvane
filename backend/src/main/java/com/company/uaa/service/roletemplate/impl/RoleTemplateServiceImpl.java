@@ -1,7 +1,5 @@
 package com.company.uaa.service.roletemplate.impl;
 
-import com.company.uaa.model.entity.Role;
-
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
@@ -54,28 +52,35 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
 
         // Query 2: Find all role template permissions for all template IDs in a single query
         List<UUID> templateIds = templates.stream().map(RoleTemplate::getId).toList();
-        List<RoleTemplatePermission> rtpList = roleTemplatePermissionRepository.findByIdRoleTemplateIdIn(templateIds);
+        List<RoleTemplatePermission> rtpList =
+                roleTemplatePermissionRepository.findByIdRoleTemplateIdIn(templateIds);
 
-        Map<UUID, List<UUID>> permissionsByTemplate = rtpList.stream()
-                .collect(Collectors.groupingBy(
-                        rtp -> rtp.getId().getRoleTemplateId(),
-                        Collectors.mapping(rtp -> rtp.getId().getPermissionId(), Collectors.toList())
-                ));
+        Map<UUID, List<UUID>> permissionsByTemplate =
+                rtpList.stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        rtp -> rtp.getId().getRoleTemplateId(),
+                                        Collectors.mapping(
+                                                rtp -> rtp.getId().getPermissionId(),
+                                                Collectors.toList())));
 
         return templates.stream()
-                .map(t -> {
-                    List<UUID> perms = permissionsByTemplate.getOrDefault(t.getId(), Collections.emptyList());
-                    return RoleTemplateResponse.builder()
-                            .id(t.getId())
-                            .appId(appId)
-                            .name(t.getName())
-                            .description(t.getDescription())
-                            .permissionIds(perms)
-                            .permissionCount(perms.size())
-                            .createdAt(t.getCreatedAt())
-                            .updatedAt(t.getUpdatedAt())
-                            .build();
-                })
+                .map(
+                        t -> {
+                            List<UUID> perms =
+                                    permissionsByTemplate.getOrDefault(
+                                            t.getId(), Collections.emptyList());
+                            return RoleTemplateResponse.builder()
+                                    .id(t.getId())
+                                    .appId(appId)
+                                    .name(t.getName())
+                                    .description(t.getDescription())
+                                    .permissionIds(perms)
+                                    .permissionCount(perms.size())
+                                    .createdAt(t.getCreatedAt())
+                                    .updatedAt(t.getUpdatedAt())
+                                    .build();
+                        })
                 .toList();
     }
 
@@ -83,11 +88,17 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
     public RoleTemplateResponse getRoleTemplate(UUID appId, UUID managerId, UUID templateId) {
         appAccessGuard.requireMember(appId, managerId);
 
-        RoleTemplate template = roleTemplateRepository.findById(templateId)
-                .filter(t -> t.getApp().getId().equals(appId))
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role template not found"));
+        RoleTemplate template =
+                roleTemplateRepository
+                        .findById(templateId)
+                        .filter(t -> t.getApp().getId().equals(appId))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role template not found"));
 
-        List<RoleTemplatePermission> rtpList = roleTemplatePermissionRepository.findByIdRoleTemplateId(templateId);
+        List<RoleTemplatePermission> rtpList =
+                roleTemplatePermissionRepository.findByIdRoleTemplateId(templateId);
         List<UUID> perms = rtpList.stream().map(rtp -> rtp.getId().getPermissionId()).toList();
 
         return RoleTemplateResponse.builder()
@@ -103,24 +114,35 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
     }
 
     @Transactional
-    public RoleTemplateResponse createRoleTemplate(UUID appId, UUID managerId, CreateRoleTemplateRequest request) {
+    public RoleTemplateResponse createRoleTemplate(
+            UUID appId, UUID managerId, CreateRoleTemplateRequest request) {
         appAccessGuard.requireMember(appId, managerId);
 
         String trimmedName = request.getName().trim();
         validateRoleName(trimmedName);
 
         if (roleTemplateRepository.existsByAppIdAndName(appId, trimmedName)) {
-            throw new ApiException(ErrorCode.CONFLICT, "Role template name already exists: " + trimmedName);
+            throw new ApiException(
+                    ErrorCode.CONFLICT, "Role template name already exists: " + trimmedName);
         }
 
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found"));
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Application not found"));
 
-        RoleTemplate template = RoleTemplate.builder()
-                .app(app)
-                .name(trimmedName)
-                .description(request.getDescription() != null ? request.getDescription().trim() : null)
-                .build();
+        RoleTemplate template =
+                RoleTemplate.builder()
+                        .app(app)
+                        .name(trimmedName)
+                        .description(
+                                request.getDescription() != null
+                                        ? request.getDescription().trim()
+                                        : null)
+                        .build();
 
         RoleTemplate saved = roleTemplateRepository.save(template);
 
@@ -135,10 +157,13 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 AuditEventType.ROLE_TEMPLATE_CREATED,
                 "ROLE_TEMPLATE",
                 saved.getId(),
-                Map.of("name", saved.getName(), "permissionCount", assignedPermIds.size())
-        );
+                Map.of("name", saved.getName(), "permissionCount", assignedPermIds.size()));
 
-        log.info("Created role template id={}, name={} for app={}", saved.getId(), saved.getName(), appId);
+        log.info(
+                "Created role template id={}, name={} for app={}",
+                saved.getId(),
+                saved.getName(),
+                appId);
         return RoleTemplateResponse.builder()
                 .id(saved.getId())
                 .appId(appId)
@@ -152,19 +177,27 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
     }
 
     @Transactional
-    public RoleTemplateResponse updateRoleTemplate(UUID appId, UUID managerId, UUID templateId, UpdateRoleTemplateRequest request) {
+    public RoleTemplateResponse updateRoleTemplate(
+            UUID appId, UUID managerId, UUID templateId, UpdateRoleTemplateRequest request) {
         appAccessGuard.requireMember(appId, managerId);
 
-        RoleTemplate template = roleTemplateRepository.findById(templateId)
-                .filter(t -> t.getApp().getId().equals(appId))
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role template not found"));
+        RoleTemplate template =
+                roleTemplateRepository
+                        .findById(templateId)
+                        .filter(t -> t.getApp().getId().equals(appId))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role template not found"));
 
         if (request.getName() != null && !request.getName().isBlank()) {
             String trimmedName = request.getName().trim();
             if (!trimmedName.equalsIgnoreCase(template.getName())) {
                 validateRoleName(trimmedName);
                 if (roleTemplateRepository.existsByAppIdAndName(appId, trimmedName)) {
-                    throw new ApiException(ErrorCode.CONFLICT, "Role template name already exists: " + trimmedName);
+                    throw new ApiException(
+                            ErrorCode.CONFLICT,
+                            "Role template name already exists: " + trimmedName);
                 }
                 template.setName(trimmedName);
             }
@@ -182,10 +215,10 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 AuditEventType.ROLE_TEMPLATE_UPDATED,
                 "ROLE_TEMPLATE",
                 saved.getId(),
-                Map.of("name", saved.getName())
-        );
+                Map.of("name", saved.getName()));
 
-        List<RoleTemplatePermission> rtpList = roleTemplatePermissionRepository.findByIdRoleTemplateId(templateId);
+        List<RoleTemplatePermission> rtpList =
+                roleTemplatePermissionRepository.findByIdRoleTemplateId(templateId);
         List<UUID> perms = rtpList.stream().map(rtp -> rtp.getId().getPermissionId()).toList();
 
         return RoleTemplateResponse.builder()
@@ -204,9 +237,14 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
     public void deleteRoleTemplate(UUID appId, UUID managerId, UUID templateId) {
         appAccessGuard.requireMember(appId, managerId);
 
-        RoleTemplate template = roleTemplateRepository.findById(templateId)
-                .filter(t -> t.getApp().getId().equals(appId))
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role template not found"));
+        RoleTemplate template =
+                roleTemplateRepository
+                        .findById(templateId)
+                        .filter(t -> t.getApp().getId().equals(appId))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role template not found"));
 
         roleTemplatePermissionRepository.deleteByIdRoleTemplateId(templateId);
         roleTemplateRepository.delete(template);
@@ -217,22 +255,34 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 AuditEventType.ROLE_TEMPLATE_DELETED,
                 "ROLE_TEMPLATE",
                 templateId,
-                Map.of("name", template.getName())
-        );
+                Map.of("name", template.getName()));
 
-        log.info("Deleted role template id={}, name={} for app={}", templateId, template.getName(), appId);
+        log.info(
+                "Deleted role template id={}, name={} for app={}",
+                templateId,
+                template.getName(),
+                appId);
     }
 
     @Transactional
-    public RoleTemplateResponse setPermissions(UUID appId, UUID managerId, UUID templateId, SetPermissionsRequest request) {
+    public RoleTemplateResponse setPermissions(
+            UUID appId, UUID managerId, UUID templateId, SetPermissionsRequest request) {
         appAccessGuard.requireMember(appId, managerId);
 
-        RoleTemplate template = roleTemplateRepository.findById(templateId)
-                .filter(t -> t.getApp().getId().equals(appId))
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role template not found"));
+        RoleTemplate template =
+                roleTemplateRepository
+                        .findById(templateId)
+                        .filter(t -> t.getApp().getId().equals(appId))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role template not found"));
 
         App app = template.getApp();
-        List<UUID> permIds = request.getPermissionIds() != null ? request.getPermissionIds() : Collections.emptyList();
+        List<UUID> permIds =
+                request.getPermissionIds() != null
+                        ? request.getPermissionIds()
+                        : Collections.emptyList();
 
         // 1. Delete existing bindings
         roleTemplatePermissionRepository.deleteByIdRoleTemplateId(templateId);
@@ -246,8 +296,7 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 AuditEventType.ROLE_TEMPLATE_PERMISSIONS_UPDATED,
                 "ROLE_TEMPLATE",
                 templateId,
-                Map.of("permissionCount", assigned.size())
-        );
+                Map.of("permissionCount", assigned.size()));
 
         return RoleTemplateResponse.builder()
                 .id(template.getId())
@@ -261,7 +310,8 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 .build();
     }
 
-    private List<UUID> assignPermissionsInternal(App app, RoleTemplate template, List<UUID> permissionIds) {
+    private List<UUID> assignPermissionsInternal(
+            App app, RoleTemplate template, List<UUID> permissionIds) {
         if (permissionIds.isEmpty()) {
             return Collections.emptyList();
         }
@@ -270,18 +320,23 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
 
         // Verify every requested permission exists, belongs to app, and is ACTIVE
         if (foundPerms.size() != permissionIds.size()) {
-            throw new ApiException(ErrorCode.INVALID_PERMISSION, "One or more requested permissions do not exist");
+            throw new ApiException(
+                    ErrorCode.INVALID_PERMISSION, "One or more requested permissions do not exist");
         }
 
         for (Permission p : foundPerms) {
-            if (!p.getApp().getId().equals(app.getId()) || p.getStatus() != PermissionStatus.ACTIVE) {
-                throw new ApiException(ErrorCode.INVALID_PERMISSION, "Permission " + p.getName() + " is inactive or belongs to another application");
+            if (!p.getApp().getId().equals(app.getId())
+                    || p.getStatus() != PermissionStatus.ACTIVE) {
+                throw new ApiException(
+                        ErrorCode.INVALID_PERMISSION,
+                        "Permission "
+                                + p.getName()
+                                + " is inactive or belongs to another application");
             }
         }
 
-        List<RoleTemplatePermission> rtpEntities = foundPerms.stream()
-                .map(p -> new RoleTemplatePermission(template, p, app))
-                .toList();
+        List<RoleTemplatePermission> rtpEntities =
+                foundPerms.stream().map(p -> new RoleTemplatePermission(template, p, app)).toList();
 
         roleTemplatePermissionRepository.saveAll(rtpEntities);
         return permissionIds;
@@ -289,7 +344,8 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
 
     private void validateRoleName(String name) {
         if (RESERVED_ROLE_TENANT_MANAGER.equalsIgnoreCase(name)) {
-            throw new ApiException(ErrorCode.RESERVED_ROLE_NAME, "TENANT_MANAGER is a reserved role name");
+            throw new ApiException(
+                    ErrorCode.RESERVED_ROLE_NAME, "TENANT_MANAGER is a reserved role name");
         }
     }
 }

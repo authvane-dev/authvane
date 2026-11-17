@@ -12,6 +12,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class RefreshTokenRequest {
 
-    @NotBlank
-    private String refreshToken;
+    @NotBlank private String refreshToken;
 }

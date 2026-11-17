@@ -1,20 +1,17 @@
 package com.company.uaa.config;
 
+import java.time.Duration;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-
-import java.time.Duration;
-import java.util.List;
 
 @Getter
 @Setter
 @ConfigurationProperties(prefix = "uaa")
 public class UaaProperties {
 
-    /**
-     * Base64-encoded 32-byte AES key used for encrypting private keys and sensitive data.
-     */
+    /** Base64-encoded 32-byte AES key used for encrypting private keys and sensitive data. */
     private String keyEncryptionKey;
 
     private String publicBaseUrl = "http://localhost:8080";

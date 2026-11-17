@@ -61,9 +61,11 @@ public class AppAccountServiceImpl implements AppAccountService {
             String clientIp) {
 
         App app = appResolver.requireActiveBySlug(appSlug);
-        clientAuthenticator.authenticate(app.getId(), request.getClientId(), authorizationHeader, originHeader);
+        clientAuthenticator.authenticate(
+                app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
-        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String normalizedEmail =
+                request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
         String rateLimitKey = app.getId().toString() + ":" + normalizedEmail;
 
         rateLimiter.checkAndConsume(RateLimitPolicy.PASSWORD_RESET_PER_EMAIL, rateLimitKey);
@@ -71,31 +73,34 @@ public class AppAccountServiceImpl implements AppAccountService {
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
         if (userOpt.isPresent() && userOpt.get().getStatus() == UserStatus.ACTIVE) {
             User user = userOpt.get();
-            String rawToken = verificationTokenService.issue(
-                    VerificationTokenType.PASSWORD_RESET,
-                    new VerificationOwner.UserOwner(user.getId())
-            );
+            String rawToken =
+                    verificationTokenService.issue(
+                            VerificationTokenType.PASSWORD_RESET,
+                            new VerificationOwner.UserOwner(user.getId()));
 
-            String actionUrl = emailLinkBuilder.forApp(
-                    app.getSlug(),
-                    app.getEmailLinkBaseUrl(),
-                    EmailLinkType.RESET_PASSWORD,
-                    rawToken
-            );
+            String actionUrl =
+                    emailLinkBuilder.forApp(
+                            app.getSlug(),
+                            app.getEmailLinkBaseUrl(),
+                            EmailLinkType.RESET_PASSWORD,
+                            rawToken);
 
-            mailSender.send(new MailMessage(
-                    user.getEmail(),
-                    app.getName(),
-                    "Reset your password",
-                    "app-reset-password.html",
-                    Map.of(
-                            "appName", app.getName(),
-                            "firstName", user.getFirstName() != null ? user.getFirstName() : "",
-                            "actionUrl", actionUrl
-                    )
-            ));
+            mailSender.send(
+                    new MailMessage(
+                            user.getEmail(),
+                            app.getName(),
+                            "Reset your password",
+                            "app-reset-password.html",
+                            Map.of(
+                                    "appName",
+                                    app.getName(),
+                                    "firstName",
+                                    user.getFirstName() != null ? user.getFirstName() : "",
+                                    "actionUrl",
+                                    actionUrl)));
 
-            log.info("Sent password reset link for user id={} in app={}", user.getId(), app.getId());
+            log.info(
+                    "Sent password reset link for user id={} in app={}", user.getId(), app.getId());
         }
     }
 
@@ -103,17 +108,18 @@ public class AppAccountServiceImpl implements AppAccountService {
     public void resetPassword(String appSlug, PasswordResetConfirmRequest request) {
         App app = appResolver.requireActiveBySlug(appSlug);
 
-        VerificationOwner owner = verificationTokenService.consume(
-                VerificationTokenType.PASSWORD_RESET,
-                request.getToken()
-        );
+        VerificationOwner owner =
+                verificationTokenService.consume(
+                        VerificationTokenType.PASSWORD_RESET, request.getToken());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
         }
 
-        User user = userRepository.findById(userOwner.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+        User user =
+                userRepository
+                        .findById(userOwner.userId())
+                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
 
         if (!user.getApp().getId().equals(app.getId())) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
@@ -122,7 +128,8 @@ public class AppAccountServiceImpl implements AppAccountService {
         user.setPasswordHash(passwordService.hash(request.getNewPassword()));
         userRepository.save(user);
 
-        refreshTokenRepository.revokeByUserId(user.getId(), RevocationReason.PASSWORD_CHANGED, clock.instant());
+        refreshTokenRepository.revokeByUserId(
+                user.getId(), RevocationReason.PASSWORD_CHANGED, clock.instant());
 
         auditEventService.recordInNewTransaction(
                 app.getId(),
@@ -130,8 +137,7 @@ public class AppAccountServiceImpl implements AppAccountService {
                 AuditEventType.PASSWORD_CHANGED,
                 "USER",
                 user.getId(),
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
         log.info("Password successfully reset for user id={} in app={}", user.getId(), app.getId());
     }
@@ -140,17 +146,17 @@ public class AppAccountServiceImpl implements AppAccountService {
     public void acceptInvitation(String appSlug, AcceptInvitationRequest request) {
         App app = appResolver.requireActiveBySlug(appSlug);
 
-        VerificationOwner owner = verificationTokenService.consume(
-                VerificationTokenType.INVITATION,
-                request.token()
-        );
+        VerificationOwner owner =
+                verificationTokenService.consume(VerificationTokenType.INVITATION, request.token());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
         }
 
-        User user = userRepository.findById(userOwner.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+        User user =
+                userRepository
+                        .findById(userOwner.userId())
+                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
 
         if (!user.getApp().getId().equals(app.getId())) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
@@ -170,17 +176,18 @@ public class AppAccountServiceImpl implements AppAccountService {
     public void verifyEmail(String appSlug, VerifyEmailRequest request) {
         App app = appResolver.requireActiveBySlug(appSlug);
 
-        VerificationOwner owner = verificationTokenService.consume(
-                VerificationTokenType.EMAIL_VERIFICATION,
-                request.getToken()
-        );
+        VerificationOwner owner =
+                verificationTokenService.consume(
+                        VerificationTokenType.EMAIL_VERIFICATION, request.getToken());
 
         if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
         }
 
-        User user = userRepository.findById(userOwner.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+        User user =
+                userRepository
+                        .findById(userOwner.userId())
+                        .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
 
         if (!user.getApp().getId().equals(app.getId())) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");

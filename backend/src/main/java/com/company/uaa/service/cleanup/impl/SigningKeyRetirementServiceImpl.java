@@ -40,15 +40,19 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
         Duration accessTokenTtl = uaaProperties.getTokens().getAccessTokenTtl();
         Duration gracePeriod = accessTokenTtl.plus(CLOCK_SKEW);
 
-        List<SigningKey> retiringKeys = signingKeyRepository.findByStatus(SigningKeyStatus.RETIRING);
+        List<SigningKey> retiringKeys =
+                signingKeyRepository.findByStatus(SigningKeyStatus.RETIRING);
         int retiredCount = 0;
 
         for (SigningKey retiringKey : retiringKeys) {
             UUID appId = retiringKey.getApp() != null ? retiringKey.getApp().getId() : null;
 
-            Optional<SigningKey> activeReplacement = appId != null
-                    ? signingKeyRepository.findByAppIdAndStatus(appId, SigningKeyStatus.ACTIVE)
-                    : signingKeyRepository.findByAppIdIsNullAndStatus(SigningKeyStatus.ACTIVE);
+            Optional<SigningKey> activeReplacement =
+                    appId != null
+                            ? signingKeyRepository.findByAppIdAndStatus(
+                                    appId, SigningKeyStatus.ACTIVE)
+                            : signingKeyRepository.findByAppIdIsNullAndStatus(
+                                    SigningKeyStatus.ACTIVE);
 
             if (activeReplacement.isPresent()) {
                 Instant replacementActivatedAt = activeReplacement.get().getActivatedAt();
@@ -59,7 +63,10 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
                     retiringKey.setRetiredAt(now);
                     signingKeyRepository.save(retiringKey);
                     retiredCount++;
-                    log.info("Retired signing key kid={} for scope {}", retiringKey.getKid(), appId != null ? appId : "PLATFORM");
+                    log.info(
+                            "Retired signing key kid={} for scope {}",
+                            retiringKey.getKid(),
+                            appId != null ? appId : "PLATFORM");
                 }
             }
         }

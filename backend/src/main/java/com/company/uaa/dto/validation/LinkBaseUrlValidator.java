@@ -2,7 +2,6 @@ package com.company.uaa.dto.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.net.URI;
 
 public class LinkBaseUrlValidator implements ConstraintValidator<ValidLinkBaseUrl, String> {
@@ -37,7 +36,8 @@ public class LinkBaseUrlValidator implements ConstraintValidator<ValidLinkBaseUr
                 return uri.getHost() != null && !uri.getHost().isBlank();
             } else if ("http".equalsIgnoreCase(scheme)) {
                 String host = uri.getHost();
-                return host != null && ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host));
+                return host != null
+                        && ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host));
             }
 
             return false;

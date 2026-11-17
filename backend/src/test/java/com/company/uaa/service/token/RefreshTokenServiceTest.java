@@ -1,6 +1,6 @@
 package com.company.uaa.service.token;
 
-import com.company.uaa.service.token.impl.RefreshTokenServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
@@ -10,59 +10,45 @@ import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.token.impl.RefreshTokenServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @IntegrationTest
 class RefreshTokenServiceTest {
 
-    @Autowired
-    private RefreshTokenService refreshTokenService;
+    @Autowired private RefreshTokenService refreshTokenService;
 
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
+    @Autowired private RefreshTokenRepository refreshTokenRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private AppRepository appRepository;
+    @Autowired private AppRepository appRepository;
 
-    @Autowired
-    private TenantRepository tenantRepository;
+    @Autowired private TenantRepository tenantRepository;
 
-    @Autowired
-    private ClientRepository clientRepository;
+    @Autowired private ClientRepository clientRepository;
 
-    @Autowired
-    private AppManagerRepository appManagerRepository;
+    @Autowired private AppManagerRepository appManagerRepository;
 
-    @Autowired
-    private AuditEventRepository auditEventRepository;
+    @Autowired private AuditEventRepository auditEventRepository;
 
-    @Autowired
-    private SessionStateCheckerService sessionStateChecker;
+    @Autowired private SessionStateCheckerService sessionStateChecker;
 
-    @Autowired
-    private AuditEventService auditEventService;
+    @Autowired private AuditEventService auditEventService;
 
-    @Autowired
-    private SecureTokenService secureTokenGenerator;
+    @Autowired private SecureTokenService secureTokenGenerator;
 
-    @Autowired
-    private UaaProperties uaaProperties;
+    @Autowired private UaaProperties uaaProperties;
 
     @Autowired
     private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
@@ -70,34 +56,42 @@ class RefreshTokenServiceTest {
     private record TestContext(App app, Tenant tenant, Client client, User user) {}
 
     private TestContext setupContext() {
-        App app = appRepository.save(App.builder()
-                .slug("rt-app-" + UUID.randomUUID())
-                .name("RT App")
-                .status(AppStatus.ACTIVE)
-                .build());
+        App app =
+                appRepository.save(
+                        App.builder()
+                                .slug("rt-app-" + UUID.randomUUID())
+                                .name("RT App")
+                                .status(AppStatus.ACTIVE)
+                                .build());
 
-        Tenant tenant = tenantRepository.save(Tenant.builder()
-                .app(app)
-                .slug("rt-tenant-" + UUID.randomUUID())
-                .name("RT Tenant")
-                .status(TenantStatus.ACTIVE)
-                .build());
+        Tenant tenant =
+                tenantRepository.save(
+                        Tenant.builder()
+                                .app(app)
+                                .slug("rt-tenant-" + UUID.randomUUID())
+                                .name("RT Tenant")
+                                .status(TenantStatus.ACTIVE)
+                                .build());
 
-        Client client = clientRepository.save(Client.builder()
-                .app(app)
-                .clientId("client-" + UUID.randomUUID())
-                .clientType(ClientType.PUBLIC)
-                .name("RT Client")
-                .status(ClientStatus.ACTIVE)
-                .build());
+        Client client =
+                clientRepository.save(
+                        Client.builder()
+                                .app(app)
+                                .clientId("client-" + UUID.randomUUID())
+                                .clientType(ClientType.PUBLIC)
+                                .name("RT Client")
+                                .status(ClientStatus.ACTIVE)
+                                .build());
 
-        User user = userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("user-" + UUID.randomUUID() + "@example.com")
-                .passwordHash("argon2id$dummy")
-                .status(UserStatus.ACTIVE)
-                .build());
+        User user =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("user-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash("argon2id$dummy")
+                                .status(UserStatus.ACTIVE)
+                                .build());
 
         return new TestContext(app, tenant, client, user);
     }
@@ -106,9 +100,9 @@ class RefreshTokenServiceTest {
     @DisplayName("Rotation generates a new token and marks the previous token as used")
     void testRotationGeneratesNewAndMarksOldUsed() {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         String initialToken = refreshTokenService.startSession(subject);
         assertNotNull(initialToken);
@@ -119,7 +113,8 @@ class RefreshTokenServiceTest {
 
         // Initial token should now have used_at populated
         String initialHash = secureTokenGenerator.sha256Hex(initialToken);
-        RefreshToken initialEntity = refreshTokenRepository.findByTokenHash(initialHash).orElseThrow();
+        RefreshToken initialEntity =
+                refreshTokenRepository.findByTokenHash(initialHash).orElseThrow();
         assertNotNull(initialEntity.getUsedAt());
         assertNull(initialEntity.getRevokedAt());
 
@@ -132,21 +127,25 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("Presenting an already used token revokes all tokens in family with REUSE_DETECTED and writes audit event")
+    @DisplayName(
+            "Presenting an already used token revokes all tokens in family with REUSE_DETECTED and writes audit event")
     void testReuseDetectionRevokesFamily() {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         String token1 = refreshTokenService.startSession(subject);
         RotationResult rot1 = refreshTokenService.rotate(token1, ctx.client.getClientId());
         String token2 = rot1.rawRefreshToken();
 
         // Presenting token1 again (reuse!)
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(token1, ctx.client.getClientId());
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(token1, ctx.client.getClientId());
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
 
         // Both token1 and token2 in the family must now be revoked with REUSE_DETECTED
@@ -160,20 +159,26 @@ class RefreshTokenServiceTest {
         assertEquals(RevocationReason.REUSE_DETECTED, entity2.getRevokedReason());
 
         // Audit event must be recorded
-        List<AuditEvent> events = auditEventRepository.findByAppIdOrderByCreatedAtDesc(ctx.app.getId());
-        boolean hasReuseAudit = events.stream().anyMatch(e ->
-                "LOGIN_FAILED".equals(e.getEventType()) && "REUSE_DETECTED".equals(e.getDetails().get("reason"))
-        );
+        List<AuditEvent> events =
+                auditEventRepository.findByAppIdOrderByCreatedAtDesc(ctx.app.getId());
+        boolean hasReuseAudit =
+                events.stream()
+                        .anyMatch(
+                                e ->
+                                        "LOGIN_FAILED".equals(e.getEventType())
+                                                && "REUSE_DETECTED"
+                                                        .equals(e.getDetails().get("reason")));
         assertTrue(hasReuseAudit, "Expected LOGIN_FAILED audit event with REUSE_DETECTED reason");
     }
 
     @Test
-    @DisplayName("Concurrent rotation requests with the same token: only one succeeds, the other fails")
+    @DisplayName(
+            "Concurrent rotation requests with the same token: only one succeeds, the other fails")
     void testConcurrentRotationWithSameToken() throws Exception {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         String rawToken = refreshTokenService.startSession(subject);
 
@@ -184,28 +189,28 @@ class RefreshTokenServiceTest {
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger failureCount = new AtomicInteger(0);
 
-        List<Callable<Void>> tasks = List.of(
-                () -> {
-                    barrier.await();
-                    try {
-                        refreshTokenService.rotate(rawToken, ctx.client.getClientId());
-                        successCount.incrementAndGet();
-                    } catch (Exception e) {
-                        failureCount.incrementAndGet();
-                    }
-                    return null;
-                },
-                () -> {
-                    barrier.await();
-                    try {
-                        refreshTokenService.rotate(rawToken, ctx.client.getClientId());
-                        successCount.incrementAndGet();
-                    } catch (Exception e) {
-                        failureCount.incrementAndGet();
-                    }
-                    return null;
-                }
-        );
+        List<Callable<Void>> tasks =
+                List.of(
+                        () -> {
+                            barrier.await();
+                            try {
+                                refreshTokenService.rotate(rawToken, ctx.client.getClientId());
+                                successCount.incrementAndGet();
+                            } catch (Exception e) {
+                                failureCount.incrementAndGet();
+                            }
+                            return null;
+                        },
+                        () -> {
+                            barrier.await();
+                            try {
+                                refreshTokenService.rotate(rawToken, ctx.client.getClientId());
+                                successCount.incrementAndGet();
+                            } catch (Exception e) {
+                                failureCount.incrementAndGet();
+                            }
+                            return null;
+                        });
 
         executor.invokeAll(tasks);
         executor.shutdown();
@@ -219,24 +224,24 @@ class RefreshTokenServiceTest {
     @DisplayName("Token expiry cannot exceed 90-day maximum session lifetime")
     void testMaxSessionLifetimeCapping() {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        RefreshTokenService serviceWithClock = new RefreshTokenServiceImpl(
-                refreshTokenRepository,
-                userRepository,
-                appRepository,
-                tenantRepository,
-                clientRepository,
-                appManagerRepository,
-                secureTokenGenerator,
-                sessionStateChecker,
-                auditEventService,
-                uaaProperties,
-                mutableClock
-        );
+        RefreshTokenService serviceWithClock =
+                new RefreshTokenServiceImpl(
+                        refreshTokenRepository,
+                        userRepository,
+                        appRepository,
+                        tenantRepository,
+                        clientRepository,
+                        appManagerRepository,
+                        secureTokenGenerator,
+                        sessionStateChecker,
+                        auditEventService,
+                        uaaProperties,
+                        mutableClock);
 
         String currentToken = serviceWithClock.startSession(subject);
 
@@ -244,49 +249,65 @@ class RefreshTokenServiceTest {
         for (int day = 10; day <= 80; day += 10) {
             mutableClock.advance(Duration.ofDays(10));
             final String tokenToRotate = currentToken;
-            RotationResult stepRot = transactionTemplate.execute(status ->
-                    serviceWithClock.rotate(tokenToRotate, ctx.client.getClientId())
-            );
+            RotationResult stepRot =
+                    transactionTemplate.execute(
+                            status ->
+                                    serviceWithClock.rotate(
+                                            tokenToRotate, ctx.client.getClientId()));
             currentToken = stepRot.rawRefreshToken();
         }
 
         // Advance 5 more days to day 85
         mutableClock.advance(Duration.ofDays(5));
         final String tokenAt85 = currentToken;
-        RotationResult rotResult = transactionTemplate.execute(status ->
-                serviceWithClock.rotate(tokenAt85, ctx.client.getClientId())
-        );
+        RotationResult rotResult =
+                transactionTemplate.execute(
+                        status -> serviceWithClock.rotate(tokenAt85, ctx.client.getClientId()));
 
-        Instant sessionStart = refreshTokenRepository.findSessionStartTime(
-                refreshTokenRepository.findByTokenHash(secureTokenGenerator.sha256Hex(tokenAt85)).get().getFamilyId()
-        ).orElseThrow();
+        Instant sessionStart =
+                refreshTokenRepository
+                        .findSessionStartTime(
+                                refreshTokenRepository
+                                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenAt85))
+                                        .get()
+                                        .getFamilyId())
+                        .orElseThrow();
 
         Instant maxExpectedDeadline = sessionStart.plus(Duration.ofDays(90));
         assertEquals(maxExpectedDeadline, rotResult.expiresAt());
 
         // Advance past day 90 -> rotation should fail with max session lifetime exceeded
         mutableClock.advance(Duration.ofDays(6));
-        assertThrows(ApiException.class, () -> {
-            transactionTemplate.execute(status -> serviceWithClock.rotate(rotResult.rawRefreshToken(), ctx.client.getClientId()));
-        });
+        assertThrows(
+                ApiException.class,
+                () -> {
+                    transactionTemplate.execute(
+                            status ->
+                                    serviceWithClock.rotate(
+                                            rotResult.rawRefreshToken(), ctx.client.getClientId()));
+                });
     }
 
     @Test
-    @DisplayName("Disabled user/tenant/app/client causes rotation to fail and session to be revoked")
+    @DisplayName(
+            "Disabled user/tenant/app/client causes rotation to fail and session to be revoked")
     void testDisabledEntityRevokesSession() {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         // 1. User DISABLED
         String token = refreshTokenService.startSession(subject);
         ctx.user.setStatus(UserStatus.DISABLED);
         userRepository.saveAndFlush(ctx.user);
 
-        ApiException exUser = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(token, ctx.client.getClientId());
-        });
+        ApiException exUser =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(token, ctx.client.getClientId());
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, exUser.getErrorCode());
 
         String hash = secureTokenGenerator.sha256Hex(token);
@@ -302,11 +323,17 @@ class RefreshTokenServiceTest {
         ctx.tenant.setStatus(TenantStatus.INACTIVE);
         tenantRepository.saveAndFlush(ctx.tenant);
 
-        ApiException exTenant = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(tokenTenant, ctx.client.getClientId());
-        });
+        ApiException exTenant =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(tokenTenant, ctx.client.getClientId());
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, exTenant.getErrorCode());
-        RefreshToken entityTenant = refreshTokenRepository.findByTokenHash(secureTokenGenerator.sha256Hex(tokenTenant)).orElseThrow();
+        RefreshToken entityTenant =
+                refreshTokenRepository
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenTenant))
+                        .orElseThrow();
         assertEquals(RevocationReason.TENANT_DISABLED, entityTenant.getRevokedReason());
 
         // Restore tenant
@@ -318,11 +345,17 @@ class RefreshTokenServiceTest {
         ctx.app.setStatus(AppStatus.DISABLED);
         appRepository.saveAndFlush(ctx.app);
 
-        ApiException exApp = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(tokenApp, ctx.client.getClientId());
-        });
+        ApiException exApp =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(tokenApp, ctx.client.getClientId());
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, exApp.getErrorCode());
-        RefreshToken entityApp = refreshTokenRepository.findByTokenHash(secureTokenGenerator.sha256Hex(tokenApp)).orElseThrow();
+        RefreshToken entityApp =
+                refreshTokenRepository
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenApp))
+                        .orElseThrow();
         assertEquals(RevocationReason.APP_DISABLED, entityApp.getRevokedReason());
 
         // Restore app
@@ -334,11 +367,17 @@ class RefreshTokenServiceTest {
         ctx.client.setStatus(ClientStatus.INACTIVE);
         clientRepository.saveAndFlush(ctx.client);
 
-        ApiException exClient = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(tokenClient, ctx.client.getClientId());
-        });
+        ApiException exClient =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(tokenClient, ctx.client.getClientId());
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, exClient.getErrorCode());
-        RefreshToken entityClient = refreshTokenRepository.findByTokenHash(secureTokenGenerator.sha256Hex(tokenClient)).orElseThrow();
+        RefreshToken entityClient =
+                refreshTokenRepository
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenClient))
+                        .orElseThrow();
         assertEquals(RevocationReason.CLIENT_DISABLED, entityClient.getRevokedReason());
     }
 
@@ -346,15 +385,18 @@ class RefreshTokenServiceTest {
     @DisplayName("Rotation with mismatched client ID fails")
     void testClientMismatchFails() {
         TestContext ctx = setupContext();
-        SessionSubject.UserSession subject = new SessionSubject.UserSession(
-                ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId()
-        );
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         String rawToken = refreshTokenService.startSession(subject);
 
-        ApiException ex = assertThrows(ApiException.class, () -> {
-            refreshTokenService.rotate(rawToken, "wrong-client-id");
-        });
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> {
+                            refreshTokenService.rotate(rawToken, "wrong-client-id");
+                        });
         assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
     }
 }

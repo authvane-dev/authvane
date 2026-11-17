@@ -1,7 +1,5 @@
 package com.company.uaa.service.app.impl;
 
-import com.company.uaa.service.app.SlugValidatorService;
-
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -18,6 +16,7 @@ import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.app.AppProvisioningService;
+import com.company.uaa.service.app.SlugValidatorService;
 import com.company.uaa.service.crypto.SigningKeyService;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,25 +48,33 @@ public class AppProvisioningServiceImpl implements AppProvisioningService {
             throw new ApiException(ErrorCode.SLUG_TAKEN, "App slug is already taken: " + slug);
         }
 
-        AppManager manager = appManagerRepository.findById(appManagerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "AppManager not found: " + appManagerId));
+        AppManager manager =
+                appManagerRepository
+                        .findById(appManagerId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "AppManager not found: " + appManagerId));
 
         try {
             // 1. Create App in ACTIVE status
-            App app = App.builder()
-                    .name(name)
-                    .slug(slug.toLowerCase())
-                    .status(AppStatus.ACTIVE)
-                    .build();
+            App app =
+                    App.builder()
+                            .name(name)
+                            .slug(slug.toLowerCase())
+                            .status(AppStatus.ACTIVE)
+                            .build();
             App savedApp = appRepository.saveAndFlush(app);
 
             // 2. Create AppMembership with is_primary_owner = true and ACTIVE status
-            AppMembership membership = AppMembership.builder()
-                    .app(savedApp)
-                    .appManager(manager)
-                    .primaryOwner(true)
-                    .status(AppMembershipStatus.ACTIVE)
-                    .build();
+            AppMembership membership =
+                    AppMembership.builder()
+                            .app(savedApp)
+                            .appManager(manager)
+                            .primaryOwner(true)
+                            .status(AppMembershipStatus.ACTIVE)
+                            .build();
             appMembershipRepository.saveAndFlush(membership);
 
             // 3. Create active signing key
@@ -75,25 +82,34 @@ public class AppProvisioningServiceImpl implements AppProvisioningService {
 
             // 4. Create built-in UAA Console client
             List<String> origins = new ArrayList<>();
-            if (uaaProperties.getConsoleOrigin() != null && !uaaProperties.getConsoleOrigin().isBlank()) {
+            if (uaaProperties.getConsoleOrigin() != null
+                    && !uaaProperties.getConsoleOrigin().isBlank()) {
                 origins.add(uaaProperties.getConsoleOrigin().trim());
             }
 
-            Client consoleClient = Client.builder()
-                    .app(savedApp)
-                    .clientId("console_" + savedApp.getSlug())
-                    .name("UAA Console")
-                    .clientType(ClientType.PUBLIC)
-                    .allowedOrigins(origins)
-                    .builtIn(true)
-                    .status(ClientStatus.ACTIVE)
-                    .build();
+            Client consoleClient =
+                    Client.builder()
+                            .app(savedApp)
+                            .clientId("console_" + savedApp.getSlug())
+                            .name("UAA Console")
+                            .clientType(ClientType.PUBLIC)
+                            .allowedOrigins(origins)
+                            .builtIn(true)
+                            .status(ClientStatus.ACTIVE)
+                            .build();
             clientRepository.saveAndFlush(consoleClient);
 
-            log.info("Provisioned new app: id={}, slug={}, primaryOwner={}", savedApp.getId(), savedApp.getSlug(), appManagerId);
+            log.info(
+                    "Provisioned new app: id={}, slug={}, primaryOwner={}",
+                    savedApp.getId(),
+                    savedApp.getSlug(),
+                    appManagerId);
             return savedApp;
         } catch (DataIntegrityViolationException ex) {
-            log.warn("Database unique constraint violation while provisioning app slug {}: {}", slug, ex.getMessage());
+            log.warn(
+                    "Database unique constraint violation while provisioning app slug {}: {}",
+                    slug,
+                    ex.getMessage());
             throw new ApiException(ErrorCode.SLUG_TAKEN, "App slug is already taken: " + slug);
         }
     }

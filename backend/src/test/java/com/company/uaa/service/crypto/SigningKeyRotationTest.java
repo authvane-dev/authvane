@@ -1,6 +1,6 @@
 package com.company.uaa.service.crypto;
 
-import com.company.uaa.service.cleanup.impl.SigningKeyRetirementServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.model.entity.App;
@@ -10,43 +10,40 @@ import com.company.uaa.model.enums.SigningKeyStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
 import com.company.uaa.service.cleanup.SigningKeyRetirementService;
+import com.company.uaa.service.cleanup.impl.SigningKeyRetirementServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import com.nimbusds.jose.jwk.RSAKey;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @IntegrationTest
 class SigningKeyRotationTest {
 
-    @Autowired
-    private SigningKeyService signingKeyService;
+    @Autowired private SigningKeyService signingKeyService;
 
-    @Autowired
-    private SigningKeyRepository signingKeyRepository;
+    @Autowired private SigningKeyRepository signingKeyRepository;
 
-    @Autowired
-    private AppRepository appRepository;
+    @Autowired private AppRepository appRepository;
 
-    @Autowired
-    private UaaProperties uaaProperties;
+    @Autowired private UaaProperties uaaProperties;
 
     @Test
-    @DisplayName("Rotation transitions current key to RETIRING, creates new ACTIVE key, and publishes both")
+    @DisplayName(
+            "Rotation transitions current key to RETIRING, creates new ACTIVE key, and publishes both")
     void testRotationPublishesBothActiveAndRetiring() {
-        App app = appRepository.save(App.builder()
-                .slug("rot-app-" + UUID.randomUUID())
-                .name("Rotation App")
-                .status(AppStatus.ACTIVE)
-                .build());
+        App app =
+                appRepository.save(
+                        App.builder()
+                                .slug("rot-app-" + UUID.randomUUID())
+                                .name("Rotation App")
+                                .status(AppStatus.ACTIVE)
+                                .build());
 
         // Create initial active key
         SigningKey initialKey = signingKeyService.createActiveKey(app.getId());
@@ -70,21 +67,27 @@ class SigningKeyRotationTest {
     }
 
     @Test
-    @DisplayName("Advancing clock past grace period transitions RETIRING key to RETIRED and removes it from published keys")
+    @DisplayName(
+            "Advancing clock past grace period transitions RETIRING key to RETIRED and removes it from published keys")
     void testRetirementJobRetiresKeyAfterGracePeriod() {
-        App app = appRepository.save(App.builder()
-                .slug("retire-app-" + UUID.randomUUID())
-                .name("Retire App")
-                .status(AppStatus.ACTIVE)
-                .build());
+        App app =
+                appRepository.save(
+                        App.builder()
+                                .slug("retire-app-" + UUID.randomUUID())
+                                .name("Retire App")
+                                .status(AppStatus.ACTIVE)
+                                .build());
 
         SigningKey initialKey = signingKeyService.createActiveKey(app.getId());
         SigningKey replacementKey = signingKeyService.rotate(app.getId());
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        SigningKeyRetirementService retirementJob = new SigningKeyRetirementServiceImpl(signingKeyRepository, uaaProperties, mutableClock);
+        SigningKeyRetirementService retirementJob =
+                new SigningKeyRetirementServiceImpl(
+                        signingKeyRepository, uaaProperties, mutableClock);
 
-        // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL + 5m skew = 15m)
+        // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL +
+        // 5m skew = 15m)
         int retiredCount = retirementJob.retireEligibleKeys();
         assertEquals(0, retiredCount);
 

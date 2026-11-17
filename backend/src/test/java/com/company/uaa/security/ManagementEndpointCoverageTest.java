@@ -1,5 +1,9 @@
 package com.company.uaa.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
@@ -10,6 +14,7 @@ import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,67 +30,45 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-import java.util.*;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @IntegrationTest
 @AutoConfigureMockMvc
 class ManagementEndpointCoverageTest {
 
     // Explicit exception list for endpoints that do not belong to app/tenant management
     // /api/v1/me is a self-profile endpoint accessible by any valid authenticated principal.
-    private static final Set<String> EXCLUDED_PATTERNS = Set.of(
-            "/api/v1/me"
-    );
+    private static final Set<String> EXCLUDED_PATTERNS = Set.of("/api/v1/me");
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    @Autowired private ObjectMapper objectMapper;
 
     @Autowired
     @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
 
-    @Autowired
-    private AppRepository appRepository;
+    @Autowired private AppRepository appRepository;
 
-    @Autowired
-    private AppManagerRepository appManagerRepository;
+    @Autowired private AppManagerRepository appManagerRepository;
 
-    @Autowired
-    private TenantRepository tenantRepository;
+    @Autowired private TenantRepository tenantRepository;
 
-    @Autowired
-    private ClientRepository clientRepository;
+    @Autowired private ClientRepository clientRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private RoleRepository roleRepository;
+    @Autowired private RoleRepository roleRepository;
 
-    @Autowired
-    private UserRoleRepository userRoleRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
 
-    @Autowired
-    private PermissionRepository permissionRepository;
+    @Autowired private PermissionRepository permissionRepository;
 
-    @Autowired
-    private RoleTemplateRepository roleTemplateRepository;
+    @Autowired private RoleTemplateRepository roleTemplateRepository;
 
-    @Autowired
-    private AccessTokenIssuerService accessTokenIssuer;
+    @Autowired private AccessTokenIssuerService accessTokenIssuer;
 
-    @Autowired
-    private AppProvisioningService appProvisioningService;
+    @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired
-    private TenantProvisioningService tenantProvisioningService;
+    @Autowired private TenantProvisioningService tenantProvisioningService;
 
     private App appA;
     private App appB;
@@ -112,100 +95,129 @@ class ManagementEndpointCoverageTest {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         // 1. Create App A and primary manager A
-        managerA = appManagerRepository.save(AppManager.builder()
-                .email("mgr-a-" + suffix + "@example.com")
-                .passwordHash("hashed")
-                .firstName("Manager")
-                .lastName("A")
-                .status(AppManagerStatus.ACTIVE)
-                .build());
-        appA = appProvisioningService.createApp(managerA.getId(), "App A " + suffix, "app-a-" + suffix);
-        tenantA1 = tenantProvisioningService.createTenant(appA.getId(), "tenant-a1-" + suffix, "Tenant A1 " + suffix, false);
-        tenantA2 = tenantProvisioningService.createTenant(appA.getId(), "tenant-a2-" + suffix, "Tenant A2 " + suffix, false);
+        managerA =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("mgr-a-" + suffix + "@example.com")
+                                .passwordHash("hashed")
+                                .firstName("Manager")
+                                .lastName("A")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+        appA =
+                appProvisioningService.createApp(
+                        managerA.getId(), "App A " + suffix, "app-a-" + suffix);
+        tenantA1 =
+                tenantProvisioningService.createTenant(
+                        appA.getId(), "tenant-a1-" + suffix, "Tenant A1 " + suffix, false);
+        tenantA2 =
+                tenantProvisioningService.createTenant(
+                        appA.getId(), "tenant-a2-" + suffix, "Tenant A2 " + suffix, false);
 
         // 2. Create App B and primary manager B
-        managerB = appManagerRepository.save(AppManager.builder()
-                .email("mgr-b-" + suffix + "@example.com")
-                .passwordHash("hashed")
-                .firstName("Manager")
-                .lastName("B")
-                .status(AppManagerStatus.ACTIVE)
-                .build());
-        appB = appProvisioningService.createApp(managerB.getId(), "App B " + suffix, "app-b-" + suffix);
-        tenantB1 = tenantProvisioningService.createTenant(appB.getId(), "tenant-b1-" + suffix, "Tenant B1 " + suffix, false);
+        managerB =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("mgr-b-" + suffix + "@example.com")
+                                .passwordHash("hashed")
+                                .firstName("Manager")
+                                .lastName("B")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+        appB =
+                appProvisioningService.createApp(
+                        managerB.getId(), "App B " + suffix, "app-b-" + suffix);
+        tenantB1 =
+                tenantProvisioningService.createTenant(
+                        appB.getId(), "tenant-b1-" + suffix, "Tenant B1 " + suffix, false);
 
         // 3. User, Client, Role, Permission in App A
-        userA1 = userRepository.save(User.builder()
-                .app(appA)
-                .tenant(tenantA1)
-                .email("user-a1-" + suffix + "@example.com")
-                .passwordHash("hashed")
-                .firstName("User")
-                .lastName("A1")
-                .status(UserStatus.ACTIVE)
-                .build());
+        userA1 =
+                userRepository.save(
+                        User.builder()
+                                .app(appA)
+                                .tenant(tenantA1)
+                                .email("user-a1-" + suffix + "@example.com")
+                                .passwordHash("hashed")
+                                .firstName("User")
+                                .lastName("A1")
+                                .status(UserStatus.ACTIVE)
+                                .build());
 
-        roleA1 = roleRepository.save(Role.builder()
-                .app(appA)
-                .tenant(tenantA1)
-                .name("VIEWER_" + suffix)
-                .description("Viewer role")
-                .build());
+        roleA1 =
+                roleRepository.save(
+                        Role.builder()
+                                .app(appA)
+                                .tenant(tenantA1)
+                                .name("VIEWER_" + suffix)
+                                .description("Viewer role")
+                                .build());
 
         userRoleRepository.save(new UserRole(userA1, roleA1, tenantA1));
 
-        clientA = clientRepository.save(Client.builder()
-                .app(appA)
-                .clientId("client_a_" + suffix)
-                .name("Client A")
-                .clientType(ClientType.CONFIDENTIAL)
-                .clientSecretHash("hash")
-                .status(ClientStatus.ACTIVE)
-                .build());
+        clientA =
+                clientRepository.save(
+                        Client.builder()
+                                .app(appA)
+                                .clientId("client_a_" + suffix)
+                                .name("Client A")
+                                .clientType(ClientType.CONFIDENTIAL)
+                                .clientSecretHash("hash")
+                                .status(ClientStatus.ACTIVE)
+                                .build());
 
-        permissionA = permissionRepository.save(Permission.builder()
-                .app(appA)
-                .groupName("test")
-                .name("perm:test:" + suffix)
-                .description("Test perm")
-                .build());
+        permissionA =
+                permissionRepository.save(
+                        Permission.builder()
+                                .app(appA)
+                                .groupName("test")
+                                .name("perm:test:" + suffix)
+                                .description("Test perm")
+                                .build());
 
-        templateA = roleTemplateRepository.save(RoleTemplate.builder()
-                .app(appA)
-                .name("TMPL_" + suffix)
-                .description("Template")
-                .build());
+        templateA =
+                roleTemplateRepository.save(
+                        RoleTemplate.builder()
+                                .app(appA)
+                                .name("TMPL_" + suffix)
+                                .description("Template")
+                                .build());
 
         // 4. Tenant Manager for Tenant B1
-        tmB1 = userRepository.save(User.builder()
-                .app(appB)
-                .tenant(tenantB1)
-                .email("tm-b1-" + suffix + "@example.com")
-                .passwordHash("hashed")
-                .firstName("TM")
-                .lastName("B1")
-                .status(UserStatus.ACTIVE)
-                .build());
-        Role tmRoleB = roleRepository.findByTenantIdAndName(tenantB1.getId(), BuiltInRoles.TENANT_MANAGER).orElseThrow();
+        tmB1 =
+                userRepository.save(
+                        User.builder()
+                                .app(appB)
+                                .tenant(tenantB1)
+                                .email("tm-b1-" + suffix + "@example.com")
+                                .passwordHash("hashed")
+                                .firstName("TM")
+                                .lastName("B1")
+                                .status(UserStatus.ACTIVE)
+                                .build());
+        Role tmRoleB =
+                roleRepository
+                        .findByTenantIdAndName(tenantB1.getId(), BuiltInRoles.TENANT_MANAGER)
+                        .orElseThrow();
         userRoleRepository.save(new UserRole(tmB1, tmRoleB, tenantB1));
 
         // 5. Generate tokens
         IssuedAccessToken mgrB = accessTokenIssuer.issueForAppManager(managerB);
         managerBToken = mgrB.tokenValue();
 
-        consoleClientB = clientRepository.findByAppIdAndClientId(appB.getId(), "console_" + appB.getSlug()).orElseThrow();
-        IssuedAccessToken tmB = accessTokenIssuer.issueForUser(
-                tmB1,
-                appB,
-                tenantB1,
-                consoleClientB,
-                List.of(BuiltInRoles.TENANT_MANAGER)
-        );
+        consoleClientB =
+                clientRepository
+                        .findByAppIdAndClientId(appB.getId(), "console_" + appB.getSlug())
+                        .orElseThrow();
+        IssuedAccessToken tmB =
+                accessTokenIssuer.issueForUser(
+                        tmB1, appB, tenantB1, consoleClientB, List.of(BuiltInRoles.TENANT_MANAGER));
         tmBToken = tmB.tokenValue();
     }
 
     @Test
-    @DisplayName("Verify authentication and actor coverage for all management endpoints under /api/v1/**")
+    @DisplayName(
+            "Verify authentication and actor coverage for all management endpoints under /api/v1/**")
     void testManagementEndpointCoverage() throws Exception {
         Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
         assertThat(handlerMethods).isNotEmpty();
@@ -227,9 +239,8 @@ class ManagementEndpointCoverageTest {
                     continue;
                 }
 
-                Set<RequestMethod> effectiveMethods = methods.isEmpty()
-                        ? Set.of(RequestMethod.GET)
-                        : methods;
+                Set<RequestMethod> effectiveMethods =
+                        methods.isEmpty() ? Set.of(RequestMethod.GET) : methods;
 
                 for (RequestMethod method : effectiveMethods) {
                     checkedEndpointCount++;
@@ -241,36 +252,36 @@ class ManagementEndpointCoverageTest {
         assertThat(checkedEndpointCount).isGreaterThanOrEqualTo(20);
     }
 
-    private void runCoverageChecks(String pattern, RequestMethod method, HandlerMethod handlerMethod) throws Exception {
+    private void runCoverageChecks(
+            String pattern, RequestMethod method, HandlerMethod handlerMethod) throws Exception {
         String resolvedUri = resolveUri(pattern);
         String requestBody = getSampleRequestBody(pattern, method);
 
         // Check 1: Unauthenticated request must return 401 Unauthorized
         MockHttpServletRequestBuilder unauthReq = buildRequest(method, resolvedUri, requestBody);
-        mockMvc.perform(unauthReq)
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(unauthReq).andExpect(status().isUnauthorized());
 
         // Check 2: Cross-app App Manager request
-        // Endpoints with {appId} point to App A; Manager B has no access to App A and must receive 403 Forbidden
+        // Endpoints with {appId} point to App A; Manager B has no access to App A and must receive
+        // 403 Forbidden
         if (pattern.contains("{appId}")) {
-            MockHttpServletRequestBuilder crossAppReq = buildRequest(method, resolvedUri, requestBody)
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerBToken);
-            mockMvc.perform(crossAppReq)
-                    .andExpect(status().isForbidden());
+            MockHttpServletRequestBuilder crossAppReq =
+                    buildRequest(method, resolvedUri, requestBody)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerBToken);
+            mockMvc.perform(crossAppReq).andExpect(status().isForbidden());
         }
 
         // Check 3: Tenant Manager request
         // Tenant Manager B has no access to App A or its tenants, and is not an App Manager.
         // Must receive 403 Forbidden
-        MockHttpServletRequestBuilder tmReq = buildRequest(method, resolvedUri, requestBody)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken);
-        mockMvc.perform(tmReq)
-                .andExpect(status().isForbidden());
+        MockHttpServletRequestBuilder tmReq =
+                buildRequest(method, resolvedUri, requestBody)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken);
+        mockMvc.perform(tmReq).andExpect(status().isForbidden());
     }
 
     private String resolveUri(String pattern) {
-        return pattern
-                .replace("{appId}", appA.getId().toString())
+        return pattern.replace("{appId}", appA.getId().toString())
                 .replace("{tenantId}", tenantA1.getId().toString())
                 .replace("{userId}", userA1.getId().toString())
                 .replace("{roleId}", roleA1.getId().toString())
@@ -281,7 +292,8 @@ class ManagementEndpointCoverageTest {
                 .replace("{keyId}", UUID.randomUUID().toString());
     }
 
-    private MockHttpServletRequestBuilder buildRequest(RequestMethod method, String uri, String body) {
+    private MockHttpServletRequestBuilder buildRequest(
+            RequestMethod method, String uri, String body) {
         MockHttpServletRequestBuilder builder;
         switch (method) {
             case GET -> builder = get(uri);
@@ -292,7 +304,10 @@ class ManagementEndpointCoverageTest {
             default -> builder = request(HttpMethod.valueOf(method.name()), uri);
         }
 
-        if (body != null && (method == RequestMethod.POST || method == RequestMethod.PUT || method == RequestMethod.PATCH)) {
+        if (body != null
+                && (method == RequestMethod.POST
+                        || method == RequestMethod.PUT
+                        || method == RequestMethod.PATCH)) {
             builder.contentType(MediaType.APPLICATION_JSON).content(body);
         }
 
@@ -300,7 +315,9 @@ class ManagementEndpointCoverageTest {
     }
 
     private String getSampleRequestBody(String pattern, RequestMethod method) {
-        if (method != RequestMethod.POST && method != RequestMethod.PUT && method != RequestMethod.PATCH) {
+        if (method != RequestMethod.POST
+                && method != RequestMethod.PUT
+                && method != RequestMethod.PATCH) {
             return null;
         }
 

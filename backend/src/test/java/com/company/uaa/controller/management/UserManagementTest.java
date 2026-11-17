@@ -1,5 +1,10 @@
 package com.company.uaa.controller.management;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.uaa.dto.auth.AppLoginRequest;
 import com.company.uaa.dto.auth.AppRefreshRequest;
 import com.company.uaa.dto.common.AcceptInvitationRequest;
@@ -17,6 +22,9 @@ import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,63 +36,39 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @IntegrationTest
 @AutoConfigureMockMvc
 class UserManagementTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    @Autowired private ObjectMapper objectMapper;
 
-    @Autowired
-    private AppManagerRepository appManagerRepository;
+    @Autowired private AppManagerRepository appManagerRepository;
 
-    @Autowired
-    private AppProvisioningService appProvisioningService;
+    @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired
-    private TenantProvisioningService tenantProvisioningService;
+    @Autowired private TenantProvisioningService tenantProvisioningService;
 
-    @Autowired
-    private TenantRepository tenantRepository;
+    @Autowired private TenantRepository tenantRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private RoleRepository roleRepository;
+    @Autowired private RoleRepository roleRepository;
 
-    @Autowired
-    private UserRoleRepository userRoleRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
 
-    @Autowired
-    private ClientRepository clientRepository;
+    @Autowired private ClientRepository clientRepository;
 
-    @Autowired
-    private VerificationTokenRepository verificationTokenRepository;
+    @Autowired private VerificationTokenRepository verificationTokenRepository;
 
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
+    @Autowired private RefreshTokenRepository refreshTokenRepository;
 
-    @Autowired
-    private AccessTokenIssuerService accessTokenIssuer;
+    @Autowired private AccessTokenIssuerService accessTokenIssuer;
 
-    @Autowired
-    private PasswordService passwordService;
+    @Autowired private PasswordService passwordService;
 
-    @MockitoSpyBean
-    private MailService mailSender;
+    @MockitoSpyBean private MailService mailSender;
 
     private App app;
     private Tenant tenant;
@@ -100,53 +84,70 @@ class UserManagementTest {
     @BeforeEach
     void setUp() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
-        appManager = appManagerRepository.save(AppManager.builder()
-                .email("owner-" + suffix + "@example.com")
-                .passwordHash(passwordService.hash("Password123!"))
-                .firstName("App").lastName("Owner")
-                .status(AppManagerStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        appManager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-" + suffix + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .firstName("App")
+                                .lastName("Owner")
+                                .status(AppManagerStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
 
         String appSlug = "usermgt-app-" + suffix;
-        app = appProvisioningService.createApp(appManager.getId(), "User Mgt App " + suffix, appSlug);
+        app =
+                appProvisioningService.createApp(
+                        appManager.getId(), "User Mgt App " + suffix, appSlug);
 
-        tenant = tenantProvisioningService.createTenant(app.getId(), "default", "Default Tenant", false);
+        tenant =
+                tenantProvisioningService.createTenant(
+                        app.getId(), "default", "Default Tenant", false);
 
-        consoleClient = clientRepository.findByAppIdAndClientId(app.getId(), "console_" + app.getSlug()).orElseThrow();
-        mobileClient = clientRepository.save(Client.builder()
-                .app(app)
-                .clientId("mobile_" + suffix)
-                .clientType(ClientType.PUBLIC)
-                .name("Mobile Client")
-                .status(ClientStatus.ACTIVE)
-                .build());
+        consoleClient =
+                clientRepository
+                        .findByAppIdAndClientId(app.getId(), "console_" + app.getSlug())
+                        .orElseThrow();
+        mobileClient =
+                clientRepository.save(
+                        Client.builder()
+                                .app(app)
+                                .clientId("mobile_" + suffix)
+                                .clientType(ClientType.PUBLIC)
+                                .name("Mobile Client")
+                                .status(ClientStatus.ACTIVE)
+                                .build());
 
-        tenantManagerRole = roleRepository.findByTenantIdAndName(tenant.getId(), "TENANT_MANAGER").orElseThrow();
+        tenantManagerRole =
+                roleRepository
+                        .findByTenantIdAndName(tenant.getId(), "TENANT_MANAGER")
+                        .orElseThrow();
 
-        tenantManagerUser = userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("tm-" + suffix + "@example.com")
-                .passwordHash(passwordService.hash("Password123!"))
-                .firstName("Tenant")
-                .lastName("Manager")
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        tenantManagerUser =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("tm-" + suffix + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .firstName("Tenant")
+                                .lastName("Manager")
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
 
         userRoleRepository.save(new UserRole(tenantManagerUser, tenantManagerRole, tenant));
 
         IssuedAccessToken appManagerJwt = accessTokenIssuer.issueForAppManager(appManager);
         appManagerToken = "Bearer " + appManagerJwt.tokenValue();
 
-        IssuedAccessToken tmJwt = accessTokenIssuer.issueForUser(
-                tenantManagerUser,
-                app,
-                tenant,
-                consoleClient,
-                List.of(tenantManagerRole.getName())
-        );
+        IssuedAccessToken tmJwt =
+                accessTokenIssuer.issueForUser(
+                        tenantManagerUser,
+                        app,
+                        tenant,
+                        consoleClient,
+                        List.of(tenantManagerRole.getName()));
         tenantManagerToken = "Bearer " + tmJwt.tokenValue();
     }
 
@@ -154,41 +155,44 @@ class UserManagementTest {
     @DisplayName("Tenant Manager invites a user, user accepts invitation and logs in")
     void testTenantManagerInviteUserAndAccept() throws Exception {
         String newUserEmail = "newbie-" + UUID.randomUUID() + "@example.com";
-        InviteUserRequest inviteRequest = InviteUserRequest.builder()
-                .email(newUserEmail)
-                .firstName("New")
-                .lastName("User")
-                .build();
+        InviteUserRequest inviteRequest =
+                InviteUserRequest.builder()
+                        .email(newUserEmail)
+                        .firstName("New")
+                        .lastName("User")
+                        .build();
 
-        mockMvc.perform(post("/api/v1/apps/{appId}/tenants/{tenantId}/users",
-                app.getId(), tenant.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(inviteRequest)))
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(inviteRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(newUserEmail))
                 .andExpect(jsonPath("$.status").value("INVITED"));
 
-        User invitedUser = userRepository.findByTenantIdAndEmail(tenant.getId(), newUserEmail).orElseThrow();
+        User invitedUser =
+                userRepository.findByTenantIdAndEmail(tenant.getId(), newUserEmail).orElseThrow();
         assertThat(invitedUser.getStatus()).isEqualTo(UserStatus.INVITED);
 
         org.mockito.ArgumentCaptor<com.company.uaa.service.mail.MailMessage> captor =
                 org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.mail.MailMessage.class);
-        org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce()).send(captor.capture());
+        org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce())
+                .send(captor.capture());
         String invitationUrl = (String) captor.getValue().variables().get("invitationUrl");
         String rawToken = invitationUrl.substring(invitationUrl.indexOf("token=") + 6);
 
         // Accept invitation
-        AcceptInvitationRequest acceptRequest = new AcceptInvitationRequest(
-                rawToken,
-                "Password123!",
-                "New",
-                "User"
-        );
+        AcceptInvitationRequest acceptRequest =
+                new AcceptInvitationRequest(rawToken, "Password123!", "New", "User");
 
-        mockMvc.perform(post("/{appSlug}/auth/invitation/accept", app.getSlug())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(acceptRequest)))
+        mockMvc.perform(
+                        post("/{appSlug}/auth/invitation/accept", app.getSlug())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptRequest)))
                 .andExpect(status().isNoContent());
 
         User activeUser = userRepository.findById(invitedUser.getId()).orElseThrow();
@@ -200,28 +204,34 @@ class UserManagementTest {
         loginRequest.setPassword("Password123!");
         loginRequest.setClientId(mobileClient.getClientId());
 
-        mockMvc.perform(post("/{appSlug}/auth/login", app.getSlug())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginRequest)))
+        mockMvc.perform(
+                        post("/{appSlug}/auth/login", app.getSlug())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty());
     }
 
     @Test
-    @DisplayName("Inviting an email already registered in the app returns 409 EMAIL_ALREADY_REGISTERED")
+    @DisplayName(
+            "Inviting an email already registered in the app returns 409 EMAIL_ALREADY_REGISTERED")
     void testInviteExistingEmailReturnsConflict() throws Exception {
-        InviteUserRequest inviteRequest = InviteUserRequest.builder()
-                .email(tenantManagerUser.getEmail())
-                .firstName("Duplicate")
-                .lastName("User")
-                .build();
+        InviteUserRequest inviteRequest =
+                InviteUserRequest.builder()
+                        .email(tenantManagerUser.getEmail())
+                        .firstName("Duplicate")
+                        .lastName("User")
+                        .build();
 
-        mockMvc.perform(post("/api/v1/apps/{appId}/tenants/{tenantId}/users",
-                app.getId(), tenant.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(inviteRequest)))
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(inviteRequest)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("email_already_registered"));
     }
@@ -229,33 +239,41 @@ class UserManagementTest {
     @Test
     @DisplayName("Disabled user's refresh token is revoked and cannot be refreshed")
     void testDisabledUserRefreshTokenRejected() throws Exception {
-        User user = userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("regular-" + UUID.randomUUID() + "@example.com")
-                .passwordHash(passwordService.hash("Password123!"))
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        User user =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("regular-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
 
         AppLoginRequest loginRequest = new AppLoginRequest();
         loginRequest.setEmail(user.getEmail());
         loginRequest.setPassword("Password123!");
         loginRequest.setClientId(mobileClient.getClientId());
 
-        MvcResult loginResult = mockMvc.perform(post("/{appSlug}/auth/login", app.getSlug())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(loginRequest)))
-                .andExpect(status().isOk())
-                .andReturn();
+        MvcResult loginResult =
+                mockMvc.perform(
+                                post("/{appSlug}/auth/login", app.getSlug())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(loginRequest)))
+                        .andExpect(status().isOk())
+                        .andReturn();
 
         JsonNode jsonNode = objectMapper.readTree(loginResult.getResponse().getContentAsString());
         String refreshToken = jsonNode.get("refreshToken").asText();
 
         // Disable user
-        mockMvc.perform(post("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
-                app.getId(), tenant.getId(), user.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        user.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
                 .andExpect(status().isNoContent());
 
         User disabledUser = userRepository.findById(user.getId()).orElseThrow();
@@ -266,50 +284,70 @@ class UserManagementTest {
         refreshReq.setRefreshToken(refreshToken);
         refreshReq.setClientId(mobileClient.getClientId());
 
-        mockMvc.perform(post("/{appSlug}/auth/refresh", app.getSlug())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(refreshReq)))
+        mockMvc.perform(
+                        post("/{appSlug}/auth/refresh", app.getSlug())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("Tenant Manager cannot disable or delete another Tenant Manager, but App Manager can")
+    @DisplayName(
+            "Tenant Manager cannot disable or delete another Tenant Manager, but App Manager can")
     void testTenantManagerCannotDisableOrDeleteAnotherTenantManager() throws Exception {
-        User secondTm = userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("secondtm-" + UUID.randomUUID() + "@example.com")
-                .passwordHash(passwordService.hash("Password123!"))
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        User secondTm =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("secondtm-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
         userRoleRepository.save(new UserRole(secondTm, tenantManagerRole, tenant));
 
         // Tenant Manager tries to disable second TM -> 403
-        mockMvc.perform(post("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
-                app.getId(), tenant.getId(), secondTm.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
                 .andExpect(status().isForbidden());
 
         // Tenant Manager tries to delete second TM -> 403
-        mockMvc.perform(delete("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
-                app.getId(), tenant.getId(), secondTm.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+        mockMvc.perform(
+                        delete(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
                 .andExpect(status().isForbidden());
 
         // App Manager can disable second TM -> 204
-        mockMvc.perform(post("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
-                app.getId(), tenant.getId(), secondTm.getId())
-                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}/disable",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
                 .andExpect(status().isNoContent());
 
         User disabledUser = userRepository.findById(secondTm.getId()).orElseThrow();
         assertThat(disabledUser.getStatus()).isEqualTo(UserStatus.DISABLED);
 
         // App Manager can delete second TM -> 204
-        mockMvc.perform(delete("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
-                app.getId(), tenant.getId(), secondTm.getId())
-                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+        mockMvc.perform(
+                        delete(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        secondTm.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
                 .andExpect(status().isNoContent());
 
         assertThat(userRepository.findById(secondTm.getId())).isEmpty();
@@ -318,66 +356,82 @@ class UserManagementTest {
     @Test
     @DisplayName("Access to user in another tenant returns 404")
     void testCrossTenantUserAccessReturns404() throws Exception {
-        Tenant otherTenant = tenantProvisioningService.createTenant(app.getId(), "other-tenant", "Other Tenant", false);
-        User otherUser = userRepository.save(User.builder()
-                .app(app)
-                .tenant(otherTenant)
-                .email("other-" + UUID.randomUUID() + "@example.com")
-                .passwordHash(passwordService.hash("Password123!"))
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        Tenant otherTenant =
+                tenantProvisioningService.createTenant(
+                        app.getId(), "other-tenant", "Other Tenant", false);
+        User otherUser =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(otherTenant)
+                                .email("other-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash(passwordService.hash("Password123!"))
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
 
         // Attempt to get user through tenant 1 URL
-        mockMvc.perform(get("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
-                app.getId(), tenant.getId(), otherUser.getId())
-                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        otherUser.getId())
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("User list returns paginated users with roles and query filtering")
     void testListUsersWithSearchAndRoles() throws Exception {
-        User user1 = userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("alice-" + UUID.randomUUID() + "@example.com")
-                .firstName("Alice")
-                .lastName("Smith")
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        User user1 =
+                userRepository.save(
+                        User.builder()
+                                .app(app)
+                                .tenant(tenant)
+                                .email("alice-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Alice")
+                                .lastName("Smith")
+                                .status(UserStatus.ACTIVE)
+                                .emailVerifiedAt(Instant.now())
+                                .build());
 
-        userRepository.save(User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email("bob-" + UUID.randomUUID() + "@example.com")
-                .firstName("Bob")
-                .lastName("Jones")
-                .status(UserStatus.ACTIVE)
-                .emailVerifiedAt(Instant.now())
-                .build());
+        userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email("bob-" + UUID.randomUUID() + "@example.com")
+                        .firstName("Bob")
+                        .lastName("Jones")
+                        .status(UserStatus.ACTIVE)
+                        .emailVerifiedAt(Instant.now())
+                        .build());
 
         // Search for Alice
-        mockMvc.perform(get("/api/v1/apps/{appId}/tenants/{tenantId}/users",
-                app.getId(), tenant.getId())
-                .param("query", "Alice")
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("query", "Alice")
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].email").value(user1.getEmail()));
 
         // Update user
-        UpdateUserRequest updateReq = UpdateUserRequest.builder()
-                .firstName("Alicia")
-                .lastName("Keys")
-                .build();
+        UpdateUserRequest updateReq =
+                UpdateUserRequest.builder().firstName("Alicia").lastName("Keys").build();
 
-        mockMvc.perform(patch("/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
-                app.getId(), tenant.getId(), user1.getId())
-                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updateReq)))
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users/{userId}",
+                                        app.getId(),
+                                        tenant.getId(),
+                                        user1.getId())
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(updateReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Alicia"))
                 .andExpect(jsonPath("$.lastName").value("Keys"));

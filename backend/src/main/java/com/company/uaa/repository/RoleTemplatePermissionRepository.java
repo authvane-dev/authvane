@@ -2,18 +2,19 @@ package com.company.uaa.repository;
 
 import com.company.uaa.model.entity.RoleTemplatePermission;
 import com.company.uaa.model.entity.RoleTemplatePermissionId;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
-
 @Repository
-public interface RoleTemplatePermissionRepository extends JpaRepository<RoleTemplatePermission, RoleTemplatePermissionId> {
+public interface RoleTemplatePermissionRepository
+        extends JpaRepository<RoleTemplatePermission, RoleTemplatePermissionId> {
 
     List<RoleTemplatePermission> findByIdRoleTemplateId(UUID roleTemplateId);
 
-    List<RoleTemplatePermission> findByIdRoleTemplateIdIn(java.util.Collection<UUID> roleTemplateIds);
+    List<RoleTemplatePermission> findByIdRoleTemplateIdIn(
+            java.util.Collection<UUID> roleTemplateIds);
 
     void deleteByIdRoleTemplateId(UUID roleTemplateId);
 

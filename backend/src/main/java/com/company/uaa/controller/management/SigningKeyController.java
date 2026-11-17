@@ -7,17 +7,18 @@ import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.crypto.SigningKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps/{appId}/signing-keys")
 @RequiredArgsConstructor
-@Tag(name = "Signing Keys Management", description = "Endpoints for viewing and rotating App signing keys")
+@Tag(
+        name = "Signing Keys Management",
+        description = "Endpoints for viewing and rotating App signing keys")
 public class SigningKeyController {
 
     private final SigningKeyRepository signingKeyRepository;
@@ -30,9 +31,7 @@ public class SigningKeyController {
         appAccessGuard.requireMember(appId);
 
         List<SigningKey> keys = signingKeyRepository.findByAppId(appId);
-        List<SigningKeyResponse> response = keys.stream()
-                .map(this::toResponse)
-                .toList();
+        List<SigningKeyResponse> response = keys.stream().map(this::toResponse).toList();
 
         return ResponseEntity.ok(response);
     }

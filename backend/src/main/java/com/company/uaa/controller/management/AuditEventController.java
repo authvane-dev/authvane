@@ -9,6 +9,8 @@ import com.company.uaa.service.audit.AuditEventQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -22,13 +24,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps/{appId}/audit-events")
 @RequiredArgsConstructor
-@Tag(name = "Audit Events Management", description = "Query security audit event logs for an application")
+@Tag(
+        name = "Audit Events Management",
+        description = "Query security audit event logs for an application")
 @SecurityRequirement(name = "bearerAuth")
 @PreAuthorize("isAuthenticated()")
 public class AuditEventController {
@@ -36,33 +37,35 @@ public class AuditEventController {
     private final AuditEventQueryService auditEventQueryService;
 
     @GetMapping
-    @Operation(summary = "List and filter security audit event logs for an application", operationId = "listAuditEvents")
+    @Operation(
+            summary = "List and filter security audit event logs for an application",
+            operationId = "listAuditEvents")
     public ResponseEntity<PagedResponse<AuditEventResponse>> listAuditEvents(
             @PathVariable UUID appId,
             @RequestParam(required = false) UUID tenantId,
             @RequestParam(required = false) String eventType,
             @RequestParam(required = false) String actor,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant to,
             @PageableDefault(size = 50) Pageable pageable,
             @AuthenticationPrincipal AppManagerPrincipal principal) {
 
         if (principal == null) {
             throw new ApiException(
-                    ErrorCode.FORBIDDEN,
-                    "Only application managers can view audit events"
-            );
+                    ErrorCode.FORBIDDEN, "Only application managers can view audit events");
         }
 
-        return ResponseEntity.ok(auditEventQueryService.queryAuditEvents(
-                appId,
-                principal.appManagerId(),
-                tenantId,
-                eventType,
-                actor,
-                from,
-                to,
-                pageable
-        ));
+        return ResponseEntity.ok(
+                auditEventQueryService.queryAuditEvents(
+                        appId,
+                        principal.appManagerId(),
+                        tenantId,
+                        eventType,
+                        actor,
+                        from,
+                        to,
+                        pageable));
     }
 }

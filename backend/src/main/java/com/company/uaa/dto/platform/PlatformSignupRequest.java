@@ -15,13 +15,9 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PlatformSignupRequest {
 
-    @NotBlank
-    @Email
-    private String email;
+    @NotBlank @Email private String email;
 
-    @NotBlank
-    @ValidPassword
-    private String password;
+    @NotBlank @ValidPassword private String password;
 
     @NotBlank
     @Size(max = 100)

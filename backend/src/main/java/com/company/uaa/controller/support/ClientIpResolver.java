@@ -1,11 +1,10 @@
 package com.company.uaa.controller.support;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.Collections;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ClientIpResolver {
@@ -30,7 +29,8 @@ public class ClientIpResolver {
         if (isTrustedProxy(remoteAddr)) {
             String forwardedFor = request.getHeader("X-Forwarded-For");
             if (forwardedFor != null && !forwardedFor.isBlank()) {
-                // X-Forwarded-For can contain a comma-separated list of IPs: "client, proxy1, proxy2"
+                // X-Forwarded-For can contain a comma-separated list of IPs: "client, proxy1,
+                // proxy2"
                 String[] parts = forwardedFor.split(",");
                 if (parts.length > 0 && !parts[0].trim().isEmpty()) {
                     return parts[0].trim();

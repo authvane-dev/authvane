@@ -3,15 +3,14 @@ package com.company.uaa.repository;
 import com.company.uaa.model.entity.RolePermission;
 import com.company.uaa.model.entity.RolePermissionId;
 import com.company.uaa.repository.projection.RolePermissionInfo;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.UUID;
 
 @Repository
 public interface RolePermissionRepository extends JpaRepository<RolePermission, RolePermissionId> {
@@ -22,14 +21,17 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     void deleteByIdRoleId(UUID roleId);
 
     @Modifying
-    @Query("DELETE FROM RolePermission rp WHERE rp.id.roleId = :roleId AND rp.id.permissionId = :permissionId")
-    void deleteByIdRoleIdAndIdPermissionId(@Param("roleId") UUID roleId, @Param("permissionId") UUID permissionId);
+    @Query(
+            "DELETE FROM RolePermission rp WHERE rp.id.roleId = :roleId AND rp.id.permissionId = :permissionId")
+    void deleteByIdRoleIdAndIdPermissionId(
+            @Param("roleId") UUID roleId, @Param("permissionId") UUID permissionId);
 
     boolean existsByIdRoleIdAndIdPermissionId(UUID roleId, UUID permissionId);
 
     boolean existsByIdPermissionId(UUID permissionId);
 
-    @Query("""
+    @Query(
+            """
         SELECT rp.id.roleId, COUNT(rp.id.permissionId)
         FROM RolePermission rp
         WHERE rp.id.roleId IN :roleIds
@@ -37,7 +39,8 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
     """)
     List<Object[]> countPermissionsByRoleIds(@Param("roleIds") Collection<UUID> roleIds);
 
-    @Query("""
+    @Query(
+            """
         SELECT new com.company.uaa.repository.projection.RolePermissionInfo(rp.id.roleId, p.name)
         FROM RolePermission rp
         JOIN rp.permission p
@@ -46,6 +49,5 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
           AND p.status = 'ACTIVE'
     """)
     List<RolePermissionInfo> findActivePermissionNamesByRoleIds(
-            @Param("appId") UUID appId,
-            @Param("roleIds") Collection<UUID> roleIds);
+            @Param("appId") UUID appId, @Param("roleIds") Collection<UUID> roleIds);
 }

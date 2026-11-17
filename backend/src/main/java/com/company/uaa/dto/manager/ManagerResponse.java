@@ -1,10 +1,9 @@
 package com.company.uaa.dto.manager;
 
 import com.company.uaa.model.enums.AppMembershipStatus;
-import lombok.Builder;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Builder;
 
 @Builder
 public record ManagerResponse(
@@ -16,6 +15,4 @@ public record ManagerResponse(
         AppMembershipStatus status,
         boolean primaryOwner,
         Instant invitedAt,
-        UUID invitedById
-) {
-}
+        UUID invitedById) {}

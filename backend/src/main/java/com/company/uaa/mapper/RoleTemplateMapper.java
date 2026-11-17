@@ -6,11 +6,10 @@ import com.company.uaa.dto.roletemplate.RoleTemplateResponse;
 import com.company.uaa.dto.roletemplate.UpdateRoleTemplateRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.RoleTemplate;
-import org.springframework.stereotype.Service;
-
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RoleTemplateMapper implements BaseMapper<RoleTemplate, RoleTemplateResponse> {
@@ -53,12 +52,13 @@ public class RoleTemplateMapper implements BaseMapper<RoleTemplate, RoleTemplate
         if (template == null) {
             return null;
         }
-        Set<PermissionResponse> permissions = template.getPermissions() != null
-                ? template.getPermissions().stream()
-                .filter(rtp -> rtp.getPermission() != null)
-                .map(rtp -> permissionMapper.toResponse(rtp.getPermission()))
-                .collect(Collectors.toSet())
-                : new HashSet<>();
+        Set<PermissionResponse> permissions =
+                template.getPermissions() != null
+                        ? template.getPermissions().stream()
+                                .filter(rtp -> rtp.getPermission() != null)
+                                .map(rtp -> permissionMapper.toResponse(rtp.getPermission()))
+                                .collect(Collectors.toSet())
+                        : new HashSet<>();
 
         return RoleTemplateResponse.builder()
                 .id(template.getId())

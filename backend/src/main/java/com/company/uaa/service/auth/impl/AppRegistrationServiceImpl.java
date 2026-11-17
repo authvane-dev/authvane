@@ -7,7 +7,6 @@ import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Tenant;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.entity.UserRole;
-import com.company.uaa.model.entity.UserRoleId;
 import com.company.uaa.model.enums.TenantStatus;
 import com.company.uaa.model.enums.UserStatus;
 import com.company.uaa.model.enums.VerificationTokenType;
@@ -60,28 +59,37 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
         rateLimiter.checkAndConsume(RateLimitPolicy.REGISTER_PER_IP, clientIp);
 
         App app = appResolver.requireActiveBySlug(appSlug);
-        clientAuthenticator.authenticate(app.getId(), request.getClientId(), authorizationHeader, originHeader);
+        clientAuthenticator.authenticate(
+                app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
-        Tenant tenant = tenantRepository.findByAppIdAndSlug(app.getId(), request.getTenantSlug())
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found"));
+        Tenant tenant =
+                tenantRepository
+                        .findByAppIdAndSlug(app.getId(), request.getTenantSlug())
+                        .orElseThrow(
+                                () -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found"));
 
         if (tenant.getStatus() == TenantStatus.INACTIVE || !tenant.isSelfRegistrationEnabled()) {
-            throw new ApiException(ErrorCode.SELF_REGISTRATION_DISABLED, "Self-registration is disabled for this tenant");
+            throw new ApiException(
+                    ErrorCode.SELF_REGISTRATION_DISABLED,
+                    "Self-registration is disabled for this tenant");
         }
 
-        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
-        Optional<User> existingUser = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
+        String normalizedEmail =
+                request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        Optional<User> existingUser =
+                userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
 
         if (existingUser.isEmpty()) {
-            User newUser = User.builder()
-                    .app(app)
-                    .tenant(tenant)
-                    .email(normalizedEmail)
-                    .passwordHash(passwordService.hash(request.getPassword()))
-                    .firstName(request.getFirstName())
-                    .lastName(request.getLastName())
-                    .status(UserStatus.PENDING_VERIFICATION)
-                    .build();
+            User newUser =
+                    User.builder()
+                            .app(app)
+                            .tenant(tenant)
+                            .email(normalizedEmail)
+                            .passwordHash(passwordService.hash(request.getPassword()))
+                            .firstName(request.getFirstName())
+                            .lastName(request.getLastName())
+                            .status(UserStatus.PENDING_VERIFICATION)
+                            .build();
 
             User savedUser = userRepository.save(newUser);
 
@@ -90,49 +98,60 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
                 userRoleRepository.save(userRole);
             }
 
-            String rawToken = verificationTokenService.issue(
-                    VerificationTokenType.EMAIL_VERIFICATION,
-                    new VerificationOwner.UserOwner(savedUser.getId())
-            );
+            String rawToken =
+                    verificationTokenService.issue(
+                            VerificationTokenType.EMAIL_VERIFICATION,
+                            new VerificationOwner.UserOwner(savedUser.getId()));
 
-            String verifyUrl = emailLinkBuilder.forApp(
-                    app.getSlug(),
-                    app.getEmailLinkBaseUrl(),
-                    EmailLinkType.VERIFY_EMAIL,
-                    rawToken
-            );
+            String verifyUrl =
+                    emailLinkBuilder.forApp(
+                            app.getSlug(),
+                            app.getEmailLinkBaseUrl(),
+                            EmailLinkType.VERIFY_EMAIL,
+                            rawToken);
 
-            mailSender.send(new MailMessage(
-                    savedUser.getEmail(),
-                    app.getName(),
-                    "Verify your email",
-                    "app-verify-email.html",
-                    Map.of(
-                            "appName", app.getName(),
-                            "firstName", savedUser.getFirstName() != null ? savedUser.getFirstName() : "",
-                            "actionUrl", verifyUrl
-                    )
-            ));
+            mailSender.send(
+                    new MailMessage(
+                            savedUser.getEmail(),
+                            app.getName(),
+                            "Verify your email",
+                            "app-verify-email.html",
+                            Map.of(
+                                    "appName",
+                                    app.getName(),
+                                    "firstName",
+                                    savedUser.getFirstName() != null
+                                            ? savedUser.getFirstName()
+                                            : "",
+                                    "actionUrl",
+                                    verifyUrl)));
 
-            log.info("Registered new pending-verification user id={} in app={}, tenant={}",
-                    savedUser.getId(), app.getId(), tenant.getId());
+            log.info(
+                    "Registered new pending-verification user id={} in app={}, tenant={}",
+                    savedUser.getId(),
+                    app.getId(),
+                    tenant.getId());
         } else {
             String loginUrl = emailLinkBuilder.loginUrlForApp(app.getSlug());
-            String resetPasswordUrl = emailLinkBuilder.urlForApp(app.getSlug(), app.getEmailLinkBaseUrl(), EmailLinkType.RESET_PASSWORD);
+            String resetPasswordUrl =
+                    emailLinkBuilder.urlForApp(
+                            app.getSlug(), app.getEmailLinkBaseUrl(), EmailLinkType.RESET_PASSWORD);
 
-            mailSender.send(new MailMessage(
+            mailSender.send(
+                    new MailMessage(
+                            normalizedEmail,
+                            app.getName(),
+                            "Account Already Exists",
+                            "app-account-exists.html",
+                            Map.of(
+                                    "appName", app.getName(),
+                                    "loginUrl", loginUrl,
+                                    "resetPasswordUrl", resetPasswordUrl)));
+
+            log.info(
+                    "Registration attempt with existing email={} in app={}",
                     normalizedEmail,
-                    app.getName(),
-                    "Account Already Exists",
-                    "app-account-exists.html",
-                    Map.of(
-                            "appName", app.getName(),
-                            "loginUrl", loginUrl,
-                            "resetPasswordUrl", resetPasswordUrl
-                    )
-            ));
-
-            log.info("Registration attempt with existing email={} in app={}", normalizedEmail, app.getId());
+                    app.getId());
         }
     }
 }

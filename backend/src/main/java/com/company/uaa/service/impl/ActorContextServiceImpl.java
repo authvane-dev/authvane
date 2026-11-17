@@ -1,9 +1,5 @@
 package com.company.uaa.service.impl;
 
-import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.config.security.AppUserPrincipal;
-import com.company.uaa.config.security.ServiceClientPrincipal;
-
 import com.company.uaa.service.ActorContextService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,7 +12,9 @@ public class ActorContextServiceImpl implements ActorContextService {
 
     public String getCurrentActor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
             return SYSTEM_ACTOR;
         }
 
@@ -35,7 +33,9 @@ public class ActorContextServiceImpl implements ActorContextService {
         }
 
         // If already prefixed, return as is
-        if (name.startsWith("APP_MANAGER:") || name.startsWith("USER:") || name.startsWith("CLIENT:")) {
+        if (name.startsWith("APP_MANAGER:")
+                || name.startsWith("USER:")
+                || name.startsWith("CLIENT:")) {
             return name;
         }
 

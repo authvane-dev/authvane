@@ -70,9 +70,13 @@ public class RoleManagementServiceImpl implements RoleManagementService {
         }
 
         return roles.stream()
-                .map(role -> toRoleResponse(role, null,
-                        permCounts.getOrDefault(role.getId(), 0L),
-                        userCounts.getOrDefault(role.getId(), 0L)))
+                .map(
+                        role ->
+                                toRoleResponse(
+                                        role,
+                                        null,
+                                        permCounts.getOrDefault(role.getId(), 0L),
+                                        userCounts.getOrDefault(role.getId(), 0L)))
                 .toList();
     }
 
@@ -81,12 +85,14 @@ public class RoleManagementServiceImpl implements RoleManagementService {
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
         List<RolePermission> rolePermissions = rolePermissionRepository.findByIdRoleId(roleId);
-        Set<PermissionResponse> permissions = rolePermissions.stream()
-                .map(rp -> permissionMapper.toResponse(rp.getPermission()))
-                .collect(Collectors.toSet());
+        Set<PermissionResponse> permissions =
+                rolePermissions.stream()
+                        .map(rp -> permissionMapper.toResponse(rp.getPermission()))
+                        .collect(Collectors.toSet());
 
         List<Object[]> userCountRows = userRoleRepository.countUsersByRoleIds(List.of(roleId));
-        long userCount = userCountRows.isEmpty() ? 0L : ((Number) userCountRows.get(0)[1]).longValue();
+        long userCount =
+                userCountRows.isEmpty() ? 0L : ((Number) userCountRows.get(0)[1]).longValue();
 
         return toRoleResponse(role, permissions, (long) permissions.size(), userCount);
     }
@@ -96,43 +102,72 @@ public class RoleManagementServiceImpl implements RoleManagementService {
         String trimmedName = request.getName().trim();
 
         if ("TENANT_MANAGER".equalsIgnoreCase(trimmedName)) {
-            throw new ApiException(ErrorCode.RESERVED_ROLE_NAME, "Cannot create role with reserved name: " + trimmedName);
+            throw new ApiException(
+                    ErrorCode.RESERVED_ROLE_NAME,
+                    "Cannot create role with reserved name: " + trimmedName);
         }
 
         if (roleRepository.existsByTenantIdAndName(tenantId, trimmedName)) {
-            throw new ApiException(ErrorCode.CONFLICT, "Role with name already exists in tenant: " + trimmedName);
+            throw new ApiException(
+                    ErrorCode.CONFLICT, "Role with name already exists in tenant: " + trimmedName);
         }
 
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found: " + tenantId));
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
+        Tenant tenant =
+                tenantRepository
+                        .findById(tenantId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Tenant not found: " + tenantId));
 
-        Role role = Role.builder()
-                .app(app)
-                .tenant(tenant)
-                .name(trimmedName)
-                .description(request.getDescription() != null ? request.getDescription().trim() : null)
-                .builtIn(false)
-                .build();
+        Role role =
+                Role.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .name(trimmedName)
+                        .description(
+                                request.getDescription() != null
+                                        ? request.getDescription().trim()
+                                        : null)
+                        .builtIn(false)
+                        .build();
 
         role = roleRepository.save(role);
 
         Set<PermissionResponse> permissions = Collections.emptySet();
         if (request.getPermissionIds() != null && !request.getPermissionIds().isEmpty()) {
             for (UUID permId : request.getPermissionIds()) {
-                Permission perm = permissionRepository.findById(permId)
-                        .orElseThrow(() -> new ApiException(ErrorCode.INVALID_PERMISSION, "Permission not found: " + permId));
-                if (!perm.getApp().getId().equals(appId) || perm.getStatus() != PermissionStatus.ACTIVE) {
-                    throw new ApiException(ErrorCode.INVALID_PERMISSION, "Invalid or inactive permission: " + permId);
+                Permission perm =
+                        permissionRepository
+                                .findById(permId)
+                                .orElseThrow(
+                                        () ->
+                                                new ApiException(
+                                                        ErrorCode.INVALID_PERMISSION,
+                                                        "Permission not found: " + permId));
+                if (!perm.getApp().getId().equals(appId)
+                        || perm.getStatus() != PermissionStatus.ACTIVE) {
+                    throw new ApiException(
+                            ErrorCode.INVALID_PERMISSION,
+                            "Invalid or inactive permission: " + permId);
                 }
                 RolePermission rp = new RolePermission(role, perm, app);
                 rolePermissionRepository.save(rp);
             }
             List<RolePermission> savedPerms = rolePermissionRepository.findByIdRoleId(role.getId());
-            permissions = savedPerms.stream()
-                    .map(rp -> permissionMapper.toResponse(rp.getPermission()))
-                    .collect(Collectors.toSet());
+            permissions =
+                    savedPerms.stream()
+                            .map(rp -> permissionMapper.toResponse(rp.getPermission()))
+                            .collect(Collectors.toSet());
         }
 
         auditEventService.record(
@@ -141,28 +176,32 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 AuditEventType.ROLE_CREATED,
                 "role",
                 role.getId(),
-                Map.of("name", role.getName())
-        );
+                Map.of("name", role.getName()));
 
         log.info("Created role id={} name={} in tenant={}", role.getId(), role.getName(), tenantId);
         return toRoleResponse(role, permissions, (long) permissions.size(), 0L);
     }
 
     @Transactional
-    public RoleResponse updateRole(UUID appId, UUID tenantId, UUID roleId, UpdateRoleRequest request) {
+    public RoleResponse updateRole(
+            UUID appId, UUID tenantId, UUID roleId, UpdateRoleRequest request) {
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
         if (request.getName() != null && !request.getName().trim().isBlank()) {
             String newName = request.getName().trim();
             if (role.isBuiltIn() && !role.getName().equalsIgnoreCase(newName)) {
-                throw new ApiException(ErrorCode.BUILT_IN_ROLE, "Built-in role name cannot be modified");
+                throw new ApiException(
+                        ErrorCode.BUILT_IN_ROLE, "Built-in role name cannot be modified");
             }
             if (!role.getName().equalsIgnoreCase(newName)) {
                 if ("TENANT_MANAGER".equalsIgnoreCase(newName)) {
-                    throw new ApiException(ErrorCode.RESERVED_ROLE_NAME, "Cannot rename role to reserved name: " + newName);
+                    throw new ApiException(
+                            ErrorCode.RESERVED_ROLE_NAME,
+                            "Cannot rename role to reserved name: " + newName);
                 }
                 if (roleRepository.existsByTenantIdAndName(tenantId, newName)) {
-                    throw new ApiException(ErrorCode.CONFLICT, "Role with name already exists: " + newName);
+                    throw new ApiException(
+                            ErrorCode.CONFLICT, "Role with name already exists: " + newName);
                 }
                 role.setName(newName);
             }
@@ -180,8 +219,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 AuditEventType.ROLE_UPDATED,
                 "role",
                 role.getId(),
-                Map.of("name", role.getName())
-        );
+                Map.of("name", role.getName()));
 
         return getRole(appId, tenantId, roleId);
     }
@@ -211,24 +249,32 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 AuditEventType.ROLE_DELETED,
                 "role",
                 roleId,
-                Map.of("name", role.getName())
-        );
+                Map.of("name", role.getName()));
 
         log.info("Deleted role id={} name={} from tenant={}", roleId, role.getName(), tenantId);
     }
 
     private Role findRoleInTenant(UUID appId, UUID tenantId, UUID roleId) {
-        Role role = roleRepository.findById(roleId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Role not found: " + roleId));
+        Role role =
+                roleRepository
+                        .findById(roleId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Role not found: " + roleId));
 
-        if (role.getApp() == null || !role.getApp().getId().equals(appId) ||
-                role.getTenant() == null || !role.getTenant().getId().equals(tenantId)) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
+        if (role.getApp() == null
+                || !role.getApp().getId().equals(appId)
+                || role.getTenant() == null
+                || !role.getTenant().getId().equals(tenantId)) {
+            throw new ApiException(
+                    ErrorCode.NOT_FOUND, "Role not found in specified application and tenant");
         }
         return role;
     }
 
-    private RoleResponse toRoleResponse(Role role, Set<PermissionResponse> permissions, Long permissionCount, Long userCount) {
+    private RoleResponse toRoleResponse(
+            Role role, Set<PermissionResponse> permissions, Long permissionCount, Long userCount) {
         return RoleResponse.builder()
                 .id(role.getId())
                 .appId(role.getApp().getId())

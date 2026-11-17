@@ -1,18 +1,16 @@
 package com.company.uaa.service;
 
-import com.company.uaa.service.impl.PasswordServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
+import com.company.uaa.service.impl.PasswordServiceImpl;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.HashMap;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PasswordServiceTest {
 
@@ -40,7 +38,8 @@ class PasswordServiceTest {
     }
 
     @Test
-    @DisplayName("matchesOrDummy should return false for null and blank hash without throwing exception")
+    @DisplayName(
+            "matchesOrDummy should return false for null and blank hash without throwing exception")
     void testMatchesOrDummyWithNullAndBlank() {
         assertFalse(passwordService.matchesOrDummy("AnyPassword", null));
         assertFalse(passwordService.matchesOrDummy("AnyPassword", ""));

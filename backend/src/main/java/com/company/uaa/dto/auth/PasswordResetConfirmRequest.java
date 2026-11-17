@@ -13,8 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PasswordResetConfirmRequest {
 
-    @NotBlank
-    private String token;
+    @NotBlank private String token;
 
     @NotBlank
     @Size(min = 8, max = 100)

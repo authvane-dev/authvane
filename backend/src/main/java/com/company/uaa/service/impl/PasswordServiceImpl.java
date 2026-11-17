@@ -12,7 +12,8 @@ public class PasswordServiceImpl implements PasswordService {
     private final PasswordEncoder passwordEncoder;
 
     // Pre-computed valid Argon2id hash for constant-time dummy verification when user is not found
-    private static final String DUMMY_HASH = "{argon2}$argon2id$v=19$m=16384,t=2,p=1$ZHVtbXlzYWx0MTIzNDU2Nw$dummyhashdummyhashdummyhashdummyhashdummyhash";
+    private static final String DUMMY_HASH =
+            "{argon2}$argon2id$v=19$m=16384,t=2,p=1$ZHVtbXlzYWx0MTIzNDU2Nw$dummyhashdummyhashdummyhashdummyhashdummyhash";
 
     public String hash(String rawPassword) {
         if (rawPassword == null) {
@@ -29,8 +30,8 @@ public class PasswordServiceImpl implements PasswordService {
     }
 
     /**
-     * Constant-time matching to prevent timing attacks when an account does not exist or has a null hash.
-     * Always returns false if hashOrNull is null or blank.
+     * Constant-time matching to prevent timing attacks when an account does not exist or has a null
+     * hash. Always returns false if hashOrNull is null or blank.
      */
     public boolean matchesOrDummy(String rawPassword, String hashOrNull) {
         if (hashOrNull == null || hashOrNull.isBlank()) {

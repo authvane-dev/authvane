@@ -21,7 +21,9 @@ public class TenantMapper implements BaseMapper<Tenant, TenantResponse> {
         tenant.setSlug(request.getSlug());
         tenant.setName(request.getName());
         tenant.setStatus(TenantStatus.ACTIVE);
-        tenant.setSelfRegistrationEnabled(request.getSelfRegistrationEnabled() == null || request.getSelfRegistrationEnabled());
+        tenant.setSelfRegistrationEnabled(
+                request.getSelfRegistrationEnabled() == null
+                        || request.getSelfRegistrationEnabled());
         return tenant;
     }
 
@@ -55,8 +57,10 @@ public class TenantMapper implements BaseMapper<Tenant, TenantResponse> {
                 .name(tenant.getName())
                 .status(tenant.getStatus())
                 .selfRegistrationEnabled(tenant.isSelfRegistrationEnabled())
-                .defaultRoleId(tenant.getDefaultRole() != null ? tenant.getDefaultRole().getId() : null)
-                .defaultRoleName(tenant.getDefaultRole() != null ? tenant.getDefaultRole().getName() : null)
+                .defaultRoleId(
+                        tenant.getDefaultRole() != null ? tenant.getDefaultRole().getId() : null)
+                .defaultRoleName(
+                        tenant.getDefaultRole() != null ? tenant.getDefaultRole().getName() : null)
                 .createdAt(tenant.getCreatedAt())
                 .updatedAt(tenant.getUpdatedAt())
                 .createdBy(tenant.getCreatedBy())

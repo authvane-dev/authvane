@@ -1,17 +1,15 @@
 package com.company.uaa.service.mail;
 
-import com.company.uaa.service.mail.impl.MailTemplateServiceImpl;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.company.uaa.service.mail.impl.MailTemplateServiceImpl;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MailTemplateRendererTest {
 
@@ -34,12 +32,12 @@ class MailTemplateRendererTest {
     @Test
     @DisplayName("Should successfully render layout template with supplied variables")
     void testRenderTemplate() {
-        Map<String, Object> variables = Map.of(
-                "appName", "Test Application",
-                "message", "Welcome to our platform!",
-                "actionUrl", "https://example.com/verify",
-                "actionText", "Verify Your Account"
-        );
+        Map<String, Object> variables =
+                Map.of(
+                        "appName", "Test Application",
+                        "message", "Welcome to our platform!",
+                        "actionUrl", "https://example.com/verify",
+                        "actionText", "Verify Your Account");
 
         String rendered = renderer.render("layout", variables);
 

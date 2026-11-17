@@ -15,14 +15,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/platform/auth")
 @RequiredArgsConstructor
-@Tag(name = "Platform Auth", description = "Platform authentication and registration endpoints for App Managers")
+@Tag(
+        name = "Platform Auth",
+        description = "Platform authentication and registration endpoints for App Managers")
 public class PlatformAuthController {
 
     private final PlatformSignupService platformSignupService;
@@ -32,8 +33,7 @@ public class PlatformAuthController {
     @PostMapping("/signup")
     @Operation(summary = "Register new App Manager and initial App")
     public ResponseEntity<Void> signup(
-            @Valid @RequestBody PlatformSignupRequest request,
-            HttpServletRequest servletRequest) {
+            @Valid @RequestBody PlatformSignupRequest request, HttpServletRequest servletRequest) {
         platformSignupService.signup(request, getClientIp(servletRequest));
         return ResponseEntity.accepted().build();
     }
@@ -48,8 +48,7 @@ public class PlatformAuthController {
     @PostMapping("/login")
     @Operation(summary = "Log in as App Manager")
     public ResponseEntity<TokenResponse> login(
-            @Valid @RequestBody PlatformLoginRequest request,
-            HttpServletRequest servletRequest) {
+            @Valid @RequestBody PlatformLoginRequest request, HttpServletRequest servletRequest) {
         TokenResponse response = platformLoginService.login(request, getClientIp(servletRequest));
         return ResponseEntity.ok(response);
     }
@@ -71,22 +70,23 @@ public class PlatformAuthController {
     @PostMapping("/password/forgot")
     @Operation(summary = "Request password reset email")
     public ResponseEntity<Void> forgotPassword(
-            @Valid @RequestBody PasswordResetRequest request,
-            HttpServletRequest servletRequest) {
+            @Valid @RequestBody PasswordResetRequest request, HttpServletRequest servletRequest) {
         platformAccountService.forgotPassword(request.getEmail(), getClientIp(servletRequest));
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/password/reset")
     @Operation(summary = "Reset password using reset token")
-    public ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordResetConfirmRequest request) {
+    public ResponseEntity<Void> resetPassword(
+            @Valid @RequestBody PasswordResetConfirmRequest request) {
         platformAccountService.resetPassword(request.getToken(), request.getNewPassword());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/invitation/accept")
     @Operation(summary = "Accept platform manager invitation")
-    public ResponseEntity<Void> acceptInvitation(@Valid @RequestBody com.company.uaa.dto.common.AcceptInvitationRequest request) {
+    public ResponseEntity<Void> acceptInvitation(
+            @Valid @RequestBody com.company.uaa.dto.common.AcceptInvitationRequest request) {
         platformAccountService.acceptInvitation(request);
         return ResponseEntity.noContent().build();
     }

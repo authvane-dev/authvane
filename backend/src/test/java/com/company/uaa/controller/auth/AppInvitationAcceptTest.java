@@ -1,5 +1,11 @@
 package com.company.uaa.controller.auth;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.company.uaa.dto.auth.AppLoginRequest;
 import com.company.uaa.dto.common.AcceptInvitationRequest;
 import com.company.uaa.model.entity.App;
@@ -22,6 +28,8 @@ import com.company.uaa.service.tenant.TenantProvisioningService;
 import com.company.uaa.service.user.UserInvitationService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,48 +40,29 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @IntegrationTest
 @AutoConfigureMockMvc
 class AppInvitationAcceptTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    @Autowired private ObjectMapper objectMapper;
 
-    @Autowired
-    private AppManagerRepository appManagerRepository;
+    @Autowired private AppManagerRepository appManagerRepository;
 
-    @Autowired
-    private ClientRepository clientRepository;
+    @Autowired private ClientRepository clientRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    @Autowired private UserRepository userRepository;
 
-    @Autowired
-    private AppProvisioningService appProvisioningService;
+    @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired
-    private TenantProvisioningService tenantProvisioningService;
+    @Autowired private TenantProvisioningService tenantProvisioningService;
 
-    @Autowired
-    private UserInvitationService userInvitationService;
+    @Autowired private UserInvitationService userInvitationService;
 
-    @Autowired
-    private PasswordService passwordService;
+    @Autowired private PasswordService passwordService;
 
-    @MockitoBean
-    private MailService mailSender;
+    @MockitoBean private MailService mailSender;
 
     private App appA;
     private Tenant tenantA;
@@ -86,29 +75,39 @@ class AppInvitationAcceptTest {
     void setUp() {
         clearInvocations(mailSender);
 
-        AppManager manager = appManagerRepository.save(AppManager.builder()
-                .email("mgr-" + UUID.randomUUID() + "@example.com")
-                .firstName("App")
-                .lastName("Manager")
-                .passwordHash(passwordService.hash("ManagerPass123!"))
-                .status(AppManagerStatus.ACTIVE)
-                .build());
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("mgr-" + UUID.randomUUID() + "@example.com")
+                                .firstName("App")
+                                .lastName("Manager")
+                                .passwordHash(passwordService.hash("ManagerPass123!"))
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
 
         String slugA = "invite-a-" + UUID.randomUUID().toString().substring(0, 8);
         appA = appProvisioningService.createApp(manager.getId(), "Invite App A", slugA);
-        tenantA = tenantProvisioningService.createTenant(appA.getId(), "default", "Default Tenant", false);
+        tenantA =
+                tenantProvisioningService.createTenant(
+                        appA.getId(), "default", "Default Tenant", false);
 
-        clientA = clientRepository.save(Client.builder()
-                .app(appA)
-                .clientId("pub-client-a-" + UUID.randomUUID().toString().substring(0, 8))
-                .name("Public Client A")
-                .clientType(ClientType.PUBLIC)
-                .status(ClientStatus.ACTIVE)
-                .build());
+        clientA =
+                clientRepository.save(
+                        Client.builder()
+                                .app(appA)
+                                .clientId(
+                                        "pub-client-a-"
+                                                + UUID.randomUUID().toString().substring(0, 8))
+                                .name("Public Client A")
+                                .clientType(ClientType.PUBLIC)
+                                .status(ClientStatus.ACTIVE)
+                                .build());
 
         String slugB = "invite-b-" + UUID.randomUUID().toString().substring(0, 8);
         appB = appProvisioningService.createApp(manager.getId(), "Invite App B", slugB);
-        tenantB = tenantProvisioningService.createTenant(appB.getId(), "default", "Default Tenant", false);
+        tenantB =
+                tenantProvisioningService.createTenant(
+                        appB.getId(), "default", "Default Tenant", false);
     }
 
     private String extractTokenFromMail(MailMessage message) {
@@ -121,14 +120,9 @@ class AppInvitationAcceptTest {
     @DisplayName("Invited user can accept invitation and successfully log in")
     void testAcceptInvitationAndLogin() throws Exception {
         String email = "invited-" + UUID.randomUUID() + "@example.com";
-        User user = userInvitationService.inviteNewUser(
-                appA.getId(),
-                tenantA.getId(),
-                email,
-                "Invited",
-                "User",
-                List.of()
-        );
+        User user =
+                userInvitationService.inviteNewUser(
+                        appA.getId(), tenantA.getId(), email, "Invited", "User", List.of());
 
         assertEquals(UserStatus.INVITED, user.getStatus());
 
@@ -137,16 +131,14 @@ class AppInvitationAcceptTest {
         String token = extractTokenFromMail(captor.getValue());
 
         String chosenPassword = "SecurePass123!456";
-        AcceptInvitationRequest acceptReq = new AcceptInvitationRequest(
-                token,
-                chosenPassword,
-                "CompletedFirst",
-                "CompletedLast"
-        );
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(
+                        token, chosenPassword, "CompletedFirst", "CompletedLast");
 
-        mockMvc.perform(post("/" + appA.getSlug() + "/auth/invitation/accept")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(acceptReq)))
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());
 
         User updatedUser = userRepository.findById(user.getId()).orElseThrow();
@@ -156,13 +148,16 @@ class AppInvitationAcceptTest {
         assertNotNull(updatedUser.getEmailVerifiedAt());
 
         // Now user can log in
-        mockMvc.perform(post("/" + appA.getSlug() + "/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(AppLoginRequest.builder()
-                                .clientId(clientA.getClientId())
-                                .email(email)
-                                .password(chosenPassword)
-                                .build())))
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                AppLoginRequest.builder()
+                                                        .clientId(clientA.getClientId())
+                                                        .email(email)
+                                                        .password(chosenPassword)
+                                                        .build())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty());
@@ -173,28 +168,19 @@ class AppInvitationAcceptTest {
     void testCrossAppInvitationRejected() throws Exception {
         String email = "invited-cross-" + UUID.randomUUID() + "@example.com";
         userInvitationService.inviteNewUser(
-                appA.getId(),
-                tenantA.getId(),
-                email,
-                "Cross",
-                "User",
-                List.of()
-        );
+                appA.getId(), tenantA.getId(), email, "Cross", "User", List.of());
 
         ArgumentCaptor<MailMessage> captor = ArgumentCaptor.forClass(MailMessage.class);
         verify(mailSender).send(captor.capture());
         String token = extractTokenFromMail(captor.getValue());
 
-        AcceptInvitationRequest acceptReq = new AcceptInvitationRequest(
-                token,
-                "SecurePass123!456",
-                "First",
-                "Last"
-        );
+        AcceptInvitationRequest acceptReq =
+                new AcceptInvitationRequest(token, "SecurePass123!456", "First", "Last");
 
-        mockMvc.perform(post("/" + appB.getSlug() + "/auth/invitation/accept")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(acceptReq)))
+        mockMvc.perform(
+                        post("/" + appB.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_token"));
     }
@@ -203,14 +189,9 @@ class AppInvitationAcceptTest {
     @DisplayName("Resending invitation invalidates earlier token")
     void testResendInvitationInvalidatesOldToken() throws Exception {
         String email = "resend-" + UUID.randomUUID() + "@example.com";
-        User user = userInvitationService.inviteNewUser(
-                appA.getId(),
-                tenantA.getId(),
-                email,
-                "Resend",
-                "User",
-                List.of()
-        );
+        User user =
+                userInvitationService.inviteNewUser(
+                        appA.getId(), tenantA.getId(), email, "Resend", "User", List.of());
 
         ArgumentCaptor<MailMessage> captor1 = ArgumentCaptor.forClass(MailMessage.class);
         verify(mailSender).send(captor1.capture());
@@ -228,30 +209,24 @@ class AppInvitationAcceptTest {
         assertNotEquals(token1, token2);
 
         // First token is now invalidated
-        AcceptInvitationRequest oldReq = new AcceptInvitationRequest(
-                token1,
-                "SecurePass123!456",
-                "First",
-                "Last"
-        );
+        AcceptInvitationRequest oldReq =
+                new AcceptInvitationRequest(token1, "SecurePass123!456", "First", "Last");
 
-        mockMvc.perform(post("/" + appA.getSlug() + "/auth/invitation/accept")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(oldReq)))
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(oldReq)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("invalid_token"));
 
         // Second token succeeds
-        AcceptInvitationRequest newReq = new AcceptInvitationRequest(
-                token2,
-                "SecurePass123!456",
-                "First",
-                "Last"
-        );
+        AcceptInvitationRequest newReq =
+                new AcceptInvitationRequest(token2, "SecurePass123!456", "First", "Last");
 
-        mockMvc.perform(post("/" + appA.getSlug() + "/auth/invitation/accept")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(newReq)))
+        mockMvc.perform(
+                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(newReq)))
                 .andExpect(status().isNoContent());
     }
 }

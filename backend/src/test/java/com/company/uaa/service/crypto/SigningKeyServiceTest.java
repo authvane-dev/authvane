@@ -1,5 +1,7 @@
 package com.company.uaa.service.crypto;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.SigningKeyStatus;
 import com.company.uaa.repository.SigningKeyRepository;
@@ -13,26 +15,20 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 @IntegrationTest
 class SigningKeyServiceTest {
 
-    @Autowired
-    private SigningKeyService signingKeyService;
+    @Autowired private SigningKeyService signingKeyService;
 
-    @Autowired
-    private SigningKeyRepository signingKeyRepository;
+    @Autowired private SigningKeyRepository signingKeyRepository;
 
-    @Autowired
-    private PlatformKeyInitializerService platformKeyInitializer;
+    @Autowired private PlatformKeyInitializerService platformKeyInitializer;
 
     @Test
     @DisplayName("A value signed with the active key is verified by the published public key")
@@ -41,19 +37,26 @@ class SigningKeyServiceTest {
         assertNotNull(activeKey);
         assertNotNull(activeKey.toPrivateKey());
 
-        SignedJWT signedJWT = new SignedJWT(
-                new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(activeKey.getKeyID()).build(),
-                new JWTClaimsSet.Builder().subject("test-subject").issuer("uaa").build()
-        );
+        SignedJWT signedJWT =
+                new SignedJWT(
+                        new JWSHeader.Builder(JWSAlgorithm.RS256)
+                                .keyID(activeKey.getKeyID())
+                                .build(),
+                        new JWTClaimsSet.Builder().subject("test-subject").issuer("uaa").build());
 
         JWSSigner signer = new RSASSASigner(activeKey.toRSAPrivateKey());
         signedJWT.sign(signer);
 
         List<RSAKey> publishedKeys = signingKeyService.getPublishedKeys(null);
-        RSAKey matchingPubKey = publishedKeys.stream()
-                .filter(k -> k.getKeyID().equals(activeKey.getKeyID()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("Published keys do not contain kid: " + activeKey.getKeyID()));
+        RSAKey matchingPubKey =
+                publishedKeys.stream()
+                        .filter(k -> k.getKeyID().equals(activeKey.getKeyID()))
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new AssertionError(
+                                                "Published keys do not contain kid: "
+                                                        + activeKey.getKeyID()));
 
         assertNull(matchingPubKey.toPrivateKey());
 
@@ -73,15 +76,22 @@ class SigningKeyServiceTest {
     }
 
     @Test
-    @DisplayName("Application startup has exactly one active platform key, and rerun does not duplicate")
+    @DisplayName(
+            "Application startup has exactly one active platform key, and rerun does not duplicate")
     void testSinglePlatformKeyOnStartup() {
-        long initialActiveCount = signingKeyRepository.findByAppIdIsNullAndStatusIn(List.of(SigningKeyStatus.ACTIVE)).size();
+        long initialActiveCount =
+                signingKeyRepository
+                        .findByAppIdIsNullAndStatusIn(List.of(SigningKeyStatus.ACTIVE))
+                        .size();
         assertEquals(1, initialActiveCount);
 
         // Run initializer again
         platformKeyInitializer.run(new DefaultApplicationArguments());
 
-        long afterCount = signingKeyRepository.findByAppIdIsNullAndStatusIn(List.of(SigningKeyStatus.ACTIVE)).size();
+        long afterCount =
+                signingKeyRepository
+                        .findByAppIdIsNullAndStatusIn(List.of(SigningKeyStatus.ACTIVE))
+                        .size();
         assertEquals(1, afterCount);
     }
 }

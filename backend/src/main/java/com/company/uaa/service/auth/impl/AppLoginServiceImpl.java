@@ -70,18 +70,18 @@ public class AppLoginServiceImpl implements AppLoginService {
         rateLimiter.checkAndConsume(RateLimitPolicy.LOGIN_PER_IP, ipKey);
 
         App app = appResolver.requireActiveBySlug(appSlug);
-        AuthenticatedClient authClient = clientAuthenticator.authenticate(
-                app.getId(),
-                request.getClientId(),
-                authorizationHeader,
-                originHeader
-        );
+        AuthenticatedClient authClient =
+                clientAuthenticator.authenticate(
+                        app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
-        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String normalizedEmail =
+                request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
         String accountKey = app.getId().toString() + ":" + normalizedEmail;
 
         if (rateLimiter.isBlocked(RateLimitPolicy.FAILED_LOGIN_PER_ACCOUNT, accountKey)) {
-            throw new ApiException(ErrorCode.RATE_LIMITED, "Too many failed login attempts. Please try again later.");
+            throw new ApiException(
+                    ErrorCode.RATE_LIMITED,
+                    "Too many failed login attempts. Please try again later.");
         }
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
@@ -96,19 +96,20 @@ public class AppLoginServiceImpl implements AppLoginService {
                     AuditEventType.LOGIN_FAILED,
                     "USER",
                     userOpt.map(User::getId).orElse(null),
-                    Map.of("email", normalizedEmail, "ip", ipKey)
-            );
+                    Map.of("email", normalizedEmail, "ip", ipKey));
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
 
         User user = userOpt.get();
 
         if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
-            throw new ApiException(ErrorCode.ACCOUNT_NOT_VERIFIED, "Account email is not verified yet");
+            throw new ApiException(
+                    ErrorCode.ACCOUNT_NOT_VERIFIED, "Account email is not verified yet");
         }
 
         if (user.getStatus() == UserStatus.DISABLED
-                || (user.getTenant() != null && user.getTenant().getStatus() == TenantStatus.INACTIVE)) {
+                || (user.getTenant() != null
+                        && user.getTenant().getStatus() == TenantStatus.INACTIVE)) {
             throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account or tenant is disabled");
         }
 
@@ -118,20 +119,21 @@ public class AppLoginServiceImpl implements AppLoginService {
 
         List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
         Tenant tenant = user.getTenant();
-        Client clientEntity = clientRepository.findById(authClient.id())
-                .orElseThrow(() -> new ApiException(ErrorCode.INVALID_CLIENT, "Client not found"));
+        Client clientEntity =
+                clientRepository
+                        .findById(authClient.id())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CLIENT, "Client not found"));
 
-        String rawRefreshToken = refreshTokenService.startSession(
-                new SessionSubject.UserSession(user.getId(), app.getId(), tenant.getId(), clientEntity.getId())
-        );
+        String rawRefreshToken =
+                refreshTokenService.startSession(
+                        new SessionSubject.UserSession(
+                                user.getId(), app.getId(), tenant.getId(), clientEntity.getId()));
 
-        IssuedAccessToken accessToken = accessTokenIssuer.issueForUser(
-                user,
-                app,
-                tenant,
-                clientEntity,
-                roleNames
-        );
+        IssuedAccessToken accessToken =
+                accessTokenIssuer.issueForUser(user, app, tenant, clientEntity, roleNames);
 
         auditEventService.recordInNewTransaction(
                 app.getId(),
@@ -139,8 +141,7 @@ public class AppLoginServiceImpl implements AppLoginService {
                 AuditEventType.LOGIN_SUCCEEDED,
                 "USER",
                 user.getId(),
-                Map.of("email", normalizedEmail, "ip", ipKey)
-        );
+                Map.of("email", normalizedEmail, "ip", ipKey));
 
         log.info("User id={} successfully logged in to app slug={}", user.getId(), appSlug);
 
@@ -149,8 +150,7 @@ public class AppLoginServiceImpl implements AppLoginService {
                 rawRefreshToken,
                 "Bearer",
                 accessToken.expiresInSeconds(),
-                uaaProperties.getTokens().getRefreshTokenTtl().toSeconds()
-        );
+                uaaProperties.getTokens().getRefreshTokenTtl().toSeconds());
     }
 
     @Transactional
@@ -161,17 +161,12 @@ public class AppLoginServiceImpl implements AppLoginService {
             String originHeader) {
 
         App app = appResolver.requireActiveBySlug(appSlug);
-        AuthenticatedClient authClient = clientAuthenticator.authenticate(
-                app.getId(),
-                request.getClientId(),
-                authorizationHeader,
-                originHeader
-        );
+        AuthenticatedClient authClient =
+                clientAuthenticator.authenticate(
+                        app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
-        RotationResult rotationResult = refreshTokenService.rotate(
-                request.getRefreshToken(),
-                authClient.clientId()
-        );
+        RotationResult rotationResult =
+                refreshTokenService.rotate(request.getRefreshToken(), authClient.clientId());
 
         if (!(rotationResult.subject() instanceof SessionSubject.UserSession us)) {
             throw new ApiException(ErrorCode.INVALID_GRANT, "Not a valid user session");
@@ -181,35 +176,43 @@ public class AppLoginServiceImpl implements AppLoginService {
             throw new ApiException(ErrorCode.INVALID_GRANT, "Token belongs to another application");
         }
 
-        User user = userRepository.findById(us.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_DISABLED, "User not found"));
+        User user =
+                userRepository
+                        .findById(us.userId())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.ACCOUNT_DISABLED, "User not found"));
 
         Tenant tenant = user.getTenant();
-        if (user.getStatus() != UserStatus.ACTIVE || (tenant != null && tenant.getStatus() != TenantStatus.ACTIVE)) {
+        if (user.getStatus() != UserStatus.ACTIVE
+                || (tenant != null && tenant.getStatus() != TenantStatus.ACTIVE)) {
             throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account or tenant is not active");
         }
 
         List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
-        Client clientEntity = clientRepository.findById(authClient.id())
-                .orElseThrow(() -> new ApiException(ErrorCode.INVALID_CLIENT, "Client not found"));
+        Client clientEntity =
+                clientRepository
+                        .findById(authClient.id())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CLIENT, "Client not found"));
 
-        IssuedAccessToken newAccessToken = accessTokenIssuer.issueForUser(
-                user,
-                app,
-                tenant,
-                clientEntity,
-                roleNames
-        );
+        IssuedAccessToken newAccessToken =
+                accessTokenIssuer.issueForUser(user, app, tenant, clientEntity, roleNames);
 
-        long refreshExpiresIn = Math.max(0, Duration.between(clock.instant(), rotationResult.expiresAt()).toSeconds());
+        long refreshExpiresIn =
+                Math.max(
+                        0,
+                        Duration.between(clock.instant(), rotationResult.expiresAt()).toSeconds());
 
         return new TokenResponse(
                 newAccessToken.tokenValue(),
                 rotationResult.rawRefreshToken(),
                 "Bearer",
                 newAccessToken.expiresInSeconds(),
-                refreshExpiresIn
-        );
+                refreshExpiresIn);
     }
 
     @Transactional
@@ -221,11 +224,7 @@ public class AppLoginServiceImpl implements AppLoginService {
 
         App app = appResolver.requireActiveBySlug(appSlug);
         clientAuthenticator.authenticate(
-                app.getId(),
-                request.getClientId(),
-                authorizationHeader,
-                originHeader
-        );
+                app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
         refreshTokenService.revokeSession(request.getRefreshToken(), RevocationReason.LOGOUT);
     }

@@ -2,12 +2,11 @@ package com.company.uaa.dto.user;
 
 import com.company.uaa.model.enums.UserStatus;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.Map;
 
 @Data
 @NoArgsConstructor

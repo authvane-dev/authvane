@@ -1,16 +1,14 @@
 package com.company.uaa.service.crypto;
 
-import com.company.uaa.service.crypto.impl.KeyEncryptionServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
+import com.company.uaa.service.crypto.impl.KeyEncryptionServiceImpl;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class KeyEncryptionServiceTest {
 
@@ -18,9 +16,10 @@ class KeyEncryptionServiceTest {
     private UaaProperties properties;
 
     // 32-byte key base64 encoded
-    private static final String VALID_KEY_BASE64 = Base64.getEncoder().encodeToString(
-            "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8)
-    );
+    private static final String VALID_KEY_BASE64 =
+            Base64.getEncoder()
+                    .encodeToString(
+                            "01234567890123456789012345678901".getBytes(StandardCharsets.UTF_8));
 
     @BeforeEach
     void setUp() {
@@ -79,7 +78,8 @@ class KeyEncryptionServiceTest {
         assertThrows(IllegalStateException.class, s1::init);
 
         UaaProperties shortKeyProps = new UaaProperties();
-        shortKeyProps.setKeyEncryptionKey(Base64.getEncoder().encodeToString("too-short".getBytes(StandardCharsets.UTF_8)));
+        shortKeyProps.setKeyEncryptionKey(
+                Base64.getEncoder().encodeToString("too-short".getBytes(StandardCharsets.UTF_8)));
         KeyEncryptionService s2 = new KeyEncryptionServiceImpl(shortKeyProps);
         assertThrows(IllegalStateException.class, s2::init);
     }

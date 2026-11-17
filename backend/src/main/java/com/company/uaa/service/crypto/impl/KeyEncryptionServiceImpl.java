@@ -31,20 +31,23 @@ public class KeyEncryptionServiceImpl implements KeyEncryptionService {
     public void init() {
         String keyBase64 = uaaProperties.getKeyEncryptionKey();
         if (keyBase64 == null || keyBase64.isBlank()) {
-            throw new IllegalStateException("uaa.key-encryption-key is missing or empty. Please set UAA_KEY_ENCRYPTION_KEY.");
+            throw new IllegalStateException(
+                    "uaa.key-encryption-key is missing or empty. Please set UAA_KEY_ENCRYPTION_KEY.");
         }
 
         byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(keyBase64.trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("uaa.key-encryption-key must be a valid Base64 string.", e);
+            throw new IllegalStateException(
+                    "uaa.key-encryption-key must be a valid Base64 string.", e);
         }
 
         if (keyBytes.length != 32) {
             throw new IllegalStateException(
-                    "uaa.key-encryption-key must be exactly 32 bytes (256 bits) when decoded, but was " + keyBytes.length + " bytes."
-            );
+                    "uaa.key-encryption-key must be exactly 32 bytes (256 bits) when decoded, but was "
+                            + keyBytes.length
+                            + " bytes.");
         }
 
         this.secretKey = new SecretKeySpec(keyBytes, ALGORITHM);
@@ -65,13 +68,15 @@ public class KeyEncryptionServiceImpl implements KeyEncryptionService {
             secureRandom.nextBytes(iv);
 
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
+            cipher.init(
+                    Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
             byte[] ciphertext = cipher.doFinal(plaintext);
 
-            byte[] combined = ByteBuffer.allocate(iv.length + ciphertext.length)
-                    .put(iv)
-                    .put(ciphertext)
-                    .array();
+            byte[] combined =
+                    ByteBuffer.allocate(iv.length + ciphertext.length)
+                            .put(iv)
+                            .put(ciphertext)
+                            .array();
 
             return Base64.getEncoder().encodeToString(combined);
         } catch (Exception e) {
@@ -92,7 +97,8 @@ public class KeyEncryptionServiceImpl implements KeyEncryptionService {
         try {
             byte[] combined = Base64.getDecoder().decode(encrypted.trim());
             if (combined.length < GCM_IV_LENGTH_BYTES + (GCM_TAG_LENGTH_BITS / 8)) {
-                throw new IllegalArgumentException("Encrypted payload is too short to contain IV and authentication tag");
+                throw new IllegalArgumentException(
+                        "Encrypted payload is too short to contain IV and authentication tag");
             }
 
             ByteBuffer buffer = ByteBuffer.wrap(combined);
@@ -103,7 +109,8 @@ public class KeyEncryptionServiceImpl implements KeyEncryptionService {
             buffer.get(ciphertext);
 
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
+            cipher.init(
+                    Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
             return cipher.doFinal(ciphertext);
         } catch (Exception e) {
             throw new IllegalArgumentException("Decryption failed or payload was tampered with", e);

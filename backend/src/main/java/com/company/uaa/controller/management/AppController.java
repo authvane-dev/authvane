@@ -8,18 +8,19 @@ import com.company.uaa.service.app.AppManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps")
 @RequiredArgsConstructor
-@Tag(name = "App Management", description = "Endpoints for managing Apps by authenticated App Managers")
+@Tag(
+        name = "App Management",
+        description = "Endpoints for managing Apps by authenticated App Managers")
 public class AppController {
 
     private final AppManagementService appManagementService;
@@ -46,8 +47,7 @@ public class AppController {
     @PatchMapping("/{appId}")
     @Operation(summary = "Update app name and description")
     public ResponseEntity<AppResponse> updateApp(
-            @PathVariable UUID appId,
-            @Valid @RequestBody UpdateAppRequest request) {
+            @PathVariable UUID appId, @Valid @RequestBody UpdateAppRequest request) {
         return ResponseEntity.ok(appManagementService.updateApp(appId, request));
     }
 

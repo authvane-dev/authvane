@@ -1,7 +1,5 @@
 package com.company.uaa.service.app.impl;
 
-import com.company.uaa.service.app.AppProvisioningService;
-
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.app.AppResponse;
 import com.company.uaa.dto.app.AppSummaryResponse;
@@ -18,6 +16,7 @@ import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.app.AppManagementService;
+import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.mail.EmailLinkService;
 import com.company.uaa.service.mail.EmailLinkType;
 import java.time.Clock;
@@ -46,16 +45,19 @@ public class AppManagementServiceImpl implements AppManagementService {
     @Transactional(readOnly = true)
     public List<AppSummaryResponse> listAppsForCurrentManager() {
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
-        List<AppMembership> memberships = appMembershipRepository.findActiveWithAppByAppManagerId(principal.appManagerId());
+        List<AppMembership> memberships =
+                appMembershipRepository.findActiveWithAppByAppManagerId(principal.appManagerId());
 
         return memberships.stream()
-                .map(m -> AppSummaryResponse.builder()
-                        .id(m.getApp().getId())
-                        .slug(m.getApp().getSlug())
-                        .name(m.getApp().getName())
-                        .status(m.getApp().getStatus())
-                        .primaryOwner(m.isPrimaryOwner())
-                        .build())
+                .map(
+                        m ->
+                                AppSummaryResponse.builder()
+                                        .id(m.getApp().getId())
+                                        .slug(m.getApp().getSlug())
+                                        .name(m.getApp().getName())
+                                        .status(m.getApp().getStatus())
+                                        .primaryOwner(m.isPrimaryOwner())
+                                        .build())
                 .toList();
     }
 
@@ -68,7 +70,9 @@ public class AppManagementServiceImpl implements AppManagementService {
     @Transactional
     public AppResponse createApp(CreateAppRequest request) {
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
-        App app = appProvisioningService.createApp(principal.appManagerId(), request.getName(), request.getSlug());
+        App app =
+                appProvisioningService.createApp(
+                        principal.appManagerId(), request.getName(), request.getSlug());
 
         if (request.getDescription() != null || request.getEmailLinkBaseUrl() != null) {
             app.setDescription(request.getDescription());
@@ -103,8 +107,13 @@ public class AppManagementServiceImpl implements AppManagementService {
                 AuditEventType.APP_UPDATED,
                 "APP",
                 appId,
-                Map.of("name", updated.getName(), "emailLinkBaseUrl", updated.getEmailLinkBaseUrl() != null ? updated.getEmailLinkBaseUrl() : "cleared")
-        );
+                Map.of(
+                        "name",
+                        updated.getName(),
+                        "emailLinkBaseUrl",
+                        updated.getEmailLinkBaseUrl() != null
+                                ? updated.getEmailLinkBaseUrl()
+                                : "cleared"));
 
         return toAppResponse(updated, membership.isPrimaryOwner());
     }
@@ -125,10 +134,16 @@ public class AppManagementServiceImpl implements AppManagementService {
                 AuditEventType.ACCOUNT_DISABLED,
                 "APP",
                 appId,
-                Map.of("action", "disable", "byAppManager", membership.getAppManager().getId().toString())
-        );
+                Map.of(
+                        "action",
+                        "disable",
+                        "byAppManager",
+                        membership.getAppManager().getId().toString()));
 
-        log.info("App id={} disabled by primary owner id={}", appId, membership.getAppManager().getId());
+        log.info(
+                "App id={} disabled by primary owner id={}",
+                appId,
+                membership.getAppManager().getId());
     }
 
     @Transactional
@@ -138,7 +153,10 @@ public class AppManagementServiceImpl implements AppManagementService {
         app.setStatus(AppStatus.ACTIVE);
         appRepository.save(app);
 
-        log.info("App id={} enabled by primary owner id={}", appId, membership.getAppManager().getId());
+        log.info(
+                "App id={} enabled by primary owner id={}",
+                appId,
+                membership.getAppManager().getId());
     }
 
     private AppResponse toAppResponse(App app, boolean primaryOwner) {
@@ -151,8 +169,10 @@ public class AppManagementServiceImpl implements AppManagementService {
                 .description(app.getDescription())
                 .emailLinkBaseUrl(base)
                 .verifyEmailUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.VERIFY_EMAIL))
-                .resetPasswordUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.RESET_PASSWORD))
-                .acceptInvitationUrl(emailLinkBuilder.urlForApp(slug, base, EmailLinkType.ACCEPT_INVITATION))
+                .resetPasswordUrl(
+                        emailLinkBuilder.urlForApp(slug, base, EmailLinkType.RESET_PASSWORD))
+                .acceptInvitationUrl(
+                        emailLinkBuilder.urlForApp(slug, base, EmailLinkType.ACCEPT_INVITATION))
                 .status(app.getStatus())
                 .primaryOwner(primaryOwner)
                 .createdAt(app.getCreatedAt())
