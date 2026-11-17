@@ -8,6 +8,7 @@ import com.company.uaa.dto.user.RoleSummary;
 import com.company.uaa.dto.user.UpdateUserRequest;
 import com.company.uaa.dto.user.UserDetailResponse;
 import com.company.uaa.dto.user.UserListItem;
+import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.enums.AuditEventType;
@@ -114,7 +115,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 new ApiException(
                                                         ErrorCode.VALIDATION_FAILED,
                                                         "Role not found: " + roleId));
-                if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
+                if (BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(role.getName())) {
                     throw new ApiException(
                             ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
                             "Tenant Manager role cannot be assigned via user invitation");
@@ -206,7 +207,8 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         boolean isTenantManager =
                 userRoleRepository
-                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
                         .isPresent();
         if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
             throw new ApiException(
@@ -243,7 +245,8 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         boolean isTenantManager =
                 userRoleRepository
-                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
                         .isPresent();
         if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
             throw new ApiException(
@@ -281,7 +284,8 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         boolean isTenantManager =
                 userRoleRepository
-                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
                         .isPresent();
         if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
             throw new ApiException(

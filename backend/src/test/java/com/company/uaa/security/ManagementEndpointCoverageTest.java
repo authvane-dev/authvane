@@ -70,6 +70,8 @@ class ManagementEndpointCoverageTest {
 
     @Autowired private TenantProvisioningService tenantProvisioningService;
 
+    @Autowired private AppMembershipRepository appMembershipRepository;
+
     private App appA;
     private App appB;
     private Tenant tenantA1;
@@ -250,6 +252,99 @@ class ManagementEndpointCoverageTest {
         }
 
         assertThat(checkedEndpointCount).isGreaterThanOrEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Non-member App Manager cannot access role templates (403)")
+    void nonMemberAppManagerCannotAccessRoleTemplates() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/role-templates", appA.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerBToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Non-member App Manager cannot access audit events (403)")
+    void nonMemberAppManagerCannotAccessAuditEvents() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/audit-events", appA.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + managerBToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Tenant Manager cannot access role templates (403)")
+    void tenantManagerCannotAccessRoleTemplates() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/role-templates", appB.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Tenant Manager cannot access tenants (403)")
+    void tenantManagerCannotAccessTenants() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/tenants", appB.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Disabled former Tenant Manager cannot access permissions (403)")
+    void disabledTenantManagerCannotAccessPermissions() throws Exception {
+        tmB1.setStatus(UserStatus.DISABLED);
+        userRepository.save(tmB1);
+
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/permissions", appB.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken))
+                .andExpect(status().isForbidden());
+
+        // Restore active status
+        tmB1.setStatus(UserStatus.ACTIVE);
+        userRepository.save(tmB1);
+    }
+
+    @Test
+    @DisplayName("Active Tenant Manager can access permissions (200)")
+    void activeTenantManagerCanAccessPermissions() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/permissions", appB.getId())
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tmBToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Non-primary owner member App Manager cannot disable app (403)")
+    void nonPrimaryOwnerCannotDisableApp() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        AppManager secondaryManager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("sec-mgr-" + suffix + "@example.com")
+                                .passwordHash("hashed")
+                                .firstName("Secondary")
+                                .lastName("Manager")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        appMembershipRepository.save(
+                AppMembership.builder()
+                        .app(appA)
+                        .appManager(secondaryManager)
+                        .primaryOwner(false)
+                        .status(AppMembershipStatus.ACTIVE)
+                        .build());
+
+        IssuedAccessToken secMgrToken = accessTokenIssuer.issueForAppManager(secondaryManager);
+
+        mockMvc.perform(
+                        post("/api/v1/apps/{appId}/disable", appA.getId())
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        "Bearer " + secMgrToken.tokenValue()))
+                .andExpect(status().isForbidden());
     }
 
     private void runCoverageChecks(

@@ -1,15 +1,13 @@
 package com.company.uaa.controller.management;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.config.security.AppUserPrincipal;
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.permission.CreatePermissionRequest;
 import com.company.uaa.dto.permission.PermissionResponse;
 import com.company.uaa.dto.permission.UpdatePermissionRequest;
 import com.company.uaa.model.enums.PermissionSource;
 import com.company.uaa.model.enums.PermissionStatus;
-import com.company.uaa.repository.UserRoleRepository;
+import com.company.uaa.service.access.AppAccessGuardService;
+import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.permission.PermissionManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -32,57 +30,35 @@ import org.springframework.web.bind.annotation.*;
 public class PermissionController {
 
     private final PermissionManagementService permissionManagementService;
-    private final UserRoleRepository userRoleRepository;
+    private final AppAccessGuardService appAccessGuard;
+    private final TenantAccessGuardService tenantAccessGuard;
 
     @GetMapping
     @Operation(summary = "List application permission catalog with optional filtering")
     public ResponseEntity<List<PermissionResponse>> listPermissions(
             @PathVariable UUID appId,
-            Authentication authentication,
             @RequestParam(required = false) String group,
             @RequestParam(required = false) PermissionStatus status,
             @RequestParam(required = false) PermissionSource source) {
-
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ApiException(ErrorCode.UNAUTHORIZED, "Authentication required");
-        }
-
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof AppManagerPrincipal amp) {
-            List<PermissionResponse> permissions =
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof AppManagerPrincipal amp) {
+            appAccessGuard.requireMember(appId);
+            return ResponseEntity.ok(
                     permissionManagementService.listPermissions(
-                            appId, amp.appManagerId(), group, status, source);
-            return ResponseEntity.ok(permissions);
-        } else if (principal instanceof AppUserPrincipal aup) {
-            if (!aup.appId().equals(appId)) {
-                throw new ApiException(ErrorCode.FORBIDDEN, "Application scope mismatch");
-            }
-            boolean isTenantManager =
-                    userRoleRepository
-                            .findByUserIdAndTenantIdAndRoleName(
-                                    aup.userId(), aup.tenantId(), "TENANT_MANAGER")
-                            .isPresent();
-            if (!isTenantManager) {
-                throw new ApiException(
-                        ErrorCode.FORBIDDEN,
-                        "Tenant Manager role required to access permission catalog");
-            }
-            return ResponseEntity.ok(permissionManagementService.listActivePermissions(appId));
+                            appId, amp.appManagerId(), group, status, source));
         }
-
-        throw new ApiException(ErrorCode.FORBIDDEN, "Access forbidden");
+        tenantAccessGuard.requireTenantManagerOfApp(appId);
+        return ResponseEntity.ok(permissionManagementService.listActivePermissions(appId));
     }
 
     @PostMapping
     @Operation(summary = "Create a manual permission in the application catalog")
     public ResponseEntity<PermissionResponse> createPermission(
-            @PathVariable UUID appId,
-            @AuthenticationPrincipal AppManagerPrincipal principal,
-            @Valid @RequestBody CreatePermissionRequest request) {
-        requirePrincipal(principal);
+            @PathVariable UUID appId, @Valid @RequestBody CreatePermissionRequest request) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         PermissionResponse response =
-                permissionManagementService.createPermission(
-                        appId, principal.appManagerId(), request);
+                permissionManagementService.createPermission(appId, managerId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -91,29 +67,22 @@ public class PermissionController {
     public ResponseEntity<PermissionResponse> updatePermission(
             @PathVariable UUID appId,
             @PathVariable UUID permissionId,
-            @AuthenticationPrincipal AppManagerPrincipal principal,
             @Valid @RequestBody UpdatePermissionRequest request) {
-        requirePrincipal(principal);
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         PermissionResponse response =
                 permissionManagementService.updatePermission(
-                        appId, principal.appManagerId(), permissionId, request);
+                        appId, managerId, permissionId, request);
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{permissionId}")
     @Operation(summary = "Delete an unused manual permission")
     public ResponseEntity<Void> deletePermission(
-            @PathVariable UUID appId,
-            @PathVariable UUID permissionId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requirePrincipal(principal);
-        permissionManagementService.deletePermission(appId, principal.appManagerId(), permissionId);
+            @PathVariable UUID appId, @PathVariable UUID permissionId) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        permissionManagementService.deletePermission(appId, managerId, permissionId);
         return ResponseEntity.noContent().build();
-    }
-
-    private void requirePrincipal(AppManagerPrincipal principal) {
-        if (principal == null) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "Platform AppManager credentials required");
-        }
     }
 }
