@@ -5,10 +5,10 @@ import com.company.uaa.dto.app.CreateAppRequest;
 import com.company.uaa.dto.app.UpdateAppRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.enums.AppStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
-public class AppMapper {
+@Service
+public class AppMapper implements BaseMapper<App, AppResponse> {
 
     public App toEntity(CreateAppRequest request) {
         if (request == null) {
@@ -23,7 +23,27 @@ public class AppMapper {
         return app;
     }
 
-    public AppResponse toResponse(App app) {
+    @Override
+    public App toEntity(AppResponse response) {
+        if (response == null) {
+            return null;
+        }
+        App app = new App();
+        app.setId(response.getId());
+        app.setSlug(response.getSlug());
+        app.setName(response.getName());
+        app.setDescription(response.getDescription());
+        app.setEmailLinkBaseUrl(response.getEmailLinkBaseUrl());
+        app.setStatus(response.getStatus());
+        app.setCreatedAt(response.getCreatedAt());
+        app.setUpdatedAt(response.getUpdatedAt());
+        app.setCreatedBy(response.getCreatedBy());
+        app.setUpdatedBy(response.getUpdatedBy());
+        return app;
+    }
+
+    @Override
+    public AppResponse toDTO(App app) {
         if (app == null) {
             return null;
         }
@@ -39,6 +59,11 @@ public class AppMapper {
                 .createdBy(app.getCreatedBy())
                 .updatedBy(app.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public AppResponse toResponse(App app) {
+        return toDTO(app);
     }
 
     public void updateEntity(App app, UpdateAppRequest request) {

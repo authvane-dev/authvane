@@ -6,10 +6,10 @@ import com.company.uaa.dto.appmanager.InviteAppManagerRequest;
 import com.company.uaa.dto.appmanager.UpdateAppManagerRequest;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.enums.AppManagerStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
-public class AppManagerMapper {
+@Service
+public class AppManagerMapper implements BaseMapper<AppManager, AppManagerResponse> {
 
     public AppManager toEntity(CreateAppManagerRequest request, String passwordHash) {
         if (request == null) {
@@ -36,7 +36,27 @@ public class AppManagerMapper {
         return manager;
     }
 
-    public AppManagerResponse toResponse(AppManager manager) {
+    @Override
+    public AppManager toEntity(AppManagerResponse response) {
+        if (response == null) {
+            return null;
+        }
+        AppManager manager = new AppManager();
+        manager.setId(response.getId());
+        manager.setEmail(response.getEmail());
+        manager.setFirstName(response.getFirstName());
+        manager.setLastName(response.getLastName());
+        manager.setStatus(response.getStatus());
+        manager.setEmailVerifiedAt(response.getEmailVerifiedAt());
+        manager.setCreatedAt(response.getCreatedAt());
+        manager.setUpdatedAt(response.getUpdatedAt());
+        manager.setCreatedBy(response.getCreatedBy());
+        manager.setUpdatedBy(response.getUpdatedBy());
+        return manager;
+    }
+
+    @Override
+    public AppManagerResponse toDTO(AppManager manager) {
         if (manager == null) {
             return null;
         }
@@ -52,6 +72,11 @@ public class AppManagerMapper {
                 .createdBy(manager.getCreatedBy())
                 .updatedBy(manager.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public AppManagerResponse toResponse(AppManager manager) {
+        return toDTO(manager);
     }
 
     public void updateEntity(AppManager manager, UpdateAppManagerRequest request) {

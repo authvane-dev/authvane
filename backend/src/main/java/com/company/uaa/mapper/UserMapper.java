@@ -9,15 +9,15 @@ import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Tenant;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.enums.UserStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Component
-public class UserMapper {
+@Service
+public class UserMapper implements BaseMapper<User, UserResponse> {
 
     private final RoleMapper roleMapper;
 
@@ -56,7 +56,28 @@ public class UserMapper {
         return user;
     }
 
-    public UserResponse toResponse(User user) {
+    @Override
+    public User toEntity(UserResponse response) {
+        if (response == null) {
+            return null;
+        }
+        User user = new User();
+        user.setId(response.getId());
+        user.setEmail(response.getEmail());
+        user.setFirstName(response.getFirstName());
+        user.setLastName(response.getLastName());
+        user.setStatus(response.getStatus());
+        user.setEmailVerifiedAt(response.getEmailVerifiedAt());
+        user.setMetadata(response.getMetadata() != null ? new HashMap<>(response.getMetadata()) : new HashMap<>());
+        user.setCreatedAt(response.getCreatedAt());
+        user.setUpdatedAt(response.getUpdatedAt());
+        user.setCreatedBy(response.getCreatedBy());
+        user.setUpdatedBy(response.getUpdatedBy());
+        return user;
+    }
+
+    @Override
+    public UserResponse toDTO(User user) {
         if (user == null) {
             return null;
         }
@@ -83,6 +104,11 @@ public class UserMapper {
                 .createdBy(user.getCreatedBy())
                 .updatedBy(user.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public UserResponse toResponse(User user) {
+        return toDTO(user);
     }
 
     public void updateEntity(User user, UpdateUserRequest request) {

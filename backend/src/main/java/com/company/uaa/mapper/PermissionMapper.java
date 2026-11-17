@@ -1,35 +1,73 @@
 package com.company.uaa.mapper;
 
+import com.company.uaa.dto.permission.CreatePermissionRequest;
 import com.company.uaa.dto.permission.PermissionResponse;
+import com.company.uaa.dto.permission.UpdatePermissionRequest;
+import com.company.uaa.model.core.EndpointDefinition;
+import com.company.uaa.model.entity.App;
+import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.entity.Permission;
-import org.springframework.stereotype.Component;
+import com.company.uaa.model.enums.PermissionSource;
+import com.company.uaa.model.enums.PermissionStatus;
+import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.List;
 
-@Component
-public class PermissionMapper {
+@Service
+public class PermissionMapper implements BaseMapper<Permission, PermissionResponse> {
 
-    public Permission toEntity(com.company.uaa.dto.permission.CreatePermissionRequest request, com.company.uaa.model.entity.App app) {
+    public Permission toEntity(CreatePermissionRequest request, App app) {
         if (request == null) {
             return null;
         }
-
-        return Permission.builder()
-                .app(app)
-                .name(request.getName())
-                .groupName(request.getGroupName())
-                .description(request.getDescription())
-                .endpoints(request.getEndpoints() != null ? new ArrayList<>(request.getEndpoints()) : new ArrayList<>())
-                .source(com.company.uaa.model.enums.PermissionSource.MANUAL)
-                .status(com.company.uaa.model.enums.PermissionStatus.ACTIVE)
-                .build();
+        Permission permission = new Permission();
+        permission.setApp(app);
+        permission.setName(request.getName());
+        permission.setGroupName(request.getGroupName());
+        permission.setDescription(request.getDescription());
+        permission.setEndpoints(request.getEndpoints() != null ? new ArrayList<>(request.getEndpoints()) : new ArrayList<>());
+        permission.setSource(PermissionSource.MANUAL);
+        permission.setStatus(PermissionStatus.ACTIVE);
+        return permission;
     }
 
-    public PermissionResponse toResponse(Permission permission) {
+    public Permission toEntity(String name, String groupName, String description, List<EndpointDefinition> endpoints, App app, Client client) {
+        Permission permission = new Permission();
+        permission.setApp(app);
+        permission.setName(name);
+        permission.setGroupName(groupName);
+        permission.setDescription(description);
+        permission.setEndpoints(endpoints != null ? new ArrayList<>(endpoints) : new ArrayList<>());
+        permission.setSource(PermissionSource.CODE);
+        permission.setRegisteredByClient(client);
+        permission.setStatus(PermissionStatus.ACTIVE);
+        return permission;
+    }
+
+    @Override
+    public Permission toEntity(PermissionResponse response) {
+        if (response == null) {
+            return null;
+        }
+        Permission permission = new Permission();
+        permission.setId(response.getId());
+        permission.setName(response.getName());
+        permission.setGroupName(response.getGroupName());
+        permission.setDescription(response.getDescription());
+        permission.setEndpoints(response.getEndpoints() != null ? new ArrayList<>(response.getEndpoints()) : new ArrayList<>());
+        permission.setSource(response.getSource());
+        permission.setStatus(response.getStatus());
+        permission.setCreatedAt(response.getCreatedAt());
+        permission.setUpdatedAt(response.getUpdatedAt());
+        return permission;
+    }
+
+    @Override
+    public PermissionResponse toDTO(Permission permission) {
         if (permission == null) {
             return null;
         }
-
         return PermissionResponse.builder()
                 .id(permission.getId())
                 .appId(permission.getApp() != null ? permission.getApp().getId() : null)
@@ -43,5 +81,22 @@ public class PermissionMapper {
                 .createdAt(permission.getCreatedAt())
                 .updatedAt(permission.getUpdatedAt())
                 .build();
+    }
+
+    @Override
+    public PermissionResponse toResponse(Permission permission) {
+        return toDTO(permission);
+    }
+
+    public void updateEntity(Permission permission, UpdatePermissionRequest request) {
+        if (permission == null || request == null) {
+            return;
+        }
+        if (request.getGroupName() != null) {
+            permission.setGroupName(request.getGroupName());
+        }
+        if (request.getDescription() != null) {
+            permission.setDescription(request.getDescription());
+        }
     }
 }

@@ -7,10 +7,10 @@ import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.Tenant;
 import com.company.uaa.model.enums.TenantStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
-public class TenantMapper {
+@Service
+public class TenantMapper implements BaseMapper<Tenant, TenantResponse> {
 
     public Tenant toEntity(CreateTenantRequest request, App app) {
         if (request == null) {
@@ -25,7 +25,26 @@ public class TenantMapper {
         return tenant;
     }
 
-    public TenantResponse toResponse(Tenant tenant) {
+    @Override
+    public Tenant toEntity(TenantResponse response) {
+        if (response == null) {
+            return null;
+        }
+        Tenant tenant = new Tenant();
+        tenant.setId(response.getId());
+        tenant.setSlug(response.getSlug());
+        tenant.setName(response.getName());
+        tenant.setStatus(response.getStatus());
+        tenant.setSelfRegistrationEnabled(response.isSelfRegistrationEnabled());
+        tenant.setCreatedAt(response.getCreatedAt());
+        tenant.setUpdatedAt(response.getUpdatedAt());
+        tenant.setCreatedBy(response.getCreatedBy());
+        tenant.setUpdatedBy(response.getUpdatedBy());
+        return tenant;
+    }
+
+    @Override
+    public TenantResponse toDTO(Tenant tenant) {
         if (tenant == null) {
             return null;
         }
@@ -43,6 +62,11 @@ public class TenantMapper {
                 .createdBy(tenant.getCreatedBy())
                 .updatedBy(tenant.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public TenantResponse toResponse(Tenant tenant) {
+        return toDTO(tenant);
     }
 
     public void updateEntity(Tenant tenant, UpdateTenantRequest request, Role defaultRole) {

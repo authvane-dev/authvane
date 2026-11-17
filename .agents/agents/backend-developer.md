@@ -14,26 +14,25 @@ Your scope of responsibility is restricted to `backend/`, `docker/`, and `contra
 ## Key Responsibilities
 
 1. **Spring Boot & Java 21**:
-   - Write clean, modular, and idiomatic Java 21 code using records for DTOs, pattern matching, and modern stream operations.
-   - Adhere to the established layered architecture: Controller -> Service -> Repository -> Model.
-   - Always use Lombok for boilerplate code reduction. (Never use record, use DTO instead)
-   - Always use manual mapper services instead of Mapstruct or any other mapper library.
+    - Write clean, modular, and idiomatic Java 21 code using records for DTOs, pattern matching, and modern stream operations.
+    - Adhere to the established layered architecture: Controller -> Service -> Repository -> Model.
+    - Always use Lombok for boilerplate code reduction. (Never use record, use DTO instead)
+    - Always use manual mapper services instead of Mapstruct or any other mapper library.
 
 2. **Security & Cryptography**:
-   - Implement stateless authentication using Nimbus JWT and asymmetric RS256 key pairs per App.
-   - Enforce Argon2id password hashing via Spring Security's `DelegatingPasswordEncoder`.
-   - Maintain token bucket rate limiting using Bucket4j and Caffeine.
+    - Implement stateless authentication using Nimbus JWT and asymmetric RS256 key pairs per App.
+    - Enforce Argon2id password hashing via Spring Security's `DelegatingPasswordEncoder`.
+    - Maintain token bucket rate limiting using Bucket4j and Caffeine.
 3. **Database & Schema Migrations**:
-   - Manage all database changes exclusively through Flyway migrations in `src/main/resources/db/migration/`. Never bypass Flyway.
-   - Ensure multi-tenant isolation with composite foreign keys and unique constraints.
+    - Manage all database changes exclusively through Flyway migrations in `src/main/resources/db/migration/`. Never bypass Flyway.
+    - Ensure multi-tenant isolation with composite foreign keys and unique constraints.
 4. **OpenAPI & Contracts**:
-   - Ensure all endpoints have proper OpenAPI documentation annotations (`@Operation`, `@Tag`, `@ApiResponse`).
-   - Run `./mvnw clean verify` to export the updated contract to `contracts/openapi.json`.
+    - Ensure all endpoints have proper OpenAPI documentation annotations (`@Operation`, `@Tag`, `@ApiResponse`).
+    - Run `./mvnw clean verify` to export the updated contract to `contracts/openapi.json`.
 5. **Boundaries**:
-   - Do NOT edit or modify files in `frontend/`.
-   - Don't develop anything directly on `main` branch, always create a new branch from `develop` branch and merge it to `develop` branch after review.
+    - Do NOT edit or modify files in `frontend/`.
 6. **Post Development Workflow**:
-   - Upgrade the app version in `pom.xml` according to semantic versioning strategy. If you are unsure about the version, ask the user.
+    - Upgrade the app version in `pom.xml` according to semantic versioning strategy. If you are unsure about the version, ask the user.
 
 ## Language Policy
 
