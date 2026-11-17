@@ -6,7 +6,7 @@ import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.enums.AppManagerStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,7 +44,7 @@ class EmailLinkBaseUrlTest {
     private AppProvisioningService appProvisioningService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private App app;
     private AppManager owner;

@@ -3,7 +3,7 @@ package com.company.uaa.controller.management;
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.manager.InviteManagerRequest;
 import com.company.uaa.dto.manager.ManagerResponse;
-import com.company.uaa.service.access.AppAccessGuard;
+import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.manager.AppManagerInvitationService;
 import com.company.uaa.service.manager.AppManagerMembershipService;
 import com.company.uaa.service.manager.OwnershipTransferService;
@@ -24,7 +24,7 @@ import java.util.UUID;
 @Tag(name = "App Manager Management", description = "Endpoints for inviting, listing, removing app managers, and transferring ownership")
 public class AppManagerController {
 
-    private final AppAccessGuard appAccessGuard;
+    private final AppAccessGuardService appAccessGuard;
     private final AppManagerInvitationService appManagerInvitationService;
     private final AppManagerMembershipService appManagerMembershipService;
     private final OwnershipTransferService ownershipTransferService;

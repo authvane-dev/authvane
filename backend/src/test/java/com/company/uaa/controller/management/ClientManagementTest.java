@@ -10,7 +10,7 @@ import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -52,7 +52,7 @@ class ClientManagementTest {
     private AppProvisioningService appProvisioningService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private String issuePlatformToken(AppManager manager) {
         IssuedAccessToken token = accessTokenIssuer.issueForAppManager(manager);

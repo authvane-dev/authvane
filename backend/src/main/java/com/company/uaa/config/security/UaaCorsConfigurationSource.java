@@ -4,7 +4,7 @@ import com.company.uaa.config.UaaProperties;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.client.AllowedOriginsCache;
+import com.company.uaa.service.client.AllowedOriginsCacheService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
     private static final long PREFLIGHT_MAX_AGE_SECONDS = 600L;
 
     private final UaaProperties uaaProperties;
-    private final AllowedOriginsCache allowedOriginsCache;
+    private final AllowedOriginsCacheService allowedOriginsCache;
     private final AppRepository appRepository;
 
     @Override

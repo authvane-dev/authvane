@@ -1,5 +1,7 @@
 package com.company.uaa.service;
 
+import com.company.uaa.service.impl.SecureTokenServiceImpl;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,11 +10,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SecureTokenGeneratorTest {
 
-    private SecureTokenGenerator tokenGenerator;
+    private SecureTokenService tokenGenerator;
 
     @BeforeEach
     void setUp() {
-        tokenGenerator = new SecureTokenGenerator();
+        tokenGenerator = new SecureTokenServiceImpl();
     }
 
     @Test

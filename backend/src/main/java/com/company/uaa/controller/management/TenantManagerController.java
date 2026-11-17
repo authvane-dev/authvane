@@ -2,7 +2,7 @@ package com.company.uaa.controller.management;
 
 import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
 import com.company.uaa.dto.tenant.TenantManagerResponse;
-import com.company.uaa.service.access.TenantAccessGuard;
+import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.tenant.TenantManagerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -32,7 +32,7 @@ import java.util.UUID;
 public class TenantManagerController {
 
     private final TenantManagerService tenantManagerService;
-    private final TenantAccessGuard tenantAccessGuard;
+    private final TenantAccessGuardService tenantAccessGuard;
 
     @GetMapping
     @Operation(summary = "List tenant managers for a tenant", operationId = "listTenantManagers")

@@ -6,7 +6,7 @@ import com.company.uaa.dto.user.UpdateUserRequest;
 import com.company.uaa.dto.user.UserDetailResponse;
 import com.company.uaa.dto.user.UserListItem;
 import com.company.uaa.service.access.TenantAccessLevel;
-import com.company.uaa.service.access.TenantAccessGuard;
+import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.user.UserManagementService;
 import com.company.uaa.service.user.UserRoleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +28,7 @@ import java.util.UUID;
 @Tag(name = "User Management", description = "Endpoints for managing tenant users and role assignments")
 public class UserController {
 
-    private final TenantAccessGuard tenantAccessGuard;
+    private final TenantAccessGuardService tenantAccessGuard;
     private final UserManagementService userManagementService;
     private final UserRoleService userRoleService;
 

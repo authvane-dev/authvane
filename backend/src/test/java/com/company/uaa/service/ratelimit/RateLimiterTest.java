@@ -1,5 +1,7 @@
 package com.company.uaa.service.ratelimit;
 
+import com.company.uaa.service.ratelimit.impl.RateLimiterServiceImpl;
+
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.support.MutableClock;
@@ -15,12 +17,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class RateLimiterTest {
 
     private MutableClock clock;
-    private RateLimiter rateLimiter;
+    private RateLimiterService rateLimiter;
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.now());
-        rateLimiter = new RateLimiter(clock);
+        rateLimiter = new RateLimiterServiceImpl(clock);
     }
 
     @Test

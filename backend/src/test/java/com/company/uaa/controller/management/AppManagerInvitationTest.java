@@ -11,8 +11,8 @@ import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailSender;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.service.token.SessionSubject;
 import com.company.uaa.support.IntegrationTest;
@@ -60,10 +60,10 @@ class AppManagerInvitationTest {
     private AppProvisioningService appProvisioningService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     @MockitoBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     private String issuePlatformToken(AppManager manager) {
         IssuedAccessToken token = accessTokenIssuer.issueForAppManager(manager);

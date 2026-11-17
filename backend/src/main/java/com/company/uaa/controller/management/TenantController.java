@@ -33,7 +33,7 @@ import java.util.UUID;
 public class TenantController {
 
     private final TenantManagementService tenantManagementService;
-    private final com.company.uaa.service.access.TenantAccessGuard tenantAccessGuard;
+    private final com.company.uaa.service.access.TenantAccessGuardService tenantAccessGuard;
 
     @GetMapping
     @Operation(summary = "List tenants for an application with pagination and search")

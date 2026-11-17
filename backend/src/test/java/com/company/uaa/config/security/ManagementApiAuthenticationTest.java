@@ -4,9 +4,9 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
-import com.company.uaa.service.token.IssuerUris;
+import com.company.uaa.service.token.IssuerUriService;
 import com.company.uaa.support.IntegrationTest;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -56,13 +56,13 @@ class ManagementApiAuthenticationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     @Autowired
     private SigningKeyService signingKeyService;
 
     @Autowired
-    private IssuerUris issuerUris;
+    private IssuerUriService issuerUris;
 
     private App app;
     private Tenant tenant;
@@ -158,7 +158,7 @@ class ManagementApiAuthenticationTest {
         Instant now = Instant.now();
 
         JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
-                .type(AccessTokenIssuer.ACCESS_TOKEN_TYPE)
+                .type(AccessTokenIssuerService.ACCESS_TOKEN_TYPE)
                 .keyID(rsaKey.getKeyID())
                 .build();
 
@@ -219,7 +219,7 @@ class ManagementApiAuthenticationTest {
         Instant now = Instant.now();
 
         JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
-                .type(AccessTokenIssuer.ACCESS_TOKEN_TYPE)
+                .type(AccessTokenIssuerService.ACCESS_TOKEN_TYPE)
                 .keyID(rsaKey.getKeyID())
                 .build();
 

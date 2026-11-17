@@ -32,7 +32,7 @@ class SigningKeyServiceTest {
     private SigningKeyRepository signingKeyRepository;
 
     @Autowired
-    private PlatformKeyInitializer platformKeyInitializer;
+    private PlatformKeyInitializerService platformKeyInitializer;
 
     @Test
     @DisplayName("A value signed with the active key is verified by the published public key")

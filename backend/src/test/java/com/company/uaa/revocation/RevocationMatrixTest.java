@@ -16,7 +16,7 @@ import com.company.uaa.service.role.RoleManagementService;
 import com.company.uaa.service.role.RolePermissionService;
 import com.company.uaa.service.tenant.TenantManagementService;
 import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import com.company.uaa.service.user.UserManagementService;
@@ -111,10 +111,10 @@ class RevocationMatrixTest {
     private VerificationTokenService verificationTokenService;
 
     @Autowired
-    private com.company.uaa.service.SecureTokenGenerator secureTokenGenerator;
+    private com.company.uaa.service.SecureTokenService secureTokenGenerator;
 
     @Autowired
-    private com.company.uaa.service.ratelimit.RateLimiter rateLimiter;
+    private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
 
     @Autowired
     private com.company.uaa.service.crypto.SigningKeyService signingKeyService;

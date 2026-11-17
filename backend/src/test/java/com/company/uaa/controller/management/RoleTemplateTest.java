@@ -12,7 +12,7 @@ import com.company.uaa.model.enums.PermissionStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.PermissionRepository;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,7 +53,7 @@ class RoleTemplateTest {
     private PermissionRepository permissionRepository;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private App app1;
     private App app2;

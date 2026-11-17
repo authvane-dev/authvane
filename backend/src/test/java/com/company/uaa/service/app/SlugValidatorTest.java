@@ -1,5 +1,7 @@
 package com.company.uaa.service.app;
 
+import com.company.uaa.service.app.impl.SlugValidatorServiceImpl;
+
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
@@ -11,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SlugValidatorTest {
 
-    private final SlugValidator validator = new SlugValidator();
+    private final SlugValidatorService validator = new SlugValidatorServiceImpl();
 
     @ParameterizedTest
     @ValueSource(strings = {"app", "my-app", "app-123", "company-saas-v2", "abc"})

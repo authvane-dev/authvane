@@ -4,7 +4,7 @@ import com.company.uaa.model.entity.App;
 import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.token.IssuerUris;
+import com.company.uaa.service.token.IssuerUriService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.nimbusds.jose.JOSEObjectType;
@@ -36,7 +36,7 @@ public class UaaJwtDecoders {
 
     private final SigningKeyService signingKeyService;
     private final AppRepository appRepository;
-    private final IssuerUris issuerUris;
+    private final IssuerUriService issuerUris;
 
     private final Cache<String, JwtDecoder> decoderCache = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(5))

@@ -1,6 +1,6 @@
 package com.company.uaa.config;
 
-import com.company.uaa.service.ActorContext;
+import com.company.uaa.service.ActorContextService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Component;
@@ -11,7 +11,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AuditorProvider implements AuditorAware<String> {
 
-    private final ActorContext actorContext;
+    private final ActorContextService actorContext;
 
     @Override
     public Optional<String> getCurrentAuditor() {

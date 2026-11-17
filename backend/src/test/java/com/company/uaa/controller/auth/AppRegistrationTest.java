@@ -22,7 +22,7 @@ import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailSender;
+import com.company.uaa.service.mail.MailService;
 import com.company.uaa.service.tenant.TenantProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -83,10 +83,10 @@ class AppRegistrationTest {
     private PasswordService passwordService;
 
     @Autowired
-    private com.company.uaa.service.ratelimit.RateLimiter rateLimiter;
+    private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
 
     @MockitoBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     private App appA;
     private Tenant tenantA;

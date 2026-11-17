@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AccessTokenIssuerTest {
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     @Autowired
     private SigningKeyService signingKeyService;

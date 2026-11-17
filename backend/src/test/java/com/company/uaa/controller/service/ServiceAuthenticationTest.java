@@ -8,7 +8,7 @@ import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.client.ClientManagementService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +45,7 @@ class ServiceAuthenticationTest {
     private ClientManagementService clientManagementService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private App app1;
     private App app2;

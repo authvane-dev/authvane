@@ -47,7 +47,7 @@ class UnverifiedSignupCleanupJobTest {
     private AppProvisioningService appProvisioningService;
 
     @Autowired
-    private UnverifiedSignupCleanupJob cleanupJob;
+    private UnverifiedSignupCleanupService cleanupJob;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

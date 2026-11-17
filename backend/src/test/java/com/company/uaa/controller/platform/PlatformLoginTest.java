@@ -47,7 +47,7 @@ class PlatformLoginTest {
     private AuditEventRepository auditEventRepository;
 
     @Autowired
-    private com.company.uaa.service.ratelimit.RateLimiter rateLimiter;
+    private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {

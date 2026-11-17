@@ -1,5 +1,7 @@
 package com.company.uaa.service.token;
 
+import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
+
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -14,7 +16,7 @@ import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.TenantRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
-import com.company.uaa.service.SecureTokenGenerator;
+import com.company.uaa.service.SecureTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +48,7 @@ class VerificationTokenServiceTest {
     private TenantRepository tenantRepository;
 
     @Autowired
-    private SecureTokenGenerator secureTokenGenerator;
+    private SecureTokenService secureTokenGenerator;
 
     @Autowired
     private UaaProperties uaaProperties;
@@ -104,7 +106,7 @@ class VerificationTokenServiceTest {
         VerificationOwner.UserOwner owner = new VerificationOwner.UserOwner(user.getId());
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        VerificationTokenService serviceWithClock = new VerificationTokenService(
+        VerificationTokenService serviceWithClock = new VerificationTokenServiceImpl(
                 verificationTokenRepository,
                 userRepository,
                 null,

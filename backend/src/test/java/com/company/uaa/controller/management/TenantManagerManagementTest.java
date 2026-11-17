@@ -11,8 +11,8 @@ import com.company.uaa.model.enums.UserStatus;
 import com.company.uaa.model.enums.VerificationTokenType;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.mail.MailSender;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -79,13 +79,13 @@ class TenantManagerManagementTest {
     private AuditEventRepository auditEventRepository;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     @Autowired
     private com.company.uaa.service.PasswordService passwordService;
 
     @MockitoSpyBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     private App app;
     private Tenant tenant1;

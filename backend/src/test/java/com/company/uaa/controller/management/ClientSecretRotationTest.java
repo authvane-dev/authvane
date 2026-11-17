@@ -9,8 +9,8 @@ import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.client.ClientAuthenticator;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.client.ClientAuthenticatorService;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,10 +51,10 @@ class ClientSecretRotationTest {
     private AppProvisioningService appProvisioningService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     @Autowired
-    private ClientAuthenticator clientAuthenticator;
+    private ClientAuthenticatorService clientAuthenticator;
 
     private String issuePlatformToken(AppManager manager) {
         IssuedAccessToken token = accessTokenIssuer.issueForAppManager(manager);

@@ -9,7 +9,7 @@ import com.company.uaa.model.enums.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailSender;
+import com.company.uaa.service.mail.MailService;
 import com.company.uaa.service.token.RefreshTokenService;
 import com.company.uaa.service.token.SessionSubject;
 import com.company.uaa.service.token.VerificationOwner;
@@ -56,7 +56,7 @@ class PlatformPasswordResetTest {
     private RefreshTokenService refreshTokenService;
 
     @MockitoBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     @Test
     @DisplayName("Forgot password returns 202 for both registered and unregistered email; sends email only to registered")

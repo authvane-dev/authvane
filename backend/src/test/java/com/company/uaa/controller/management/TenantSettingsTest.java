@@ -21,7 +21,7 @@ import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -81,7 +81,7 @@ class TenantSettingsTest {
     private PasswordService passwordService;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private App app;
     private Tenant tenantA;

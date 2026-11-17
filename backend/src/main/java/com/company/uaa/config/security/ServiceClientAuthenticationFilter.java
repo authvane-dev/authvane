@@ -3,9 +3,9 @@ package com.company.uaa.config.security;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.model.entity.App;
-import com.company.uaa.service.app.AppResolver;
+import com.company.uaa.service.app.AppResolverService;
 import com.company.uaa.service.client.AuthenticatedClient;
-import com.company.uaa.service.client.ClientAuthenticator;
+import com.company.uaa.service.client.ClientAuthenticatorService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -37,8 +37,8 @@ public class ServiceClientAuthenticationFilter extends OncePerRequestFilter {
     private static final Pattern SERVICE_PATH_PATTERN = Pattern.compile("^/([^/]+)/service(?:/.*)?$");
     private static final String PROBLEM_BASE_URL = "https://uaa.company.com/problems/";
 
-    private final AppResolver appResolver;
-    private final ClientAuthenticator clientAuthenticator;
+    private final AppResolverService appResolver;
+    private final ClientAuthenticatorService clientAuthenticator;
     private final ObjectMapper objectMapper;
 
     @Override

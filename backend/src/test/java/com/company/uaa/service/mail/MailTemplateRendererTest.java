@@ -1,5 +1,7 @@
 package com.company.uaa.service.mail;
 
+import com.company.uaa.service.mail.impl.MailTemplateServiceImpl;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MailTemplateRendererTest {
 
-    private MailTemplateRenderer renderer;
+    private MailTemplateService renderer;
 
     @BeforeEach
     void setUp() {
@@ -26,7 +28,7 @@ class MailTemplateRendererTest {
         SpringTemplateEngine templateEngine = new SpringTemplateEngine();
         templateEngine.setTemplateResolver(resolver);
 
-        renderer = new MailTemplateRenderer(templateEngine);
+        renderer = new MailTemplateServiceImpl(templateEngine);
     }
 
     @Test

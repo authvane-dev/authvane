@@ -1,5 +1,7 @@
 package com.company.uaa.service.crypto;
 
+import com.company.uaa.service.cleanup.impl.SigningKeyRetirementServiceImpl;
+
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.SigningKey;
@@ -7,7 +9,7 @@ import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.model.enums.SigningKeyStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.cleanup.SigningKeyRetirementJob;
+import com.company.uaa.service.cleanup.SigningKeyRetirementService;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -80,7 +82,7 @@ class SigningKeyRotationTest {
         SigningKey replacementKey = signingKeyService.rotate(app.getId());
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        SigningKeyRetirementJob retirementJob = new SigningKeyRetirementJob(signingKeyRepository, uaaProperties, mutableClock);
+        SigningKeyRetirementService retirementJob = new SigningKeyRetirementServiceImpl(signingKeyRepository, uaaProperties, mutableClock);
 
         // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL + 5m skew = 15m)
         int retiredCount = retirementJob.retireEligibleKeys();
