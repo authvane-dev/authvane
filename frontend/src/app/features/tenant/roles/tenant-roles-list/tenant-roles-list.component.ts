@@ -1,16 +1,22 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TenantRoleService } from '../../../../services/tenant';
 import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
 import { PermissionPickerComponent } from '../../../../shared/components/permission-picker/permission-picker.component';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-roles-list',
   standalone: true,
-  imports: [CommonModule, TenantRoleDialogComponent, PermissionPickerComponent],
+  imports: [
+    CommonModule,
+    TenantRoleDialogComponent,
+    PermissionPickerComponent,
+    ConfirmDialogComponent,
+  ],
   templateUrl: './tenant-roles-list.component.html',
   styleUrl: './tenant-roles-list.component.css',
 })
@@ -18,8 +24,8 @@ export class TenantRolesListComponent implements OnInit {
   private tenantRoleService = inject(TenantRoleService);
   private route = inject(ActivatedRoute);
 
-  @Input() appIdInput?: string;
-  @Input() tenantIdInput?: string;
+  readonly appId = input<string | undefined>(undefined);
+  readonly tenantId = input<string | undefined>(undefined);
 
   resolvedAppId = signal<string>('');
   resolvedTenantId = signal<string>('');
@@ -39,29 +45,29 @@ export class TenantRolesListComponent implements OnInit {
   managingRole = signal<RoleResponse | null>(null);
   selectedPermissionIds = signal<string[]>([]);
 
+  confirmDeleteOpen = signal<boolean>(false);
+  roleToDelete = signal<RoleResponse | null>(null);
+
   ngOnInit(): void {
+    this.resolveContext();
+  }
+
+  private resolveContext(): void {
+    const routeAppId = this.appId();
+    const routeTenantId = this.tenantId();
+    if (routeAppId && routeTenantId) {
+      this.resolvedAppId.set(routeAppId);
+      this.resolvedTenantId.set(routeTenantId);
+      this.loadRoles();
+      return;
+    }
     this.tenantRoleService.getMe().subscribe({
-      next: (meData) => {
-        const appId =
-          this.appIdInput || this.route.snapshot.paramMap.get('appId') || meData.appId || '';
-        const tenantId =
-          this.tenantIdInput ||
-          this.route.snapshot.paramMap.get('tenantId') ||
-          meData.tenantId ||
-          '';
-        this.resolvedAppId.set(appId);
-        this.resolvedTenantId.set(tenantId);
-
+      next: (me) => {
+        this.resolvedAppId.set(me.appId ?? '');
+        this.resolvedTenantId.set(me.tenantId ?? '');
         this.loadRoles();
       },
-      error: () => {
-        const appId = this.appIdInput || this.route.snapshot.paramMap.get('appId') || '';
-        const tenantId = this.tenantIdInput || this.route.snapshot.paramMap.get('tenantId') || '';
-        this.resolvedAppId.set(appId);
-        this.resolvedTenantId.set(tenantId);
-
-        this.loadRoles();
-      },
+      error: (err) => this.errorMessage.set(problemMessage(err, 'Failed to load your profile.')),
     });
   }
 
@@ -175,22 +181,25 @@ export class TenantRolesListComponent implements OnInit {
   }
 
   onDeleteRole(role: RoleResponse): void {
-    if (
-      !confirm(
-        `Are you sure you want to delete role ${role.name}? This will revoke it from all assigned users.`,
-      )
-    ) {
-      return;
-    }
+    this.roleToDelete.set(role);
+    this.confirmDeleteOpen.set(true);
+  }
+
+  onConfirmDelete(): void {
+    const role = this.roleToDelete();
+    if (!role?.id) return;
 
     this.tenantRoleService
-      .deleteRole(this.resolvedAppId(), this.resolvedTenantId(), role.id!)
+      .deleteRole(this.resolvedAppId(), this.resolvedTenantId(), role.id)
       .subscribe({
         next: () => {
+          this.confirmDeleteOpen.set(false);
+          this.roleToDelete.set(null);
           this.successMessage.set(`Role ${role.name} deleted successfully.`);
           this.loadRoles();
         },
         error: (err) => {
+          this.confirmDeleteOpen.set(false);
           this.errorMessage.set(problemMessage(err, 'Failed to delete role.'));
         },
       });

@@ -1,0 +1,172 @@
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Tenant Settings</h2>
+    <p class="text-sm text-neutral-500">
+      Configure tenant details, default roles, and tenant status.
+    </p>
+  </div>
+
+  @if (errorMessage()) {
+    <div
+      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- General Settings Form -->
+  <app-card>
+    <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="space-y-4">
+      <div class="space-y-1">
+        <label appLabel for="tenant-name">Tenant Name</label>
+        <input
+          appInput
+          id="tenant-name"
+          type="text"
+          formControlName="name"
+          placeholder="e.g. Acme Corporation"
+          class="w-full"
+        />
+      </div>
+
+      <div class="space-y-1">
+        <label appLabel for="default-role">Default Role for New Users</label>
+        <select
+          id="default-role"
+          formControlName="defaultRoleId"
+          class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+        >
+          <option [ngValue]="null">No default role</option>
+          @for (role of selectableRoles; track role.id) {
+            <option [value]="role.id">{{ role.name }}</option>
+          }
+        </select>
+        <p class="text-xs text-muted-foreground">
+          Assigned automatically to users who register via self-registration or invitation.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        <input
+          type="checkbox"
+          id="self-registration"
+          formControlName="selfRegistrationEnabled"
+          class="rounded border-input text-primary focus:ring-primary"
+        />
+        <label appLabel for="self-registration" class="cursor-pointer text-sm font-normal">
+          Allow users to self-register into this tenant
+        </label>
+      </div>
+
+      <div class="flex justify-end pt-4">
+        <button
+          type="submit"
+          appButton
+          variant="default"
+          [disabled]="isSaving() || settingsForm.invalid"
+        >
+          {{ isSaving() ? 'Saving...' : 'Save Settings' }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+
+  <!-- Tenant Status Section -->
+  <app-card>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+          Tenant Status
+        </h3>
+        <p class="text-sm text-neutral-500">
+          Manage lifecycle and operational status of this tenant.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="font-medium text-neutral-900 dark:text-neutral-100">
+            Current Status: {{ store.tenant()?.status }}
+          </div>
+          @if (store.tenant()?.status === 'ACTIVE') {
+            <p class="text-xs text-neutral-500">
+              Users can sign in and access the application. Disable the tenant before deleting it.
+            </p>
+          } @else {
+            <p class="text-xs text-neutral-500">
+              Tenant is inactive. Users cannot sign in. You can re-enable or permanently delete it.
+            </p>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          @if (store.tenant()?.status === 'ACTIVE') {
+            <button
+              type="button"
+              appButton
+              variant="destructive"
+              size="sm"
+              [disabled]="isActionLoading()"
+              (click)="confirmDisableOpen.set(true)"
+            >
+              Disable Tenant
+            </button>
+          } @else {
+            <button
+              type="button"
+              appButton
+              variant="default"
+              size="sm"
+              [disabled]="isActionLoading()"
+              (click)="confirmEnableOpen.set(true)"
+            >
+              Enable Tenant
+            </button>
+            <button
+              type="button"
+              appButton
+              variant="destructive"
+              size="sm"
+              [disabled]="isActionLoading()"
+              (click)="confirmDeleteOpen.set(true)"
+            >
+              Delete Tenant
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </app-card>
+
+  <!-- Confirm Dialogs -->
+  <app-confirm-dialog
+    [open]="confirmDisableOpen()"
+    (openChange)="confirmDisableOpen.set($event)"
+    title="Disable tenant"
+    description="All sessions of this tenant's users will be revoked and they will not be able to sign in."
+    confirmLabel="Disable"
+    variant="destructive"
+    (confirmed)="onDisable()"
+  />
+
+  <app-confirm-dialog
+    [open]="confirmEnableOpen()"
+    (openChange)="confirmEnableOpen.set($event)"
+    title="Enable tenant"
+    description="Users of this tenant will be able to sign in again."
+    confirmLabel="Enable"
+    variant="default"
+    (confirmed)="onEnable()"
+  />
+
+  <app-confirm-dialog
+    [open]="confirmDeleteOpen()"
+    (openChange)="confirmDeleteOpen.set($event)"
+    title="Delete tenant"
+    description="All users, roles and sessions of this tenant will be permanently deleted."
+    confirmLabel="Delete"
+    variant="destructive"
+    [confirmationText]="store.tenant()?.slug || null"
+    (confirmed)="onDelete()"
+  />
+</div>
