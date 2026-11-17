@@ -12,6 +12,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class VerifyEmailRequest {
 
-    @NotBlank
-    private String token;
+    @NotBlank private String token;
 }

@@ -1,6 +1,9 @@
 package com.company.uaa.controller.error;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -14,13 +17,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -29,9 +27,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String PROBLEM_BASE_URL = "https://uaa.company.com/problems/";
 
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<ProblemDetail> handleApiException(ApiException ex, HttpServletRequest request) {
+    public ResponseEntity<ProblemDetail> handleApiException(
+            ApiException ex, HttpServletRequest request) {
         ErrorCode errorCode = ex.getErrorCode();
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.getHttpStatus(), ex.getMessage());
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(errorCode.getHttpStatus(), ex.getMessage());
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());
@@ -57,7 +57,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
 
         ErrorCode errorCode = ErrorCode.VALIDATION_FAILED;
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed for one or more fields");
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(
+                        HttpStatus.BAD_REQUEST, "Validation failed for one or more fields");
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());
@@ -77,7 +79,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex) {
         ErrorCode errorCode = ErrorCode.FORBIDDEN;
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());
@@ -90,7 +93,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException ex) {
         ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());
@@ -105,7 +109,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Unhandled unexpected exception occurred", ex);
 
         ErrorCode errorCode = ErrorCode.INTERNAL_ERROR;
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An internal server error occurred");
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(
+                        HttpStatus.INTERNAL_SERVER_ERROR, "An internal server error occurred");
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());

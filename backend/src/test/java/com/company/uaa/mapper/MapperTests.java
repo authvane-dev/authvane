@@ -1,5 +1,7 @@
 package com.company.uaa.mapper;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.company.uaa.dto.app.AppResponse;
 import com.company.uaa.dto.app.CreateAppRequest;
 import com.company.uaa.dto.app.UpdateAppRequest;
@@ -9,7 +11,6 @@ import com.company.uaa.dto.appmanager.InviteAppManagerRequest;
 import com.company.uaa.dto.audit.AuditEventResponse;
 import com.company.uaa.dto.audit.CreateAuditEventRequest;
 import com.company.uaa.dto.permission.CreatePermissionRequest;
-import com.company.uaa.dto.permission.EndpointDefinitionDto;
 import com.company.uaa.dto.permission.PermissionResponse;
 import com.company.uaa.dto.role.CreateRoleRequest;
 import com.company.uaa.dto.role.RoleResponse;
@@ -31,17 +32,14 @@ import com.company.uaa.model.enums.AppManagerStatus;
 import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.model.enums.RevocationReason;
 import com.company.uaa.model.enums.VerificationTokenType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class MapperTests {
 
@@ -79,12 +77,13 @@ class MapperTests {
     @Test
     @DisplayName("AppMapper should map CreateAppRequest to App and App to AppResponse")
     void testAppMapper() {
-        CreateAppRequest request = CreateAppRequest.builder()
-                .slug("acme-app")
-                .name("Acme Application")
-                .description("Acme app description")
-                .emailLinkBaseUrl("https://acme.com/auth")
-                .build();
+        CreateAppRequest request =
+                CreateAppRequest.builder()
+                        .slug("acme-app")
+                        .name("Acme Application")
+                        .description("Acme app description")
+                        .emailLinkBaseUrl("https://acme.com/auth")
+                        .build();
         App entity = appMapper.toEntity(request);
 
         assertNotNull(entity);
@@ -100,11 +99,12 @@ class MapperTests {
         assertEquals(entity.getId(), response.getId());
         assertEquals("acme-app", response.getSlug());
 
-        UpdateAppRequest updateRequest = UpdateAppRequest.builder()
-                .name("New Name")
-                .description("New Desc")
-                .status(AppStatus.DISABLED)
-                .build();
+        UpdateAppRequest updateRequest =
+                UpdateAppRequest.builder()
+                        .name("New Name")
+                        .description("New Desc")
+                        .status(AppStatus.DISABLED)
+                        .build();
         appMapper.updateEntity(entity, updateRequest);
         assertEquals("New Name", entity.getName());
         assertEquals("New Desc", entity.getDescription());
@@ -114,12 +114,13 @@ class MapperTests {
     @Test
     @DisplayName("AppManagerMapper should map create and invite requests")
     void testAppManagerMapper() {
-        CreateAppManagerRequest createReq = CreateAppManagerRequest.builder()
-                .email("admin@acme.com")
-                .password("pass1234")
-                .firstName("John")
-                .lastName("Doe")
-                .build();
+        CreateAppManagerRequest createReq =
+                CreateAppManagerRequest.builder()
+                        .email("admin@acme.com")
+                        .password("pass1234")
+                        .firstName("John")
+                        .lastName("Doe")
+                        .build();
         AppManager manager = appManagerMapper.toEntity(createReq, "hashed_pw");
 
         assertNotNull(manager);
@@ -127,12 +128,13 @@ class MapperTests {
         assertEquals("hashed_pw", manager.getPasswordHash());
         assertEquals(AppManagerStatus.PENDING_VERIFICATION, manager.getStatus());
 
-        InviteAppManagerRequest inviteReq = InviteAppManagerRequest.builder()
-                .appId(UUID.randomUUID())
-                .email("invited@acme.com")
-                .firstName("Jane")
-                .lastName("Smith")
-                .build();
+        InviteAppManagerRequest inviteReq =
+                InviteAppManagerRequest.builder()
+                        .appId(UUID.randomUUID())
+                        .email("invited@acme.com")
+                        .firstName("Jane")
+                        .lastName("Smith")
+                        .build();
         AppManager invited = appManagerMapper.toEntity(inviteReq);
         assertEquals("invited@acme.com", invited.getEmail());
         assertEquals(AppManagerStatus.INVITED, invited.getStatus());
@@ -149,14 +151,18 @@ class MapperTests {
         App app = new App();
         app.setId(UUID.randomUUID());
 
-        List<com.company.uaa.model.core.EndpointDefinition> endpoints = List.of(new com.company.uaa.model.core.EndpointDefinition("GET", "/api/v1/invoices"));
-        CreatePermissionRequest req = CreatePermissionRequest.builder()
-                .appId(app.getId())
-                .name("invoice:read")
-                .groupName("Invoices")
-                .description("Read invoices")
-                .endpoints(endpoints)
-                .build();
+        List<com.company.uaa.model.core.EndpointDefinition> endpoints =
+                List.of(
+                        new com.company.uaa.model.core.EndpointDefinition(
+                                "GET", "/api/v1/invoices"));
+        CreatePermissionRequest req =
+                CreatePermissionRequest.builder()
+                        .appId(app.getId())
+                        .name("invoice:read")
+                        .groupName("Invoices")
+                        .description("Read invoices")
+                        .endpoints(endpoints)
+                        .build();
 
         Permission permission = permissionMapper.toEntity(req, app);
         assertEquals("invoice:read", permission.getName());
@@ -175,12 +181,13 @@ class MapperTests {
         App app = new App();
         app.setId(UUID.randomUUID());
 
-        CreateTenantRequest tenantReq = CreateTenantRequest.builder()
-                .appId(app.getId())
-                .slug("tenant-alpha")
-                .name("Tenant Alpha")
-                .selfRegistrationEnabled(true)
-                .build();
+        CreateTenantRequest tenantReq =
+                CreateTenantRequest.builder()
+                        .appId(app.getId())
+                        .slug("tenant-alpha")
+                        .name("Tenant Alpha")
+                        .selfRegistrationEnabled(true)
+                        .build();
         Tenant tenant = tenantMapper.toEntity(tenantReq, app);
         tenant.setId(UUID.randomUUID());
 
@@ -193,13 +200,14 @@ class MapperTests {
         assertEquals("tenant-alpha", tenantRes.getSlug());
         assertEquals("USER", tenantRes.getDefaultRoleName());
 
-        CreateRoleRequest roleReq = CreateRoleRequest.builder()
-                .appId(app.getId())
-                .tenantId(tenant.getId())
-                .name("EDITOR")
-                .description("Editor role")
-                .permissionIds(Set.of())
-                .build();
+        CreateRoleRequest roleReq =
+                CreateRoleRequest.builder()
+                        .appId(app.getId())
+                        .tenantId(tenant.getId())
+                        .name("EDITOR")
+                        .description("Editor role")
+                        .permissionIds(Set.of())
+                        .build();
         Role role = roleMapper.toEntity(roleReq, app, tenant);
         role.setId(UUID.randomUUID());
 
@@ -217,16 +225,17 @@ class MapperTests {
         Tenant tenant = new Tenant();
         tenant.setId(UUID.randomUUID());
 
-        CreateUserRequest req = CreateUserRequest.builder()
-                .appId(app.getId())
-                .tenantId(tenant.getId())
-                .email("user@tenant.com")
-                .password("secret")
-                .firstName("Alice")
-                .lastName("Wonderland")
-                .roleIds(Set.of())
-                .metadata(Map.of("department", "Engineering"))
-                .build();
+        CreateUserRequest req =
+                CreateUserRequest.builder()
+                        .appId(app.getId())
+                        .tenantId(tenant.getId())
+                        .email("user@tenant.com")
+                        .password("secret")
+                        .firstName("Alice")
+                        .lastName("Wonderland")
+                        .roleIds(Set.of())
+                        .metadata(Map.of("department", "Engineering"))
+                        .build();
 
         User user = userMapper.toEntity(req, app, tenant, "hashed_pw");
         user.setId(UUID.randomUUID());
@@ -270,15 +279,16 @@ class MapperTests {
         assertEquals(vt.getId(), vtRes.getId());
         assertEquals(VerificationTokenType.EMAIL_VERIFICATION, vtRes.getTokenType());
 
-        CreateAuditEventRequest auditReq = CreateAuditEventRequest.builder()
-                .appId(UUID.randomUUID())
-                .tenantId(UUID.randomUUID())
-                .actor("SYSTEM")
-                .eventType("LOGIN_SUCCEEDED")
-                .targetType("USER")
-                .targetId(UUID.randomUUID())
-                .details(Map.of("ip", "127.0.0.1"))
-                .build();
+        CreateAuditEventRequest auditReq =
+                CreateAuditEventRequest.builder()
+                        .appId(UUID.randomUUID())
+                        .tenantId(UUID.randomUUID())
+                        .actor("SYSTEM")
+                        .eventType("LOGIN_SUCCEEDED")
+                        .targetType("USER")
+                        .targetId(UUID.randomUUID())
+                        .details(Map.of("ip", "127.0.0.1"))
+                        .build();
         AuditEvent event = auditEventMapper.toEntity(auditReq);
         event.setId(UUID.randomUUID());
 

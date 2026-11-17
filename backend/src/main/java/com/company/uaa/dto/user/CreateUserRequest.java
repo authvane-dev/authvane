@@ -4,14 +4,13 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -19,15 +18,11 @@ import java.util.UUID;
 @Builder
 public class CreateUserRequest {
 
-    @NotNull
-    private UUID appId;
+    @NotNull private UUID appId;
 
-    @NotNull
-    private UUID tenantId;
+    @NotNull private UUID tenantId;
 
-    @NotBlank
-    @Email
-    private String email;
+    @NotBlank @Email private String email;
 
     @NotBlank
     @Size(min = 8, max = 100)

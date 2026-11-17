@@ -6,5 +6,6 @@ import java.util.UUID;
 
 public interface AppManagerMembershipService {
     public List<ManagerResponse> listManagers(UUID appId);
+
     public void removeManager(UUID appId, UUID callerManagerId, UUID targetManagerId);
 }

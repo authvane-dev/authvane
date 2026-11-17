@@ -1,28 +1,25 @@
 package com.company.uaa.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.company.uaa.model.entity.AuditEvent;
 import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.support.IntegrationTest;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 @IntegrationTest
 class AuditEventServiceTest {
 
-    @Autowired
-    private AuditEventService auditEventService;
+    @Autowired private AuditEventService auditEventService;
 
-    @Autowired
-    private AuditEventRepository auditEventRepository;
+    @Autowired private AuditEventRepository auditEventRepository;
 
     @BeforeEach
     void setUp() {
@@ -36,14 +33,14 @@ class AuditEventServiceTest {
         UUID tenantId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
 
-        AuditEvent event = auditEventService.record(
-                appId,
-                tenantId,
-                AuditEventType.LOGIN_SUCCEEDED,
-                "USER",
-                targetId,
-                Map.of("ip", "127.0.0.1", "browser", "Chrome")
-        );
+        AuditEvent event =
+                auditEventService.record(
+                        appId,
+                        tenantId,
+                        AuditEventType.LOGIN_SUCCEEDED,
+                        "USER",
+                        targetId,
+                        Map.of("ip", "127.0.0.1", "browser", "Chrome"));
 
         assertNotNull(event.getId());
         assertEquals("SYSTEM", event.getActor());
@@ -62,14 +59,14 @@ class AuditEventServiceTest {
         UUID appId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
 
-        AuditEvent event = auditEventService.recordInNewTransaction(
-                appId,
-                null,
-                AuditEventType.LOGIN_FAILED,
-                "APP_MANAGER",
-                targetId,
-                Map.of("reason", "bad_password")
-        );
+        AuditEvent event =
+                auditEventService.recordInNewTransaction(
+                        appId,
+                        null,
+                        AuditEventType.LOGIN_FAILED,
+                        "APP_MANAGER",
+                        targetId,
+                        Map.of("reason", "bad_password"));
 
         assertNotNull(event.getId());
         List<AuditEvent> saved = auditEventRepository.findByAppIdOrderByCreatedAtDesc(appId);

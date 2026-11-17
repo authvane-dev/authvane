@@ -2,7 +2,6 @@ package com.company.uaa.dto.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.net.URI;
 
 public class OriginValidator implements ConstraintValidator<ValidOrigin, String> {
@@ -24,7 +23,8 @@ public class OriginValidator implements ConstraintValidator<ValidOrigin, String>
                 return false;
             }
 
-            // Must be HTTPS or http://localhost (or localhost IPv4/IPv6 if applicable, but spec says http://localhost)
+            // Must be HTTPS or http://localhost (or localhost IPv4/IPv6 if applicable, but spec
+            // says http://localhost)
             if ("http".equalsIgnoreCase(scheme)) {
                 if (!"localhost".equalsIgnoreCase(host) && !"127.0.0.1".equalsIgnoreCase(host)) {
                     return false;

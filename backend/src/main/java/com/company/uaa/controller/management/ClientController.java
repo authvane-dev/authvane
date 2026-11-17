@@ -7,18 +7,19 @@ import com.company.uaa.service.client.ClientManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/apps/{appId}/clients")
 @RequiredArgsConstructor
-@Tag(name = "Client Management", description = "Endpoints for managing confidential and public clients of an application")
+@Tag(
+        name = "Client Management",
+        description = "Endpoints for managing confidential and public clients of an application")
 public class ClientController {
 
     private final AppAccessGuardService appAccessGuard;
@@ -35,8 +36,7 @@ public class ClientController {
     @GetMapping("/{clientId}")
     @Operation(summary = "Get a client by ID")
     public ResponseEntity<ClientResponse> getClient(
-            @PathVariable("appId") UUID appId,
-            @PathVariable("clientId") String clientId) {
+            @PathVariable("appId") UUID appId, @PathVariable("clientId") String clientId) {
         appAccessGuard.requireMember(appId);
         ClientResponse client = clientManagementService.getClient(appId, clientId);
         return ResponseEntity.ok(client);
@@ -45,12 +45,12 @@ public class ClientController {
     @PostMapping
     @Operation(summary = "Create a new client for an application")
     public ResponseEntity<ClientCreatedResponse> createClient(
-            @PathVariable("appId") UUID appId,
-            @Valid @RequestBody CreateClientRequest request) {
+            @PathVariable("appId") UUID appId, @Valid @RequestBody CreateClientRequest request) {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
-        ClientCreatedResponse response = clientManagementService.createClient(appId, principal.appManagerId(), request);
+        ClientCreatedResponse response =
+                clientManagementService.createClient(appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -63,27 +63,28 @@ public class ClientController {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
-        ClientResponse response = clientManagementService.updateClient(appId, principal.appManagerId(), clientId, request);
+        ClientResponse response =
+                clientManagementService.updateClient(
+                        appId, principal.appManagerId(), clientId, request);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{clientId}/rotate-secret")
     @Operation(summary = "Rotate confidential client secret")
     public ResponseEntity<ClientSecretResponse> rotateSecret(
-            @PathVariable("appId") UUID appId,
-            @PathVariable("clientId") String clientId) {
+            @PathVariable("appId") UUID appId, @PathVariable("clientId") String clientId) {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
-        ClientSecretResponse response = clientManagementService.rotateSecret(appId, principal.appManagerId(), clientId);
+        ClientSecretResponse response =
+                clientManagementService.rotateSecret(appId, principal.appManagerId(), clientId);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{clientId}/disable")
     @Operation(summary = "Disable client and revoke active refresh tokens")
     public ResponseEntity<Void> disableClient(
-            @PathVariable("appId") UUID appId,
-            @PathVariable("clientId") String clientId) {
+            @PathVariable("appId") UUID appId, @PathVariable("clientId") String clientId) {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
@@ -94,8 +95,7 @@ public class ClientController {
     @PostMapping("/{clientId}/enable")
     @Operation(summary = "Enable client")
     public ResponseEntity<Void> enableClient(
-            @PathVariable("appId") UUID appId,
-            @PathVariable("clientId") String clientId) {
+            @PathVariable("appId") UUID appId, @PathVariable("clientId") String clientId) {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
@@ -106,8 +106,7 @@ public class ClientController {
     @DeleteMapping("/{clientId}")
     @Operation(summary = "Delete client")
     public ResponseEntity<Void> deleteClient(
-            @PathVariable("appId") UUID appId,
-            @PathVariable("clientId") String clientId) {
+            @PathVariable("appId") UUID appId, @PathVariable("clientId") String clientId) {
         appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 

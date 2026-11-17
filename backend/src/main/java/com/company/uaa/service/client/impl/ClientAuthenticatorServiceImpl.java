@@ -1,7 +1,5 @@
 package com.company.uaa.service.client.impl;
 
-import com.company.uaa.service.client.AuthenticatedClient;
-
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.model.entity.Client;
@@ -9,6 +7,7 @@ import com.company.uaa.model.enums.ClientStatus;
 import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.client.AuthenticatedClient;
 import com.company.uaa.service.client.ClientAuthenticatorService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -29,15 +28,21 @@ public class ClientAuthenticatorServiceImpl implements ClientAuthenticatorServic
     private final SecureTokenService secureTokenGenerator;
 
     @Transactional(readOnly = true)
-    public AuthenticatedClient authenticate(UUID appId, String clientIdOrNull, String authorizationHeaderOrNull, String originHeaderOrNull) {
-        if (authorizationHeaderOrNull != null && authorizationHeaderOrNull.trim().regionMatches(true, 0, "Basic ", 0, 6)) {
+    public AuthenticatedClient authenticate(
+            UUID appId,
+            String clientIdOrNull,
+            String authorizationHeaderOrNull,
+            String originHeaderOrNull) {
+        if (authorizationHeaderOrNull != null
+                && authorizationHeaderOrNull.trim().regionMatches(true, 0, "Basic ", 0, 6)) {
             return authenticateConfidential(appId, authorizationHeaderOrNull);
         }
         return authenticatePublic(appId, clientIdOrNull, originHeaderOrNull);
     }
 
     @Transactional(readOnly = true)
-    public AuthenticatedClient authenticatePublic(UUID appId, String clientId, String originHeaderOrNull) {
+    public AuthenticatedClient authenticatePublic(
+            UUID appId, String clientId, String originHeaderOrNull) {
         if (clientId == null || clientId.isBlank()) {
             throw new ApiException(ErrorCode.INVALID_CLIENT, "Client ID is required");
         }
@@ -49,7 +54,8 @@ public class ClientAuthenticatorServiceImpl implements ClientAuthenticatorServic
 
         Client client = clientOpt.get();
         if (!client.getApp().getId().equals(appId)) {
-            throw new ApiException(ErrorCode.INVALID_CLIENT, "Client does not belong to application");
+            throw new ApiException(
+                    ErrorCode.INVALID_CLIENT, "Client does not belong to application");
         }
 
         if (client.getStatus() != ClientStatus.ACTIVE) {
@@ -67,25 +73,33 @@ public class ClientAuthenticatorServiceImpl implements ClientAuthenticatorServic
                 origin = origin.substring(0, origin.length() - 1);
             }
 
-            boolean originAllowed = client.getAllowedOrigins() != null && client.getAllowedOrigins().contains(origin);
+            boolean originAllowed =
+                    client.getAllowedOrigins() != null
+                            && client.getAllowedOrigins().contains(origin);
             if (!originAllowed) {
-                throw new ApiException(ErrorCode.ORIGIN_NOT_ALLOWED, "Origin not allowed: " + origin);
+                throw new ApiException(
+                        ErrorCode.ORIGIN_NOT_ALLOWED, "Origin not allowed: " + origin);
             }
         }
 
-        return new AuthenticatedClient(client.getId(), client.getClientId(), client.getClientType(), appId);
+        return new AuthenticatedClient(
+                client.getId(), client.getClientId(), client.getClientType(), appId);
     }
 
     @Transactional(readOnly = true)
     public AuthenticatedClient authenticateConfidential(UUID appId, String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.trim().regionMatches(true, 0, "Basic ", 0, 6)) {
-            throw new ApiException(ErrorCode.INVALID_CLIENT, "Missing or invalid Basic authorization header");
+        if (authorizationHeader == null
+                || !authorizationHeader.trim().regionMatches(true, 0, "Basic ", 0, 6)) {
+            throw new ApiException(
+                    ErrorCode.INVALID_CLIENT, "Missing or invalid Basic authorization header");
         }
 
         String base64Credentials = authorizationHeader.trim().substring(6).trim();
         String credentials;
         try {
-            credentials = new String(Base64.getDecoder().decode(base64Credentials), StandardCharsets.UTF_8);
+            credentials =
+                    new String(
+                            Base64.getDecoder().decode(base64Credentials), StandardCharsets.UTF_8);
         } catch (IllegalArgumentException e) {
             throw new ApiException(ErrorCode.INVALID_CLIENT, "Invalid Basic auth encoding");
         }
@@ -104,8 +118,10 @@ public class ClientAuthenticatorServiceImpl implements ClientAuthenticatorServic
         }
 
         Client client = clientOpt.get();
-        if (!client.getApp().getId().equals(appId) || client.getStatus() != ClientStatus.ACTIVE
-                || client.getClientType() != ClientType.CONFIDENTIAL || client.getClientSecretHash() == null) {
+        if (!client.getApp().getId().equals(appId)
+                || client.getStatus() != ClientStatus.ACTIVE
+                || client.getClientType() != ClientType.CONFIDENTIAL
+                || client.getClientSecretHash() == null) {
             throw new ApiException(ErrorCode.INVALID_CLIENT, "Invalid client credentials");
         }
 
@@ -117,6 +133,7 @@ public class ClientAuthenticatorServiceImpl implements ClientAuthenticatorServic
             throw new ApiException(ErrorCode.INVALID_CLIENT, "Invalid client credentials");
         }
 
-        return new AuthenticatedClient(client.getId(), client.getClientId(), client.getClientType(), appId);
+        return new AuthenticatedClient(
+                client.getId(), client.getClientId(), client.getClientType(), appId);
     }
 }

@@ -3,6 +3,10 @@ package com.company.uaa.repository;
 import com.company.uaa.model.entity.RefreshToken;
 import com.company.uaa.model.enums.RevocationReason;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -10,11 +14,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
@@ -26,7 +25,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.familyId = :familyId AND rt.revokedAt IS NULL
@@ -37,7 +37,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("now") Instant now);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.user.id = :userId AND rt.revokedAt IS NULL
@@ -48,7 +49,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("now") Instant now);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.appManager.id = :appManagerId AND rt.revokedAt IS NULL
@@ -59,7 +61,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("now") Instant now);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.tenant.id = :tenantId AND rt.revokedAt IS NULL
@@ -70,7 +73,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("now") Instant now);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.app.id = :appId AND rt.revokedAt IS NULL
@@ -81,7 +85,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("now") Instant now);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
         UPDATE RefreshToken rt
         SET rt.revokedAt = :now, rt.revokedReason = :reason
         WHERE rt.client.id = :clientId AND rt.revokedAt IS NULL

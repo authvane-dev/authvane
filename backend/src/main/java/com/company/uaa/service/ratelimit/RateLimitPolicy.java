@@ -1,8 +1,7 @@
 package com.company.uaa.service.ratelimit;
 
-import lombok.Getter;
-
 import java.time.Duration;
+import lombok.Getter;
 
 @Getter
 public enum RateLimitPolicy {

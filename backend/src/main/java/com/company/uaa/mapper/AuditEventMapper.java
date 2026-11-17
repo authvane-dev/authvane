@@ -3,9 +3,8 @@ package com.company.uaa.mapper;
 import com.company.uaa.dto.audit.AuditEventResponse;
 import com.company.uaa.dto.audit.CreateAuditEventRequest;
 import com.company.uaa.model.entity.AuditEvent;
-import org.springframework.stereotype.Service;
-
 import java.util.HashMap;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AuditEventMapper implements BaseMapper<AuditEvent, AuditEventResponse> {
@@ -21,7 +20,10 @@ public class AuditEventMapper implements BaseMapper<AuditEvent, AuditEventRespon
         event.setEventType(request.getEventType());
         event.setTargetType(request.getTargetType());
         event.setTargetId(request.getTargetId());
-        event.setDetails(request.getDetails() != null ? new HashMap<>(request.getDetails()) : new HashMap<>());
+        event.setDetails(
+                request.getDetails() != null
+                        ? new HashMap<>(request.getDetails())
+                        : new HashMap<>());
         return event;
     }
 
@@ -38,7 +40,10 @@ public class AuditEventMapper implements BaseMapper<AuditEvent, AuditEventRespon
         event.setEventType(response.getEventType());
         event.setTargetType(response.getTargetType());
         event.setTargetId(response.getTargetId());
-        event.setDetails(response.getDetails() != null ? new HashMap<>(response.getDetails()) : new HashMap<>());
+        event.setDetails(
+                response.getDetails() != null
+                        ? new HashMap<>(response.getDetails())
+                        : new HashMap<>());
         event.setCreatedAt(response.getCreatedAt());
         return event;
     }

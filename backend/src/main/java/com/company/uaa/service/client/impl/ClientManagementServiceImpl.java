@@ -1,8 +1,5 @@
 package com.company.uaa.service.client.impl;
 
-import com.company.uaa.service.client.AllowedOriginsCacheService;
-import com.company.uaa.service.client.ClientIdGeneratorService;
-
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.client.*;
@@ -17,6 +14,8 @@ import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.client.AllowedOriginsCacheService;
+import com.company.uaa.service.client.ClientIdGeneratorService;
 import com.company.uaa.service.client.ClientManagementService;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -45,9 +44,7 @@ public class ClientManagementServiceImpl implements ClientManagementService {
 
     @Transactional(readOnly = true)
     public List<ClientResponse> listClients(UUID appId) {
-        return clientRepository.findByAppId(appId).stream()
-                .map(this::mapToResponse)
-                .toList();
+        return clientRepository.findByAppId(appId).stream().map(this::mapToResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -57,9 +54,16 @@ public class ClientManagementServiceImpl implements ClientManagementService {
     }
 
     @Transactional
-    public ClientCreatedResponse createClient(UUID appId, UUID callerManagerId, CreateClientRequest request) {
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
+    public ClientCreatedResponse createClient(
+            UUID appId, UUID callerManagerId, CreateClientRequest request) {
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
 
         String rawSecret = null;
         String secretHash = null;
@@ -67,31 +71,35 @@ public class ClientManagementServiceImpl implements ClientManagementService {
 
         if (request.getClientType() == ClientType.CONFIDENTIAL) {
             if (request.getAllowedOrigins() != null && !request.getAllowedOrigins().isEmpty()) {
-                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Confidential clients cannot have allowed origins");
+                throw new ApiException(
+                        ErrorCode.VALIDATION_FAILED,
+                        "Confidential clients cannot have allowed origins");
             }
             rawSecret = secureTokenGenerator.generate256BitToken();
             secretHash = secureTokenGenerator.sha256Hex(rawSecret);
         } else {
             if (request.getAllowedOrigins() != null) {
-                origins = request.getAllowedOrigins().stream()
-                        .map(this::normalizeOrigin)
-                        .distinct()
-                        .toList();
+                origins =
+                        request.getAllowedOrigins().stream()
+                                .map(this::normalizeOrigin)
+                                .distinct()
+                                .toList();
             }
         }
 
         String clientId = clientIdGenerator.generateUniqueClientId();
 
-        Client client = Client.builder()
-                .app(app)
-                .clientId(clientId)
-                .name(request.getName().trim())
-                .clientType(request.getClientType())
-                .clientSecretHash(secretHash)
-                .allowedOrigins(origins)
-                .builtIn(false)
-                .status(ClientStatus.ACTIVE)
-                .build();
+        Client client =
+                Client.builder()
+                        .app(app)
+                        .clientId(clientId)
+                        .name(request.getName().trim())
+                        .clientType(request.getClientType())
+                        .clientSecretHash(secretHash)
+                        .allowedOrigins(origins)
+                        .builtIn(false)
+                        .status(ClientStatus.ACTIVE)
+                        .build();
 
         Client saved = clientRepository.saveAndFlush(client);
         allowedOriginsCache.evict(appId);
@@ -102,11 +110,20 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 AuditEventType.ROLE_ASSIGNED, // or generic audit event
                 "APP_MANAGER",
                 callerManagerId,
-                Map.of("action", "CLIENT_CREATED", "clientId", saved.getClientId(), "clientType", saved.getClientType().name())
-        );
+                Map.of(
+                        "action",
+                        "CLIENT_CREATED",
+                        "clientId",
+                        saved.getClientId(),
+                        "clientType",
+                        saved.getClientType().name()));
 
-        log.info("Created client id={}, clientId={}, type={} for app id={}",
-                saved.getId(), saved.getClientId(), saved.getClientType(), appId);
+        log.info(
+                "Created client id={}, clientId={}, type={} for app id={}",
+                saved.getId(),
+                saved.getClientId(),
+                saved.getClientType(),
+                appId);
 
         return ClientCreatedResponse.builder()
                 .id(saved.getId())
@@ -123,7 +140,8 @@ public class ClientManagementServiceImpl implements ClientManagementService {
     }
 
     @Transactional
-    public ClientResponse updateClient(UUID appId, UUID callerManagerId, String idOrClientId, UpdateClientRequest request) {
+    public ClientResponse updateClient(
+            UUID appId, UUID callerManagerId, String idOrClientId, UpdateClientRequest request) {
         Client client = findClient(appId, idOrClientId);
 
         if (request.getName() != null && !request.getName().isBlank()) {
@@ -132,31 +150,43 @@ public class ClientManagementServiceImpl implements ClientManagementService {
 
         if (request.getAllowedOrigins() != null) {
             if (client.isBuiltIn()) {
-                throw new ApiException(ErrorCode.BUILT_IN_CLIENT, "Cannot modify allowed origins of built-in client");
+                throw new ApiException(
+                        ErrorCode.BUILT_IN_CLIENT,
+                        "Cannot modify allowed origins of built-in client");
             }
-            if (client.getClientType() == ClientType.CONFIDENTIAL && !request.getAllowedOrigins().isEmpty()) {
-                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Confidential clients cannot have allowed origins");
+            if (client.getClientType() == ClientType.CONFIDENTIAL
+                    && !request.getAllowedOrigins().isEmpty()) {
+                throw new ApiException(
+                        ErrorCode.VALIDATION_FAILED,
+                        "Confidential clients cannot have allowed origins");
             }
-            List<String> normalized = request.getAllowedOrigins().stream()
-                    .map(this::normalizeOrigin)
-                    .distinct()
-                    .toList();
+            List<String> normalized =
+                    request.getAllowedOrigins().stream()
+                            .map(this::normalizeOrigin)
+                            .distinct()
+                            .toList();
             client.setAllowedOrigins(normalized);
         }
 
         Client updated = clientRepository.saveAndFlush(client);
         allowedOriginsCache.evict(appId);
 
-        log.info("Updated client id={}, clientId={} for app id={}", updated.getId(), updated.getClientId(), appId);
+        log.info(
+                "Updated client id={}, clientId={} for app id={}",
+                updated.getId(),
+                updated.getClientId(),
+                appId);
         return mapToResponse(updated);
     }
 
     @Transactional
-    public ClientSecretResponse rotateSecret(UUID appId, UUID callerManagerId, String idOrClientId) {
+    public ClientSecretResponse rotateSecret(
+            UUID appId, UUID callerManagerId, String idOrClientId) {
         Client client = findClient(appId, idOrClientId);
 
         if (client.getClientType() != ClientType.CONFIDENTIAL) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cannot rotate secret for public client");
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Cannot rotate secret for public client");
         }
 
         String rawSecret = secureTokenGenerator.generate256BitToken();
@@ -171,10 +201,12 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 AuditEventType.CLIENT_SECRET_ROTATED,
                 "APP_MANAGER",
                 callerManagerId,
-                Map.of("clientId", client.getClientId())
-        );
+                Map.of("clientId", client.getClientId()));
 
-        log.info("Rotated secret for client id={}, clientId={}", client.getId(), client.getClientId());
+        log.info(
+                "Rotated secret for client id={}, clientId={}",
+                client.getId(),
+                client.getClientId());
 
         return ClientSecretResponse.builder()
                 .id(client.getId())
@@ -196,10 +228,15 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         clientRepository.saveAndFlush(client);
 
         // Revoke all refresh tokens for this client
-        refreshTokenRepository.revokeByClientId(client.getId(), RevocationReason.CLIENT_DISABLED, clock.instant());
+        refreshTokenRepository.revokeByClientId(
+                client.getId(), RevocationReason.CLIENT_DISABLED, clock.instant());
         allowedOriginsCache.evict(appId);
 
-        log.info("Disabled client id={}, clientId={} for app id={}", client.getId(), client.getClientId(), appId);
+        log.info(
+                "Disabled client id={}, clientId={} for app id={}",
+                client.getId(),
+                client.getClientId(),
+                appId);
     }
 
     @Transactional
@@ -210,7 +247,11 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         clientRepository.saveAndFlush(client);
         allowedOriginsCache.evict(appId);
 
-        log.info("Enabled client id={}, clientId={} for app id={}", client.getId(), client.getClientId(), appId);
+        log.info(
+                "Enabled client id={}, clientId={} for app id={}",
+                client.getId(),
+                client.getClientId(),
+                appId);
     }
 
     @Transactional
@@ -224,7 +265,11 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         clientRepository.delete(client);
         allowedOriginsCache.evict(appId);
 
-        log.info("Deleted client id={}, clientId={} from app id={}", client.getId(), client.getClientId(), appId);
+        log.info(
+                "Deleted client id={}, clientId={} from app id={}",
+                client.getId(),
+                client.getClientId(),
+                appId);
     }
 
     private Client findClient(UUID appId, String idOrClientId) {
@@ -234,17 +279,20 @@ public class ClientManagementServiceImpl implements ClientManagementService {
             if (byId.isPresent()) {
                 Client c = byId.get();
                 if (!c.getApp().getId().equals(appId)) {
-                    throw new ApiException(ErrorCode.FORBIDDEN, "Client does not belong to application");
+                    throw new ApiException(
+                            ErrorCode.FORBIDDEN, "Client does not belong to application");
                 }
                 return c;
             }
-        } catch (IllegalArgumentException ignored) {}
+        } catch (IllegalArgumentException ignored) {
+        }
 
         Optional<Client> byClientId = clientRepository.findByClientId(idOrClientId);
         if (byClientId.isPresent()) {
             Client c = byClientId.get();
             if (!c.getApp().getId().equals(appId)) {
-                throw new ApiException(ErrorCode.FORBIDDEN, "Client does not belong to application");
+                throw new ApiException(
+                        ErrorCode.FORBIDDEN, "Client does not belong to application");
             }
             return c;
         }

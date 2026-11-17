@@ -14,9 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CreateAppManagerRequest {
 
-    @NotBlank
-    @Email
-    private String email;
+    @NotBlank @Email private String email;
 
     @NotBlank
     @Size(min = 8, max = 100)

@@ -22,8 +22,13 @@ public class AppResolverServiceImpl implements AppResolverService {
             throw new ApiException(ErrorCode.NOT_FOUND, "Application not found");
         }
 
-        return appRepository.findBySlug(appSlug)
+        return appRepository
+                .findBySlug(appSlug)
                 .filter(app -> app.getStatus() == AppStatus.ACTIVE)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found or inactive: " + appSlug));
+                .orElseThrow(
+                        () ->
+                                new ApiException(
+                                        ErrorCode.NOT_FOUND,
+                                        "Application not found or inactive: " + appSlug));
     }
 }

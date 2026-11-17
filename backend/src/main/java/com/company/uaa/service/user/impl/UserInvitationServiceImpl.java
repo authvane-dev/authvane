@@ -52,14 +52,27 @@ public class UserInvitationServiceImpl implements UserInvitationService {
             String lastName,
             Collection<UUID> roleIds) {
 
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
 
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found: " + tenantId));
+        Tenant tenant =
+                tenantRepository
+                        .findById(tenantId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Tenant not found: " + tenantId));
 
         if (!tenant.getApp().getId().equals(appId)) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tenant does not belong to application");
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Tenant does not belong to application");
         }
 
         String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
@@ -68,65 +81,88 @@ public class UserInvitationServiceImpl implements UserInvitationService {
         }
 
         if (userRepository.existsByAppIdAndEmail(appId, normalizedEmail)) {
-            throw new ApiException(ErrorCode.EMAIL_ALREADY_REGISTERED, "User with this email already exists in application");
+            throw new ApiException(
+                    ErrorCode.EMAIL_ALREADY_REGISTERED,
+                    "User with this email already exists in application");
         }
 
-        User user = User.builder()
-                .app(app)
-                .tenant(tenant)
-                .email(normalizedEmail)
-                .firstName(firstName)
-                .lastName(lastName)
-                .status(UserStatus.INVITED)
-                .passwordHash(null)
-                .build();
+        User user =
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email(normalizedEmail)
+                        .firstName(firstName)
+                        .lastName(lastName)
+                        .status(UserStatus.INVITED)
+                        .passwordHash(null)
+                        .build();
 
         user = userRepository.saveAndFlush(user);
 
         if (roleIds != null && !roleIds.isEmpty()) {
             for (UUID roleId : roleIds) {
-                Role role = roleRepository.findById(roleId)
-                        .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Role not found: " + roleId));
+                Role role =
+                        roleRepository
+                                .findById(roleId)
+                                .orElseThrow(
+                                        () ->
+                                                new ApiException(
+                                                        ErrorCode.VALIDATION_FAILED,
+                                                        "Role not found: " + roleId));
                 if (!role.getTenant().getId().equals(tenantId)) {
-                    throw new ApiException(ErrorCode.VALIDATION_FAILED, "Role does not belong to tenant: " + roleId);
+                    throw new ApiException(
+                            ErrorCode.VALIDATION_FAILED,
+                            "Role does not belong to tenant: " + roleId);
                 }
                 UserRole userRole = new UserRole(user, role, tenant);
                 userRoleRepository.save(userRole);
             }
         }
 
-        String rawToken = verificationTokenService.issue(
-                VerificationTokenType.INVITATION,
-                new VerificationOwner.UserOwner(user.getId())
-        );
+        String rawToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.INVITATION,
+                        new VerificationOwner.UserOwner(user.getId()));
 
-        String invitationUrl = emailLinkBuilder.forApp(
-                app.getSlug(),
-                app.getEmailLinkBaseUrl(),
-                EmailLinkType.ACCEPT_INVITATION,
-                rawToken
-        );
+        String invitationUrl =
+                emailLinkBuilder.forApp(
+                        app.getSlug(),
+                        app.getEmailLinkBaseUrl(),
+                        EmailLinkType.ACCEPT_INVITATION,
+                        rawToken);
 
-        mailSender.send(new MailMessage(
-                user.getEmail(),
-                app.getName(),
-                "You're invited to " + app.getName(),
-                "app-invitation.html",
-                Map.of(
-                        "appName", app.getName(),
-                        "firstName", user.getFirstName() != null ? user.getFirstName() : "",
-                        "invitationUrl", invitationUrl
-                )
-        ));
+        mailSender.send(
+                new MailMessage(
+                        user.getEmail(),
+                        app.getName(),
+                        "You're invited to " + app.getName(),
+                        "app-invitation.html",
+                        Map.of(
+                                "appName",
+                                app.getName(),
+                                "firstName",
+                                user.getFirstName() != null ? user.getFirstName() : "",
+                                "invitationUrl",
+                                invitationUrl)));
 
-        log.info("Invited new user id={} email={} to app={} tenant={}", user.getId(), normalizedEmail, appId, tenantId);
+        log.info(
+                "Invited new user id={} email={} to app={} tenant={}",
+                user.getId(),
+                normalizedEmail,
+                appId,
+                tenantId);
         return user;
     }
 
     @Transactional
     public void resendInvitation(UUID userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found: " + userId));
+        User user =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "User not found: " + userId));
 
         if (user.getStatus() != UserStatus.INVITED) {
             throw new ApiException(ErrorCode.CONFLICT, "User is not in INVITED status");
@@ -134,30 +170,36 @@ public class UserInvitationServiceImpl implements UserInvitationService {
 
         App app = user.getApp();
 
-        String rawToken = verificationTokenService.issue(
-                VerificationTokenType.INVITATION,
-                new VerificationOwner.UserOwner(user.getId())
-        );
+        String rawToken =
+                verificationTokenService.issue(
+                        VerificationTokenType.INVITATION,
+                        new VerificationOwner.UserOwner(user.getId()));
 
-        String invitationUrl = emailLinkBuilder.forApp(
-                app.getSlug(),
-                app.getEmailLinkBaseUrl(),
-                EmailLinkType.ACCEPT_INVITATION,
-                rawToken
-        );
+        String invitationUrl =
+                emailLinkBuilder.forApp(
+                        app.getSlug(),
+                        app.getEmailLinkBaseUrl(),
+                        EmailLinkType.ACCEPT_INVITATION,
+                        rawToken);
 
-        mailSender.send(new MailMessage(
+        mailSender.send(
+                new MailMessage(
+                        user.getEmail(),
+                        app.getName(),
+                        "You're invited to " + app.getName(),
+                        "app-invitation.html",
+                        Map.of(
+                                "appName",
+                                app.getName(),
+                                "firstName",
+                                user.getFirstName() != null ? user.getFirstName() : "",
+                                "invitationUrl",
+                                invitationUrl)));
+
+        log.info(
+                "Resent invitation for user id={} email={} to app={}",
+                user.getId(),
                 user.getEmail(),
-                app.getName(),
-                "You're invited to " + app.getName(),
-                "app-invitation.html",
-                Map.of(
-                        "appName", app.getName(),
-                        "firstName", user.getFirstName() != null ? user.getFirstName() : "",
-                        "invitationUrl", invitationUrl
-                )
-        ));
-
-        log.info("Resent invitation for user id={} email={} to app={}", user.getId(), user.getEmail(), app.getId());
+                app.getId());
     }
 }

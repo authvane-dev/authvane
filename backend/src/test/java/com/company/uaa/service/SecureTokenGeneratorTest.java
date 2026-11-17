@@ -1,12 +1,11 @@
 package com.company.uaa.service;
 
-import com.company.uaa.service.impl.SecureTokenServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
+import com.company.uaa.service.impl.SecureTokenServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SecureTokenGeneratorTest {
 
@@ -22,7 +21,10 @@ class SecureTokenGeneratorTest {
     void testTokenLength() {
         String token = tokenGenerator.generate256BitToken();
         assertNotNull(token);
-        assertEquals(43, token.length(), "256-bit unpadded base64url token must be exactly 43 characters");
+        assertEquals(
+                43,
+                token.length(),
+                "256-bit unpadded base64url token must be exactly 43 characters");
     }
 
     @Test

@@ -7,6 +7,4 @@ public record MailMessage(
         String fromName,
         String subject,
         String templateName,
-        Map<String, Object> variables
-) {
-}
+        Map<String, Object> variables) {}

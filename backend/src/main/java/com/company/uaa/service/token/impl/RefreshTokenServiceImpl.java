@@ -1,9 +1,5 @@
 package com.company.uaa.service.token.impl;
 
-import com.company.uaa.service.token.RotationResult;
-import com.company.uaa.service.token.SessionStateCheckerService;
-import com.company.uaa.service.token.SessionSubject;
-
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -14,6 +10,9 @@ import com.company.uaa.repository.*;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.SecureTokenService;
 import com.company.uaa.service.token.RefreshTokenService;
+import com.company.uaa.service.token.RotationResult;
+import com.company.uaa.service.token.SessionStateCheckerService;
+import com.company.uaa.service.token.SessionSubject;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,9 +41,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final UaaProperties uaaProperties;
     private final Clock clock;
 
-    /**
-     * Starts a new session with a unique family_id and returns the first raw refresh token.
-     */
+    /** Starts a new session with a unique family_id and returns the first raw refresh token. */
     @Transactional
     public String startSession(SessionSubject subject) {
         UUID familyId = UUID.randomUUID();
@@ -62,8 +59,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     /**
-     * Rotates a single-use refresh token.
-     * Enforces reuse detection, client matching, active entity state, and 90-day max session lifetime.
+     * Rotates a single-use refresh token. Enforces reuse detection, client matching, active entity
+     * state, and 90-day max session lifetime.
      */
     @Transactional(noRollbackFor = ApiException.class)
     public RotationResult rotate(String rawToken, String expectedClientId) {
@@ -74,8 +71,13 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         Instant now = clock.instant();
         String tokenHash = secureTokenGenerator.sha256Hex(rawToken.trim());
 
-        RefreshToken currentToken = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
-                .orElseThrow(() -> new ApiException(ErrorCode.INVALID_GRANT, "Invalid refresh token"));
+        RefreshToken currentToken =
+                refreshTokenRepository
+                        .findByTokenHashForUpdate(tokenHash)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_GRANT, "Invalid refresh token"));
 
         UUID familyId = currentToken.getFamilyId();
         UUID appId = currentToken.getApp() != null ? currentToken.getApp().getId() : null;
@@ -89,13 +91,16 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         // Check client mismatch
         if (currentToken.getClient() != null && expectedClientId != null) {
             if (!currentToken.getClient().getClientId().equals(expectedClientId)) {
-                throw new ApiException(ErrorCode.INVALID_GRANT, "Client mismatch on refresh token rotation");
+                throw new ApiException(
+                        ErrorCode.INVALID_GRANT, "Client mismatch on refresh token rotation");
             }
         }
 
         // Check single-use reuse detection
         if (currentToken.getUsedAt() != null) {
-            log.warn("Refresh token reuse detected for familyId={}. Revoking entire token family!", familyId);
+            log.warn(
+                    "Refresh token reuse detected for familyId={}. Revoking entire token family!",
+                    familyId);
             refreshTokenRepository.revokeByFamilyId(familyId, RevocationReason.REUSE_DETECTED, now);
 
             auditEventService.record(
@@ -104,10 +109,11 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     AuditEventType.LOGIN_FAILED,
                     "REFRESH_TOKEN",
                     currentToken.getId(),
-                    Map.of("reason", "REUSE_DETECTED", "familyId", familyId.toString())
-            );
+                    Map.of("reason", "REUSE_DETECTED", "familyId", familyId.toString()));
 
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Refresh token reuse detected. Session has been revoked.");
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT,
+                    "Refresh token reuse detected. Session has been revoked.");
         }
 
         SessionSubject subject = extractSubject(currentToken);
@@ -118,7 +124,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             RevocationReason reason = disabledReason.get();
             log.warn("Session revoked during rotation due to {}: familyId={}", reason, familyId);
             refreshTokenRepository.revokeByFamilyId(familyId, reason, now);
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Account or related entity is disabled: " + reason);
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Account or related entity is disabled: " + reason);
         }
 
         // Mark current token as used
@@ -126,9 +133,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         refreshTokenRepository.saveAndFlush(currentToken);
 
         // Enforce max session lifetime
-        Instant sessionStartTime = refreshTokenRepository.findSessionStartTime(familyId)
-                .orElse(currentToken.getCreatedAt());
-        Instant maxLifetimeCutoff = sessionStartTime.plus(uaaProperties.getTokens().getSessionMaxLifetime());
+        Instant sessionStartTime =
+                refreshTokenRepository
+                        .findSessionStartTime(familyId)
+                        .orElse(currentToken.getCreatedAt());
+        Instant maxLifetimeCutoff =
+                sessionStartTime.plus(uaaProperties.getTokens().getSessionMaxLifetime());
 
         if (now.isAfter(maxLifetimeCutoff)) {
             log.warn("Session max lifetime exceeded for familyId={}", familyId);
@@ -137,7 +147,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         Instant standardExpiry = now.plus(uaaProperties.getTokens().getRefreshTokenTtl());
-        Instant newExpiresAt = standardExpiry.isBefore(maxLifetimeCutoff) ? standardExpiry : maxLifetimeCutoff;
+        Instant newExpiresAt =
+                standardExpiry.isBefore(maxLifetimeCutoff) ? standardExpiry : maxLifetimeCutoff;
 
         // Generate and persist new token
         String newRawToken = secureTokenGenerator.generate256BitToken();
@@ -150,8 +161,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     /**
-     * Revokes the entire session family for the provided refresh token.
-     * Silent no-op if the token is not found.
+     * Revokes the entire session family for the provided refresh token. Silent no-op if the token
+     * is not found.
      */
     @Transactional
     public void revokeSession(String rawToken, RevocationReason reason) {
@@ -159,12 +170,17 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             return;
         }
         String tokenHash = secureTokenGenerator.sha256Hex(rawToken.trim());
-        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
-            refreshTokenRepository.revokeByFamilyId(token.getFamilyId(), reason, clock.instant());
-        });
+        refreshTokenRepository
+                .findByTokenHash(tokenHash)
+                .ifPresent(
+                        token -> {
+                            refreshTokenRepository.revokeByFamilyId(
+                                    token.getFamilyId(), reason, clock.instant());
+                        });
     }
 
-    private RefreshToken buildTokenEntity(SessionSubject subject, UUID familyId, String tokenHash, Instant expiresAt) {
+    private RefreshToken buildTokenEntity(
+            SessionSubject subject, UUID familyId, String tokenHash, Instant expiresAt) {
         if (subject instanceof SessionSubject.UserSession userSession) {
             return RefreshToken.builder()
                     .familyId(familyId)
@@ -179,7 +195,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             return RefreshToken.builder()
                     .familyId(familyId)
                     .tokenHash(tokenHash)
-                    .appManager(appManagerRepository.getReferenceById(managerSession.appManagerId()))
+                    .appManager(
+                            appManagerRepository.getReferenceById(managerSession.appManagerId()))
                     .expiresAt(expiresAt)
                     .build();
         }
@@ -192,11 +209,11 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     token.getUser().getId(),
                     token.getApp().getId(),
                     token.getTenant().getId(),
-                    token.getClient().getId()
-            );
+                    token.getClient().getId());
         } else if (token.getAppManager() != null) {
             return new SessionSubject.AppManagerSession(token.getAppManager().getId());
         }
-        throw new IllegalStateException("RefreshToken has neither user nor appManager: " + token.getId());
+        throw new IllegalStateException(
+                "RefreshToken has neither user nor appManager: " + token.getId());
     }
 }

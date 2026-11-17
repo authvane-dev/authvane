@@ -1,12 +1,11 @@
 package com.company.uaa.dto.appmanager;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -14,6 +13,5 @@ import java.util.UUID;
 @Builder
 public class TransferOwnershipRequest {
 
-    @NotNull
-    private UUID newPrimaryOwnerId;
+    @NotNull private UUID newPrimaryOwnerId;
 }

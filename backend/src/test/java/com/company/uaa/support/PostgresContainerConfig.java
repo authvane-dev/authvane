@@ -8,10 +8,11 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresContainerConfig {
 
-    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16")
-            .withDatabaseName("uaa")
-            .withUsername("uaa")
-            .withPassword("uaa");
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16")
+                    .withDatabaseName("uaa")
+                    .withUsername("uaa")
+                    .withPassword("uaa");
 
     static {
         POSTGRES.start();

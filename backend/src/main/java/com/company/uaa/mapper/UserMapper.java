@@ -9,12 +9,11 @@ import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Tenant;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.enums.UserStatus;
-import org.springframework.stereotype.Service;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
 
 @Service
 public class UserMapper implements BaseMapper<User, UserResponse> {
@@ -37,7 +36,10 @@ public class UserMapper implements BaseMapper<User, UserResponse> {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setStatus(UserStatus.PENDING_VERIFICATION);
-        user.setMetadata(request.getMetadata() != null ? new HashMap<>(request.getMetadata()) : new HashMap<>());
+        user.setMetadata(
+                request.getMetadata() != null
+                        ? new HashMap<>(request.getMetadata())
+                        : new HashMap<>());
         return user;
     }
 
@@ -68,7 +70,10 @@ public class UserMapper implements BaseMapper<User, UserResponse> {
         user.setLastName(response.getLastName());
         user.setStatus(response.getStatus());
         user.setEmailVerifiedAt(response.getEmailVerifiedAt());
-        user.setMetadata(response.getMetadata() != null ? new HashMap<>(response.getMetadata()) : new HashMap<>());
+        user.setMetadata(
+                response.getMetadata() != null
+                        ? new HashMap<>(response.getMetadata())
+                        : new HashMap<>());
         user.setCreatedAt(response.getCreatedAt());
         user.setUpdatedAt(response.getUpdatedAt());
         user.setCreatedBy(response.getCreatedBy());
@@ -81,12 +86,13 @@ public class UserMapper implements BaseMapper<User, UserResponse> {
         if (user == null) {
             return null;
         }
-        Set<RoleResponse> roles = user.getUserRoles() != null
-                ? user.getUserRoles().stream()
-                .filter(ur -> ur.getRole() != null)
-                .map(ur -> roleMapper.toResponse(ur.getRole()))
-                .collect(Collectors.toSet())
-                : new HashSet<>();
+        Set<RoleResponse> roles =
+                user.getUserRoles() != null
+                        ? user.getUserRoles().stream()
+                                .filter(ur -> ur.getRole() != null)
+                                .map(ur -> roleMapper.toResponse(ur.getRole()))
+                                .collect(Collectors.toSet())
+                        : new HashSet<>();
 
         return UserResponse.builder()
                 .id(user.getId())

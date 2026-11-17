@@ -1,9 +1,5 @@
 package com.company.uaa.service.user.impl;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.service.user.UserInvitationService;
-
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.common.PagedResponse;
@@ -24,6 +20,7 @@ import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.TenantAccessLevel;
+import com.company.uaa.service.user.UserInvitationService;
 import com.company.uaa.service.user.UserManagementService;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,7 +49,8 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
-    public PagedResponse<UserListItem> listUsers(UUID appId, UUID tenantId, String query, Pageable pageable) {
+    public PagedResponse<UserListItem> listUsers(
+            UUID appId, UUID tenantId, String query, Pageable pageable) {
         Page<User> page = userRepository.findUsersByTenantWithSearch(tenantId, query, pageable);
 
         if (page.isEmpty()) {
@@ -60,17 +58,25 @@ public class UserManagementServiceImpl implements UserManagementService {
         }
 
         List<UUID> userIds = page.getContent().stream().map(User::getId).toList();
-        List<UserRoleAssignmentInfo> roleAssignments = userRoleRepository.findRolesByUserIds(userIds);
+        List<UserRoleAssignmentInfo> roleAssignments =
+                userRoleRepository.findRolesByUserIds(userIds);
 
         Map<UUID, List<RoleSummary>> rolesByUser = new HashMap<>();
         for (UserRoleAssignmentInfo info : roleAssignments) {
-            rolesByUser.computeIfAbsent(info.userId(), k -> new ArrayList<>())
+            rolesByUser
+                    .computeIfAbsent(info.userId(), k -> new ArrayList<>())
                     .add(new RoleSummary(info.roleId(), info.roleName(), info.roleDescription()));
         }
 
-        List<UserListItem> items = page.getContent().stream()
-                .map(user -> UserListItem.from(user, rolesByUser.getOrDefault(user.getId(), Collections.emptyList())))
-                .toList();
+        List<UserListItem> items =
+                page.getContent().stream()
+                        .map(
+                                user ->
+                                        UserListItem.from(
+                                                user,
+                                                rolesByUser.getOrDefault(
+                                                        user.getId(), Collections.emptyList())))
+                        .toList();
 
         return PagedResponse.of(page, items);
     }
@@ -78,10 +84,17 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Transactional(readOnly = true)
     public UserDetailResponse getUser(UUID appId, UUID tenantId, UUID userId) {
         User user = findUserInTenant(appId, tenantId, userId);
-        List<UserRoleAssignmentInfo> roleAssignments = userRoleRepository.findRolesByUserIds(List.of(userId));
-        List<RoleSummary> roles = roleAssignments.stream()
-                .map(info -> new RoleSummary(info.roleId(), info.roleName(), info.roleDescription()))
-                .toList();
+        List<UserRoleAssignmentInfo> roleAssignments =
+                userRoleRepository.findRolesByUserIds(List.of(userId));
+        List<RoleSummary> roles =
+                roleAssignments.stream()
+                        .map(
+                                info ->
+                                        new RoleSummary(
+                                                info.roleId(),
+                                                info.roleName(),
+                                                info.roleDescription()))
+                        .toList();
         return UserDetailResponse.from(user, roles);
     }
 
@@ -89,22 +102,30 @@ public class UserManagementServiceImpl implements UserManagementService {
     public UserDetailResponse inviteUser(UUID appId, UUID tenantId, InviteUserRequest request) {
         if (request.getRoleIds() != null && !request.getRoleIds().isEmpty()) {
             for (UUID roleId : request.getRoleIds()) {
-                Role role = roleRepository.findById(roleId)
-                        .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Role not found: " + roleId));
+                Role role =
+                        roleRepository
+                                .findById(roleId)
+                                .orElseThrow(
+                                        () ->
+                                                new ApiException(
+                                                        ErrorCode.VALIDATION_FAILED,
+                                                        "Role not found: " + roleId));
                 if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
-                    throw new ApiException(ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED, "Tenant Manager role cannot be assigned via user invitation");
+                    throw new ApiException(
+                            ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
+                            "Tenant Manager role cannot be assigned via user invitation");
                 }
             }
         }
 
-        User user = userInvitationService.inviteNewUser(
-                appId,
-                tenantId,
-                request.getEmail(),
-                request.getFirstName(),
-                request.getLastName(),
-                request.getRoleIds()
-        );
+        User user =
+                userInvitationService.inviteNewUser(
+                        appId,
+                        tenantId,
+                        request.getEmail(),
+                        request.getFirstName(),
+                        request.getLastName(),
+                        request.getRoleIds());
 
         auditEventService.record(
                 appId,
@@ -112,19 +133,26 @@ public class UserManagementServiceImpl implements UserManagementService {
                 AuditEventType.USER_INVITED,
                 "user",
                 user.getId(),
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
-        List<UserRoleAssignmentInfo> roleAssignments = userRoleRepository.findRolesByUserIds(List.of(user.getId()));
-        List<RoleSummary> roles = roleAssignments.stream()
-                .map(info -> new RoleSummary(info.roleId(), info.roleName(), info.roleDescription()))
-                .toList();
+        List<UserRoleAssignmentInfo> roleAssignments =
+                userRoleRepository.findRolesByUserIds(List.of(user.getId()));
+        List<RoleSummary> roles =
+                roleAssignments.stream()
+                        .map(
+                                info ->
+                                        new RoleSummary(
+                                                info.roleId(),
+                                                info.roleName(),
+                                                info.roleDescription()))
+                        .toList();
 
         return UserDetailResponse.from(user, roles);
     }
 
     @Transactional
-    public UserDetailResponse updateUser(UUID appId, UUID tenantId, UUID userId, UpdateUserRequest request) {
+    public UserDetailResponse updateUser(
+            UUID appId, UUID tenantId, UUID userId, UpdateUserRequest request) {
         User user = findUserInTenant(appId, tenantId, userId);
 
         if (request.getFirstName() != null) {
@@ -145,13 +173,19 @@ public class UserManagementServiceImpl implements UserManagementService {
                 AuditEventType.USER_UPDATED,
                 "user",
                 user.getId(),
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
-        List<UserRoleAssignmentInfo> roleAssignments = userRoleRepository.findRolesByUserIds(List.of(userId));
-        List<RoleSummary> roles = roleAssignments.stream()
-                .map(info -> new RoleSummary(info.roleId(), info.roleName(), info.roleDescription()))
-                .toList();
+        List<UserRoleAssignmentInfo> roleAssignments =
+                userRoleRepository.findRolesByUserIds(List.of(userId));
+        List<RoleSummary> roles =
+                roleAssignments.stream()
+                        .map(
+                                info ->
+                                        new RoleSummary(
+                                                info.roleId(),
+                                                info.roleName(),
+                                                info.roleDescription()))
+                        .toList();
 
         return UserDetailResponse.from(user, roles);
     }
@@ -166,15 +200,20 @@ public class UserManagementServiceImpl implements UserManagementService {
     public void disableUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel) {
         User user = findUserInTenant(appId, tenantId, userId);
 
-        boolean isTenantManager = userRoleRepository.findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER").isPresent();
+        boolean isTenantManager =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .isPresent();
         if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "Only App Manager can disable a Tenant Manager");
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN, "Only App Manager can disable a Tenant Manager");
         }
 
         user.setStatus(UserStatus.DISABLED);
         userRepository.save(user);
 
-        refreshTokenRepository.revokeByUserId(userId, RevocationReason.ACCOUNT_DISABLED, Instant.now());
+        refreshTokenRepository.revokeByUserId(
+                userId, RevocationReason.ACCOUNT_DISABLED, Instant.now());
 
         auditEventService.record(
                 appId,
@@ -182,10 +221,14 @@ public class UserManagementServiceImpl implements UserManagementService {
                 AuditEventType.USER_DISABLED,
                 "user",
                 user.getId(),
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
-        log.info("Disabled user id={} email={} in app={} tenant={}", userId, user.getEmail(), appId, tenantId);
+        log.info(
+                "Disabled user id={} email={} in app={} tenant={}",
+                userId,
+                user.getEmail(),
+                appId,
+                tenantId);
     }
 
     @Transactional
@@ -206,19 +249,28 @@ public class UserManagementServiceImpl implements UserManagementService {
                 AuditEventType.USER_ENABLED,
                 "user",
                 user.getId(),
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
-        log.info("Enabled user id={} email={} status={} in app={} tenant={}", userId, user.getEmail(), user.getStatus(), appId, tenantId);
+        log.info(
+                "Enabled user id={} email={} status={} in app={} tenant={}",
+                userId,
+                user.getEmail(),
+                user.getStatus(),
+                appId,
+                tenantId);
     }
 
     @Transactional
     public void deleteUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel) {
         User user = findUserInTenant(appId, tenantId, userId);
 
-        boolean isTenantManager = userRoleRepository.findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER").isPresent();
+        boolean isTenantManager =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(userId, tenantId, "TENANT_MANAGER")
+                        .isPresent();
         if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "Only App Manager can delete a Tenant Manager");
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN, "Only App Manager can delete a Tenant Manager");
         }
 
         userRoleRepository.deleteByIdUserId(userId);
@@ -231,19 +283,31 @@ public class UserManagementServiceImpl implements UserManagementService {
                 AuditEventType.USER_DELETED,
                 "user",
                 userId,
-                Map.of("email", user.getEmail())
-        );
+                Map.of("email", user.getEmail()));
 
-        log.info("Deleted user id={} email={} in app={} tenant={}", userId, user.getEmail(), appId, tenantId);
+        log.info(
+                "Deleted user id={} email={} in app={} tenant={}",
+                userId,
+                user.getEmail(),
+                appId,
+                tenantId);
     }
 
     private User findUserInTenant(UUID appId, UUID tenantId, UUID userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found: " + userId));
+        User user =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "User not found: " + userId));
 
-        if (user.getApp() == null || !user.getApp().getId().equals(appId) ||
-                user.getTenant() == null || !user.getTenant().getId().equals(tenantId)) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "User not found in specified application and tenant");
+        if (user.getApp() == null
+                || !user.getApp().getId().equals(appId)
+                || user.getTenant() == null
+                || !user.getTenant().getId().equals(tenantId)) {
+            throw new ApiException(
+                    ErrorCode.NOT_FOUND, "User not found in specified application and tenant");
         }
         return user;
     }

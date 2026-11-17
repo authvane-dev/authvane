@@ -1,18 +1,16 @@
 package com.company.uaa.service.ratelimit;
 
-import com.company.uaa.service.ratelimit.impl.RateLimiterServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.service.ratelimit.impl.RateLimiterServiceImpl;
 import com.company.uaa.support.MutableClock;
+import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.time.Duration;
-import java.time.Instant;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RateLimiterTest {
 
@@ -37,7 +35,8 @@ class RateLimiterTest {
         }
 
         // 11th request must fail with RATE_LIMITED
-        ApiException ex = assertThrows(ApiException.class, () -> rateLimiter.checkAndConsume(policy, testIp));
+        ApiException ex =
+                assertThrows(ApiException.class, () -> rateLimiter.checkAndConsume(policy, testIp));
         assertEquals(ErrorCode.RATE_LIMITED, ex.getErrorCode());
         assertNotNull(ex.getRetryAfterSeconds());
         assertTrue(ex.getRetryAfterSeconds() > 0);

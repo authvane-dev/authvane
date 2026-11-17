@@ -13,12 +13,8 @@ public class SlugValidatorServiceImpl implements SlugValidatorService {
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
     private static final int MIN_LENGTH = 3;
     private static final int MAX_LENGTH = 63;
-    private static final Set<String> RESERVED_SLUGS = Set.of(
-            "platform",
-            "admin",
-            "api",
-            ".well-known"
-    );
+    private static final Set<String> RESERVED_SLUGS =
+            Set.of("platform", "admin", "api", ".well-known");
 
     public boolean isValid(String slug) {
         if (slug == null) {

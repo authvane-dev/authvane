@@ -1,15 +1,14 @@
 package com.company.uaa.service.app;
 
-import com.company.uaa.service.app.impl.SlugValidatorServiceImpl;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.service.app.impl.SlugValidatorServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SlugValidatorTest {
 
@@ -33,7 +32,17 @@ class SlugValidatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ab", "-app", "app-", "my--app", "My-App", "app_name", "app.name", "app@name"})
+    @ValueSource(
+            strings = {
+                "ab",
+                "-app",
+                "app-",
+                "my--app",
+                "My-App",
+                "app_name",
+                "app.name",
+                "app@name"
+            })
     @DisplayName("Invalid slug formats are rejected")
     void testInvalidSlugFormats(String slug) {
         assertFalse(validator.isValid(slug));

@@ -2,12 +2,11 @@ package com.company.uaa.repository;
 
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.SigningKeyStatus;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface SigningKeyRepository extends JpaRepository<SigningKey, UUID> {
@@ -22,7 +21,8 @@ public interface SigningKeyRepository extends JpaRepository<SigningKey, UUID> {
 
     Optional<SigningKey> findByKid(String kid);
 
-    List<SigningKey> findByAppIdAndStatusIn(UUID appId, java.util.Collection<SigningKeyStatus> statuses);
+    List<SigningKey> findByAppIdAndStatusIn(
+            UUID appId, java.util.Collection<SigningKeyStatus> statuses);
 
     List<SigningKey> findByAppIdIsNullAndStatusIn(java.util.Collection<SigningKeyStatus> statuses);
 

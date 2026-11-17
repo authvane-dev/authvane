@@ -1,12 +1,11 @@
 package com.company.uaa.repository;
 
 import com.company.uaa.model.entity.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
@@ -25,7 +24,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     long countByTenantId(UUID tenantId);
 
-    @org.springframework.data.jpa.repository.Query("""
+    @org.springframework.data.jpa.repository.Query(
+            """
         SELECT u FROM User u
         WHERE u.tenant.id = :tenantId
           AND (:query IS NULL OR :query = '' OR
@@ -38,15 +38,20 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @org.springframework.data.repository.query.Param("query") String query,
             org.springframework.data.domain.Pageable pageable);
 
-    @org.springframework.data.jpa.repository.Query("""
+    @org.springframework.data.jpa.repository.Query(
+            """
         SELECT u.tenant.id, COUNT(u)
         FROM User u
         WHERE u.tenant.id IN :tenantIds
         GROUP BY u.tenant.id
     """)
-    List<Object[]> countUsersByTenantIds(@org.springframework.data.repository.query.Param("tenantIds") java.util.Collection<UUID> tenantIds);
+    List<Object[]> countUsersByTenantIds(
+            @org.springframework.data.repository.query.Param("tenantIds")
+                    java.util.Collection<UUID> tenantIds);
 
     @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.data.jpa.repository.Query("DELETE FROM User u WHERE u.tenant.id = :tenantId")
-    void deleteByTenantId(@org.springframework.data.repository.query.Param("tenantId") UUID tenantId);
+    @org.springframework.data.jpa.repository.Query(
+            "DELETE FROM User u WHERE u.tenant.id = :tenantId")
+    void deleteByTenantId(
+            @org.springframework.data.repository.query.Param("tenantId") UUID tenantId);
 }

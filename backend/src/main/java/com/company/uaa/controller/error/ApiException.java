@@ -1,9 +1,8 @@
 package com.company.uaa.controller.error;
 
-import lombok.Getter;
-
 import java.util.Collections;
 import java.util.Map;
+import lombok.Getter;
 
 @Getter
 public class ApiException extends RuntimeException {
@@ -28,7 +27,11 @@ public class ApiException extends RuntimeException {
         this(errorCode, detail, Collections.emptyMap(), retryAfterSeconds);
     }
 
-    public ApiException(ErrorCode errorCode, String detail, Map<String, Object> properties, Long retryAfterSeconds) {
+    public ApiException(
+            ErrorCode errorCode,
+            String detail,
+            Map<String, Object> properties,
+            Long retryAfterSeconds) {
         super(detail);
         this.errorCode = errorCode;
         this.properties = properties != null ? properties : Collections.emptyMap();

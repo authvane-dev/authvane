@@ -51,16 +51,19 @@ public class TenantManagerServiceImpl implements TenantManagerService {
     @Transactional(readOnly = true)
     public List<TenantManagerResponse> listTenantManagers(UUID appId, UUID tenantId) {
         verifyTenantBelongsToApp(appId, tenantId);
-        List<UserRole> userRoles = userRoleRepository.findByTenantIdAndRoleName(tenantId, BuiltInRoles.TENANT_MANAGER);
+        List<UserRole> userRoles =
+                userRoleRepository.findByTenantIdAndRoleName(tenantId, BuiltInRoles.TENANT_MANAGER);
         return userRoles.stream()
-                .map(ur -> TenantManagerResponse.builder()
-                        .userId(ur.getUser().getId())
-                        .email(ur.getUser().getEmail())
-                        .firstName(ur.getUser().getFirstName())
-                        .lastName(ur.getUser().getLastName())
-                        .status(ur.getUser().getStatus())
-                        .assignedAt(ur.getCreatedAt())
-                        .build())
+                .map(
+                        ur ->
+                                TenantManagerResponse.builder()
+                                        .userId(ur.getUser().getId())
+                                        .email(ur.getUser().getEmail())
+                                        .firstName(ur.getUser().getFirstName())
+                                        .lastName(ur.getUser().getLastName())
+                                        .status(ur.getUser().getStatus())
+                                        .assignedAt(ur.getCreatedAt())
+                                        .build())
                 .sorted(Comparator.comparing(TenantManagerResponse::getAssignedAt).reversed())
                 .toList();
     }
@@ -69,31 +72,50 @@ public class TenantManagerServiceImpl implements TenantManagerService {
     public TenantManagerResponse assignOrInviteTenantManager(
             UUID appId, UUID tenantId, InviteTenantManagerRequest request) {
 
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found: " + tenantId));
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
+        Tenant tenant =
+                tenantRepository
+                        .findById(tenantId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Tenant not found: " + tenantId));
 
         if (!tenant.getApp().getId().equals(appId)) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Tenant does not belong to application");
         }
 
-        Role tenantManagerRole = roleRepository.findByTenantIdAndName(tenantId, BuiltInRoles.TENANT_MANAGER)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "TENANT_MANAGER role not found for tenant: " + tenantId));
+        Role tenantManagerRole =
+                roleRepository
+                        .findByTenantIdAndName(tenantId, BuiltInRoles.TENANT_MANAGER)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "TENANT_MANAGER role not found for tenant: "
+                                                        + tenantId));
 
         String email = request.getEmail().trim().toLowerCase();
         Optional<User> existingUserOpt = userRepository.findByAppIdAndEmail(appId, email);
 
         if (existingUserOpt.isEmpty()) {
             // Case 1: User does not exist in app -> invite user with TENANT_MANAGER role
-            User user = userInvitationService.inviteNewUser(
-                    appId,
-                    tenantId,
-                    email,
-                    request.getFirstName(),
-                    request.getLastName(),
-                    List.of(tenantManagerRole.getId())
-            );
+            User user =
+                    userInvitationService.inviteNewUser(
+                            appId,
+                            tenantId,
+                            email,
+                            request.getFirstName(),
+                            request.getLastName(),
+                            List.of(tenantManagerRole.getId()));
 
             auditEventService.record(
                     appId,
@@ -102,11 +124,12 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                     "USER",
                     user.getId(),
                     Map.of(
-                            "role", BuiltInRoles.TENANT_MANAGER,
-                            "email", email,
-                            "action", "INVITE_TENANT_MANAGER"
-                    )
-            );
+                            "role",
+                            BuiltInRoles.TENANT_MANAGER,
+                            "email",
+                            email,
+                            "action",
+                            "INVITE_TENANT_MANAGER"));
 
             return TenantManagerResponse.builder()
                     .userId(user.getId())
@@ -124,17 +147,19 @@ public class TenantManagerServiceImpl implements TenantManagerService {
         if (!existingUser.getTenant().getId().equals(tenantId)) {
             throw new ApiException(
                     ErrorCode.EMAIL_IN_OTHER_TENANT,
-                    "User with email '" + email + "' belongs to another tenant in this application"
-            );
+                    "User with email '"
+                            + email
+                            + "' belongs to another tenant in this application");
         }
 
         // Case 3: User already in this tenant
-        Optional<UserRole> existingRoleOpt = userRoleRepository.findByUserIdAndTenantIdAndRoleName(
-                existingUser.getId(), tenantId, BuiltInRoles.TENANT_MANAGER
-        );
+        Optional<UserRole> existingRoleOpt =
+                userRoleRepository.findByUserIdAndTenantIdAndRoleName(
+                        existingUser.getId(), tenantId, BuiltInRoles.TENANT_MANAGER);
 
         if (existingRoleOpt.isPresent()) {
-            throw new ApiException(ErrorCode.CONFLICT, "User is already a Tenant Manager for this tenant");
+            throw new ApiException(
+                    ErrorCode.CONFLICT, "User is already a Tenant Manager for this tenant");
         }
 
         // Assign TENANT_MANAGER role
@@ -156,29 +181,34 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                 "USER",
                 existingUser.getId(),
                 Map.of(
-                        "role", BuiltInRoles.TENANT_MANAGER,
-                        "email", existingUser.getEmail(),
-                        "action", "ASSIGN_TENANT_MANAGER"
-                )
-        );
+                        "role",
+                        BuiltInRoles.TENANT_MANAGER,
+                        "email",
+                        existingUser.getEmail(),
+                        "action",
+                        "ASSIGN_TENANT_MANAGER"));
 
         // Send notification email
         String consoleUrl = emailLinkBuilder.loginUrlForApp(app.getSlug());
 
-        Map<String, Object> templateVariables = Map.of(
-                "appName", app.getName(),
-                "tenantName", tenant.getName(),
-                "firstName", existingUser.getFirstName() != null ? existingUser.getFirstName() : "there",
-                "consoleUrl", consoleUrl
-        );
+        Map<String, Object> templateVariables =
+                Map.of(
+                        "appName",
+                        app.getName(),
+                        "tenantName",
+                        tenant.getName(),
+                        "firstName",
+                        existingUser.getFirstName() != null ? existingUser.getFirstName() : "there",
+                        "consoleUrl",
+                        consoleUrl);
 
-        mailSender.send(new MailMessage(
-                existingUser.getEmail(),
-                app.getName(),
-                "Tenant Manager Access Granted - " + tenant.getName(),
-                "app-tenant-manager-granted.html",
-                templateVariables
-        ));
+        mailSender.send(
+                new MailMessage(
+                        existingUser.getEmail(),
+                        app.getName(),
+                        "Tenant Manager Access Granted - " + tenant.getName(),
+                        "app-tenant-manager-granted.html",
+                        templateVariables));
 
         return TenantManagerResponse.builder()
                 .userId(existingUser.getId())
@@ -186,7 +216,8 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                 .firstName(existingUser.getFirstName())
                 .lastName(existingUser.getLastName())
                 .status(existingUser.getStatus())
-                .assignedAt(userRole.getCreatedAt() != null ? userRole.getCreatedAt() : Instant.now())
+                .assignedAt(
+                        userRole.getCreatedAt() != null ? userRole.getCreatedAt() : Instant.now())
                 .build();
     }
 
@@ -194,9 +225,15 @@ public class TenantManagerServiceImpl implements TenantManagerService {
     public void revokeTenantManager(UUID appId, UUID tenantId, UUID userId) {
         verifyTenantBelongsToApp(appId, tenantId);
 
-        UserRole userRole = userRoleRepository.findByUserIdAndTenantIdAndRoleName(
-                userId, tenantId, BuiltInRoles.TENANT_MANAGER
-        ).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User is not a Tenant Manager for this tenant"));
+        UserRole userRole =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "User is not a Tenant Manager for this tenant"));
 
         userRoleRepository.delete(userRole);
 
@@ -206,16 +243,18 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                 AuditEventType.ROLE_REVOKED,
                 "USER",
                 userId,
-                Map.of(
-                        "role", BuiltInRoles.TENANT_MANAGER,
-                        "action", "REVOKE_TENANT_MANAGER"
-                )
-        );
+                Map.of("role", BuiltInRoles.TENANT_MANAGER, "action", "REVOKE_TENANT_MANAGER"));
     }
 
     private void verifyTenantBelongsToApp(UUID appId, UUID tenantId) {
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found: " + tenantId));
+        Tenant tenant =
+                tenantRepository
+                        .findById(tenantId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Tenant not found: " + tenantId));
         if (!tenant.getApp().getId().equals(appId)) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Tenant does not belong to application");
         }

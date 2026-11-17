@@ -1,14 +1,13 @@
 package com.company.uaa.dto.roletemplate;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -16,7 +15,5 @@ import java.util.UUID;
 @Builder
 public class SetPermissionsRequest {
 
-    @NotNull
-    @Builder.Default
-    private List<UUID> permissionIds = new ArrayList<>();
+    @NotNull @Builder.Default private List<UUID> permissionIds = new ArrayList<>();
 }

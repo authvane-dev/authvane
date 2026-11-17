@@ -1,7 +1,5 @@
 package com.company.uaa.service.token.impl;
 
-import com.company.uaa.service.token.VerificationOwner;
-
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -13,6 +11,7 @@ import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,8 +34,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     private final Clock clock;
 
     /**
-     * Issues a new verification token for the specified owner and type.
-     * Invalidates any previously issued, unused tokens of the same type for this owner.
+     * Issues a new verification token for the specified owner and type. Invalidates any previously
+     * issued, unused tokens of the same type for this owner.
      *
      * @return raw unhashed token string
      */
@@ -46,9 +45,11 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
         // Invalidate old unused tokens for this owner & type
         if (owner instanceof VerificationOwner.UserOwner userOwner) {
-            verificationTokenRepository.invalidateUnusedByUserIdAndType(userOwner.userId(), type, now);
+            verificationTokenRepository.invalidateUnusedByUserIdAndType(
+                    userOwner.userId(), type, now);
         } else if (owner instanceof VerificationOwner.AppManagerOwner managerOwner) {
-            verificationTokenRepository.invalidateUnusedByAppManagerIdAndType(managerOwner.appManagerId(), type, now);
+            verificationTokenRepository.invalidateUnusedByAppManagerIdAndType(
+                    managerOwner.appManagerId(), type, now);
         }
 
         String rawToken = secureTokenGenerator.generate256BitToken();
@@ -66,21 +67,22 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
             managerRef = appManagerRepository.getReferenceById(managerOwner.appManagerId());
         }
 
-        VerificationToken entity = VerificationToken.builder()
-                .tokenHash(tokenHash)
-                .tokenType(type)
-                .user(userRef)
-                .appManager(managerRef)
-                .expiresAt(expiresAt)
-                .build();
+        VerificationToken entity =
+                VerificationToken.builder()
+                        .tokenHash(tokenHash)
+                        .tokenType(type)
+                        .user(userRef)
+                        .appManager(managerRef)
+                        .expiresAt(expiresAt)
+                        .build();
 
         verificationTokenRepository.saveAndFlush(entity);
         return rawToken;
     }
 
     /**
-     * Consumes a verification token atomically.
-     * Throws INVALID_TOKEN if token does not exist, type mismatches, is expired, or already used.
+     * Consumes a verification token atomically. Throws INVALID_TOKEN if token does not exist, type
+     * mismatches, is expired, or already used.
      *
      * @return the token owner
      */
@@ -93,15 +95,22 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
         Instant now = clock.instant();
         String tokenHash = secureTokenGenerator.sha256Hex(rawToken.trim());
 
-        VerificationToken token = verificationTokenRepository.findByTokenHashForUpdate(tokenHash)
-                .orElseThrow(() -> new ApiException(ErrorCode.INVALID_TOKEN, "Invalid or expired verification token"));
+        VerificationToken token =
+                verificationTokenRepository
+                        .findByTokenHashForUpdate(tokenHash)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_TOKEN,
+                                                "Invalid or expired verification token"));
 
         if (token.getTokenType() != expectedType) {
             throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token type");
         }
 
         if (token.getUsedAt() != null) {
-            throw new ApiException(ErrorCode.INVALID_TOKEN, "Verification token has already been used");
+            throw new ApiException(
+                    ErrorCode.INVALID_TOKEN, "Verification token has already been used");
         }
 
         if (now.isAfter(token.getExpiresAt())) {
@@ -116,7 +125,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
         } else if (token.getAppManager() != null) {
             return new VerificationOwner.AppManagerOwner(token.getAppManager().getId());
         } else {
-            throw new IllegalStateException("Verification token has neither user nor appManager owner");
+            throw new IllegalStateException(
+                    "Verification token has neither user nor appManager owner");
         }
     }
 

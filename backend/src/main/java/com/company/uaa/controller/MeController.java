@@ -9,14 +9,13 @@ import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/me")
@@ -42,35 +41,39 @@ public class MeController {
                 return ResponseEntity.status(401).build();
             }
             AppManager manager = managerOpt.get();
-            return ResponseEntity.ok(MeResponse.builder()
-                    .principalType("APP_MANAGER")
-                    .id(manager.getId().toString())
-                    .email(manager.getEmail())
-                    .firstName(manager.getFirstName())
-                    .lastName(manager.getLastName())
-                    .build());
+            return ResponseEntity.ok(
+                    MeResponse.builder()
+                            .principalType("APP_MANAGER")
+                            .id(manager.getId().toString())
+                            .email(manager.getEmail())
+                            .firstName(manager.getFirstName())
+                            .lastName(manager.getLastName())
+                            .build());
         } else if (principal instanceof AppUserPrincipal aup) {
             Optional<User> userOpt = userRepository.findById(aup.userId());
             if (userOpt.isEmpty()) {
                 return ResponseEntity.status(401).build();
             }
             User user = userOpt.get();
-            java.util.List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
-            boolean isTenantManager = roleNames.contains(com.company.uaa.model.BuiltInRoles.TENANT_MANAGER);
+            java.util.List<String> roleNames =
+                    userRoleRepository.findRoleNamesByUserId(user.getId());
+            boolean isTenantManager =
+                    roleNames.contains(com.company.uaa.model.BuiltInRoles.TENANT_MANAGER);
 
-            return ResponseEntity.ok(MeResponse.builder()
-                    .principalType("USER")
-                    .id(user.getId().toString())
-                    .email(user.getEmail())
-                    .firstName(user.getFirstName())
-                    .lastName(user.getLastName())
-                    .appId(user.getApp().getId().toString())
-                    .appSlug(user.getApp().getSlug())
-                    .tenantId(user.getTenant().getId().toString())
-                    .tenantName(user.getTenant().getName())
-                    .roles(roleNames)
-                    .isTenantManager(isTenantManager)
-                    .build());
+            return ResponseEntity.ok(
+                    MeResponse.builder()
+                            .principalType("USER")
+                            .id(user.getId().toString())
+                            .email(user.getEmail())
+                            .firstName(user.getFirstName())
+                            .lastName(user.getLastName())
+                            .appId(user.getApp().getId().toString())
+                            .appSlug(user.getApp().getSlug())
+                            .tenantId(user.getTenant().getId().toString())
+                            .tenantName(user.getTenant().getName())
+                            .roles(roleNames)
+                            .isTenantManager(isTenantManager)
+                            .build());
         }
 
         return ResponseEntity.ok(MeResponse.builder().principalType("UNKNOWN").build());

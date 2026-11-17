@@ -7,14 +7,14 @@ import com.company.uaa.dto.client.UpdateClientRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.enums.ClientStatus;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ClientMapper implements BaseMapper<Client, ClientResponse> {
 
-    public Client toEntity(CreateClientRequest request, App app, String clientId, String clientSecretHash) {
+    public Client toEntity(
+            CreateClientRequest request, App app, String clientId, String clientSecretHash) {
         if (request == null) {
             return null;
         }
@@ -24,7 +24,10 @@ public class ClientMapper implements BaseMapper<Client, ClientResponse> {
         client.setClientSecretHash(clientSecretHash);
         client.setName(request.getName());
         client.setClientType(request.getClientType());
-        client.setAllowedOrigins(request.getAllowedOrigins() != null ? new ArrayList<>(request.getAllowedOrigins()) : new ArrayList<>());
+        client.setAllowedOrigins(
+                request.getAllowedOrigins() != null
+                        ? new ArrayList<>(request.getAllowedOrigins())
+                        : new ArrayList<>());
         client.setBuiltIn(false);
         client.setStatus(ClientStatus.ACTIVE);
         return client;
@@ -40,7 +43,10 @@ public class ClientMapper implements BaseMapper<Client, ClientResponse> {
         client.setClientId(response.getClientId());
         client.setName(response.getName());
         client.setClientType(response.getClientType());
-        client.setAllowedOrigins(response.getAllowedOrigins() != null ? new ArrayList<>(response.getAllowedOrigins()) : new ArrayList<>());
+        client.setAllowedOrigins(
+                response.getAllowedOrigins() != null
+                        ? new ArrayList<>(response.getAllowedOrigins())
+                        : new ArrayList<>());
         client.setBuiltIn(response.isBuiltIn());
         client.setStatus(response.getStatus());
         client.setCreatedAt(response.getCreatedAt());
@@ -61,7 +67,10 @@ public class ClientMapper implements BaseMapper<Client, ClientResponse> {
                 .clientId(client.getClientId())
                 .name(client.getName())
                 .clientType(client.getClientType())
-                .allowedOrigins(client.getAllowedOrigins() != null ? new ArrayList<>(client.getAllowedOrigins()) : new ArrayList<>())
+                .allowedOrigins(
+                        client.getAllowedOrigins() != null
+                                ? new ArrayList<>(client.getAllowedOrigins())
+                                : new ArrayList<>())
                 .builtIn(client.isBuiltIn())
                 .status(client.getStatus())
                 .createdAt(client.getCreatedAt())

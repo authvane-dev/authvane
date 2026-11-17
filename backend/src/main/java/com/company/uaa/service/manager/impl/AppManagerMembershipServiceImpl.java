@@ -27,29 +27,44 @@ public class AppManagerMembershipServiceImpl implements AppManagerMembershipServ
 
     @Transactional(readOnly = true)
     public List<ManagerResponse> listManagers(UUID appId) {
-        List<AppMembership> memberships = appMembershipRepository.findByAppIdWithManagerOrderByCreatedAtAsc(appId);
-        return memberships.stream()
-                .map(this::mapToResponse)
-                .toList();
+        List<AppMembership> memberships =
+                appMembershipRepository.findByAppIdWithManagerOrderByCreatedAtAsc(appId);
+        return memberships.stream().map(this::mapToResponse).toList();
     }
 
     @Transactional
     public void removeManager(UUID appId, UUID callerManagerId, UUID targetManagerId) {
-        AppMembership callerMembership = appMembershipRepository.findByAppIdAndAppManagerId(appId, callerManagerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN, "Access forbidden to application"));
+        AppMembership callerMembership =
+                appMembershipRepository
+                        .findByAppIdAndAppManagerId(appId, callerManagerId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.FORBIDDEN,
+                                                "Access forbidden to application"));
 
-        AppMembership targetMembership = appMembershipRepository.findByAppIdAndAppManagerId(appId, targetManagerId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Target manager membership not found"));
+        AppMembership targetMembership =
+                appMembershipRepository
+                        .findByAppIdAndAppManagerId(appId, targetManagerId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Target manager membership not found"));
 
         if (targetMembership.isPrimaryOwner()) {
-            throw new ApiException(ErrorCode.OWNER_CANNOT_LEAVE, "Primary Owner cannot leave or be removed from application");
+            throw new ApiException(
+                    ErrorCode.OWNER_CANNOT_LEAVE,
+                    "Primary Owner cannot leave or be removed from application");
         }
 
         boolean isCallerPrimaryOwner = callerMembership.isPrimaryOwner();
         boolean isSelfRemoval = callerManagerId.equals(targetManagerId);
 
         if (!isCallerPrimaryOwner && !isSelfRemoval) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "Non-owners can only remove themselves from the application");
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN,
+                    "Non-owners can only remove themselves from the application");
         }
 
         appMembershipRepository.delete(targetMembership);
@@ -61,12 +76,16 @@ public class AppManagerMembershipServiceImpl implements AppManagerMembershipServ
                 "APP_MANAGER",
                 callerManagerId,
                 Map.of(
-                        "action", isSelfRemoval ? "LEAVE_APP" : "REMOVE_MEMBER",
-                        "removedManagerId", targetManagerId.toString()
-                )
-        );
+                        "action",
+                        isSelfRemoval ? "LEAVE_APP" : "REMOVE_MEMBER",
+                        "removedManagerId",
+                        targetManagerId.toString()));
 
-        log.info("Removed manager id={} from app id={} by caller id={}", targetManagerId, appId, callerManagerId);
+        log.info(
+                "Removed manager id={} from app id={} by caller id={}",
+                targetManagerId,
+                appId,
+                callerManagerId);
     }
 
     private ManagerResponse mapToResponse(AppMembership membership) {
@@ -80,7 +99,10 @@ public class AppManagerMembershipServiceImpl implements AppManagerMembershipServ
                 .status(membership.getStatus())
                 .primaryOwner(membership.isPrimaryOwner())
                 .invitedAt(membership.getCreatedAt())
-                .invitedById(membership.getInvitedBy() != null ? membership.getInvitedBy().getId() : null)
+                .invitedById(
+                        membership.getInvitedBy() != null
+                                ? membership.getInvitedBy().getId()
+                                : null)
                 .build();
     }
 }

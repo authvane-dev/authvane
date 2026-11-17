@@ -1,8 +1,7 @@
 package com.company.uaa.service.mail.impl;
 
-import com.company.uaa.service.mail.EmailLinkType;
-
 import com.company.uaa.service.mail.EmailLinkService;
+import com.company.uaa.service.mail.EmailLinkType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -11,11 +10,13 @@ public class EmailLinkServiceImpl implements EmailLinkService {
 
     private final String consoleOrigin;
 
-    public EmailLinkServiceImpl(@Value("${uaa.console-origin:http://localhost:4200}") String consoleOrigin) {
+    public EmailLinkServiceImpl(
+            @Value("${uaa.console-origin:http://localhost:4200}") String consoleOrigin) {
         this.consoleOrigin = trimTrailingSlash(consoleOrigin);
     }
 
-    public String forApp(String appSlug, String emailLinkBaseUrl, EmailLinkType linkType, String rawToken) {
+    public String forApp(
+            String appSlug, String emailLinkBaseUrl, EmailLinkType linkType, String rawToken) {
         return urlForApp(appSlug, emailLinkBaseUrl, linkType) + "#token=" + rawToken;
     }
 

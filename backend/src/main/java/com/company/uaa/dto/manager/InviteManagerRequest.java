@@ -7,6 +7,4 @@ import jakarta.validation.constraints.Size;
 public record InviteManagerRequest(
         @NotBlank @Email String email,
         @NotBlank @Size(max = 100) String firstName,
-        @NotBlank @Size(max = 100) String lastName
-) {
-}
+        @NotBlank @Size(max = 100) String lastName) {}

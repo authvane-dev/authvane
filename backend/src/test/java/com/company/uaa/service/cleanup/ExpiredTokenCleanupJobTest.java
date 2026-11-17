@@ -1,10 +1,18 @@
 package com.company.uaa.service.cleanup;
 
-import com.company.uaa.service.cleanup.impl.ExpiredTokenCleanupServiceImpl;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
+import com.company.uaa.service.cleanup.impl.ExpiredTokenCleanupServiceImpl;
 import com.company.uaa.support.MutableClock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,25 +21,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class ExpiredTokenCleanupJobTest {
 
-    @Mock
-    private RefreshTokenRepository refreshTokenRepository;
+    @Mock private RefreshTokenRepository refreshTokenRepository;
 
-    @Mock
-    private VerificationTokenRepository verificationTokenRepository;
+    @Mock private VerificationTokenRepository verificationTokenRepository;
 
     private MutableClock clock;
     private ExpiredTokenCleanupService cleanupJob;
@@ -39,7 +34,9 @@ class ExpiredTokenCleanupJobTest {
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-11-16T10:00:00Z"));
-        cleanupJob = new ExpiredTokenCleanupServiceImpl(refreshTokenRepository, verificationTokenRepository, clock);
+        cleanupJob =
+                new ExpiredTokenCleanupServiceImpl(
+                        refreshTokenRepository, verificationTokenRepository, clock);
     }
 
     @Test
@@ -54,7 +51,8 @@ class ExpiredTokenCleanupJobTest {
                 .thenReturn(Collections.emptyList());
         when(refreshTokenRepository.deleteByIds(mockRefreshIds)).thenReturn(2);
 
-        when(verificationTokenRepository.findExpiredTokenIds(eq(expectedThreshold), any(Pageable.class)))
+        when(verificationTokenRepository.findExpiredTokenIds(
+                        eq(expectedThreshold), any(Pageable.class)))
                 .thenReturn(mockVerificationIds)
                 .thenReturn(Collections.emptyList());
         when(verificationTokenRepository.deleteByIds(mockVerificationIds)).thenReturn(1);

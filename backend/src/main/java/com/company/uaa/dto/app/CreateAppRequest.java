@@ -16,7 +16,9 @@ public class CreateAppRequest {
 
     @NotBlank
     @Size(min = 2, max = 100)
-    @Pattern(regexp = "^[a-z0-9-]+$", message = "Slug must contain only lowercase alphanumeric characters and hyphens")
+    @Pattern(
+            regexp = "^[a-z0-9-]+$",
+            message = "Slug must contain only lowercase alphanumeric characters and hyphens")
     private String slug;
 
     @NotBlank

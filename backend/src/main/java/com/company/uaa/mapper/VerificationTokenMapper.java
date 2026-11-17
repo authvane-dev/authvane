@@ -5,7 +5,8 @@ import com.company.uaa.model.entity.VerificationToken;
 import org.springframework.stereotype.Service;
 
 @Service
-public class VerificationTokenMapper implements BaseMapper<VerificationToken, VerificationTokenResponse> {
+public class VerificationTokenMapper
+        implements BaseMapper<VerificationToken, VerificationTokenResponse> {
 
     @Override
     public VerificationToken toEntity(VerificationTokenResponse response) {

@@ -8,8 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class UaaApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(UaaApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(UaaApplication.class, args);
+    }
 }

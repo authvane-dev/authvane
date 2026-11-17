@@ -18,16 +18,15 @@ import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.proc.ConfigurableJWTProcessor;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.*;
 
 @Slf4j
 @Component
@@ -38,10 +37,8 @@ public class UaaJwtDecoders {
     private final AppRepository appRepository;
     private final IssuerUriService issuerUris;
 
-    private final Cache<String, JwtDecoder> decoderCache = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofMinutes(5))
-            .maximumSize(500)
-            .build();
+    private final Cache<String, JwtDecoder> decoderCache =
+            Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(5)).maximumSize(500).build();
 
     public JwtDecoder getDecoder(String issuerUri) {
         if (issuerUri == null || issuerUri.isBlank()) {
@@ -85,19 +82,20 @@ public class UaaJwtDecoders {
         ConfigurableJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
 
         // Enforce header typ: at+jwt
-        jwtProcessor.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(new JOSEObjectType("at+jwt")));
+        jwtProcessor.setJWSTypeVerifier(
+                new DefaultJOSEObjectTypeVerifier<>(new JOSEObjectType("at+jwt")));
 
         // Key selector pulling keys directly from SigningKeyService (active and retiring)
-        JWKSource<SecurityContext> jwkSource = (jwkSelector, context) -> {
-            List<com.nimbusds.jose.jwk.RSAKey> published = signingKeyService.getPublishedKeys(appIdOrNull);
-            List<JWK> jwks = new ArrayList<>(published);
-            return jwkSelector.select(new JWKSet(jwks));
-        };
+        JWKSource<SecurityContext> jwkSource =
+                (jwkSelector, context) -> {
+                    List<com.nimbusds.jose.jwk.RSAKey> published =
+                            signingKeyService.getPublishedKeys(appIdOrNull);
+                    List<JWK> jwks = new ArrayList<>(published);
+                    return jwkSelector.select(new JWKSet(jwks));
+                };
 
-        JWSKeySelector<SecurityContext> keySelector = new JWSVerificationKeySelector<>(
-                JWSAlgorithm.RS256,
-                jwkSource
-        );
+        JWSKeySelector<SecurityContext> keySelector =
+                new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, jwkSource);
         jwtProcessor.setJWSKeySelector(keySelector);
 
         NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwtProcessor);
@@ -108,12 +106,8 @@ public class UaaJwtDecoders {
         OAuth2TokenValidator<Jwt> withTimestamp = new JwtTimestampValidator(Duration.ofSeconds(60));
         OAuth2TokenValidator<Jwt> withExp = new JwtClaimValidator<Instant>("exp", Objects::nonNull);
 
-        OAuth2TokenValidator<Jwt> validator = new DelegatingOAuth2TokenValidator<>(
-                withIssuer,
-                withType,
-                withTimestamp,
-                withExp
-        );
+        OAuth2TokenValidator<Jwt> validator =
+                new DelegatingOAuth2TokenValidator<>(withIssuer, withType, withTimestamp, withExp);
         decoder.setJwtValidator(validator);
 
         return decoder;

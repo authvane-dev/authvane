@@ -14,9 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Junction entity mapping a role template to an app catalog permission.
- */
+/** Junction entity mapping a role template to an app catalog permission. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,8 +24,7 @@ import lombok.Setter;
 @Table(name = "role_template_permissions")
 public class RoleTemplatePermission extends BaseCreatedAuditableEntity {
 
-    @EmbeddedId
-    @Builder.Default
+    @EmbeddedId @Builder.Default
     private RoleTemplatePermissionId id = new RoleTemplatePermissionId();
 
     @ManyToOne(fetch = FetchType.LAZY)

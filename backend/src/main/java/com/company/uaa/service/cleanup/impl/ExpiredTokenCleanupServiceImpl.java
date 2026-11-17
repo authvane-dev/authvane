@@ -36,15 +36,19 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
         int totalRefreshTokensDeleted = cleanupExpiredRefreshTokens(threshold);
         int totalVerificationTokensDeleted = cleanupExpiredVerificationTokens(threshold);
 
-        log.info("Expired tokens cleanup completed. Deleted {} refresh tokens and {} verification tokens",
-                totalRefreshTokensDeleted, totalVerificationTokensDeleted);
+        log.info(
+                "Expired tokens cleanup completed. Deleted {} refresh tokens and {} verification tokens",
+                totalRefreshTokensDeleted,
+                totalVerificationTokensDeleted);
     }
 
     public int cleanupExpiredRefreshTokens(Instant threshold) {
         int totalDeleted = 0;
         List<UUID> ids;
         do {
-            ids = refreshTokenRepository.findExpiredTokenIds(threshold, PageRequest.of(0, BATCH_SIZE));
+            ids =
+                    refreshTokenRepository.findExpiredTokenIds(
+                            threshold, PageRequest.of(0, BATCH_SIZE));
             if (!ids.isEmpty()) {
                 totalDeleted += refreshTokenRepository.deleteByIds(ids);
             }
@@ -57,7 +61,9 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
         int totalDeleted = 0;
         List<UUID> ids;
         do {
-            ids = verificationTokenRepository.findExpiredTokenIds(threshold, PageRequest.of(0, BATCH_SIZE));
+            ids =
+                    verificationTokenRepository.findExpiredTokenIds(
+                            threshold, PageRequest.of(0, BATCH_SIZE));
             if (!ids.isEmpty()) {
                 totalDeleted += verificationTokenRepository.deleteByIds(ids);
             }

@@ -32,38 +32,51 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
     private final AuditEventService auditEventService;
 
     @Transactional
-    public Tenant createTenant(UUID appId, String slug, String name, Boolean selfRegistrationEnabled) {
+    public Tenant createTenant(
+            UUID appId, String slug, String name, Boolean selfRegistrationEnabled) {
         String trimmedSlug = slug != null ? slug.trim().toLowerCase() : "";
         String trimmedName = name != null ? name.trim() : "";
 
         slugValidator.validateTenantSlug(trimmedSlug);
 
-        App app = appRepository.findById(appId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Application not found: " + appId));
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
 
         if (tenantRepository.existsByAppIdAndSlug(appId, trimmedSlug)) {
-            throw new ApiException(ErrorCode.SLUG_TAKEN, "Tenant slug already taken for this application: " + trimmedSlug);
+            throw new ApiException(
+                    ErrorCode.SLUG_TAKEN,
+                    "Tenant slug already taken for this application: " + trimmedSlug);
         }
 
         // 1. Create Tenant in ACTIVE status
-        Tenant tenant = Tenant.builder()
-                .app(app)
-                .slug(trimmedSlug)
-                .name(trimmedName)
-                .status(TenantStatus.ACTIVE)
-                .selfRegistrationEnabled(selfRegistrationEnabled != null ? selfRegistrationEnabled : true)
-                .build();
+        Tenant tenant =
+                Tenant.builder()
+                        .app(app)
+                        .slug(trimmedSlug)
+                        .name(trimmedName)
+                        .status(TenantStatus.ACTIVE)
+                        .selfRegistrationEnabled(
+                                selfRegistrationEnabled != null ? selfRegistrationEnabled : true)
+                        .build();
 
         Tenant savedTenant = tenantRepository.save(tenant);
 
         // 2. Create built-in TENANT_MANAGER role
-        Role tenantManagerRole = Role.builder()
-                .app(app)
-                .tenant(savedTenant)
-                .name(BuiltInRoles.TENANT_MANAGER)
-                .description("Built-in Tenant Manager role with full tenant administrative privileges")
-                .builtIn(true)
-                .build();
+        Role tenantManagerRole =
+                Role.builder()
+                        .app(app)
+                        .tenant(savedTenant)
+                        .name(BuiltInRoles.TENANT_MANAGER)
+                        .description(
+                                "Built-in Tenant Manager role with full tenant administrative privileges")
+                        .builtIn(true)
+                        .build();
 
         // 3. Query role templates for app
         List<RoleTemplate> templates = roleTemplateRepository.findByAppId(appId);
@@ -73,13 +86,14 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
 
         Map<UUID, Role> templateRoleMap = new HashMap<>();
         for (RoleTemplate template : templates) {
-            Role role = Role.builder()
-                    .app(app)
-                    .tenant(savedTenant)
-                    .name(template.getName())
-                    .description(template.getDescription())
-                    .builtIn(false)
-                    .build();
+            Role role =
+                    Role.builder()
+                            .app(app)
+                            .tenant(savedTenant)
+                            .name(template.getName())
+                            .description(template.getDescription())
+                            .builtIn(false)
+                            .build();
             rolesToSave.add(role);
             templateRoleMap.put(template.getId(), role);
         }
@@ -90,7 +104,8 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
         // 4. Copy template permissions for active permissions in fixed batch queries
         if (!templates.isEmpty()) {
             List<UUID> templateIds = templates.stream().map(RoleTemplate::getId).toList();
-            List<RoleTemplatePermission> rtpList = roleTemplatePermissionRepository.findByIdRoleTemplateIdIn(templateIds);
+            List<RoleTemplatePermission> rtpList =
+                    roleTemplatePermissionRepository.findByIdRoleTemplateIdIn(templateIds);
 
             List<RolePermission> rolePermissionsToSave = new ArrayList<>();
             for (RoleTemplatePermission rtp : rtpList) {
@@ -114,10 +129,13 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
                 AuditEventType.TENANT_CREATED,
                 "TENANT",
                 savedTenant.getId(),
-                Map.of("slug", savedTenant.getSlug(), "name", savedTenant.getName())
-        );
+                Map.of("slug", savedTenant.getSlug(), "name", savedTenant.getName()));
 
-        log.info("Provisioned tenant id={}, slug={} for app={}", savedTenant.getId(), savedTenant.getSlug(), appId);
+        log.info(
+                "Provisioned tenant id={}, slug={} for app={}",
+                savedTenant.getId(),
+                savedTenant.getSlug(),
+                appId);
         return savedTenant;
     }
 }

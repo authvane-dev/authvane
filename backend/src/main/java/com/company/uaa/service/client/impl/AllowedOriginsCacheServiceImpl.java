@@ -18,10 +18,11 @@ public class AllowedOriginsCacheServiceImpl implements AllowedOriginsCacheServic
 
     private final ClientRepository clientRepository;
 
-    private final Cache<UUID, Set<String>> cache = Caffeine.newBuilder()
-            .expireAfterWrite(Duration.ofSeconds(60))
-            .maximumSize(1000)
-            .build();
+    private final Cache<UUID, Set<String>> cache =
+            Caffeine.newBuilder()
+                    .expireAfterWrite(Duration.ofSeconds(60))
+                    .maximumSize(1000)
+                    .build();
 
     public Set<String> getAllowedOrigins(UUID appId) {
         if (appId == null) {
@@ -37,9 +38,9 @@ public class AllowedOriginsCacheServiceImpl implements AllowedOriginsCacheServic
     }
 
     private Set<String> fetchAllowedOrigins(UUID appId) {
-        List<Client> clients = clientRepository.findByAppIdAndClientTypeAndStatus(
-                appId, ClientType.PUBLIC, ClientStatus.ACTIVE
-        );
+        List<Client> clients =
+                clientRepository.findByAppIdAndClientTypeAndStatus(
+                        appId, ClientType.PUBLIC, ClientStatus.ACTIVE);
         Set<String> origins = new HashSet<>();
         for (Client c : clients) {
             if (c.getAllowedOrigins() != null) {

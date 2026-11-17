@@ -42,10 +42,9 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
     @Transactional
     public int cleanUnverifiedSignups() {
         Instant threshold = clock.instant().minus(EXPIRATION_THRESHOLD);
-        List<AppManager> staleManagers = appManagerRepository.findByStatusAndCreatedAtBefore(
-                AppManagerStatus.PENDING_VERIFICATION,
-                threshold
-        );
+        List<AppManager> staleManagers =
+                appManagerRepository.findByStatusAndCreatedAtBefore(
+                        AppManagerStatus.PENDING_VERIFICATION, threshold);
 
         int count = 0;
         for (AppManager manager : staleManagers) {
@@ -61,7 +60,8 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
 
     private void cleanSingleManager(AppManager manager) {
         // Find all memberships of this manager
-        List<AppMembership> memberships = appMembershipRepository.findByAppManagerId(manager.getId());
+        List<AppMembership> memberships =
+                appMembershipRepository.findByAppManagerId(manager.getId());
 
         for (AppMembership membership : memberships) {
             UUID appId = membership.getApp().getId();
@@ -69,13 +69,17 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
             if (app != null) {
                 List<AppMembership> appMemberships = appMembershipRepository.findByAppId(appId);
 
-                // If this manager is the sole member/owner of the app, delete the app and its resources
+                // If this manager is the sole member/owner of the app, delete the app and its
+                // resources
                 if (appMemberships.size() <= 1) {
                     clientRepository.deleteAll(clientRepository.findByAppId(appId));
                     signingKeyRepository.deleteAll(signingKeyRepository.findByAppId(appId));
                     appMembershipRepository.deleteAll(appMemberships);
                     appRepository.delete(app);
-                    log.info("Deleted abandoned app slug={} for unverified manager id={}", app.getSlug(), manager.getId());
+                    log.info(
+                            "Deleted abandoned app slug={} for unverified manager id={}",
+                            app.getSlug(),
+                            manager.getId());
                 } else {
                     appMembershipRepository.delete(membership);
                 }
@@ -83,10 +87,17 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
         }
 
         // Delete verification tokens and refresh tokens
-        verificationTokenRepository.deleteAll(verificationTokenRepository.findByAppManagerId(manager.getId()));
-        refreshTokenRepository.deleteAll(refreshTokenRepository.findAll().stream()
-                .filter(rt -> rt.getAppManager() != null && rt.getAppManager().getId().equals(manager.getId()))
-                .toList());
+        verificationTokenRepository.deleteAll(
+                verificationTokenRepository.findByAppManagerId(manager.getId()));
+        refreshTokenRepository.deleteAll(
+                refreshTokenRepository.findAll().stream()
+                        .filter(
+                                rt ->
+                                        rt.getAppManager() != null
+                                                && rt.getAppManager()
+                                                        .getId()
+                                                        .equals(manager.getId()))
+                        .toList());
 
         appManagerRepository.delete(manager);
         log.info("Deleted unverified manager id={}, email={}", manager.getId(), manager.getEmail());

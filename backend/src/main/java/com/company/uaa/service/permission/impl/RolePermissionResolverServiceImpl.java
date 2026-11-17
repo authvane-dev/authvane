@@ -25,7 +25,8 @@ public class RolePermissionResolverServiceImpl implements RolePermissionResolver
         }
 
         if (roleIds.size() > 100) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cannot query more than 100 role IDs at once");
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Cannot query more than 100 role IDs at once");
         }
 
         List<Object[]> rows = roleRepository.resolveRolePermissions(appId, roleIds);

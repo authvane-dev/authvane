@@ -12,6 +12,8 @@ public interface AccessTokenIssuerService {
     public static final JOSEObjectType ACCESS_TOKEN_TYPE = new JOSEObjectType("at+jwt");
     public static final String PLATFORM_CONSOLE_AUDIENCE = "uaa-console";
 
-    public IssuedAccessToken issueForUser( User user, App app, Tenant tenant, Client client, Collection<String> roleNames);
+    public IssuedAccessToken issueForUser(
+            User user, App app, Tenant tenant, Client client, Collection<String> roleNames);
+
     public IssuedAccessToken issueForAppManager(AppManager appManager);
 }

@@ -13,7 +13,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PasswordResetRequest {
 
-    @NotBlank
-    @Email
-    private String email;
+    @NotBlank @Email private String email;
 }

@@ -6,18 +6,18 @@ import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.service.client.AllowedOriginsCacheService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
-import java.util.*;
-
 @Component
 @RequiredArgsConstructor
 public class UaaCorsConfigurationSource implements CorsConfigurationSource {
 
-    private static final List<String> STANDARD_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
+    private static final List<String> STANDARD_METHODS =
+            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
     private static final List<String> READONLY_METHODS = List.of("GET", "OPTIONS");
     private static final List<String> STANDARD_HEADERS = List.of("Authorization", "Content-Type");
     private static final long PREFLIGHT_MAX_AGE_SECONDS = 600L;
@@ -39,7 +39,9 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
         }
 
         // Well-known JWKS endpoints: Open to all origins, read-only
-        if (path.startsWith("/.well-known/") || path.matches("^/[^/]+/\\.well-known/.*") || path.startsWith("/platform/.well-known/")) {
+        if (path.startsWith("/.well-known/")
+                || path.matches("^/[^/]+/\\.well-known/.*")
+                || path.startsWith("/platform/.well-known/")) {
             CorsConfiguration config = new CorsConfiguration();
             config.setAllowedOriginPatterns(List.of("*"));
             config.setAllowedMethods(READONLY_METHODS);
@@ -54,7 +56,8 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
             String appSlug = extractFirstSegment(path);
             Optional<App> app = appRepository.findBySlug(appSlug);
             Set<String> allowed = new LinkedHashSet<>();
-            if (uaaProperties.getConsoleOrigin() != null && !uaaProperties.getConsoleOrigin().isBlank()) {
+            if (uaaProperties.getConsoleOrigin() != null
+                    && !uaaProperties.getConsoleOrigin().isBlank()) {
                 allowed.add(uaaProperties.getConsoleOrigin().trim());
             }
 
