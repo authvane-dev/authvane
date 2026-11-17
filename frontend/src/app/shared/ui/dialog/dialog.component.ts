@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  computed,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { cn } from '../core/utils';
 
@@ -26,6 +34,13 @@ export class DialogComponent {
       this._userClass(),
     ),
   );
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen) {
+      this.close();
+    }
+  }
 
   close() {
     this.isOpen = false;

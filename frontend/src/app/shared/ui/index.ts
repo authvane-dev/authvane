@@ -9,3 +9,4 @@ export * from './dialog/dialog.component';
 export * from './toast/toast.service';
 export * from './toast/toast.component';
 export * from './badge/badge.directive';
+export * from './badge/status-badge';
