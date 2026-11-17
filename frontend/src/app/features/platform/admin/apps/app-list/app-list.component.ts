@@ -2,8 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AppManagementService } from '../../../../core/api/api/app-management.service';
-import { AppSummaryResponse } from '../../../../core/api/model/app-summary-response';
+import { AppManagementService } from '../../../../../core/api/api/app-management.service';
+import { AppSummaryResponse } from '../../../../../core/api/model/app-summary-response';
 
 @Component({
   selector: 'app-admin-app-list',

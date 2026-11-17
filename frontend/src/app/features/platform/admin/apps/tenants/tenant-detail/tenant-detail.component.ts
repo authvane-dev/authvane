@@ -2,16 +2,16 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
-import { TenantManagerManagementService } from '../../../../../core/api/api/tenant-manager-management.service';
-import { RoleManagementService } from '../../../../../core/api/api/role-management.service';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
-import { TenantResponse } from '../../../../../core/api/model/tenant-response';
-import { AppResponse } from '../../../../../core/api/model/app-response';
-import { RoleResponse } from '../../../../../core/api/model/role-response';
-import { TenantManagerResponse } from '../../../../../core/api/model/tenant-manager-response';
-import { UsersListComponent } from '../../../../tenant/users/users-list/users-list.component';
-import { RolesListComponent } from '../../../../tenant/roles/roles-list/roles-list.component';
+import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
+import { TenantManagerManagementService } from '../../../../../../core/api/api/tenant-manager-management.service';
+import { RoleManagementService } from '../../../../../../core/api/api/role-management.service';
+import { AppManagementService } from '../../../../../../core/api/api/app-management.service';
+import { TenantResponse } from '../../../../../../core/api/model/tenant-response';
+import { AppResponse } from '../../../../../../core/api/model/app-response';
+import { RoleResponse } from '../../../../../../core/api/model/role-response';
+import { TenantManagerResponse } from '../../../../../../core/api/model/tenant-manager-response';
+import { UsersListComponent } from '../../../../../tenant/users/users-list/users-list.component';
+import { RolesListComponent } from '../../../../../tenant/roles/roles-list/roles-list.component';
 
 @Component({
   selector: 'app-tenant-detail',

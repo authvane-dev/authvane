@@ -1,11 +1,11 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RoleTemplatesManagementService } from '../../../../core/api/api/role-templates-management.service';
-import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
-import { RoleTemplateResponse } from '../../../../core/api/model/role-template-response';
-import { PermissionResponse } from '../../../../core/api/model/permission-response';
-import { PermissionPickerComponent } from '../../../../shared/components/permission-picker/permission-picker.component';
+import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
+import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { RoleTemplateResponse } from '../../../../../core/api/model/role-template-response';
+import { PermissionResponse } from '../../../../../core/api/model/permission-response';
+import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
 
 @Component({
   selector: 'app-role-templates',

@@ -1,8 +1,8 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { AuditEventsManagementService } from '../../../../core/api/api/audit-events-management.service';
-import { AuditEventResponse } from '../../../../core/api/model/audit-event-response';
+import { AuditEventsManagementService } from '../../../../../core/api/api/audit-events-management.service';
+import { AuditEventResponse } from '../../../../../core/api/model/audit-event-response';
 
 @Component({
   selector: 'app-audit-events-list',

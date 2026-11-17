@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppListComponent } from './app-list.component';
-import { AppManagementService } from '../../../../core/api/api/app-management.service';
+import { AppManagementService } from '../../../../../core/api/api/app-management.service';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import {
   AppSummaryResponse,
   AppSummaryResponseStatusEnum,
-} from '../../../../core/api/model/app-summary-response';
+} from '../../../../../core/api/model/app-summary-response';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('AppListComponent', () => {

@@ -2,9 +2,9 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
-import { TenantSummaryResponse } from '../../../../../core/api/model/tenant-summary-response';
-import { PagedResponseTenantSummaryResponse } from '../../../../../core/api/model/paged-response-tenant-summary-response';
+import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
+import { TenantSummaryResponse } from '../../../../../../core/api/model/tenant-summary-response';
+import { PagedResponseTenantSummaryResponse } from '../../../../../../core/api/model/paged-response-tenant-summary-response';
 
 @Component({
   selector: 'app-tenants',
