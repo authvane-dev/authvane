@@ -7,14 +7,14 @@ import com.company.uaa.dto.role.UpdateRoleRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.Tenant;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Component
-public class RoleMapper {
+@Service
+public class RoleMapper implements BaseMapper<Role, RoleResponse> {
 
     private final PermissionMapper permissionMapper;
 
@@ -35,7 +35,25 @@ public class RoleMapper {
         return role;
     }
 
-    public RoleResponse toResponse(Role role) {
+    @Override
+    public Role toEntity(RoleResponse response) {
+        if (response == null) {
+            return null;
+        }
+        Role role = new Role();
+        role.setId(response.getId());
+        role.setName(response.getName());
+        role.setDescription(response.getDescription());
+        role.setBuiltIn(response.isBuiltIn());
+        role.setCreatedAt(response.getCreatedAt());
+        role.setUpdatedAt(response.getUpdatedAt());
+        role.setCreatedBy(response.getCreatedBy());
+        role.setUpdatedBy(response.getUpdatedBy());
+        return role;
+    }
+
+    @Override
+    public RoleResponse toDTO(Role role) {
         if (role == null) {
             return null;
         }
@@ -59,6 +77,11 @@ public class RoleMapper {
                 .createdBy(role.getCreatedBy())
                 .updatedBy(role.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public RoleResponse toResponse(Role role) {
+        return toDTO(role);
     }
 
     public void updateEntity(Role role, UpdateRoleRequest request) {

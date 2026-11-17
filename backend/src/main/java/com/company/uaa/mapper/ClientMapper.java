@@ -7,12 +7,12 @@ import com.company.uaa.dto.client.UpdateClientRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.enums.ClientStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 
-@Component
-public class ClientMapper {
+@Service
+public class ClientMapper implements BaseMapper<Client, ClientResponse> {
 
     public Client toEntity(CreateClientRequest request, App app, String clientId, String clientSecretHash) {
         if (request == null) {
@@ -30,7 +30,28 @@ public class ClientMapper {
         return client;
     }
 
-    public ClientResponse toResponse(Client client) {
+    @Override
+    public Client toEntity(ClientResponse response) {
+        if (response == null) {
+            return null;
+        }
+        Client client = new Client();
+        client.setId(response.getId());
+        client.setClientId(response.getClientId());
+        client.setName(response.getName());
+        client.setClientType(response.getClientType());
+        client.setAllowedOrigins(response.getAllowedOrigins() != null ? new ArrayList<>(response.getAllowedOrigins()) : new ArrayList<>());
+        client.setBuiltIn(response.isBuiltIn());
+        client.setStatus(response.getStatus());
+        client.setCreatedAt(response.getCreatedAt());
+        client.setUpdatedAt(response.getUpdatedAt());
+        client.setCreatedBy(response.getCreatedBy());
+        client.setUpdatedBy(response.getUpdatedBy());
+        return client;
+    }
+
+    @Override
+    public ClientResponse toDTO(Client client) {
         if (client == null) {
             return null;
         }
@@ -40,7 +61,7 @@ public class ClientMapper {
                 .clientId(client.getClientId())
                 .name(client.getName())
                 .clientType(client.getClientType())
-                .allowedOrigins(client.getAllowedOrigins())
+                .allowedOrigins(client.getAllowedOrigins() != null ? new ArrayList<>(client.getAllowedOrigins()) : new ArrayList<>())
                 .builtIn(client.isBuiltIn())
                 .status(client.getStatus())
                 .createdAt(client.getCreatedAt())
@@ -48,6 +69,11 @@ public class ClientMapper {
                 .createdBy(client.getCreatedBy())
                 .updatedBy(client.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public ClientResponse toResponse(Client client) {
+        return toDTO(client);
     }
 
     public ClientSecretResponse toSecretResponse(Client client, String rawSecret) {

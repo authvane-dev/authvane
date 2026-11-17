@@ -2,12 +2,29 @@ package com.company.uaa.mapper;
 
 import com.company.uaa.dto.appmanager.AppMembershipResponse;
 import com.company.uaa.model.entity.AppMembership;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-@Component
-public class AppMembershipMapper {
+@Service
+public class AppMembershipMapper implements BaseMapper<AppMembership, AppMembershipResponse> {
 
-    public AppMembershipResponse toResponse(AppMembership membership) {
+    @Override
+    public AppMembership toEntity(AppMembershipResponse response) {
+        if (response == null) {
+            return null;
+        }
+        AppMembership membership = new AppMembership();
+        membership.setId(response.getId());
+        membership.setPrimaryOwner(response.isPrimaryOwner());
+        membership.setStatus(response.getStatus());
+        membership.setCreatedAt(response.getCreatedAt());
+        membership.setUpdatedAt(response.getUpdatedAt());
+        membership.setCreatedBy(response.getCreatedBy());
+        membership.setUpdatedBy(response.getUpdatedBy());
+        return membership;
+    }
+
+    @Override
+    public AppMembershipResponse toDTO(AppMembership membership) {
         if (membership == null) {
             return null;
         }
@@ -25,5 +42,10 @@ public class AppMembershipMapper {
                 .createdBy(membership.getCreatedBy())
                 .updatedBy(membership.getUpdatedBy())
                 .build();
+    }
+
+    @Override
+    public AppMembershipResponse toResponse(AppMembership membership) {
+        return toDTO(membership);
     }
 }
