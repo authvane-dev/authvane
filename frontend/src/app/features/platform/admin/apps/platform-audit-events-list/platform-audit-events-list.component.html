@@ -36,6 +36,15 @@
     </button>
   </div>
 
+  @if (errorMessage()) {
+    <div
+      class="p-3 text-xs rounded-md bg-destructive/10 text-destructive border border-destructive/20"
+      role="alert"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
+
   <!-- Filters Form -->
   <form
     [formGroup]="filterForm"
@@ -47,13 +56,16 @@
         <label class="block text-xs font-medium text-foreground mb-1" for="filter-event-type"
           >Event Type</label
         >
-        <input
+        <select
           id="filter-event-type"
-          type="text"
           formControlName="eventType"
-          placeholder="e.g. ROLE_CREATED"
           class="w-full px-2.5 py-1.5 border rounded-md text-xs bg-background text-foreground"
-        />
+        >
+          <option value="">All event types</option>
+          @for (type of eventTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
       </div>
 
       <div>
@@ -71,15 +83,18 @@
 
       <div>
         <label class="block text-xs font-medium text-foreground mb-1" for="filter-tenant-id"
-          >Tenant ID</label
+          >Tenant</label
         >
-        <input
+        <select
           id="filter-tenant-id"
-          type="text"
           formControlName="tenantId"
-          placeholder="UUID"
-          class="w-full px-2.5 py-1.5 border rounded-md text-xs bg-background text-foreground font-mono"
-        />
+          class="w-full px-2.5 py-1.5 border rounded-md text-xs bg-background text-foreground"
+        >
+          <option value="">All tenants</option>
+          @for (t of tenants(); track t.id) {
+            <option [value]="t.id">{{ t.name }} ({{ t.slug }})</option>
+          }
+        </select>
       </div>
 
       <div>
@@ -126,9 +141,9 @@
       <table class="w-full text-left text-xs">
         <thead class="bg-muted/50 border-b text-muted-foreground">
           <tr>
-            <th class="px-4 py-2.5 font-medium">Timestamp</th>
-            <th class="px-4 py-2.5 font-medium">Event Type</th>
+            <th class="px-4 py-2.5 font-medium">Time</th>
             <th class="px-4 py-2.5 font-medium">Actor</th>
+            <th class="px-4 py-2.5 font-medium">Event</th>
             <th class="px-4 py-2.5 font-medium">Tenant</th>
             <th class="px-4 py-2.5 font-medium">Target</th>
             <th class="px-4 py-2.5 font-medium text-right">Details</th>
@@ -153,7 +168,10 @@
               [ngClass]="{ 'bg-muted/20': isExpanded(item.id!) }"
             >
               <td class="px-4 py-3 whitespace-nowrap text-muted-foreground font-mono text-[11px]">
-                {{ item.createdAt | date: 'yyyy-MM-dd HH:mm:ss' }}
+                {{ item.createdAt | date: 'medium' }}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap text-foreground font-mono text-[11px]">
+                {{ item.actor || '—' }}
               </td>
               <td class="px-4 py-3 whitespace-nowrap">
                 <span
@@ -162,20 +180,11 @@
                   {{ item.eventType }}
                 </span>
               </td>
-              <td class="px-4 py-3 whitespace-nowrap text-foreground font-mono text-[11px]">
-                {{ item.actor || '-' }}
-              </td>
-              <td class="px-4 py-3 whitespace-nowrap text-muted-foreground font-mono text-[11px]">
-                {{ item.tenantId ? (item.tenantId | slice: 0 : 8) + '...' : '-' }}
+              <td class="px-4 py-3 whitespace-nowrap text-foreground text-[11px]">
+                {{ tenantLabel(item.tenantId) }}
               </td>
               <td class="px-4 py-3 whitespace-nowrap text-muted-foreground text-[11px]">
-                <span *ngIf="item.targetType" class="font-medium text-foreground">{{
-                  item.targetType
-                }}</span>
-                <span *ngIf="item.targetId" class="font-mono text-muted-foreground text-[10px] ml-1"
-                  >({{ item.targetId | slice: 0 : 8 }}...)</span
-                >
-                <span *ngIf="!item.targetType && !item.targetId">-</span>
+                {{ targetLabel(item) }}
               </td>
               <td class="px-4 py-3 whitespace-nowrap text-right text-muted-foreground">
                 <button
