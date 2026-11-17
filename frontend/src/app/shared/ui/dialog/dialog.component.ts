@@ -6,15 +6,8 @@ import { cn } from '../core/utils';
   selector: 'app-dialog',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    @if (isOpen) {
-      <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-        <div [class]="classes()" (click)="$event.stopPropagation()">
-          <ng-content></ng-content>
-        </div>
-      </div>
-    }
-  `
+  templateUrl: './dialog.component.html',
+  styleUrl: './dialog.component.css',
 })
 export class DialogComponent {
   @Input() isOpen = false;
@@ -30,8 +23,8 @@ export class DialogComponent {
   protected readonly classes = computed(() =>
     cn(
       'relative z-50 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg',
-      this._userClass()
-    )
+      this._userClass(),
+    ),
   );
 
   close() {

@@ -23,25 +23,23 @@ describe('AuditEventsListComponent', () => {
         targetType: 'ROLE',
         targetId: 'role-101',
         details: { roleName: 'TEST_ROLE' },
-        createdAt: '2026-11-17T10:00:00Z'
-      }
+        createdAt: '2026-11-17T10:00:00Z',
+      },
     ],
     page: 0,
     size: 20,
     totalElements: 1,
-    totalPages: 1
+    totalPages: 1,
   };
 
   beforeEach(async () => {
     mockAuditService = {
-      listAuditEvents: vi.fn().mockReturnValue(of(sampleResponse))
+      listAuditEvents: vi.fn().mockReturnValue(of(sampleResponse)),
     };
 
     await TestBed.configureTestingModule({
       imports: [AuditEventsListComponent],
-      providers: [
-        { provide: AuditEventsManagementService, useValue: mockAuditService }
-      ]
+      providers: [{ provide: AuditEventsManagementService, useValue: mockAuditService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditEventsListComponent);
@@ -59,7 +57,7 @@ describe('AuditEventsListComponent', () => {
       undefined,
       undefined,
       undefined,
-      undefined
+      undefined,
     );
 
     expect(component.events().length).toBe(1);
@@ -75,7 +73,7 @@ describe('AuditEventsListComponent', () => {
       actor: 'admin@example.com',
       tenantId: 'tenant-999',
       from: '2026-11-01T00:00',
-      to: '2026-11-17T23:59'
+      to: '2026-11-17T23:59',
     });
 
     component.applyFilters();
@@ -87,7 +85,7 @@ describe('AuditEventsListComponent', () => {
       'ROLE_CREATED',
       'admin@example.com',
       new Date('2026-11-01T00:00').toISOString(),
-      new Date('2026-11-17T23:59').toISOString()
+      new Date('2026-11-17T23:59').toISOString(),
     );
   });
 
@@ -95,7 +93,7 @@ describe('AuditEventsListComponent', () => {
     fixture.detectChanges();
     component.filterForm.patchValue({
       eventType: 'CLIENT_CREATED',
-      tenantId: 't-1'
+      tenantId: 't-1',
     });
 
     mockAuditService.listAuditEvents.mockClear();
@@ -109,7 +107,7 @@ describe('AuditEventsListComponent', () => {
       undefined,
       undefined,
       undefined,
-      undefined
+      undefined,
     );
   });
 
@@ -128,8 +126,8 @@ describe('AuditEventsListComponent', () => {
       of({
         ...sampleResponse,
         totalPages: 3,
-        totalElements: 50
-      })
+        totalElements: 50,
+      }),
     );
 
     fixture.detectChanges();
@@ -145,7 +143,7 @@ describe('AuditEventsListComponent', () => {
       undefined,
       undefined,
       undefined,
-      undefined
+      undefined,
     );
   });
 });

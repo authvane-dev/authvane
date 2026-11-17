@@ -18,7 +18,7 @@ import { environment } from '../../../environments/environment';
 export type { TokenResponse };
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private http = inject(HttpClient);
@@ -36,11 +36,11 @@ export class AuthService {
    */
   loginPlatform(request: PlatformLoginRequest): Observable<TokenResponse> {
     return this.platformAuthApi.login(request).pipe(
-      tap(res => {
+      tap((res) => {
         if (res.accessToken && res.refreshToken) {
           this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
         }
-      })
+      }),
     );
   }
 
@@ -97,13 +97,13 @@ export class AuthService {
     this.platformRefresh$ = this.http
       .post<TokenResponse>(`${this.basePath}/platform/auth/refresh`, { refreshToken })
       .pipe(
-        map(res => {
+        map((res) => {
           if (res.accessToken && res.refreshToken) {
             this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
           }
           return res.accessToken || '';
         }),
-        catchError(err => {
+        catchError((err) => {
           this.sessionStore.clearPlatformSession();
           this.router.navigate(['/platform/login']);
           return throwError(() => err);
@@ -111,7 +111,7 @@ export class AuthService {
         finalize(() => {
           this.platformRefresh$ = null;
         }),
-        shareReplay(1)
+        shareReplay(1),
       );
 
     return this.platformRefresh$;
@@ -136,13 +136,13 @@ export class AuthService {
     const refreshObs = this.http
       .post<TokenResponse>(`${this.basePath}/${appSlug}/auth/refresh`, { refreshToken })
       .pipe(
-        map(res => {
+        map((res) => {
           if (res.accessToken && res.refreshToken) {
             this.sessionStore.setAppSession(appSlug, res.accessToken, res.refreshToken);
           }
           return res.accessToken || '';
         }),
-        catchError(err => {
+        catchError((err) => {
           this.sessionStore.clearAppSession(appSlug);
           this.router.navigate([`/${appSlug}/login`]);
           return throwError(() => err);
@@ -150,7 +150,7 @@ export class AuthService {
         finalize(() => {
           this.appRefresh$.delete(appSlug);
         }),
-        shareReplay(1)
+        shareReplay(1),
       );
 
     this.appRefresh$.set(appSlug, refreshObs);
@@ -166,9 +166,9 @@ export class AuthService {
     this.router.navigate(['/platform/login']);
 
     if (refreshToken) {
-      return this.http.post<void>(`${this.basePath}/platform/auth/logout`, { refreshToken }).pipe(
-        catchError(() => of(void 0))
-      );
+      return this.http
+        .post<void>(`${this.basePath}/platform/auth/logout`, { refreshToken })
+        .pipe(catchError(() => of(void 0)));
     }
     return of(void 0);
   }
@@ -182,9 +182,9 @@ export class AuthService {
     this.router.navigate([`/${appSlug}/login`]);
 
     if (refreshToken) {
-      return this.http.post<void>(`${this.basePath}/${appSlug}/auth/logout`, { refreshToken }).pipe(
-        catchError(() => of(void 0))
-      );
+      return this.http
+        .post<void>(`${this.basePath}/${appSlug}/auth/logout`, { refreshToken })
+        .pipe(catchError(() => of(void 0)));
     }
     return of(void 0);
   }

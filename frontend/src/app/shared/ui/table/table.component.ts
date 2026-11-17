@@ -8,8 +8,8 @@ import { cn } from '../core/utils';
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableComponent {
   private readonly _userClass = signal<string>('');
@@ -20,7 +20,7 @@ export class TableComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('w-full caption-bottom text-sm', this._userClass())
+    cn('w-full caption-bottom text-sm', this._userClass()),
   );
 }
 
@@ -30,8 +30,8 @@ export class TableComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableHeaderComponent {
   private readonly _userClass = signal<string>('');
@@ -41,9 +41,7 @@ export class TableHeaderComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() =>
-    cn('[&_tr]:border-b', this._userClass())
-  );
+  protected readonly classes = computed(() => cn('[&_tr]:border-b', this._userClass()));
 }
 
 @Component({
@@ -52,8 +50,8 @@ export class TableHeaderComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableBodyComponent {
   private readonly _userClass = signal<string>('');
@@ -63,9 +61,7 @@ export class TableBodyComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() =>
-    cn('[&_tr:last-child]:border-0', this._userClass())
-  );
+  protected readonly classes = computed(() => cn('[&_tr:last-child]:border-0', this._userClass()));
 }
 
 @Component({
@@ -74,8 +70,8 @@ export class TableBodyComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableRowComponent {
   private readonly _userClass = signal<string>('');
@@ -86,7 +82,10 @@ export class TableRowComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted', this._userClass())
+    cn(
+      'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
+      this._userClass(),
+    ),
   );
 }
 
@@ -96,8 +95,8 @@ export class TableRowComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableHeadComponent {
   private readonly _userClass = signal<string>('');
@@ -108,7 +107,10 @@ export class TableHeadComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]', this._userClass())
+    cn(
+      'h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      this._userClass(),
+    ),
   );
 }
 
@@ -118,8 +120,8 @@ export class TableHeadComponent {
   imports: [CommonModule],
   template: `<ng-content></ng-content>`,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class TableCellComponent {
   private readonly _userClass = signal<string>('');
@@ -130,6 +132,9 @@ export class TableCellComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]', this._userClass())
+    cn(
+      'p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      this._userClass(),
+    ),
   );
 }

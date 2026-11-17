@@ -13,29 +13,29 @@ describe('tenantManagerGuard', () => {
 
   const mockRoute = {
     paramMap: {
-      get: (key: string) => (key === 'appSlug' ? 'test-app' : null)
+      get: (key: string) => (key === 'appSlug' ? 'test-app' : null),
     },
-    parent: null
+    parent: null,
   } as unknown as ActivatedRouteSnapshot;
 
   const mockState = {
-    url: '/test-app/tenant/overview'
+    url: '/test-app/tenant/overview',
   } as RouterStateSnapshot;
 
   beforeEach(() => {
     meService = {
-      me: vi.fn()
+      me: vi.fn(),
     };
     router = {
-      createUrlTree: vi.fn().mockImplementation((commands, extras) => ({ commands, extras }))
+      createUrlTree: vi.fn().mockImplementation((commands, extras) => ({ commands, extras })),
     };
 
     TestBed.configureTestingModule({
       providers: [
         SessionStore,
         { provide: MeService, useValue: meService },
-        { provide: Router, useValue: router }
-      ]
+        { provide: Router, useValue: router },
+      ],
     });
 
     sessionStore = TestBed.inject(SessionStore);
@@ -46,18 +46,20 @@ describe('tenantManagerGuard', () => {
     const result = TestBed.runInInjectionContext(() => tenantManagerGuard(mockRoute, mockState));
 
     expect(router.createUrlTree).toHaveBeenCalledWith(['/test-app/login'], {
-      queryParams: { returnUrl: '/test-app/tenant/overview' }
+      queryParams: { returnUrl: '/test-app/tenant/overview' },
     });
   });
 
   it('should allow access when user is a Tenant Manager for that app', async () => {
     sessionStore.setAppSession('test-app', 'valid-token');
-    meService.me.mockReturnValue(of({
-      principalType: 'USER',
-      isTenantManager: true,
-      appSlug: 'test-app',
-      tenantId: 'tenant-1'
-    }));
+    meService.me.mockReturnValue(
+      of({
+        principalType: 'USER',
+        isTenantManager: true,
+        appSlug: 'test-app',
+        tenantId: 'tenant-1',
+      }),
+    );
 
     const result$ = TestBed.runInInjectionContext(() => tenantManagerGuard(mockRoute, mockState));
     if (result$ && typeof (result$ as any).subscribe === 'function') {
@@ -69,17 +71,19 @@ describe('tenantManagerGuard', () => {
 
   it('should redirect with error=forbidden when user is not a Tenant Manager', async () => {
     sessionStore.setAppSession('test-app', 'valid-token');
-    meService.me.mockReturnValue(of({
-      principalType: 'USER',
-      isTenantManager: false,
-      appSlug: 'test-app'
-    }));
+    meService.me.mockReturnValue(
+      of({
+        principalType: 'USER',
+        isTenantManager: false,
+        appSlug: 'test-app',
+      }),
+    );
 
     const result$ = TestBed.runInInjectionContext(() => tenantManagerGuard(mockRoute, mockState));
     if (result$ && typeof (result$ as any).subscribe === 'function') {
       (result$ as any).subscribe((tree: UrlTree) => {
         expect(router.createUrlTree).toHaveBeenCalledWith(['/test-app/login'], {
-          queryParams: { error: 'forbidden' }
+          queryParams: { error: 'forbidden' },
         });
       });
     }
@@ -93,7 +97,7 @@ describe('tenantManagerGuard', () => {
     if (result$ && typeof (result$ as any).subscribe === 'function') {
       (result$ as any).subscribe((tree: UrlTree) => {
         expect(router.createUrlTree).toHaveBeenCalledWith(['/test-app/login'], {
-          queryParams: { returnUrl: '/test-app/tenant/overview' }
+          queryParams: { returnUrl: '/test-app/tenant/overview' },
         });
       });
     }

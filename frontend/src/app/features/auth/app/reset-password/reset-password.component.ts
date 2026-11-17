@@ -1,0 +1,100 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+
+@Component({
+  selector: 'app-property-reset-password',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './reset-password.component.html',
+  styleUrl: './reset-password.component.css',
+})
+export class AppResetPasswordComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  private appAuthService = inject(AppAuthService);
+
+  appSlug = signal<string>('Application');
+  loading = signal(false);
+  success = signal(false);
+  errorMessage = signal<string | null>(null);
+  noTokenError = signal(false);
+  token: string | null = null;
+
+  form = this.fb.group(
+    {
+      newPassword: ['', [Validators.required, Validators.minLength(12)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    {
+      validators: (group) => {
+        const p = group.get('newPassword')?.value;
+        const c = group.get('confirmPassword')?.value;
+        return p === c ? null : { mismatch: true };
+      },
+    },
+  );
+
+  ngOnInit(): void {
+    const slug =
+      this.route.snapshot.paramMap.get('appSlug') ||
+      this.route.parent?.snapshot.paramMap.get('appSlug') ||
+      '';
+    this.appSlug.set(slug);
+
+    this.token = this.extractTokenFromFragment();
+    if (!this.token) {
+      this.noTokenError.set(true);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && window.history) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash) {
+      return null;
+    }
+    const match = hash.match(/[#&]token=([^&]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid || !this.token) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    const newPassword = this.form.value.newPassword!;
+
+    this.appAuthService
+      .appResetPassword(this.appSlug(), {
+        token: this.token,
+        newPassword,
+      })
+      .subscribe({
+        next: () => {
+          this.loading.set(false);
+          this.success.set(true);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.errorMessage.set(
+            err?.error?.detail ||
+              err?.message ||
+              'Password reset failed. The link may have expired.',
+          );
+        },
+      });
+  }
+}

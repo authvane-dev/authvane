@@ -10,60 +10,8 @@ import { SessionStore } from '../../../../core/auth/session-store';
   selector: 'app-tenant-login',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  template: `
-    <div class="w-full max-w-md mx-auto p-6 bg-card border rounded-lg shadow-sm">
-      <div class="mb-6 text-center">
-        <h1 class="text-2xl font-bold tracking-tight text-foreground">{{ appSlug() }}</h1>
-        <p class="text-sm text-muted-foreground mt-1">Tenant Management Console</p>
-      </div>
-
-      <!-- Error / Forbidden message -->
-      <div *ngIf="errorMessage()" class="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive">
-        {{ errorMessage() }}
-      </div>
-
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="email">Work Email</label>
-          <input
-            id="email"
-            type="email"
-            formControlName="email"
-            placeholder="admin@tenant.com"
-            class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-medium text-foreground" for="password">Password</label>
-            <a
-              [routerLink]="['/' + appSlug(), 'reset-password']"
-              class="text-xs text-primary hover:underline"
-            >
-              Forgot password?
-            </a>
-          </div>
-          <input
-            id="password"
-            type="password"
-            formControlName="password"
-            placeholder="••••••••••••"
-            class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </div>
-
-        <button
-          type="submit"
-          [disabled]="form.invalid || loading()"
-          class="w-full py-2.5 px-4 bg-primary text-primary-foreground font-medium text-sm rounded-md hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-sm"
-        >
-          <span *ngIf="loading()">Signing in...</span>
-          <span *ngIf="!loading()">Sign In to Console</span>
-        </button>
-      </form>
-    </div>
-  `
+  templateUrl: './tenant-login.component.html',
+  styleUrl: './tenant-login.component.css',
 })
 export class TenantLoginComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -79,7 +27,7 @@ export class TenantLoginComponent implements OnInit {
 
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]]
+    password: ['', [Validators.required]],
   });
 
   ngOnInit(): void {
@@ -130,21 +78,24 @@ export class TenantLoginComponent implements OnInit {
               }
             } else {
               this.sessionStore.clearAppSession(slug);
-              this.errorMessage.set('You do not have permission to access this management console.');
+              this.errorMessage.set(
+                'You do not have permission to access this management console.',
+              );
             }
           },
           error: () => {
             this.loading.set(false);
             this.sessionStore.clearAppSession(slug);
             this.errorMessage.set('Failed to verify tenant manager permissions.');
-          }
+          },
         });
       },
       error: (err) => {
         this.loading.set(false);
-        const detail = err?.error?.detail || err?.error?.message || 'Invalid credentials or login failed.';
+        const detail =
+          err?.error?.detail || err?.error?.message || 'Invalid credentials or login failed.';
         this.errorMessage.set(detail);
-      }
+      },
     });
   }
 }

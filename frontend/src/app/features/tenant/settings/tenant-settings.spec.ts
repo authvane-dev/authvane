@@ -34,7 +34,7 @@ describe('TenantSettingsComponent', () => {
     status: TenantResponseStatusEnum.Active,
     selfRegistrationEnabled: true,
     defaultRoleId: 'role-member',
-    userCount: 5
+    userCount: 5,
   };
 
   const mockRoles: RoleResponse[] = [
@@ -44,7 +44,7 @@ describe('TenantSettingsComponent', () => {
       tenantId: 'tenant-123',
       name: 'MEMBER',
       builtIn: false,
-      description: 'Default member role'
+      description: 'Default member role',
     },
     {
       id: 'role-admin',
@@ -52,7 +52,7 @@ describe('TenantSettingsComponent', () => {
       tenantId: 'tenant-123',
       name: 'ADMIN',
       builtIn: false,
-      description: 'Administrator'
+      description: 'Administrator',
     },
     {
       id: 'role-tm',
@@ -60,27 +60,29 @@ describe('TenantSettingsComponent', () => {
       tenantId: 'tenant-123',
       name: 'TENANT_MANAGER',
       builtIn: true,
-      description: 'Tenant manager role'
-    }
+      description: 'Tenant manager role',
+    },
   ];
 
   beforeEach(async () => {
     mockTenantService = {
       getTenant: vi.fn().mockReturnValue(of(mockTenant)),
-      updateTenantSettings: vi.fn().mockReturnValue(of(mockTenant))
+      updateTenantSettings: vi.fn().mockReturnValue(of(mockTenant)),
     };
 
     mockRoleService = {
-      listRoles: vi.fn().mockReturnValue(of(mockRoles))
+      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
     };
 
     mockMeService = {
-      me: vi.fn().mockReturnValue(of({
-        appId: 'app-456',
-        tenantId: 'tenant-123',
-        tenantName: 'Acme Corp',
-        isTenantManager: true
-      }))
+      me: vi.fn().mockReturnValue(
+        of({
+          appId: 'app-456',
+          tenantId: 'tenant-123',
+          tenantName: 'Acme Corp',
+          isTenantManager: true,
+        }),
+      ),
     };
 
     await TestBed.configureTestingModule({
@@ -91,15 +93,15 @@ describe('TenantSettingsComponent', () => {
           useValue: {
             snapshot: {
               paramMap: {
-                get: (key: string) => (key === 'appSlug' ? 'acme-portal' : null)
-              }
-            }
-          }
+                get: (key: string) => (key === 'appSlug' ? 'acme-portal' : null),
+              },
+            },
+          },
         },
         { provide: TenantManagementService, useValue: mockTenantService },
         { provide: RoleManagementService, useValue: mockRoleService },
-        { provide: MeService, useValue: mockMeService }
-      ]
+        { provide: MeService, useValue: mockMeService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TenantSettingsComponent);
@@ -117,7 +119,7 @@ describe('TenantSettingsComponent', () => {
 
     // TENANT_MANAGER must be filtered out
     expect(component.assignableRoles().length).toBe(2);
-    expect(component.assignableRoles().map(r => r.name)).not.toContain('TENANT_MANAGER');
+    expect(component.assignableRoles().map((r) => r.name)).not.toContain('TENANT_MANAGER');
   });
 
   it('should display tenant slug for client integration', () => {
@@ -129,21 +131,21 @@ describe('TenantSettingsComponent', () => {
   it('should submit updated settings with selfRegistrationEnabled and defaultRoleId', () => {
     component.form.patchValue({
       selfRegistrationEnabled: false,
-      defaultRoleId: 'role-admin'
+      defaultRoleId: 'role-admin',
     });
 
     component.onSubmit();
 
     expect(mockTenantService.updateTenantSettings).toHaveBeenCalledWith('app-456', 'tenant-123', {
       selfRegistrationEnabled: false,
-      defaultRoleId: 'role-admin'
+      defaultRoleId: 'role-admin',
     });
     expect(component.successMessage()).toContain('successfully');
   });
 
   it('should display error message on update failure', () => {
     mockTenantService.updateTenantSettings.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Role is invalid for default' } }))
+      throwError(() => ({ error: { detail: 'Role is invalid for default' } })),
     );
 
     component.onSubmit();

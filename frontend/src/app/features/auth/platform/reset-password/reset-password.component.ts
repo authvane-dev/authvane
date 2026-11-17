@@ -1,0 +1,86 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-platform-reset-password',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './reset-password.component.html',
+  styleUrl: './reset-password.component.css',
+})
+export class PlatformResetPasswordComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+
+  loading = signal(false);
+  success = signal(false);
+  errorMessage = signal<string | null>(null);
+  noTokenError = signal(false);
+  token: string | null = null;
+
+  form = this.fb.group(
+    {
+      newPassword: ['', [Validators.required, Validators.minLength(12)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    {
+      validators: (group) => {
+        const p = group.get('newPassword')?.value;
+        const c = group.get('confirmPassword')?.value;
+        return p === c ? null : { mismatch: true };
+      },
+    },
+  );
+
+  ngOnInit(): void {
+    this.token = this.extractTokenFromFragment();
+    if (!this.token) {
+      this.noTokenError.set(true);
+      return;
+    }
+
+    // Strip token from browser URL history
+    if (typeof window !== 'undefined' && window.history) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash) {
+      return null;
+    }
+    const match = hash.match(/[#&]token=([^&]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid || !this.token) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    const newPassword = this.form.value.newPassword!;
+
+    this.authService.resetPassword({ token: this.token, newPassword }).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.success.set(true);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(
+          err?.error?.detail || err?.message || 'Password reset failed. The link may have expired.',
+        );
+      },
+    });
+  }
+}

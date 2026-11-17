@@ -1,4 +1,4 @@
-// Shared UI components, layouts, utils
-export * from './layout';
 export * from './ui';
-export * from './layouts/main-layout.component';
+export * from './layout';
+export * from './components/permission-picker/permission-picker.component';
+export * from './layouts/main-layout/main-layout.component';

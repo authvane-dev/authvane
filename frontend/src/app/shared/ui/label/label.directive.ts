@@ -5,8 +5,8 @@ import { cn } from '../core/utils';
   selector: '[appLabel], [hlmLabel]',
   standalone: true,
   host: {
-    '[class]': 'classes()'
-  }
+    '[class]': 'classes()',
+  },
 })
 export class LabelDirective {
   private readonly _userClass = signal<string>('');
@@ -19,7 +19,7 @@ export class LabelDirective {
   protected readonly classes = computed(() =>
     cn(
       'text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
-      this._userClass()
-    )
+      this._userClass(),
+    ),
   );
 }

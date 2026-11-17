@@ -19,25 +19,25 @@ export const tenantManagerGuard: CanActivateFn = (route, state) => {
 
   if (!appSlug || !sessionStore.hasAppSession(appSlug)) {
     return router.createUrlTree([`/${appSlug || 'app'}/login`], {
-      queryParams: { returnUrl: state.url }
+      queryParams: { returnUrl: state.url },
     });
   }
 
   return meService.me().pipe(
-    map(me => {
+    map((me) => {
       if (me.principalType === 'USER' && me.isTenantManager && me.appSlug === appSlug) {
         return true;
       }
       return router.createUrlTree([`/${appSlug}/login`], {
-        queryParams: { error: 'forbidden' }
+        queryParams: { error: 'forbidden' },
       });
     }),
     catchError(() => {
       return of(
         router.createUrlTree([`/${appSlug}/login`], {
-          queryParams: { returnUrl: state.url }
-        })
+          queryParams: { returnUrl: state.url },
+        }),
       );
-    })
+    }),
   );
 };

@@ -7,7 +7,7 @@ describe('SessionStore', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [SessionStore]
+      providers: [SessionStore],
     });
     store = TestBed.inject(SessionStore);
   });

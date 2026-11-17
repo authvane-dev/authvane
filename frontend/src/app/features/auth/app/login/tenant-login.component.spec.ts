@@ -23,10 +23,10 @@ describe('TenantLoginComponent', () => {
 
   beforeEach(async () => {
     mockAppAuthService = {
-      appLogin: vi.fn()
+      appLogin: vi.fn(),
     };
     mockMeService = {
-      me: vi.fn()
+      me: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -41,15 +41,15 @@ describe('TenantLoginComponent', () => {
           useValue: {
             snapshot: {
               paramMap: {
-                get: (key: string) => (key === 'appSlug' ? 'test-company' : null)
+                get: (key: string) => (key === 'appSlug' ? 'test-company' : null),
               },
               queryParamMap: {
-                get: (key: string) => null
-              }
-            }
-          }
-        }
-      ]
+                get: (key: string) => null,
+              },
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -71,24 +71,28 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('admin@tenant.com');
     component.form.controls.password.setValue('ValidPassword123!');
 
-    mockAppAuthService.appLogin.mockReturnValue(of({
-      accessToken: 'access-token-123',
-      refreshToken: 'refresh-token-456'
-    }));
+    mockAppAuthService.appLogin.mockReturnValue(
+      of({
+        accessToken: 'access-token-123',
+        refreshToken: 'refresh-token-456',
+      }),
+    );
 
-    mockMeService.me.mockReturnValue(of({
-      principalType: 'USER',
-      isTenantManager: true,
-      appSlug: 'test-company',
-      tenantId: 't-1'
-    }));
+    mockMeService.me.mockReturnValue(
+      of({
+        principalType: 'USER',
+        isTenantManager: true,
+        appSlug: 'test-company',
+        tenantId: 't-1',
+      }),
+    );
 
     component.onSubmit();
 
     expect(mockAppAuthService.appLogin).toHaveBeenCalledWith('test-company', {
       email: 'admin@tenant.com',
       password: 'ValidPassword123!',
-      clientId: 'console_test-company'
+      clientId: 'console_test-company',
     });
 
     expect(sessionStore.getAppAccessToken('test-company')).toBe('access-token-123');
@@ -99,16 +103,20 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('user@tenant.com');
     component.form.controls.password.setValue('ValidPassword123!');
 
-    mockAppAuthService.appLogin.mockReturnValue(of({
-      accessToken: 'access-token-123',
-      refreshToken: 'refresh-token-456'
-    }));
+    mockAppAuthService.appLogin.mockReturnValue(
+      of({
+        accessToken: 'access-token-123',
+        refreshToken: 'refresh-token-456',
+      }),
+    );
 
-    mockMeService.me.mockReturnValue(of({
-      principalType: 'USER',
-      isTenantManager: false,
-      appSlug: 'test-company'
-    }));
+    mockMeService.me.mockReturnValue(
+      of({
+        principalType: 'USER',
+        isTenantManager: false,
+        appSlug: 'test-company',
+      }),
+    );
 
     component.onSubmit();
 
@@ -121,9 +129,11 @@ describe('TenantLoginComponent', () => {
     component.form.controls.email.setValue('wrong@tenant.com');
     component.form.controls.password.setValue('WrongPassword!');
 
-    mockAppAuthService.appLogin.mockReturnValue(throwError(() => ({
-      error: { detail: 'Invalid credentials' }
-    })));
+    mockAppAuthService.appLogin.mockReturnValue(
+      throwError(() => ({
+        error: { detail: 'Invalid credentials' },
+      })),
+    );
 
     component.onSubmit();
 
