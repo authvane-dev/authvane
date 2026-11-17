@@ -138,7 +138,9 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
             String loginUrl = emailLinkBuilder.loginUrlForApp(app.getSlug());
             String resetPasswordUrl =
                     emailLinkBuilder.urlForApp(
-                            app.getSlug(), app.getEmailLinkBaseUrl(), EmailLinkType.RESET_PASSWORD);
+                            app.getSlug(),
+                            app.getEmailLinkBaseUrl(),
+                            EmailLinkType.FORGOT_PASSWORD);
 
             mailSender.send(
                     new MailMessage(
