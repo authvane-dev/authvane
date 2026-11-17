@@ -4,6 +4,7 @@ import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.auth.AppForgotPasswordRequest;
 import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
+import com.company.uaa.dto.auth.VerifyEmailRequest;
 import com.company.uaa.dto.common.AcceptInvitationRequest;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.User;
@@ -163,5 +164,34 @@ public class AppAccountService {
         userRepository.save(user);
 
         log.info("Invitation accepted for user id={} in app={}", user.getId(), app.getId());
+    }
+
+    @Transactional
+    public void verifyEmail(String appSlug, VerifyEmailRequest request) {
+        App app = appResolver.requireActiveBySlug(appSlug);
+
+        VerificationOwner owner = verificationTokenService.consume(
+                VerificationTokenType.EMAIL_VERIFICATION,
+                request.getToken()
+        );
+
+        if (!(owner instanceof VerificationOwner.UserOwner userOwner)) {
+            throw new ApiException(ErrorCode.INVALID_TOKEN, "Invalid verification token");
+        }
+
+        User user = userRepository.findById(userOwner.userId())
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "User not found"));
+
+        if (!user.getApp().getId().equals(app.getId())) {
+            throw new ApiException(ErrorCode.INVALID_TOKEN, "Token belongs to another application");
+        }
+
+        if (user.getStatus() != UserStatus.DISABLED) {
+            user.setStatus(UserStatus.ACTIVE);
+        }
+        user.setEmailVerifiedAt(clock.instant());
+        userRepository.save(user);
+
+        log.info("Email verified for user id={} in app={}", user.getId(), app.getId());
     }
 }

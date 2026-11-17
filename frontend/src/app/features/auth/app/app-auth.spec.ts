@@ -145,14 +145,21 @@ describe('Property User Auth Pages', () => {
   describe('AppVerifyEmailComponent', () => {
     let component: AppVerifyEmailComponent;
     let fixture: ComponentFixture<AppVerifyEmailComponent>;
+    let mockAppAuthService: {
+      appVerifyEmail: ReturnType<typeof vi.fn>;
+    };
 
     beforeEach(async () => {
       window.location.hash = '#token=sample-verify-token-789';
+      mockAppAuthService = {
+        appVerifyEmail: vi.fn().mockReturnValue(of({}))
+      };
 
       await TestBed.configureTestingModule({
         imports: [AppVerifyEmailComponent],
         providers: [
-          { provide: ActivatedRoute, useValue: activatedRouteMock }
+          { provide: ActivatedRoute, useValue: activatedRouteMock },
+          { provide: AppAuthService, useValue: mockAppAuthService }
         ]
       }).compileComponents();
 
@@ -165,7 +172,10 @@ describe('Property User Auth Pages', () => {
       window.location.hash = '';
     });
 
-    it('should extract token from fragment and display completion message', () => {
+    it('should extract token from fragment, call API, and display completion message', () => {
+      expect(mockAppAuthService.appVerifyEmail).toHaveBeenCalledWith('test-portal', {
+        token: 'sample-verify-token-789'
+      });
       expect(component.appSlug()).toBe('test-portal');
       expect(component.success()).toBe(true);
 

@@ -4,11 +4,14 @@ import com.company.uaa.controller.support.ClientIpResolver;
 import com.company.uaa.dto.auth.AppForgotPasswordRequest;
 import com.company.uaa.dto.auth.AppLoginRequest;
 import com.company.uaa.dto.auth.AppRefreshRequest;
+import com.company.uaa.dto.auth.AppRegisterRequest;
 import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
 import com.company.uaa.dto.auth.TokenResponse;
+import com.company.uaa.dto.auth.VerifyEmailRequest;
 import com.company.uaa.dto.common.AcceptInvitationRequest;
 import com.company.uaa.service.auth.AppAccountService;
 import com.company.uaa.service.auth.AppLoginService;
+import com.company.uaa.service.auth.AppRegistrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,7 +34,30 @@ public class AppAuthController {
 
     private final AppLoginService appLoginService;
     private final AppAccountService appAccountService;
+    private final AppRegistrationService appRegistrationService;
     private final ClientIpResolver clientIpResolver;
+
+    @PostMapping("/register")
+    @Operation(summary = "Register a new user account under a tenant", operationId = "appRegister")
+    public ResponseEntity<Void> register(
+            @PathVariable String appSlug,
+            @Valid @RequestBody AppRegisterRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @RequestHeader(value = "Origin", required = false) String originHeader,
+            HttpServletRequest servletRequest) {
+        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        appRegistrationService.register(appSlug, request, authorizationHeader, originHeader, clientIp);
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/verify-email")
+    @Operation(summary = "Verify app user email address", operationId = "appVerifyEmail")
+    public ResponseEntity<Void> verifyEmail(
+            @PathVariable String appSlug,
+            @Valid @RequestBody VerifyEmailRequest request) {
+        appAccountService.verifyEmail(appSlug, request);
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/login")
     @Operation(summary = "Log in as App user", operationId = "appLogin")

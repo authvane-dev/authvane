@@ -8,6 +8,7 @@ import com.company.uaa.dto.tenant.CreateTenantRequest;
 import com.company.uaa.dto.tenant.TenantResponse;
 import com.company.uaa.dto.tenant.TenantSummaryResponse;
 import com.company.uaa.dto.tenant.UpdateTenantRequest;
+import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.Tenant;
@@ -157,6 +158,47 @@ public class TenantManagementService {
                 "TENANT",
                 tenantId,
                 Map.of("name", saved.getName(), "selfRegistrationEnabled", saved.isSelfRegistrationEnabled())
+        );
+
+        return toTenantResponse(saved, userCount);
+    }
+
+    @Transactional
+    public TenantResponse updateTenantSettings(UUID appId, UUID tenantId, UpdateTenantSettingsRequest request) {
+        Tenant tenant = findTenant(appId, tenantId);
+
+        if (request.getSelfRegistrationEnabled() != null) {
+            tenant.setSelfRegistrationEnabled(request.getSelfRegistrationEnabled());
+        }
+
+        if (request.getDefaultRoleId() != null) {
+            Role role = roleRepository.findById(request.getDefaultRoleId())
+                    .orElseThrow(() -> new ApiException(ErrorCode.INVALID_DEFAULT_ROLE, "Role not found"));
+
+            if (!role.getApp().getId().equals(appId) || !role.getTenant().getId().equals(tenantId)) {
+                throw new ApiException(ErrorCode.INVALID_DEFAULT_ROLE, "Role does not belong to this tenant");
+            }
+
+            if (role.isBuiltIn() || BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(role.getName())) {
+                throw new ApiException(ErrorCode.INVALID_DEFAULT_ROLE, "TENANT_MANAGER role cannot be set as default role");
+            }
+
+            tenant.setDefaultRole(role);
+        }
+
+        Tenant saved = tenantRepository.save(tenant);
+        long userCount = userRepository.countByTenantId(tenantId);
+
+        auditEventService.record(
+                appId,
+                tenantId,
+                AuditEventType.TENANT_UPDATED,
+                "TENANT",
+                tenantId,
+                Map.of(
+                        "selfRegistrationEnabled", saved.isSelfRegistrationEnabled(),
+                        "defaultRoleId", saved.getDefaultRole() != null ? saved.getDefaultRole().getId().toString() : "none"
+                )
         );
 
         return toTenantResponse(saved, userCount);
