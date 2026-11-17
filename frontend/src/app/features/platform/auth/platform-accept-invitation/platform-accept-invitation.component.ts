@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-accept-invitation',
@@ -84,9 +85,7 @@ export class PlatformAcceptInvitationComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(
-          err?.error?.detail || err?.message || 'Invitation is invalid or has expired.',
-        );
+        this.errorMessage.set(problemMessage(err, 'Invitation is invalid or has expired.'));
       },
     });
   }

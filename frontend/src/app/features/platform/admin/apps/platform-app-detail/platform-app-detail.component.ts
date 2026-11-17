@@ -14,6 +14,7 @@ import {
 import { PlatformRoleTemplatesComponent } from '../platform-role-templates/platform-role-templates.component';
 import { PlatformTenantsComponent } from '../tenants/platform-tenants/platform-tenants.component';
 import { PlatformAuditEventsListComponent } from '../platform-audit-events-list/platform-audit-events-list.component';
+import { problemMessage } from '../../../../../core/errors/problem-message';
 
 export interface GroupedPermissionList {
   groupName: string;
@@ -294,9 +295,7 @@ export class PlatformAppDetailComponent implements OnInit {
         },
         error: (err) => {
           this.savingSettings.set(false);
-          this.settingsError.set(
-            err?.error?.detail || err?.message || 'Failed to update settings.',
-          );
+          this.settingsError.set(problemMessage(err, 'Failed to update settings.'));
         },
       });
   }
@@ -308,9 +307,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadApp();
       },
       error: (err) => {
-        this.settingsError.set(
-          err?.error?.detail || err?.message || 'Failed to disable application.',
-        );
+        this.settingsError.set(problemMessage(err, 'Failed to disable application.'));
       },
     });
   }
@@ -321,9 +318,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadApp();
       },
       error: (err) => {
-        this.settingsError.set(
-          err?.error?.detail || err?.message || 'Failed to enable application.',
-        );
+        this.settingsError.set(problemMessage(err, 'Failed to enable application.'));
       },
     });
   }
@@ -342,7 +337,7 @@ export class PlatformAppDetailComponent implements OnInit {
       },
       error: (err) => {
         this.rotatingKey.set(false);
-        this.keyError.set(err?.error?.detail || err?.message || 'Failed to rotate signing key.');
+        this.keyError.set(problemMessage(err, 'Failed to rotate signing key.'));
       },
     });
   }
@@ -381,7 +376,7 @@ export class PlatformAppDetailComponent implements OnInit {
       },
       error: (err) => {
         this.inviting.set(false);
-        this.inviteError.set(err?.error?.detail || err?.message || 'Failed to send invitation.');
+        this.inviteError.set(problemMessage(err, 'Failed to send invitation.'));
       },
     });
   }
@@ -404,7 +399,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadManagers();
       },
       error: (err) => {
-        this.managerError.set(err?.error?.detail || err?.message || 'Failed to remove manager.');
+        this.managerError.set(problemMessage(err, 'Failed to remove manager.'));
       },
     });
   }
@@ -428,9 +423,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadManagers();
       },
       error: (err) => {
-        this.managerError.set(
-          err?.error?.detail || err?.message || 'Failed to transfer ownership.',
-        );
+        this.managerError.set(problemMessage(err, 'Failed to transfer ownership.'));
       },
     });
   }
@@ -494,9 +487,7 @@ export class PlatformAppDetailComponent implements OnInit {
         },
         error: (err) => {
           this.creatingClient.set(false);
-          this.createClientError.set(
-            err?.error?.detail || err?.message || 'Failed to create client.',
-          );
+          this.createClientError.set(problemMessage(err, 'Failed to create client.'));
         },
       });
   }
@@ -543,7 +534,7 @@ export class PlatformAppDetailComponent implements OnInit {
       error: (err) => {
         this.rotatingSecret.set(false);
         this.showRotateSecretModal.set(false);
-        this.clientError.set(err?.error?.detail || err?.message || 'Failed to rotate secret.');
+        this.clientError.set(problemMessage(err, 'Failed to rotate secret.'));
       },
     });
   }
@@ -566,7 +557,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadClients();
       },
       error: (err) => {
-        this.clientError.set(err?.error?.detail || err?.message || 'Failed to disable client.');
+        this.clientError.set(problemMessage(err, 'Failed to disable client.'));
       },
     });
   }
@@ -582,7 +573,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadClients();
       },
       error: (err) => {
-        this.clientError.set(err?.error?.detail || err?.message || 'Failed to enable client.');
+        this.clientError.set(problemMessage(err, 'Failed to enable client.'));
       },
     });
   }
@@ -605,7 +596,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadClients();
       },
       error: (err) => {
-        this.clientError.set(err?.error?.detail || err?.message || 'Failed to delete client.');
+        this.clientError.set(problemMessage(err, 'Failed to delete client.'));
       },
     });
   }
@@ -647,9 +638,7 @@ export class PlatformAppDetailComponent implements OnInit {
         },
         error: (err) => {
           this.creatingPermission.set(false);
-          this.createPermissionError.set(
-            err?.error?.detail || err?.message || 'Failed to create permission.',
-          );
+          this.createPermissionError.set(problemMessage(err, 'Failed to create permission.'));
         },
       });
   }
@@ -693,9 +682,7 @@ export class PlatformAppDetailComponent implements OnInit {
         },
         error: (err) => {
           this.editingPermission.set(false);
-          this.editPermissionError.set(
-            err?.error?.detail || err?.message || 'Failed to update permission.',
-          );
+          this.editPermissionError.set(problemMessage(err, 'Failed to update permission.'));
         },
       });
   }
@@ -718,9 +705,7 @@ export class PlatformAppDetailComponent implements OnInit {
         this.loadPermissions();
       },
       error: (err) => {
-        this.permissionError.set(
-          err?.error?.detail || err?.message || 'Failed to delete permission.',
-        );
+        this.permissionError.set(problemMessage(err, 'Failed to delete permission.'));
       },
     });
   }

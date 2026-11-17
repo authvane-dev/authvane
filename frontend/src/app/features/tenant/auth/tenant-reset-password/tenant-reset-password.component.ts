@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-reset-password',
@@ -90,9 +91,7 @@ export class TenantResetPasswordComponent implements OnInit {
         error: (err) => {
           this.loading.set(false);
           this.errorMessage.set(
-            err?.error?.detail ||
-              err?.message ||
-              'Password reset failed. The link may have expired.',
+            problemMessage(err, 'Password reset failed. The link may have expired.'),
           );
         },
       });

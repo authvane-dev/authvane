@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { PermissionResponse, RoleTemplateResponse } from '../../../../../core/api/model/models';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
+import { problemMessage } from '../../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-role-templates',
@@ -69,7 +70,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(err?.error?.message || 'Failed to load role templates.');
+        this.error.set(problemMessage(err, 'Failed to load role templates.'));
         this.loading.set(false);
       },
     });
@@ -120,7 +121,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        this.modalError.set(err?.error?.message || 'Failed to create role template.');
+        this.modalError.set(problemMessage(err, 'Failed to create role template.'));
       },
     });
   }
@@ -174,15 +175,13 @@ export class PlatformRoleTemplatesComponent implements OnInit {
               },
               error: (err) => {
                 this.isSubmitting.set(false);
-                this.modalError.set(
-                  err?.error?.message || 'Failed to update template permissions.',
-                );
+                this.modalError.set(problemMessage(err, 'Failed to update template permissions.'));
               },
             });
         },
         error: (err) => {
           this.isSubmitting.set(false);
-          this.modalError.set(err?.error?.message || 'Failed to update role template.');
+          this.modalError.set(problemMessage(err, 'Failed to update role template.'));
         },
       });
   }
@@ -215,7 +214,7 @@ export class PlatformRoleTemplatesComponent implements OnInit {
       },
       error: (err) => {
         this.isDeleting.set(false);
-        this.deleteError.set(err?.error?.message || 'Failed to delete role template.');
+        this.deleteError.set(problemMessage(err, 'Failed to delete role template.'));
       },
     });
   }

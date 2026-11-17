@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PlatformSignupComponent } from './platform-signup.component';
 import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
@@ -75,7 +76,13 @@ describe('PlatformSignupComponent', () => {
 
   it('should show error message if signup fails', () => {
     mockAuthService.signup.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Slug is already taken' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { code: 'slug_taken' },
+          }),
+      ),
     );
 
     component.signupForm.setValue({
@@ -90,6 +97,6 @@ describe('PlatformSignupComponent', () => {
     component.onSubmit();
 
     expect(component.submitted()).toBe(false);
-    expect(component.errorMessage()).toBe('Slug is already taken');
+    expect(component.errorMessage()).toBe('This slug is already taken. Please choose another one.');
   });
 });

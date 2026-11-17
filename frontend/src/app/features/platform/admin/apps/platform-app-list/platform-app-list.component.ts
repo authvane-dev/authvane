@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/models';
+import { problemMessage } from '../../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-app-list',
@@ -92,7 +93,7 @@ export class PlatformAppListComponent implements OnInit {
       },
       error: (err) => {
         this.creating.set(false);
-        this.modalError.set(err?.error?.detail || err?.message || 'Failed to create application.');
+        this.modalError.set(problemMessage(err, 'Failed to create application.'));
       },
     });
   }

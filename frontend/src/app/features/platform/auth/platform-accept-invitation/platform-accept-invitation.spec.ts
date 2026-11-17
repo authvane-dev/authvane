@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PlatformAcceptInvitationComponent } from './platform-accept-invitation.component';
 import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
@@ -68,7 +69,13 @@ describe('PlatformAcceptInvitationComponent', () => {
   it('should display error message when acceptInvitation fails', () => {
     window.location.hash = '#token=expired-invitation-token';
     mockAuthService.acceptInvitation.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Invitation token has expired' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { code: 'invalid_token' },
+          }),
+      ),
     );
 
     fixture = TestBed.createComponent(PlatformAcceptInvitationComponent);
@@ -85,6 +92,8 @@ describe('PlatformAcceptInvitationComponent', () => {
     component.onSubmit();
 
     expect(component.success()).toBe(false);
-    expect(component.errorMessage()).toBe('Invitation token has expired');
+    expect(component.errorMessage()).toBe(
+      'This link is invalid or has expired. Please request a new one.',
+    );
   });
 });

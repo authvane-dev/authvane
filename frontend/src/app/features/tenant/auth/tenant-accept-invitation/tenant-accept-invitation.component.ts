@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-accept-invitation',
@@ -94,9 +95,7 @@ export class TenantAcceptInvitationComponent implements OnInit {
         error: (err) => {
           this.loading.set(false);
           this.errorMessage.set(
-            err?.error?.detail ||
-              err?.message ||
-              'Failed to accept invitation. The link may have expired.',
+            problemMessage(err, 'Failed to accept invitation. The link may have expired.'),
           );
         },
       });

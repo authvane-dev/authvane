@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-reset-password',
@@ -78,7 +79,7 @@ export class PlatformResetPasswordComponent implements OnInit {
       error: (err) => {
         this.loading.set(false);
         this.errorMessage.set(
-          err?.error?.detail || err?.message || 'Password reset failed. The link may have expired.',
+          problemMessage(err, 'Password reset failed. The link may have expired.'),
         );
       },
     });

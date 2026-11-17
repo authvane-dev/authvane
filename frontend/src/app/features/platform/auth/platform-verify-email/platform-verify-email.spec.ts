@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PlatformVerifyEmailComponent } from './platform-verify-email.component';
 import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
@@ -67,7 +68,13 @@ describe('PlatformVerifyEmailComponent', () => {
   it('should display error message when verifyEmail fails', () => {
     window.location.hash = '#token=expired-token';
     mockAuthService.verifyEmail.mockReturnValue(
-      throwError(() => ({ error: { detail: 'Token has expired' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { code: 'invalid_token' },
+          }),
+      ),
     );
 
     fixture = TestBed.createComponent(PlatformVerifyEmailComponent);
@@ -76,6 +83,8 @@ describe('PlatformVerifyEmailComponent', () => {
 
     expect(component.success()).toBe(false);
     expect(component.verifying()).toBe(false);
-    expect(component.errorMessage()).toBe('Token has expired');
+    expect(component.errorMessage()).toBe(
+      'This link is invalid or has expired. Please request a new one.',
+    );
   });
 });

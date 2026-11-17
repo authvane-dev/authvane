@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-signup',
@@ -69,9 +70,7 @@ export class PlatformSignupComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(
-          err?.error?.detail || err?.message || 'Signup failed. Please try again.',
-        );
+        this.errorMessage.set(problemMessage(err, 'Signup failed. Please try again.'));
       },
     });
   }

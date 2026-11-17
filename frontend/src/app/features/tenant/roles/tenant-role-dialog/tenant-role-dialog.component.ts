@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/models';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-role-dialog',
@@ -72,7 +73,7 @@ export class TenantRoleDialogComponent implements OnInit {
           },
           error: (err) => {
             this.loading.set(false);
-            this.errorMessage.set(err?.error?.detail || 'Failed to update role.');
+            this.errorMessage.set(problemMessage(err, 'Failed to update role.'));
           },
         });
     } else {
@@ -87,7 +88,7 @@ export class TenantRoleDialogComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          this.errorMessage.set(err?.error?.detail || 'Failed to create role.');
+          this.errorMessage.set(problemMessage(err, 'Failed to create role.'));
         },
       });
     }

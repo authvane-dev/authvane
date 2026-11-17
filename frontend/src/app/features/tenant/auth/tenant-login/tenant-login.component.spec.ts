@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TenantLoginComponent } from './tenant-login.component';
 import { TenantAuthService } from '../../../../services/tenant';
 import { MeService } from '../../../../core/api/api/api';
@@ -132,14 +133,18 @@ describe('TenantLoginComponent', () => {
     component.form.controls.password.setValue('WrongPassword!');
 
     mockAppAuthService.login.mockReturnValue(
-      throwError(() => ({
-        error: { detail: 'Invalid credentials' },
-      })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { code: 'invalid_credentials' },
+          }),
+      ),
     );
 
     component.onSubmit();
 
-    expect(component.errorMessage()).toBe('Invalid credentials');
+    expect(component.errorMessage()).toBe('The email or password is incorrect.');
     expect(sessionStore.getAppAccessToken('test-company')).toBeNull();
   });
 });

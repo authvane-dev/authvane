@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-platform-login',
@@ -50,11 +51,10 @@ export class PlatformLoginComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        const errCode = err?.error?.code || err?.error?.error;
-        if (errCode === 'account_not_verified') {
+        if (problemCode(err) === 'account_not_verified') {
           this.notVerifiedWarning.set(true);
         } else {
-          this.errorMessage.set(err?.error?.detail || err?.message || 'Invalid email or password.');
+          this.errorMessage.set(problemMessage(err, 'Invalid email or password.'));
         }
       },
     });

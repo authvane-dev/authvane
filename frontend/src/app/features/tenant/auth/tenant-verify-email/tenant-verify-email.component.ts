@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
+import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-verify-email',
@@ -47,7 +48,7 @@ export class TenantVerifyEmailComponent implements OnInit {
       error: (err) => {
         this.verifying.set(false);
         this.errorMessage.set(
-          err?.error?.detail || 'Verification failed. The token may be invalid or expired.',
+          problemMessage(err, 'Verification failed. The token may be invalid or expired.'),
         );
       },
     });
