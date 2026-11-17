@@ -102,13 +102,12 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                 REFRESH_TOKEN_TTL_SECONDS);
     }
 
-    @Transactional(noRollbackFor = ApiException.class)
+    @Transactional(readOnly = true)
     public TokenResponse refresh(String refreshToken) {
-        RotationResult rotationResult = refreshTokenService.rotate(refreshToken, null);
+        RotationResult rotationResult = refreshTokenService.rotate(refreshToken, null, null);
 
-        if (!(rotationResult.subject() instanceof SessionSubject.AppManagerSession ams)) {
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Not a valid platform session");
-        }
+        SessionSubject.AppManagerSession ams =
+                (SessionSubject.AppManagerSession) rotationResult.subject();
 
         AppManager manager =
                 appManagerRepository
@@ -118,10 +117,6 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                                         new ApiException(
                                                 ErrorCode.ACCOUNT_DISABLED,
                                                 "AppManager not found"));
-
-        if (manager.getStatus() != AppManagerStatus.ACTIVE) {
-            throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account is not active");
-        }
 
         IssuedAccessToken newAccessToken = accessTokenIssuer.issueForAppManager(manager);
         long refreshExpiresIn =
@@ -140,6 +135,6 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
 
     @Transactional
     public void logout(String refreshToken) {
-        refreshTokenService.revokeSession(refreshToken, RevocationReason.LOGOUT);
+        refreshTokenService.revokeSession(refreshToken, RevocationReason.LOGOUT, null);
     }
 }

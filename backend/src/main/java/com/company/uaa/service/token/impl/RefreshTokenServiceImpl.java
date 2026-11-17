@@ -3,6 +3,7 @@ package com.company.uaa.service.token.impl;
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.model.enums.RevocationReason;
@@ -22,12 +23,15 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenServiceImpl implements RefreshTokenService {
+
+    private static final String INVALID_GRANT_DETAIL = "The refresh token is invalid or expired";
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
@@ -58,14 +62,11 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return rawToken;
     }
 
-    /**
-     * Rotates a single-use refresh token. Enforces reuse detection, client matching, active entity
-     * state, and 90-day max session lifetime.
-     */
-    @Transactional(noRollbackFor = ApiException.class)
-    public RotationResult rotate(String rawToken, String expectedClientId) {
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
+    public RotationResult rotate(String rawToken, String expectedClientId, UUID expectedAppId) {
         if (rawToken == null || rawToken.isBlank()) {
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Refresh token cannot be blank");
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
         }
 
         Instant now = clock.instant();
@@ -77,106 +78,118 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                         .orElseThrow(
                                 () ->
                                         new ApiException(
-                                                ErrorCode.INVALID_GRANT, "Invalid refresh token"));
+                                                ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL));
+
+        // 1. Scope check: platform tokens only on platform endpoints, app tokens only on their app
+        if (!isInExpectedScope(currentToken, expectedAppId)) {
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
+        }
+
+        // 2. Client check for user sessions
+        if (currentToken.getUser() != null) {
+            if (expectedClientId == null
+                    || !currentToken.getClient().getClientId().equals(expectedClientId)) {
+                throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
+            }
+        }
+
+        // 3. Revoked or expired tokens are rejected without side effects
+        if (currentToken.getRevokedAt() != null || !now.isBefore(currentToken.getExpiresAt())) {
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
+        }
 
         UUID familyId = currentToken.getFamilyId();
         UUID appId = currentToken.getApp() != null ? currentToken.getApp().getId() : null;
         UUID tenantId = currentToken.getTenant() != null ? currentToken.getTenant().getId() : null;
 
-        // Check if already revoked or expired
-        if (currentToken.getRevokedAt() != null || now.isAfter(currentToken.getExpiresAt())) {
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Refresh token is expired or revoked");
-        }
-
-        // Check client mismatch
-        if (currentToken.getClient() != null && expectedClientId != null) {
-            if (!currentToken.getClient().getClientId().equals(expectedClientId)) {
-                throw new ApiException(
-                        ErrorCode.INVALID_GRANT, "Client mismatch on refresh token rotation");
-            }
-        }
-
-        // Check single-use reuse detection
+        // 4. Reuse detection
         if (currentToken.getUsedAt() != null) {
-            log.warn(
-                    "Refresh token reuse detected for familyId={}. Revoking entire token family!",
-                    familyId);
-            refreshTokenRepository.revokeByFamilyId(familyId, RevocationReason.REUSE_DETECTED, now);
-
-            auditEventService.record(
-                    appId,
-                    tenantId,
-                    AuditEventType.LOGIN_FAILED,
-                    "REFRESH_TOKEN",
-                    currentToken.getId(),
-                    Map.of("reason", "REUSE_DETECTED", "familyId", familyId.toString()));
-
-            throw new ApiException(
-                    ErrorCode.INVALID_GRANT,
-                    "Refresh token reuse detected. Session has been revoked.");
+            log.warn("Refresh token reuse detected for familyId={}. Revoking session.", familyId);
+            revokeFamily(familyId, RevocationReason.REUSE_DETECTED, appId, tenantId, now);
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
         }
 
         SessionSubject subject = extractSubject(currentToken);
 
-        // Check entity states (active user, tenant, app, client, manager)
+        // 5. Owner and scope state
         Optional<RevocationReason> disabledReason = sessionStateChecker.check(subject);
         if (disabledReason.isPresent()) {
-            RevocationReason reason = disabledReason.get();
-            log.warn("Session revoked during rotation due to {}: familyId={}", reason, familyId);
-            refreshTokenRepository.revokeByFamilyId(familyId, reason, now);
-            throw new ApiException(
-                    ErrorCode.INVALID_GRANT, "Account or related entity is disabled: " + reason);
+            revokeFamily(familyId, disabledReason.get(), appId, tenantId, now);
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
         }
 
-        // Mark current token as used
+        // 6. Absolute session lifetime
+        Instant maxLifetimeCutoff =
+                resolveSessionStart(currentToken)
+                        .plus(uaaProperties.getTokens().getSessionMaxLifetime());
+        if (!now.isBefore(maxLifetimeCutoff)) {
+            revokeFamily(familyId, RevocationReason.SESSION_EXPIRED, appId, tenantId, now);
+            throw new ApiException(ErrorCode.INVALID_GRANT, INVALID_GRANT_DETAIL);
+        }
+
+        // 7. Rotate
         currentToken.setUsedAt(now);
         refreshTokenRepository.saveAndFlush(currentToken);
-
-        // Enforce max session lifetime
-        Instant sessionStartTime =
-                refreshTokenRepository
-                        .findSessionStartTime(familyId)
-                        .orElse(currentToken.getCreatedAt());
-        Instant maxLifetimeCutoff =
-                sessionStartTime.plus(uaaProperties.getTokens().getSessionMaxLifetime());
-
-        if (now.isAfter(maxLifetimeCutoff)) {
-            log.warn("Session max lifetime exceeded for familyId={}", familyId);
-            refreshTokenRepository.revokeByFamilyId(familyId, RevocationReason.LOGOUT, now);
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Maximum session lifetime exceeded");
-        }
 
         Instant standardExpiry = now.plus(uaaProperties.getTokens().getRefreshTokenTtl());
         Instant newExpiresAt =
                 standardExpiry.isBefore(maxLifetimeCutoff) ? standardExpiry : maxLifetimeCutoff;
 
-        // Generate and persist new token
         String newRawToken = secureTokenGenerator.generate256BitToken();
         String newTokenHash = secureTokenGenerator.sha256Hex(newRawToken);
-
         RefreshToken nextToken = buildTokenEntity(subject, familyId, newTokenHash, newExpiresAt);
         refreshTokenRepository.saveAndFlush(nextToken);
 
         return new RotationResult(newRawToken, newExpiresAt, subject);
     }
 
-    /**
-     * Revokes the entire session family for the provided refresh token. Silent no-op if the token
-     * is not found.
-     */
+    private static final String INVALID_GRANT_DETAIL_CONSTANT_DUMMY = "";
+
+    private boolean isInExpectedScope(RefreshToken token, UUID expectedAppId) {
+        if (expectedAppId == null) {
+            return token.getAppManager() != null;
+        }
+        return token.getUser() != null
+                && token.getApp() != null
+                && token.getApp().getId().equals(expectedAppId);
+    }
+
+    private void revokeFamily(
+            UUID familyId, RevocationReason reason, UUID appId, UUID tenantId, Instant now) {
+        refreshTokenRepository.revokeByFamilyId(familyId, reason, now);
+        AuditEventType eventType =
+                reason == RevocationReason.REUSE_DETECTED
+                        ? AuditEventType.REFRESH_TOKEN_REUSE_DETECTED
+                        : AuditEventType.SESSION_REVOKED;
+        auditEventService.record(
+                appId,
+                tenantId,
+                eventType,
+                AuditTargetType.SESSION,
+                familyId,
+                Map.of("reason", reason.name()));
+    }
+
+    private Instant resolveSessionStart(RefreshToken token) {
+        return refreshTokenRepository
+                .findSessionStartTime(token.getFamilyId())
+                .orElse(token.getCreatedAt());
+    }
+
+    @Override
     @Transactional
-    public void revokeSession(String rawToken, RevocationReason reason) {
+    public void revokeSession(String rawToken, RevocationReason reason, UUID expectedAppId) {
         if (rawToken == null || rawToken.isBlank()) {
             return;
         }
         String tokenHash = secureTokenGenerator.sha256Hex(rawToken.trim());
         refreshTokenRepository
                 .findByTokenHash(tokenHash)
+                .filter(token -> isInExpectedScope(token, expectedAppId))
                 .ifPresent(
-                        token -> {
-                            refreshTokenRepository.revokeByFamilyId(
-                                    token.getFamilyId(), reason, clock.instant());
-                        });
+                        token ->
+                                refreshTokenRepository.revokeByFamilyId(
+                                        token.getFamilyId(), reason, clock.instant()));
     }
 
     private RefreshToken buildTokenEntity(

@@ -107,7 +107,8 @@ class RefreshTokenServiceTest {
         String initialToken = refreshTokenService.startSession(subject);
         assertNotNull(initialToken);
 
-        RotationResult result = refreshTokenService.rotate(initialToken, ctx.client.getClientId());
+        RotationResult result =
+                refreshTokenService.rotate(initialToken, ctx.client.getClientId(), ctx.app.getId());
         assertNotNull(result.rawRefreshToken());
         assertNotEquals(initialToken, result.rawRefreshToken());
 
@@ -136,7 +137,8 @@ class RefreshTokenServiceTest {
                         ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
 
         String token1 = refreshTokenService.startSession(subject);
-        RotationResult rot1 = refreshTokenService.rotate(token1, ctx.client.getClientId());
+        RotationResult rot1 =
+                refreshTokenService.rotate(token1, ctx.client.getClientId(), ctx.app.getId());
         String token2 = rot1.rawRefreshToken();
 
         // Presenting token1 again (reuse!)
@@ -144,7 +146,8 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(token1, ctx.client.getClientId());
+                            refreshTokenService.rotate(
+                                    token1, ctx.client.getClientId(), ctx.app.getId());
                         });
         assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
 
@@ -165,10 +168,14 @@ class RefreshTokenServiceTest {
                 events.stream()
                         .anyMatch(
                                 e ->
-                                        "LOGIN_FAILED".equals(e.getEventType())
+                                        AuditEventType.REFRESH_TOKEN_REUSE_DETECTED
+                                                        .name()
+                                                        .equals(e.getEventType())
                                                 && "REUSE_DETECTED"
                                                         .equals(e.getDetails().get("reason")));
-        assertTrue(hasReuseAudit, "Expected LOGIN_FAILED audit event with REUSE_DETECTED reason");
+        assertTrue(
+                hasReuseAudit,
+                "Expected REFRESH_TOKEN_REUSE_DETECTED audit event with REUSE_DETECTED reason");
     }
 
     @Test
@@ -194,7 +201,8 @@ class RefreshTokenServiceTest {
                         () -> {
                             barrier.await();
                             try {
-                                refreshTokenService.rotate(rawToken, ctx.client.getClientId());
+                                refreshTokenService.rotate(
+                                        rawToken, ctx.client.getClientId(), ctx.app.getId());
                                 successCount.incrementAndGet();
                             } catch (Exception e) {
                                 failureCount.incrementAndGet();
@@ -204,7 +212,8 @@ class RefreshTokenServiceTest {
                         () -> {
                             barrier.await();
                             try {
-                                refreshTokenService.rotate(rawToken, ctx.client.getClientId());
+                                refreshTokenService.rotate(
+                                        rawToken, ctx.client.getClientId(), ctx.app.getId());
                                 successCount.incrementAndGet();
                             } catch (Exception e) {
                                 failureCount.incrementAndGet();
@@ -253,7 +262,9 @@ class RefreshTokenServiceTest {
                     transactionTemplate.execute(
                             status ->
                                     serviceWithClock.rotate(
-                                            tokenToRotate, ctx.client.getClientId()));
+                                            tokenToRotate,
+                                            ctx.client.getClientId(),
+                                            ctx.app.getId()));
             currentToken = stepRot.rawRefreshToken();
         }
 
@@ -262,7 +273,9 @@ class RefreshTokenServiceTest {
         final String tokenAt85 = currentToken;
         RotationResult rotResult =
                 transactionTemplate.execute(
-                        status -> serviceWithClock.rotate(tokenAt85, ctx.client.getClientId()));
+                        status ->
+                                serviceWithClock.rotate(
+                                        tokenAt85, ctx.client.getClientId(), ctx.app.getId()));
 
         Instant sessionStart =
                 refreshTokenRepository
@@ -284,7 +297,9 @@ class RefreshTokenServiceTest {
                     transactionTemplate.execute(
                             status ->
                                     serviceWithClock.rotate(
-                                            rotResult.rawRefreshToken(), ctx.client.getClientId()));
+                                            rotResult.rawRefreshToken(),
+                                            ctx.client.getClientId(),
+                                            ctx.app.getId()));
                 });
     }
 
@@ -306,7 +321,8 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(token, ctx.client.getClientId());
+                            refreshTokenService.rotate(
+                                    token, ctx.client.getClientId(), ctx.app.getId());
                         });
         assertEquals(ErrorCode.INVALID_GRANT, exUser.getErrorCode());
 
@@ -327,7 +343,8 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(tokenTenant, ctx.client.getClientId());
+                            refreshTokenService.rotate(
+                                    tokenTenant, ctx.client.getClientId(), ctx.app.getId());
                         });
         assertEquals(ErrorCode.INVALID_GRANT, exTenant.getErrorCode());
         RefreshToken entityTenant =
@@ -349,7 +366,8 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(tokenApp, ctx.client.getClientId());
+                            refreshTokenService.rotate(
+                                    tokenApp, ctx.client.getClientId(), ctx.app.getId());
                         });
         assertEquals(ErrorCode.INVALID_GRANT, exApp.getErrorCode());
         RefreshToken entityApp =
@@ -371,7 +389,8 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(tokenClient, ctx.client.getClientId());
+                            refreshTokenService.rotate(
+                                    tokenClient, ctx.client.getClientId(), ctx.app.getId());
                         });
         assertEquals(ErrorCode.INVALID_GRANT, exClient.getErrorCode());
         RefreshToken entityClient =
@@ -395,8 +414,74 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class,
                         () -> {
-                            refreshTokenService.rotate(rawToken, "wrong-client-id");
+                            refreshTokenService.rotate(
+                                    rawToken, "wrong-client-id", ctx.app.getId());
                         });
+        assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Rotating with token of another app does not consume token")
+    void rotateWithTokenOfAnotherAppDoesNotConsumeToken() {
+        TestContext ctxA = setupContext();
+        TestContext ctxB = setupContext();
+
+        SessionSubject.UserSession subjectA =
+                new SessionSubject.UserSession(
+                        ctxA.user.getId(),
+                        ctxA.app.getId(),
+                        ctxA.tenant.getId(),
+                        ctxA.client.getId());
+        String tokenA = refreshTokenService.startSession(subjectA);
+
+        // Attempt rotation with App B's expectedAppId
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () ->
+                                refreshTokenService.rotate(
+                                        tokenA, ctxB.client.getClientId(), ctxB.app.getId()));
+        assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
+
+        // Token should not be consumed; successful rotation with App A
+        RotationResult successResult =
+                refreshTokenService.rotate(tokenA, ctxA.client.getClientId(), ctxA.app.getId());
+        assertNotNull(successResult);
+        assertNotNull(successResult.rawRefreshToken());
+    }
+
+    @Test
+    @DisplayName("Rotating user session without clientId fails and does not consume token")
+    void rotateUserSessionWithoutClientIdFails() {
+        TestContext ctx = setupContext();
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
+        String token = refreshTokenService.startSession(subject);
+
+        ApiException ex =
+                assertThrows(
+                        ApiException.class,
+                        () -> refreshTokenService.rotate(token, null, ctx.app.getId()));
+        assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
+
+        String hash = secureTokenGenerator.sha256Hex(token);
+        RefreshToken entity = refreshTokenRepository.findByTokenHash(hash).orElseThrow();
+        assertNull(entity.getUsedAt());
+    }
+
+    @Test
+    @DisplayName("Platform scope rejects user token")
+    void platformScopeRejectsUserToken() {
+        TestContext ctx = setupContext();
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(), ctx.app.getId(), ctx.tenant.getId(), ctx.client.getId());
+        String token = refreshTokenService.startSession(subject);
+
+        ApiException ex =
+                assertThrows(
+                        ApiException.class, () -> refreshTokenService.rotate(token, null, null));
         assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
     }
 }
