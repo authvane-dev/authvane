@@ -6,6 +6,7 @@ import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.auth.AppLoginRequest;
 import com.company.uaa.dto.auth.AppRefreshRequest;
 import com.company.uaa.dto.auth.TokenResponse;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.entity.Tenant;
@@ -94,7 +95,7 @@ public class AppLoginServiceImpl implements AppLoginService {
                     app.getId(),
                     null,
                     AuditEventType.LOGIN_FAILED,
-                    "USER",
+                    AuditTargetType.USER,
                     userOpt.map(User::getId).orElse(null),
                     Map.of("email", normalizedEmail, "ip", ipKey));
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
@@ -139,7 +140,7 @@ public class AppLoginServiceImpl implements AppLoginService {
                 app.getId(),
                 tenant.getId(),
                 AuditEventType.LOGIN_SUCCEEDED,
-                "USER",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", normalizedEmail, "ip", ipKey));
 

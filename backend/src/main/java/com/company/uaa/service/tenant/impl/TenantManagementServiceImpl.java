@@ -9,6 +9,7 @@ import com.company.uaa.dto.tenant.TenantResponse;
 import com.company.uaa.dto.tenant.TenantSummaryResponse;
 import com.company.uaa.dto.tenant.UpdateTenantRequest;
 import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.Tenant;
@@ -23,7 +24,7 @@ import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.tenant.TenantManagementService;
 import com.company.uaa.service.tenant.TenantProvisioningService;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,7 @@ public class TenantManagementServiceImpl implements TenantManagementService {
     private final TenantProvisioningService tenantProvisioningService;
     private final AppAccessGuardService appAccessGuard;
     private final AuditEventService auditEventService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public PagedResponse<TenantSummaryResponse> listTenants(
@@ -173,7 +175,7 @@ public class TenantManagementServiceImpl implements TenantManagementService {
                 appId,
                 tenantId,
                 AuditEventType.TENANT_UPDATED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 tenantId,
                 Map.of(
                         "name",
@@ -225,7 +227,7 @@ public class TenantManagementServiceImpl implements TenantManagementService {
                 appId,
                 tenantId,
                 AuditEventType.TENANT_UPDATED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 tenantId,
                 Map.of(
                         "selfRegistrationEnabled",
@@ -247,13 +249,13 @@ public class TenantManagementServiceImpl implements TenantManagementService {
         tenantRepository.save(tenant);
 
         refreshTokenRepository.revokeByTenantId(
-                tenantId, RevocationReason.TENANT_DISABLED, Instant.now());
+                tenantId, RevocationReason.TENANT_DISABLED, clock.instant());
 
         auditEventService.record(
                 appId,
                 tenantId,
                 AuditEventType.TENANT_DISABLED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 tenantId,
                 Map.of("status", TenantStatus.INACTIVE.name()));
 
@@ -272,7 +274,7 @@ public class TenantManagementServiceImpl implements TenantManagementService {
                 appId,
                 tenantId,
                 AuditEventType.TENANT_ENABLED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 tenantId,
                 Map.of("status", TenantStatus.ACTIVE.name()));
 
@@ -308,7 +310,7 @@ public class TenantManagementServiceImpl implements TenantManagementService {
                 appId,
                 tenantId,
                 AuditEventType.TENANT_DELETED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 tenantId,
                 Map.of("slug", tenant.getSlug(), "name", tenant.getName()));
 

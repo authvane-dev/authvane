@@ -123,7 +123,7 @@ class ManagementApiAuthenticationTest {
     void testRequestWithoutTokenReturns401() throws Exception {
         mockMvc.perform(get("/api/v1/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.type").value("urn:problem-type:unauthorized"))
+                .andExpect(jsonPath("$.type").value("http://localhost:8080/problems/unauthorized"))
                 .andExpect(jsonPath("$.code").value("unauthorized"));
     }
 
@@ -333,5 +333,24 @@ class ManagementApiAuthenticationTest {
 
         mockMvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Unauthorized response uses Problem Details format")
+    void unauthorizedResponseUsesProblemFormat() throws Exception {
+        mockMvc.perform(get("/api/v1/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(
+                        org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                                .string(
+                                        HttpHeaders.CONTENT_TYPE,
+                                        org.springframework.http.MediaType
+                                                .APPLICATION_PROBLEM_JSON_VALUE))
+                .andExpect(jsonPath("$.code").value("unauthorized"))
+                .andExpect(jsonPath("$.type").value("http://localhost:8080/problems/unauthorized"))
+                .andExpect(
+                        jsonPath("$.detail")
+                                .value(
+                                        "Authentication is required or the access token is invalid"));
     }
 }

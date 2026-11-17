@@ -8,6 +8,7 @@ import com.company.uaa.dto.user.RoleSummary;
 import com.company.uaa.dto.user.UpdateUserRequest;
 import com.company.uaa.dto.user.UserDetailResponse;
 import com.company.uaa.dto.user.UserListItem;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.User;
@@ -136,7 +137,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 appId,
                 tenantId,
                 AuditEventType.USER_INVITED,
-                "user",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", user.getEmail()));
 
@@ -176,7 +177,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 appId,
                 tenantId,
                 AuditEventType.USER_UPDATED,
-                "user",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", user.getEmail()));
 
@@ -227,7 +228,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 appId,
                 tenantId,
                 AuditEventType.USER_DISABLED,
-                "user",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", user.getEmail()));
 
@@ -265,7 +266,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 appId,
                 tenantId,
                 AuditEventType.USER_ENABLED,
-                "user",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", user.getEmail()));
 
@@ -300,7 +301,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 appId,
                 tenantId,
                 AuditEventType.USER_DELETED,
-                "user",
+                AuditTargetType.USER,
                 userId,
                 Map.of("email", user.getEmail()));
 

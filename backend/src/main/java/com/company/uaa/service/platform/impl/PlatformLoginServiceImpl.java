@@ -1,9 +1,11 @@
 package com.company.uaa.service.platform.impl;
 
+import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.auth.TokenResponse;
 import com.company.uaa.dto.platform.PlatformLoginRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.enums.AppManagerStatus;
 import com.company.uaa.model.enums.AuditEventType;
@@ -15,6 +17,7 @@ import com.company.uaa.service.platform.PlatformLoginService;
 import com.company.uaa.service.ratelimit.RateLimitPolicy;
 import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.*;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -28,14 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PlatformLoginServiceImpl implements PlatformLoginService {
 
-    private static final long REFRESH_TOKEN_TTL_SECONDS = 14 * 24 * 3600L; // 14 days
-
     private final AppManagerRepository appManagerRepository;
     private final PasswordService passwordService;
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
     private final RateLimiterService rateLimiter;
     private final AuditEventService auditEventService;
+    private final UaaProperties uaaProperties;
+    private final Clock clock;
 
     @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse login(PlatformLoginRequest request, String clientIp) {
@@ -61,7 +64,7 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                     null,
                     null,
                     AuditEventType.LOGIN_FAILED,
-                    "APP_MANAGER",
+                    AuditTargetType.APP_MANAGER,
                     managerOpt.map(AppManager::getId).orElse(null),
                     Map.of("email", normalizedEmail, "ip", ipKey));
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
@@ -88,7 +91,7 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                 null,
                 null,
                 AuditEventType.LOGIN_SUCCEEDED,
-                "APP_MANAGER",
+                AuditTargetType.APP_MANAGER,
                 manager.getId(),
                 Map.of("email", normalizedEmail, "ip", ipKey));
 
@@ -99,7 +102,7 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                 rawRefreshToken,
                 "Bearer",
                 accessToken.expiresInSeconds(),
-                REFRESH_TOKEN_TTL_SECONDS);
+                uaaProperties.getTokens().getRefreshTokenTtl().toSeconds());
     }
 
     @Transactional(readOnly = true)
@@ -122,8 +125,7 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
         long refreshExpiresIn =
                 Math.max(
                         0,
-                        Duration.between(java.time.Instant.now(), rotationResult.expiresAt())
-                                .toSeconds());
+                        Duration.between(clock.instant(), rotationResult.expiresAt()).toSeconds());
 
         return new TokenResponse(
                 newAccessToken.tokenValue(),

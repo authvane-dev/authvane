@@ -5,15 +5,18 @@ import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.manager.InviteManagerRequest;
 import com.company.uaa.dto.manager.ManagerResponse;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.enums.AppManagerStatus;
 import com.company.uaa.model.enums.AppMembershipStatus;
+import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.model.enums.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;
+import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.mail.EmailLinkService;
 import com.company.uaa.service.mail.EmailLinkType;
 import com.company.uaa.service.mail.MailMessage;
@@ -41,6 +44,7 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
     private final UaaProperties uaaProperties;
+    private final AuditEventService auditEventService;
 
     @Transactional
     public ManagerResponse inviteManager(
@@ -95,6 +99,14 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
                                 .build();
                 membership = appMembershipRepository.saveAndFlush(membership);
 
+                auditEventService.record(
+                        appId,
+                        null,
+                        AuditEventType.APP_MANAGER_INVITED,
+                        AuditTargetType.APP_MANAGER,
+                        existing.getId(),
+                        Map.of("email", existing.getEmail()));
+
                 String consoleOrigin =
                         uaaProperties.getConsoleOrigin() != null
                                 ? uaaProperties.getConsoleOrigin()
@@ -126,6 +138,14 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
                                 .invitedBy(inviter)
                                 .build();
                 membership = appMembershipRepository.saveAndFlush(membership);
+
+                auditEventService.record(
+                        appId,
+                        null,
+                        AuditEventType.APP_MANAGER_INVITED,
+                        AuditTargetType.APP_MANAGER,
+                        existing.getId(),
+                        Map.of("email", existing.getEmail()));
 
                 String rawToken =
                         verificationTokenService.issue(
@@ -173,6 +193,14 @@ public class AppManagerInvitationServiceImpl implements AppManagerInvitationServ
                             .invitedBy(inviter)
                             .build();
             membership = appMembershipRepository.saveAndFlush(membership);
+
+            auditEventService.record(
+                    appId,
+                    null,
+                    AuditEventType.APP_MANAGER_INVITED,
+                    AuditTargetType.APP_MANAGER,
+                    newManager.getId(),
+                    Map.of("email", newManager.getEmail()));
 
             String rawToken =
                     verificationTokenService.issue(

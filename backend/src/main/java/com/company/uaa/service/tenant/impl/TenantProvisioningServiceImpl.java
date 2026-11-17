@@ -2,6 +2,7 @@ package com.company.uaa.service.tenant.impl;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.AuditEventType;
@@ -127,7 +128,7 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
                 appId,
                 savedTenant.getId(),
                 AuditEventType.TENANT_CREATED,
-                "TENANT",
+                AuditTargetType.TENANT,
                 savedTenant.getId(),
                 Map.of("slug", savedTenant.getSlug(), "name", savedTenant.getName()));
 

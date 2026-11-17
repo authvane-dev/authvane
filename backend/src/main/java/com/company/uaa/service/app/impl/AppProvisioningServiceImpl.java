@@ -3,24 +3,28 @@ package com.company.uaa.service.app.impl;
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.enums.AppMembershipStatus;
 import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.model.enums.ClientStatus;
 import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.ClientRepository;
+import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.app.SlugValidatorService;
 import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.crypto.SigningKeyService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +44,7 @@ public class AppProvisioningServiceImpl implements AppProvisioningService {
     private final ClientRepository clientRepository;
     private final SlugValidatorService slugValidator;
     private final UaaProperties uaaProperties;
+    private final AuditEventService auditEventService;
 
     @Transactional
     public App createApp(UUID appManagerId, String name, String slug) {
@@ -99,6 +104,14 @@ public class AppProvisioningServiceImpl implements AppProvisioningService {
                             .status(ClientStatus.ACTIVE)
                             .build();
             clientRepository.saveAndFlush(consoleClient);
+
+            auditEventService.record(
+                    savedApp.getId(),
+                    null,
+                    AuditEventType.APP_CREATED,
+                    AuditTargetType.APP,
+                    savedApp.getId(),
+                    Map.of("slug", savedApp.getSlug()));
 
             log.info(
                     "Provisioned new app: id={}, slug={}, primaryOwner={}",

@@ -3,12 +3,15 @@ package com.company.uaa.controller;
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.config.security.AppUserPrincipal;
 import com.company.uaa.dto.MeResponse;
+import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.UserRepository;
+import com.company.uaa.repository.UserRoleRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +28,7 @@ public class MeController {
 
     private final AppManagerRepository appManagerRepository;
     private final UserRepository userRepository;
-    private final com.company.uaa.repository.UserRoleRepository userRoleRepository;
+    private final UserRoleRepository userRoleRepository;
 
     @GetMapping
     @Operation(summary = "Get current authenticated principal")
@@ -55,10 +58,8 @@ public class MeController {
                 return ResponseEntity.status(401).build();
             }
             User user = userOpt.get();
-            java.util.List<String> roleNames =
-                    userRoleRepository.findRoleNamesByUserId(user.getId());
-            boolean isTenantManager =
-                    roleNames.contains(com.company.uaa.model.BuiltInRoles.TENANT_MANAGER);
+            List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
+            boolean isTenantManager = roleNames.contains(BuiltInRoles.TENANT_MANAGER);
 
             return ResponseEntity.ok(
                     MeResponse.builder()

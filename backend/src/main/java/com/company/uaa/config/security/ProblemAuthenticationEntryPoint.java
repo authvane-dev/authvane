@@ -1,20 +1,20 @@
 package com.company.uaa.config.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.controller.error.ProblemDetailsFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import org.springframework.http.MediaType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ProblemDetailsFactory problemDetailsFactory;
 
     @Override
     public void commence(
@@ -22,18 +22,10 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
             HttpServletResponse response,
             AuthenticationException authException)
             throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-
-        Map<String, Object> problem = new LinkedHashMap<>();
-        problem.put("type", "urn:problem-type:unauthorized");
-        problem.put("title", "Unauthorized");
-        problem.put("status", HttpServletResponse.SC_UNAUTHORIZED);
-        problem.put(
-                "detail",
-                authException != null ? authException.getMessage() : "Authentication required");
-        problem.put("code", "unauthorized");
-
-        objectMapper.writeValue(response.getOutputStream(), problem);
+        problemDetailsFactory.write(
+                response,
+                ErrorCode.UNAUTHORIZED,
+                "Authentication is required or the access token is invalid",
+                "Bearer");
     }
 }

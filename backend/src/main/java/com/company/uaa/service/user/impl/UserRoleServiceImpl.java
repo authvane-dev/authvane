@@ -2,6 +2,7 @@ package com.company.uaa.service.user.impl;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.User;
@@ -51,7 +52,7 @@ public class UserRoleServiceImpl implements UserRoleService {
                 appId,
                 tenantId,
                 AuditEventType.ROLE_ASSIGNED,
-                "user",
+                AuditTargetType.USER,
                 userId,
                 Map.of("roleId", roleId, "roleName", role.getName()));
 
@@ -84,7 +85,7 @@ public class UserRoleServiceImpl implements UserRoleService {
                 appId,
                 tenantId,
                 AuditEventType.ROLE_REVOKED,
-                "user",
+                AuditTargetType.USER,
                 userId,
                 Map.of("roleId", roleId, "roleName", role.getName()));
 

@@ -4,6 +4,7 @@ import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
 import com.company.uaa.dto.tenant.TenantManagerResponse;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Role;
@@ -22,7 +23,7 @@ import com.company.uaa.service.mail.MailMessage;
 import com.company.uaa.service.mail.MailService;
 import com.company.uaa.service.tenant.TenantManagerService;
 import com.company.uaa.service.user.UserInvitationService;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ public class TenantManagerServiceImpl implements TenantManagerService {
     private final AuditEventService auditEventService;
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<TenantManagerResponse> listTenantManagers(UUID appId, UUID tenantId) {
@@ -120,8 +122,8 @@ public class TenantManagerServiceImpl implements TenantManagerService {
             auditEventService.record(
                     appId,
                     tenantId,
-                    AuditEventType.ROLE_ASSIGNED,
-                    "USER",
+                    AuditEventType.TENANT_MANAGER_ASSIGNED,
+                    AuditTargetType.USER,
                     user.getId(),
                     Map.of(
                             "role",
@@ -137,7 +139,7 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                     .firstName(user.getFirstName())
                     .lastName(user.getLastName())
                     .status(user.getStatus())
-                    .assignedAt(Instant.now())
+                    .assignedAt(clock.instant())
                     .build();
         }
 
@@ -177,8 +179,8 @@ public class TenantManagerServiceImpl implements TenantManagerService {
         auditEventService.record(
                 appId,
                 tenantId,
-                AuditEventType.ROLE_ASSIGNED,
-                "USER",
+                AuditEventType.TENANT_MANAGER_ASSIGNED,
+                AuditTargetType.USER,
                 existingUser.getId(),
                 Map.of(
                         "role",
@@ -217,7 +219,7 @@ public class TenantManagerServiceImpl implements TenantManagerService {
                 .lastName(existingUser.getLastName())
                 .status(existingUser.getStatus())
                 .assignedAt(
-                        userRole.getCreatedAt() != null ? userRole.getCreatedAt() : Instant.now())
+                        userRole.getCreatedAt() != null ? userRole.getCreatedAt() : clock.instant())
                 .build();
     }
 
@@ -240,8 +242,8 @@ public class TenantManagerServiceImpl implements TenantManagerService {
         auditEventService.record(
                 appId,
                 tenantId,
-                AuditEventType.ROLE_REVOKED,
-                "USER",
+                AuditEventType.TENANT_MANAGER_REVOKED,
+                AuditTargetType.USER,
                 userId,
                 Map.of("role", BuiltInRoles.TENANT_MANAGER, "action", "REVOKE_TENANT_MANAGER"));
     }

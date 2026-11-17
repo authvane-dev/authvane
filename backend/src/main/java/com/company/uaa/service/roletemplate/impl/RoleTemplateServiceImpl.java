@@ -6,6 +6,7 @@ import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
 import com.company.uaa.dto.roletemplate.RoleTemplateResponse;
 import com.company.uaa.dto.roletemplate.SetPermissionsRequest;
 import com.company.uaa.dto.roletemplate.UpdateRoleTemplateRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Permission;
@@ -156,7 +157,7 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 appId,
                 null,
                 AuditEventType.ROLE_TEMPLATE_CREATED,
-                "ROLE_TEMPLATE",
+                AuditTargetType.ROLE_TEMPLATE,
                 saved.getId(),
                 Map.of("name", saved.getName(), "permissionCount", assignedPermIds.size()));
 
@@ -214,7 +215,7 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 appId,
                 null,
                 AuditEventType.ROLE_TEMPLATE_UPDATED,
-                "ROLE_TEMPLATE",
+                AuditTargetType.ROLE_TEMPLATE,
                 saved.getId(),
                 Map.of("name", saved.getName()));
 
@@ -254,7 +255,7 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 appId,
                 null,
                 AuditEventType.ROLE_TEMPLATE_DELETED,
-                "ROLE_TEMPLATE",
+                AuditTargetType.ROLE_TEMPLATE,
                 templateId,
                 Map.of("name", template.getName()));
 
@@ -295,7 +296,7 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                 appId,
                 null,
                 AuditEventType.ROLE_TEMPLATE_PERMISSIONS_UPDATED,
-                "ROLE_TEMPLATE",
+                AuditTargetType.ROLE_TEMPLATE,
                 templateId,
                 Map.of("permissionCount", assigned.size()));
 

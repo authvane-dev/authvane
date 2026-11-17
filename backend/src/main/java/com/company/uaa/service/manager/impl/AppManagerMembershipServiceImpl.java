@@ -3,6 +3,7 @@ package com.company.uaa.service.manager.impl;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.manager.ManagerResponse;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.enums.AuditEventType;
@@ -72,9 +73,9 @@ public class AppManagerMembershipServiceImpl implements AppManagerMembershipServ
         auditEventService.recordInNewTransaction(
                 appId,
                 null,
-                AuditEventType.ROLE_REVOKED,
-                "APP_MANAGER",
-                callerManagerId,
+                AuditEventType.APP_MANAGER_REMOVED,
+                AuditTargetType.APP_MANAGER,
+                targetManagerId,
                 Map.of(
                         "action",
                         isSelfRemoval ? "LEAVE_APP" : "REMOVE_MEMBER",

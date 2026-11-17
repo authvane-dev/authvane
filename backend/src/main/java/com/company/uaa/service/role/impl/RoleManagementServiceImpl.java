@@ -7,6 +7,7 @@ import com.company.uaa.dto.role.CreateRoleRequest;
 import com.company.uaa.dto.role.RoleResponse;
 import com.company.uaa.dto.role.UpdateRoleRequest;
 import com.company.uaa.mapper.PermissionMapper;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Permission;
@@ -175,7 +176,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 appId,
                 tenantId,
                 AuditEventType.ROLE_CREATED,
-                "role",
+                AuditTargetType.ROLE,
                 role.getId(),
                 Map.of("name", role.getName()));
 
@@ -218,7 +219,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 appId,
                 tenantId,
                 AuditEventType.ROLE_UPDATED,
-                "role",
+                AuditTargetType.ROLE,
                 role.getId(),
                 Map.of("name", role.getName()));
 
@@ -248,7 +249,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                 appId,
                 tenantId,
                 AuditEventType.ROLE_DELETED,
-                "role",
+                AuditTargetType.ROLE,
                 roleId,
                 Map.of("name", role.getName()));
 

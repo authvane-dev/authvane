@@ -6,6 +6,7 @@ import com.company.uaa.dto.permission.CreatePermissionRequest;
 import com.company.uaa.dto.permission.PermissionResponse;
 import com.company.uaa.dto.permission.UpdatePermissionRequest;
 import com.company.uaa.mapper.PermissionMapper;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Permission;
 import com.company.uaa.model.enums.AuditEventType;
@@ -135,7 +136,7 @@ public class PermissionManagementServiceImpl implements PermissionManagementServ
                 appId,
                 null,
                 AuditEventType.PERMISSION_CREATED,
-                "PERMISSION",
+                AuditTargetType.PERMISSION,
                 saved.getId(),
                 Map.of("name", saved.getName(), "group", saved.getGroupName()));
 
@@ -180,7 +181,7 @@ public class PermissionManagementServiceImpl implements PermissionManagementServ
                 appId,
                 null,
                 AuditEventType.PERMISSION_UPDATED,
-                "PERMISSION",
+                AuditTargetType.PERMISSION,
                 updated.getId(),
                 Map.of("name", updated.getName(), "group", updated.getGroupName()));
 
@@ -224,7 +225,7 @@ public class PermissionManagementServiceImpl implements PermissionManagementServ
                 appId,
                 null,
                 AuditEventType.PERMISSION_DELETED,
-                "PERMISSION",
+                AuditTargetType.PERMISSION,
                 permissionId,
                 Map.of("name", permission.getName()));
 
