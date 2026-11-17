@@ -56,7 +56,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         String rawToken = secureTokenGenerator.generate256BitToken();
         String tokenHash = secureTokenGenerator.sha256Hex(rawToken);
 
-        RefreshToken entity = buildTokenEntity(subject, familyId, tokenHash, expiresAt);
+        RefreshToken entity = buildTokenEntity(subject, familyId, tokenHash, now, expiresAt);
         refreshTokenRepository.saveAndFlush(entity);
 
         return rawToken;
@@ -120,7 +120,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         // 6. Absolute session lifetime
         Instant maxLifetimeCutoff =
-                resolveSessionStart(currentToken)
+                currentToken
+                        .getSessionStartedAt()
                         .plus(uaaProperties.getTokens().getSessionMaxLifetime());
         if (!now.isBefore(maxLifetimeCutoff)) {
             revokeFamily(familyId, RevocationReason.SESSION_EXPIRED, appId, tenantId, now);
@@ -137,7 +138,13 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         String newRawToken = secureTokenGenerator.generate256BitToken();
         String newTokenHash = secureTokenGenerator.sha256Hex(newRawToken);
-        RefreshToken nextToken = buildTokenEntity(subject, familyId, newTokenHash, newExpiresAt);
+        RefreshToken nextToken =
+                buildTokenEntity(
+                        subject,
+                        familyId,
+                        newTokenHash,
+                        currentToken.getSessionStartedAt(),
+                        newExpiresAt);
         refreshTokenRepository.saveAndFlush(nextToken);
 
         return new RotationResult(newRawToken, newExpiresAt, subject);
@@ -170,12 +177,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                 Map.of("reason", reason.name()));
     }
 
-    private Instant resolveSessionStart(RefreshToken token) {
-        return refreshTokenRepository
-                .findSessionStartTime(token.getFamilyId())
-                .orElse(token.getCreatedAt());
-    }
-
     @Override
     @Transactional
     public void revokeSession(String rawToken, RevocationReason reason, UUID expectedAppId) {
@@ -193,10 +194,15 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     private RefreshToken buildTokenEntity(
-            SessionSubject subject, UUID familyId, String tokenHash, Instant expiresAt) {
+            SessionSubject subject,
+            UUID familyId,
+            String tokenHash,
+            Instant sessionStartedAt,
+            Instant expiresAt) {
         if (subject instanceof SessionSubject.UserSession userSession) {
             return RefreshToken.builder()
                     .familyId(familyId)
+                    .sessionStartedAt(sessionStartedAt)
                     .tokenHash(tokenHash)
                     .user(userRepository.getReferenceById(userSession.userId()))
                     .app(appRepository.getReferenceById(userSession.appId()))
@@ -207,6 +213,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         } else if (subject instanceof SessionSubject.AppManagerSession managerSession) {
             return RefreshToken.builder()
                     .familyId(familyId)
+                    .sessionStartedAt(sessionStartedAt)
                     .tokenHash(tokenHash)
                     .appManager(
                             appManagerRepository.getReferenceById(managerSession.appManagerId()))

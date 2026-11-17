@@ -99,6 +99,7 @@ class SessionSchemaTest {
                     refreshTokenRepository.saveAndFlush(
                             RefreshToken.builder()
                                     .familyId(UUID.randomUUID())
+                                    .sessionStartedAt(Instant.now())
                                     .tokenHash("hash-" + UUID.randomUUID())
                                     .user(user)
                                     .appManager(manager)
@@ -125,6 +126,7 @@ class SessionSchemaTest {
                     refreshTokenRepository.saveAndFlush(
                             RefreshToken.builder()
                                     .familyId(UUID.randomUUID())
+                                    .sessionStartedAt(Instant.now())
                                     .tokenHash("hash-" + UUID.randomUUID())
                                     .user(user)
                                     .app(app)
@@ -141,6 +143,7 @@ class SessionSchemaTest {
                     refreshTokenRepository.saveAndFlush(
                             RefreshToken.builder()
                                     .familyId(UUID.randomUUID())
+                                    .sessionStartedAt(Instant.now())
                                     .tokenHash("hash-" + UUID.randomUUID())
                                     .user(user)
                                     .app(null)
@@ -157,6 +160,7 @@ class SessionSchemaTest {
                     refreshTokenRepository.saveAndFlush(
                             RefreshToken.builder()
                                     .familyId(UUID.randomUUID())
+                                    .sessionStartedAt(Instant.now())
                                     .tokenHash("hash-" + UUID.randomUUID())
                                     .user(user)
                                     .app(app)
@@ -185,6 +189,7 @@ class SessionSchemaTest {
                 refreshTokenRepository.saveAndFlush(
                         RefreshToken.builder()
                                 .familyId(family1)
+                                .sessionStartedAt(Instant.now())
                                 .tokenHash("hash-1-" + UUID.randomUUID())
                                 .user(user1)
                                 .app(app)
@@ -198,6 +203,7 @@ class SessionSchemaTest {
                 refreshTokenRepository.saveAndFlush(
                         RefreshToken.builder()
                                 .familyId(family1)
+                                .sessionStartedAt(Instant.now())
                                 .tokenHash("hash-2-" + UUID.randomUUID())
                                 .user(user1)
                                 .app(app)
@@ -213,6 +219,7 @@ class SessionSchemaTest {
                 refreshTokenRepository.saveAndFlush(
                         RefreshToken.builder()
                                 .familyId(family2)
+                                .sessionStartedAt(Instant.now())
                                 .tokenHash("hash-3-" + UUID.randomUUID())
                                 .user(user2)
                                 .app(app)
@@ -246,5 +253,30 @@ class SessionSchemaTest {
         RefreshToken reloaded3 = refreshTokenRepository.findById(token3.getId()).orElseThrow();
         assertNull(reloaded3.getRevokedAt());
         assertNull(reloaded3.getRevokedReason());
+    }
+
+    @Test
+    @DisplayName("session_started_at column is NOT NULL")
+    void sessionStartedAtCannotBeNull() {
+        App app = createApp();
+        Tenant tenant = createTenant(app);
+        Client client = createClient(app);
+        User user = createUser(app, tenant);
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> {
+                    refreshTokenRepository.saveAndFlush(
+                            RefreshToken.builder()
+                                    .familyId(UUID.randomUUID())
+                                    .sessionStartedAt(null)
+                                    .tokenHash("hash-" + UUID.randomUUID())
+                                    .user(user)
+                                    .app(app)
+                                    .tenant(tenant)
+                                    .client(client)
+                                    .expiresAt(Instant.now().plus(30, ChronoUnit.DAYS))
+                                    .build());
+                });
     }
 }

@@ -39,6 +39,9 @@ public class RefreshToken extends BaseCreatedAtEntity {
     @Column(name = "family_id", nullable = false, updatable = false)
     private UUID familyId;
 
+    @Column(name = "session_started_at", nullable = false, updatable = false)
+    private Instant sessionStartedAt;
+
     @Column(name = "token_hash", nullable = false, unique = true, length = 128, updatable = false)
     private String tokenHash;
 
