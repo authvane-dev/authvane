@@ -14,44 +14,44 @@ export const PLATFORM_ROUTES: Routes = [
       {
         path: 'login',
         loadComponent: () =>
-          import('../features/platform/auth/login/login.component').then(
+          import('../features/platform/auth/platform-login/platform-login.component').then(
             (m) => m.PlatformLoginComponent,
           ),
       },
       {
         path: 'signup',
         loadComponent: () =>
-          import('../features/platform/auth/signup/signup.component').then(
+          import('../features/platform/auth/platform-signup/platform-signup.component').then(
             (m) => m.PlatformSignupComponent,
           ),
       },
       {
         path: 'verify-email',
         loadComponent: () =>
-          import(
-            '../features/platform/auth/verify-email/verify-email.component'
-          ).then((m) => m.PlatformVerifyEmailComponent),
+          import('../features/platform/auth/platform-verify-email/platform-verify-email.component').then(
+            (m) => m.PlatformVerifyEmailComponent,
+          ),
       },
       {
         path: 'forgot-password',
         loadComponent: () =>
-          import(
-            '../features/platform/auth/forgot-password/forgot-password.component'
-          ).then((m) => m.PlatformForgotPasswordComponent),
+          import('../features/platform/auth/platform-forgot-password/platform-forgot-password.component').then(
+            (m) => m.PlatformForgotPasswordComponent,
+          ),
       },
       {
         path: 'reset-password',
         loadComponent: () =>
-          import(
-            '../features/platform/auth/reset-password/reset-password.component'
-          ).then((m) => m.PlatformResetPasswordComponent),
+          import('../features/platform/auth/platform-reset-password/platform-reset-password.component').then(
+            (m) => m.PlatformResetPasswordComponent,
+          ),
       },
       {
         path: 'accept-invitation',
         loadComponent: () =>
-          import(
-            '../features/platform/auth/accept-invitation/accept-invitation.component'
-          ).then((m) => m.PlatformAcceptInvitationComponent),
+          import('../features/platform/auth/platform-accept-invitation/platform-accept-invitation.component').then(
+            (m) => m.PlatformAcceptInvitationComponent,
+          ),
       },
       {
         path: '',
@@ -74,23 +74,23 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
       {
         path: 'apps',
         loadComponent: () =>
-          import('../features/platform/admin/apps/app-list/app-list.component').then(
-            (m) => m.AppListComponent,
+          import('../features/platform/admin/apps/platform-app-list/platform-app-list.component').then(
+            (m) => m.PlatformAppListComponent,
           ),
       },
       {
         path: 'apps/:appId',
         loadComponent: () =>
-          import(
-            '../features/platform/admin/apps/app-detail/app-detail.component'
-          ).then((m) => m.AppDetailComponent),
+          import('../features/platform/admin/apps/platform-app-detail/platform-app-detail.component').then(
+            (m) => m.PlatformAppDetailComponent,
+          ),
       },
       {
         path: 'apps/:appId/tenants/:tenantId',
         loadComponent: () =>
-          import(
-            '../features/platform/admin/apps/tenants/tenant-detail/tenant-detail.component'
-          ).then((m) => m.TenantDetailComponent),
+          import('../features/platform/admin/apps/tenants/platform-tenant-detail/platform-tenant-detail.component').then(
+            (m) => m.PlatformTenantDetailComponent,
+          ),
       },
       {
         path: '',
