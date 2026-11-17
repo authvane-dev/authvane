@@ -25,16 +25,25 @@ public class ClientIpResolver {
             return "unknown";
         }
 
-        // Only trust X-Forwarded-For if request comes directly from a configured trusted proxy
-        if (isTrustedProxy(remoteAddr)) {
-            String forwardedFor = request.getHeader("X-Forwarded-For");
-            if (forwardedFor != null && !forwardedFor.isBlank()) {
-                // X-Forwarded-For can contain a comma-separated list of IPs: "client, proxy1,
-                // proxy2"
-                String[] parts = forwardedFor.split(",");
-                if (parts.length > 0 && !parts[0].trim().isEmpty()) {
-                    return parts[0].trim();
-                }
+        if (!isTrustedProxy(remoteAddr)) {
+            return remoteAddr;
+        }
+
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor == null || forwardedFor.isBlank()) {
+            return remoteAddr;
+        }
+
+        // Walk from right to left: the right-most entry was appended by the closest proxy.
+        // The first entry that is not a trusted proxy is the real client address.
+        String[] parts = forwardedFor.split(",");
+        for (int i = parts.length - 1; i >= 0; i--) {
+            String candidate = parts[i].trim();
+            if (candidate.isEmpty()) {
+                continue;
+            }
+            if (!isTrustedProxy(candidate)) {
+                return candidate;
             }
         }
 
