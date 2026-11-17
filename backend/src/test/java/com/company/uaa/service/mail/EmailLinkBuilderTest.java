@@ -71,4 +71,16 @@ class EmailLinkBuilderTest {
                 "https://console.uaa.company.com/my-app/reset-password",
                 linkBuilder.urlForApp("my-app", null, EmailLinkType.RESET_PASSWORD));
     }
+
+    @Test
+    @DisplayName("forgotPasswordUrlForConsoleAndCustomBase should produce expected url")
+    void forgotPasswordUrlForConsoleAndCustomBase() {
+        assertEquals(
+                "https://console.uaa.company.com/my-app/forgot-password",
+                linkBuilder.urlForApp("my-app", null, EmailLinkType.FORGOT_PASSWORD));
+        assertEquals(
+                "https://app.example.com/forgot-password",
+                linkBuilder.urlForApp(
+                        "my-app", "https://app.example.com/", EmailLinkType.FORGOT_PASSWORD));
+    }
 }

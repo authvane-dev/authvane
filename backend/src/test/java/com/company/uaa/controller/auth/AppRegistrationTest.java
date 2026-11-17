@@ -276,6 +276,9 @@ class AppRegistrationTest {
         assertEquals("app-account-exists.html", message.templateName());
         assertTrue(message.variables().containsKey("loginUrl"));
         assertTrue(message.variables().containsKey("resetPasswordUrl"));
+        assertTrue(
+                String.valueOf(message.variables().get("resetPasswordUrl"))
+                        .endsWith("/forgot-password"));
     }
 
     @Test
