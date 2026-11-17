@@ -1,5 +1,7 @@
 package com.company.uaa.service.cleanup;
 
+import com.company.uaa.service.cleanup.impl.ExpiredTokenCleanupServiceImpl;
+
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.support.MutableClock;
@@ -32,12 +34,12 @@ class ExpiredTokenCleanupJobTest {
     private VerificationTokenRepository verificationTokenRepository;
 
     private MutableClock clock;
-    private ExpiredTokenCleanupJob cleanupJob;
+    private ExpiredTokenCleanupService cleanupJob;
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-11-16T10:00:00Z"));
-        cleanupJob = new ExpiredTokenCleanupJob(refreshTokenRepository, verificationTokenRepository, clock);
+        cleanupJob = new ExpiredTokenCleanupServiceImpl(refreshTokenRepository, verificationTokenRepository, clock);
     }
 
     @Test

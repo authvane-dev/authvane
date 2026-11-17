@@ -3,7 +3,7 @@ package com.company.uaa.controller.management;
 import com.company.uaa.dto.role.CreateRoleRequest;
 import com.company.uaa.dto.role.RoleResponse;
 import com.company.uaa.dto.role.UpdateRoleRequest;
-import com.company.uaa.service.access.TenantAccessGuard;
+import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.role.RoleManagementService;
 import com.company.uaa.service.role.RolePermissionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @Tag(name = "Role Management", description = "Endpoints for managing tenant roles and permissions")
 public class RoleController {
 
-    private final TenantAccessGuard tenantAccessGuard;
+    private final TenantAccessGuardService tenantAccessGuard;
     private final RoleManagementService roleManagementService;
     private final RolePermissionService rolePermissionService;
 

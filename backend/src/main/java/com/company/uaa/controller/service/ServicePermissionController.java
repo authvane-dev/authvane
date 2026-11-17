@@ -5,7 +5,7 @@ import com.company.uaa.dto.service.PermissionSyncRequest;
 import com.company.uaa.dto.service.PermissionSyncResponse;
 import com.company.uaa.dto.service.RolePermissionsResponse;
 import com.company.uaa.service.permission.PermissionSyncService;
-import com.company.uaa.service.permission.RolePermissionResolver;
+import com.company.uaa.service.permission.RolePermissionResolverService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -24,7 +24,7 @@ import java.util.UUID;
 public class ServicePermissionController {
 
     private final PermissionSyncService permissionSyncService;
-    private final RolePermissionResolver rolePermissionResolver;
+    private final RolePermissionResolverService rolePermissionResolver;
 
     @PutMapping("/permissions")
     @Operation(summary = "Sync service permissions into the application catalog")

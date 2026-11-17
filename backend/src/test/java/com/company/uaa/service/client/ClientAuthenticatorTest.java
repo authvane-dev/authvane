@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ClientAuthenticatorTest {
 
     @Autowired
-    private ClientAuthenticator clientAuthenticator;
+    private ClientAuthenticatorService clientAuthenticator;
 
     @Autowired
     private ClientManagementService clientManagementService;

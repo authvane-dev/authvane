@@ -1,5 +1,7 @@
 package com.company.uaa.service;
 
+import com.company.uaa.service.impl.PasswordServiceImpl;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,7 @@ class PasswordServiceTest {
         Map<String, PasswordEncoder> encoders = new HashMap<>();
         encoders.put(idForEncode, Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
         PasswordEncoder passwordEncoder = new DelegatingPasswordEncoder(idForEncode, encoders);
-        passwordService = new PasswordService(passwordEncoder);
+        passwordService = new PasswordServiceImpl(passwordEncoder);
     }
 
     @Test

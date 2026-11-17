@@ -3,7 +3,7 @@ package com.company.uaa.config.security;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.token.IssuerUris;
+import com.company.uaa.service.token.IssuerUriService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationManagerResolver;
@@ -23,7 +23,7 @@ public class UaaIssuerAuthenticationManagerResolver implements AuthenticationMan
             UaaJwtDecoders uaaJwtDecoders,
             UaaJwtAuthenticationConverter uaaJwtAuthenticationConverter,
             AppRepository appRepository,
-            IssuerUris issuerUris) {
+            IssuerUriService issuerUris) {
 
         this.delegate = new JwtIssuerAuthenticationManagerResolver(issuer -> {
             if (issuerUris.forPlatform().equals(issuer)) {

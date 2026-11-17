@@ -1,5 +1,7 @@
 package com.company.uaa.service.crypto;
 
+import com.company.uaa.service.crypto.impl.KeyEncryptionServiceImpl;
+
 import com.company.uaa.config.UaaProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +26,7 @@ class KeyEncryptionServiceTest {
     void setUp() {
         properties = new UaaProperties();
         properties.setKeyEncryptionKey(VALID_KEY_BASE64);
-        service = new KeyEncryptionService(properties);
+        service = new KeyEncryptionServiceImpl(properties);
         service.init();
     }
 
@@ -73,12 +75,12 @@ class KeyEncryptionServiceTest {
     void testInitFailsOnInvalidKey() {
         UaaProperties missingKeyProps = new UaaProperties();
         missingKeyProps.setKeyEncryptionKey(null);
-        KeyEncryptionService s1 = new KeyEncryptionService(missingKeyProps);
+        KeyEncryptionService s1 = new KeyEncryptionServiceImpl(missingKeyProps);
         assertThrows(IllegalStateException.class, s1::init);
 
         UaaProperties shortKeyProps = new UaaProperties();
         shortKeyProps.setKeyEncryptionKey(Base64.getEncoder().encodeToString("too-short".getBytes(StandardCharsets.UTF_8)));
-        KeyEncryptionService s2 = new KeyEncryptionService(shortKeyProps);
+        KeyEncryptionService s2 = new KeyEncryptionServiceImpl(shortKeyProps);
         assertThrows(IllegalStateException.class, s2::init);
     }
 }

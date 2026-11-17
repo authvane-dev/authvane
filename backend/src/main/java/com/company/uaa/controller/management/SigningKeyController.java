@@ -3,7 +3,7 @@ package com.company.uaa.controller.management;
 import com.company.uaa.dto.signingkey.SigningKeyResponse;
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.access.AppAccessGuard;
+import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.crypto.SigningKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +22,7 @@ public class SigningKeyController {
 
     private final SigningKeyRepository signingKeyRepository;
     private final SigningKeyService signingKeyService;
-    private final AppAccessGuard appAccessGuard;
+    private final AppAccessGuardService appAccessGuard;
 
     @GetMapping
     @Operation(summary = "List signing keys for an app")

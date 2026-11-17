@@ -7,7 +7,7 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -63,7 +63,7 @@ class TenantManagementTest {
     private ClientRepository clientRepository;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private App app1;
     private App app2;

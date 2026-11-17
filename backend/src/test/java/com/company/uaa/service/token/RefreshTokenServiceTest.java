@@ -1,5 +1,7 @@
 package com.company.uaa.service.token;
 
+import com.company.uaa.service.token.impl.RefreshTokenServiceImpl;
+
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
@@ -7,7 +9,7 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.AuditEventService;
-import com.company.uaa.service.SecureTokenGenerator;
+import com.company.uaa.service.SecureTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import org.junit.jupiter.api.DisplayName;
@@ -51,13 +53,13 @@ class RefreshTokenServiceTest {
     private AuditEventRepository auditEventRepository;
 
     @Autowired
-    private SessionStateChecker sessionStateChecker;
+    private SessionStateCheckerService sessionStateChecker;
 
     @Autowired
     private AuditEventService auditEventService;
 
     @Autowired
-    private SecureTokenGenerator secureTokenGenerator;
+    private SecureTokenService secureTokenGenerator;
 
     @Autowired
     private UaaProperties uaaProperties;
@@ -222,7 +224,7 @@ class RefreshTokenServiceTest {
         );
 
         MutableClock mutableClock = new MutableClock(Instant.now());
-        RefreshTokenService serviceWithClock = new RefreshTokenService(
+        RefreshTokenService serviceWithClock = new RefreshTokenServiceImpl(
                 refreshTokenRepository,
                 userRepository,
                 appRepository,

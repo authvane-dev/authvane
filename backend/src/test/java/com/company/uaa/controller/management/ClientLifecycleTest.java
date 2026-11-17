@@ -4,7 +4,7 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuer;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.service.token.RefreshTokenService;
 import com.company.uaa.service.token.SessionSubject;
@@ -57,7 +57,7 @@ class ClientLifecycleTest {
     private PermissionRepository permissionRepository;
 
     @Autowired
-    private AccessTokenIssuer accessTokenIssuer;
+    private AccessTokenIssuerService accessTokenIssuer;
 
     private String issuePlatformToken(AppManager manager) {
         IssuedAccessToken token = accessTokenIssuer.issueForAppManager(manager);

@@ -1,5 +1,7 @@
 package com.company.uaa.service.mail;
 
+import com.company.uaa.service.mail.impl.EmailLinkServiceImpl;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,11 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EmailLinkBuilderTest {
 
-    private EmailLinkBuilder linkBuilder;
+    private EmailLinkService linkBuilder;
 
     @BeforeEach
     void setUp() {
-        linkBuilder = new EmailLinkBuilder("https://console.uaa.company.com");
+        linkBuilder = new EmailLinkServiceImpl("https://console.uaa.company.com");
     }
 
     @Test

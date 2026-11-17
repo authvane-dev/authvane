@@ -2,7 +2,7 @@ package com.company.uaa.controller.management;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.client.*;
-import com.company.uaa.service.access.AppAccessGuard;
+import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.client.ClientManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @Tag(name = "Client Management", description = "Endpoints for managing confidential and public clients of an application")
 public class ClientController {
 
-    private final AppAccessGuard appAccessGuard;
+    private final AppAccessGuardService appAccessGuard;
     private final ClientManagementService clientManagementService;
 
     @GetMapping

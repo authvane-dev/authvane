@@ -8,7 +8,7 @@ import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailSender;
+import com.company.uaa.service.mail.MailService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +46,7 @@ class PlatformSignupTest {
     private AppRepository appRepository;
 
     @MockitoBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     @Test
     @DisplayName("New email signup returns 202, creates pending manager and app, sends verification email")

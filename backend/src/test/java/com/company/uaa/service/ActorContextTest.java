@@ -1,5 +1,7 @@
 package com.company.uaa.service;
 
+import com.company.uaa.service.impl.ActorContextServiceImpl;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,11 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ActorContextTest {
 
-    private ActorContext actorContext;
+    private ActorContextService actorContext;
 
     @BeforeEach
     void setUp() {
-        actorContext = new ActorContext();
+        actorContext = new ActorContextServiceImpl();
         SecurityContextHolder.clearContext();
     }
 

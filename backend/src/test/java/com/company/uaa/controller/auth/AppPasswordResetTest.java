@@ -22,7 +22,7 @@ import com.company.uaa.repository.UserRepository;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailSender;
+import com.company.uaa.service.mail.MailService;
 import com.company.uaa.service.tenant.TenantProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -81,7 +81,7 @@ class AppPasswordResetTest {
     private PasswordService passwordService;
 
     @MockitoBean
-    private MailSender mailSender;
+    private MailService mailSender;
 
     private App app1;
     private App app2;
