@@ -26,6 +26,13 @@ export const TENANT_ROUTES: Routes = [
           ),
       },
       {
+        path: 'forgot-password',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-forgot-password/tenant-forgot-password.component').then(
+            (m) => m.TenantForgotPasswordComponent,
+          ),
+      },
+      {
         path: 'reset-password',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-reset-password/tenant-reset-password.component').then(

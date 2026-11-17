@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 
 @Component({
   selector: 'app-platform-signup',
@@ -16,6 +17,8 @@ export class PlatformSignupComponent {
   private fb = inject(FormBuilder);
   private authService = inject(PlatformAuthService);
 
+  protected readonly passwordHint = PASSWORD_HINT;
+
   loading = signal(false);
   submitted = signal(false);
   submittedEmail = signal('');
@@ -26,7 +29,7 @@ export class PlatformSignupComponent {
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(12)]],
+    password: ['', passwordValidators],
     appName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     appSlug: ['', [Validators.required, Validators.pattern(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)]],
   });

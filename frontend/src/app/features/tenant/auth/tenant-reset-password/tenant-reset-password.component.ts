@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 
 @Component({
   selector: 'app-tenant-reset-password',
@@ -17,6 +18,8 @@ export class TenantResetPasswordComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private tenantAuthService = inject(TenantAuthService);
 
+  protected readonly passwordHint = PASSWORD_HINT;
+
   appSlug = signal<string>('Application');
   loading = signal(false);
   success = signal(false);
@@ -26,7 +29,7 @@ export class TenantResetPasswordComponent implements OnInit {
 
   form = this.fb.group(
     {
-      newPassword: ['', [Validators.required, Validators.minLength(12)]],
+      newPassword: ['', passwordValidators],
       confirmPassword: ['', [Validators.required]],
     },
     {
