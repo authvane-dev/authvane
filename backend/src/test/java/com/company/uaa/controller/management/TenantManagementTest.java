@@ -282,6 +282,7 @@ class TenantManagementTest {
                                 .client(client)
                                 .user(u1)
                                 .familyId(UUID.randomUUID())
+                                .sessionStartedAt(Instant.now())
                                 .tokenHash("hash1-" + UUID.randomUUID())
                                 .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
                                 .build());
@@ -294,6 +295,7 @@ class TenantManagementTest {
                                 .client(client)
                                 .user(u2)
                                 .familyId(UUID.randomUUID())
+                                .sessionStartedAt(Instant.now())
                                 .tokenHash("hash2-" + UUID.randomUUID())
                                 .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
                                 .build());

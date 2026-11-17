@@ -96,9 +96,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             @Param("reason") RevocationReason reason,
             @Param("now") Instant now);
 
-    @Query("SELECT MIN(rt.createdAt) FROM RefreshToken rt WHERE rt.familyId = :familyId")
-    Optional<Instant> findSessionStartTime(@Param("familyId") UUID familyId);
-
     @Query("SELECT rt.id FROM RefreshToken rt WHERE rt.expiresAt < :threshold")
     List<UUID> findExpiredTokenIds(@Param("threshold") Instant threshold, Pageable pageable);
 

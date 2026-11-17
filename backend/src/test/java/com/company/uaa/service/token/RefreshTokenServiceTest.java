@@ -279,12 +279,9 @@ class RefreshTokenServiceTest {
 
         Instant sessionStart =
                 refreshTokenRepository
-                        .findSessionStartTime(
-                                refreshTokenRepository
-                                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenAt85))
-                                        .get()
-                                        .getFamilyId())
-                        .orElseThrow();
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(tokenAt85))
+                        .get()
+                        .getSessionStartedAt();
 
         Instant maxExpectedDeadline = sessionStart.plus(Duration.ofDays(90));
         assertEquals(maxExpectedDeadline, rotResult.expiresAt());
