@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlatformTenantService, PlatformAppService } from '../../../../../../services/platform';
-import { TenantResponse } from '../../../../../../core/api/model/tenant-response';
-import { AppResponse } from '../../../../../../core/api/model/app-response';
-import { RoleResponse } from '../../../../../../core/api/model/role-response';
-import { TenantManagerResponse } from '../../../../../../core/api/model/tenant-manager-response';
+import {
+  AppResponse,
+  RoleResponse,
+  TenantManagerResponse,
+  TenantResponse,
+} from '../../../../../../core/api/model/models';
 import { TenantUsersListComponent } from '../../../../../tenant/users/tenant-users-list/tenant-users-list.component';
 import { TenantRolesListComponent } from '../../../../../tenant/roles/tenant-roles-list/tenant-roles-list.component';
 

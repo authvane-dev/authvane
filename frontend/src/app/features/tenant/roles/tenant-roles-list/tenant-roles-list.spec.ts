@@ -4,12 +4,8 @@ import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantRolesListComponent } from './tenant-roles-list.component';
 import { TenantRoleService } from '../../../../services/tenant';
-import { MeService } from '../../../../core/api/api/me.service';
-import { RoleResponse } from '../../../../core/api/model/role-response';
-import {
-  PermissionResponse,
-  PermissionResponseStatusEnum,
-} from '../../../../core/api/model/permission-response';
+import { MeService } from '../../../../core/api/api/api';
+import { PermissionResponse, PermissionResponseStatusEnum, RoleResponse } from '../../../../core/api/model/models';
 
 describe('TenantRolesListComponent', () => {
   let component: TenantRolesListComponent;

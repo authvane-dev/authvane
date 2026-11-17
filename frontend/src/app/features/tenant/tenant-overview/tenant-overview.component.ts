@@ -1,8 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantSettingsService } from '../../../services/tenant';
-import { TenantResponse } from '../../../core/api/model/tenant-response';
-import { MeResponse } from '../../../core/api/model/me-response';
+import { MeResponse, TenantResponse } from '../../../core/api/model/models';
 
 @Component({
   selector: 'app-tenant-overview',

@@ -1,24 +1,28 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AppManagementService } from '../../core/api/api/app-management.service';
-import { SigningKeysManagementService } from '../../core/api/api/signing-keys-management.service';
-import { AppManagerManagementService } from '../../core/api/api/app-manager-management.service';
-import { ClientManagementService } from '../../core/api/api/client-management.service';
-import { PermissionCatalogManagementService } from '../../core/api/api/permission-catalog-management.service';
-import { AppSummaryResponse } from '../../core/api/model/app-summary-response';
-import { AppResponse } from '../../core/api/model/app-response';
-import { CreateAppRequest } from '../../core/api/model/create-app-request';
-import { UpdateAppRequest } from '../../core/api/model/update-app-request';
-import { SigningKeyResponse } from '../../core/api/model/signing-key-response';
-import { ManagerResponse } from '../../core/api/model/manager-response';
-import { InviteManagerRequest } from '../../core/api/model/invite-manager-request';
-import { ClientResponse } from '../../core/api/model/client-response';
-import { CreateClientRequest } from '../../core/api/model/create-client-request';
-import { UpdateClientRequest } from '../../core/api/model/update-client-request';
-import { ClientSecretResponse } from '../../core/api/model/client-secret-response';
-import { PermissionResponse } from '../../core/api/model/permission-response';
-import { CreatePermissionRequest } from '../../core/api/model/create-permission-request';
-import { UpdatePermissionRequest } from '../../core/api/model/update-permission-request';
+import {
+  AppManagementService,
+  AppManagerManagementService,
+  ClientManagementService,
+  PermissionCatalogManagementService,
+  SigningKeysManagementService,
+} from '../../core/api/api/api';
+import {
+  AppResponse,
+  AppSummaryResponse,
+  ClientResponse,
+  ClientSecretResponse,
+  CreateAppRequest,
+  CreateClientRequest,
+  CreatePermissionRequest,
+  InviteManagerRequest,
+  ManagerResponse,
+  PermissionResponse,
+  SigningKeyResponse,
+  UpdateAppRequest,
+  UpdateClientRequest,
+  UpdatePermissionRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',

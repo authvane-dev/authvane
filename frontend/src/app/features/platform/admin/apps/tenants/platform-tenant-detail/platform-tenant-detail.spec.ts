@@ -1,17 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
 import { PlatformTenantService, PlatformAppService } from '../../../../../../services/platform';
-import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
-import { TenantManagerManagementService } from '../../../../../../core/api/api/tenant-manager-management.service';
-import { RoleManagementService } from '../../../../../../core/api/api/role-management.service';
-import { UserManagementService } from '../../../../../../core/api/api/user-management.service';
-import { PermissionCatalogManagementService } from '../../../../../../core/api/api/permission-catalog-management.service';
-import { MeService } from '../../../../../../core/api/api/me.service';
-import { AppManagementService } from '../../../../../../core/api/api/app-management.service';
+import {
+  AppManagementService,
+  MeService,
+  PermissionCatalogManagementService,
+  RoleManagementService,
+  TenantManagementService,
+  TenantManagerManagementService,
+  UserManagementService,
+} from '../../../../../../core/api/api/api';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { TenantResponseStatusEnum } from '../../../../../../core/api/model/tenant-response';
+import { TenantResponseStatusEnum } from '../../../../../../core/api/model/models';
 
 describe('PlatformTenantDetailComponent', () => {
   let component: PlatformTenantDetailComponent;

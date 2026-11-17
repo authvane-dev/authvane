@@ -2,8 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
-import { RoleTemplateResponse } from '../../../../../core/api/model/role-template-response';
-import { PermissionResponse } from '../../../../../core/api/model/permission-response';
+import { PermissionResponse, RoleTemplateResponse } from '../../../../../core/api/model/models';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
 
 @Component({

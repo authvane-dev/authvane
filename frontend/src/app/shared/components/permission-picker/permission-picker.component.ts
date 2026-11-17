@@ -1,6 +1,6 @@
 import { Component, computed, input, model } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PermissionResponse } from '../../../core/api/model/permission-response';
+import { PermissionResponse } from '../../../core/api/model/models';
 
 export interface PermissionGroup {
   name: string;

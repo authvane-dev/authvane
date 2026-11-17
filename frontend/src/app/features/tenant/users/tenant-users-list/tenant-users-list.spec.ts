@@ -4,13 +4,14 @@ import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantUsersListComponent } from './tenant-users-list.component';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
-import { MeService } from '../../../../core/api/api/me.service';
-import { UserListItem, UserListItemStatusEnum } from '../../../../core/api/model/user-list-item';
+import { MeService } from '../../../../core/api/api/api';
 import {
+  RoleResponse,
   UserDetailResponse,
   UserDetailResponseStatusEnum,
-} from '../../../../core/api/model/user-detail-response';
-import { RoleResponse } from '../../../../core/api/model/role-response';
+  UserListItem,
+  UserListItemStatusEnum,
+} from '../../../../core/api/model/models';
 
 describe('TenantUsersListComponent', () => {
   let component: TenantUsersListComponent;

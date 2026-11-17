@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformTenantService } from '../../../../../../services/platform';
-import { TenantSummaryResponse } from '../../../../../../core/api/model/tenant-summary-response';
-import { PagedResponseTenantSummaryResponse } from '../../../../../../core/api/model/paged-response-tenant-summary-response';
+import { PagedResponseTenantSummaryResponse, TenantSummaryResponse } from '../../../../../../core/api/model/models';
 
 @Component({
   selector: 'app-platform-tenants',

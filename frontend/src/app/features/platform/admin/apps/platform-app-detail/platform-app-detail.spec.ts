@@ -1,22 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformAppDetailComponent } from './platform-app-detail.component';
 import { PlatformAppService } from '../../../../../services/platform';
-import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
-import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
+import { RoleTemplatesManagementService, TenantManagementService } from '../../../../../core/api/api/api';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AppResponseStatusEnum } from '../../../../../core/api/model/app-response';
-import { ManagerResponseStatusEnum } from '../../../../../core/api/model/manager-response';
 import {
+  AppResponseStatusEnum,
   ClientResponseClientTypeEnum,
   ClientResponseStatusEnum,
-} from '../../../../../core/api/model/client-response';
-import { CreateClientRequestClientTypeEnum } from '../../../../../core/api/model/create-client-request';
-import {
+  CreateClientRequestClientTypeEnum,
+  ManagerResponseStatusEnum,
   PermissionResponse,
   PermissionResponseSourceEnum,
   PermissionResponseStatusEnum,
-} from '../../../../../core/api/model/permission-response';
+} from '../../../../../core/api/model/models';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('PlatformAppDetailComponent', () => {

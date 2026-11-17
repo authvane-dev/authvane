@@ -3,10 +3,7 @@ import { PlatformRoleTemplatesComponent } from './platform-role-templates.compon
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import {
-  PermissionResponseStatusEnum,
-  PermissionResponseSourceEnum,
-} from '../../../../../core/api/model/permission-response';
+import { PermissionResponseSourceEnum, PermissionResponseStatusEnum } from '../../../../../core/api/model/models';
 
 describe('PlatformRoleTemplatesComponent', () => {
   let component: PlatformRoleTemplatesComponent;

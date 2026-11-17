@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { PlatformAppService } from '../../../../services/platform';
-import { AppSummaryResponse } from '../../../../core/api/model/app-summary-response';
+import { AppSummaryResponse } from '../../../../core/api/model/models';
 
 export type AppDto = AppSummaryResponse;
 
