@@ -234,7 +234,7 @@ class TenantAccessGuardTest {
         mockMvc.perform(
                         get("/api/v1/apps/{appId}/tenants/{tenantId}", app.getId(), tenant1.getId())
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token.tokenValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

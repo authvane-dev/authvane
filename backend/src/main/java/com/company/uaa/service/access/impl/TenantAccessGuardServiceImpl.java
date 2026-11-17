@@ -17,6 +17,7 @@ import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.access.TenantAccessLevel;
+import com.company.uaa.service.client.ConsoleClients;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +75,7 @@ public class TenantAccessGuardServiceImpl implements TenantAccessGuardService {
                                                     ErrorCode.NOT_FOUND,
                                                     "Application not found: " + appId));
 
-            String expectedClientId = "console_" + app.getSlug();
+            String expectedClientId = ConsoleClients.forApp(app.getSlug());
             if (!expectedClientId.equals(aup.clientId())) {
                 throw new ApiException(
                         ErrorCode.FORBIDDEN, "Access allowed only via console client");

@@ -13,4 +13,6 @@ public interface SigningKeyService {
     List<RSAKey> getPublishedKeys(UUID appIdOrNull);
 
     SigningKey rotate(UUID appIdOrNull);
+
+    void evictCaches(UUID appIdOrNull);
 }

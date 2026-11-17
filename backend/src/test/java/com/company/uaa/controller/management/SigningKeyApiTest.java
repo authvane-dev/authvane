@@ -11,6 +11,7 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.app.AppProvisioningService;
+import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
@@ -133,14 +134,9 @@ class SigningKeyApiTest {
                                 .build());
 
         Client client =
-                clientRepository.save(
-                        Client.builder()
-                                .app(app)
-                                .clientId("client-" + UUID.randomUUID())
-                                .clientType(ClientType.PUBLIC)
-                                .name("Client")
-                                .status(ClientStatus.ACTIVE)
-                                .build());
+                clientRepository
+                        .findByAppIdAndClientId(app.getId(), ConsoleClients.forApp(app.getSlug()))
+                        .orElseThrow();
 
         User user =
                 userRepository.save(

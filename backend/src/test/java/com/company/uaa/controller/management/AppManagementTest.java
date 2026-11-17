@@ -10,6 +10,7 @@ import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.app.AppProvisioningService;
+import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.service.token.RefreshTokenService;
@@ -214,14 +215,9 @@ class AppManagementTest {
                                 .build());
 
         Client client =
-                clientRepository.save(
-                        Client.builder()
-                                .app(app1)
-                                .clientId("client-" + UUID.randomUUID())
-                                .clientType(ClientType.PUBLIC)
-                                .name("Client")
-                                .status(ClientStatus.ACTIVE)
-                                .build());
+                clientRepository
+                        .findByAppIdAndClientId(app1.getId(), ConsoleClients.forApp(app1.getSlug()))
+                        .orElseThrow();
 
         User user =
                 userRepository.save(

@@ -3,7 +3,9 @@ package com.company.uaa.config.security;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.enums.AppStatus;
 import com.company.uaa.repository.AppRepository;
+import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuerUriService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -52,7 +54,8 @@ public class UaaJwtDecoders {
         String platformIssuer = issuerUris.forPlatform();
 
         if (platformIssuer.equals(issuerUri)) {
-            return buildNimbusDecoder(null, platformIssuer);
+            return buildNimbusDecoder(
+                    null, platformIssuer, AccessTokenIssuerService.PLATFORM_CONSOLE_AUDIENCE);
         }
 
         String appSlug = extractSlug(issuerUri);
@@ -67,7 +70,8 @@ public class UaaJwtDecoders {
             return null;
         }
 
-        return buildNimbusDecoder(appOpt.get().getId(), issuerUris.forApp(appSlug));
+        return buildNimbusDecoder(
+                appOpt.get().getId(), issuerUris.forApp(appSlug), ConsoleClients.forApp(appSlug));
     }
 
     public String extractSlug(String issuerUri) {
@@ -78,7 +82,8 @@ public class UaaJwtDecoders {
         return issuerUri.substring(lastSlash + 1);
     }
 
-    private JwtDecoder buildNimbusDecoder(UUID appIdOrNull, String expectedIssuer) {
+    private JwtDecoder buildNimbusDecoder(
+            UUID appIdOrNull, String expectedIssuer, String expectedAudience) {
         ConfigurableJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
 
         // Enforce header typ: at+jwt
@@ -105,9 +110,13 @@ public class UaaJwtDecoders {
         OAuth2TokenValidator<Jwt> withType = new JwtTypeValidator("at+jwt");
         OAuth2TokenValidator<Jwt> withTimestamp = new JwtTimestampValidator(Duration.ofSeconds(60));
         OAuth2TokenValidator<Jwt> withExp = new JwtClaimValidator<Instant>("exp", Objects::nonNull);
+        OAuth2TokenValidator<Jwt> withAudience =
+                new JwtClaimValidator<List<String>>(
+                        JwtClaimNames.AUD, aud -> aud != null && aud.contains(expectedAudience));
 
         OAuth2TokenValidator<Jwt> validator =
-                new DelegatingOAuth2TokenValidator<>(withIssuer, withType, withTimestamp, withExp);
+                new DelegatingOAuth2TokenValidator<>(
+                        withIssuer, withType, withTimestamp, withExp, withAudience);
         decoder.setJwtValidator(validator);
 
         return decoder;

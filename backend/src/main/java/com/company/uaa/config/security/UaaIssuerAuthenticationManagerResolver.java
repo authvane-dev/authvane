@@ -1,11 +1,8 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.repository.AppRepository;
+import com.company.uaa.service.app.AppIssuerStatusService;
 import com.company.uaa.service.token.IssuerUriService;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Optional;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationManagerResolver;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -22,7 +19,7 @@ public class UaaIssuerAuthenticationManagerResolver
     public UaaIssuerAuthenticationManagerResolver(
             UaaJwtDecoders uaaJwtDecoders,
             UaaJwtAuthenticationConverter uaaJwtAuthenticationConverter,
-            AppRepository appRepository,
+            AppIssuerStatusService appIssuerStatus,
             IssuerUriService issuerUris) {
 
         this.delegate =
@@ -40,17 +37,14 @@ public class UaaIssuerAuthenticationManagerResolver
                             }
 
                             String appSlug = uaaJwtDecoders.extractSlug(issuer);
-                            if (appSlug != null) {
-                                Optional<App> app = appRepository.findBySlug(appSlug);
-                                if (app.isPresent() && app.get().getStatus() == AppStatus.ACTIVE) {
-                                    JwtDecoder decoder = uaaJwtDecoders.getDecoder(issuer);
-                                    if (decoder != null) {
-                                        JwtAuthenticationProvider provider =
-                                                new JwtAuthenticationProvider(decoder);
-                                        provider.setJwtAuthenticationConverter(
-                                                uaaJwtAuthenticationConverter);
-                                        return provider::authenticate;
-                                    }
+                            if (appSlug != null && appIssuerStatus.isActive(appSlug)) {
+                                JwtDecoder decoder = uaaJwtDecoders.getDecoder(issuer);
+                                if (decoder != null) {
+                                    JwtAuthenticationProvider provider =
+                                            new JwtAuthenticationProvider(decoder);
+                                    provider.setJwtAuthenticationConverter(
+                                            uaaJwtAuthenticationConverter);
+                                    return provider::authenticate;
                                 }
                             }
                             return null;
