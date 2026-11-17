@@ -1,0 +1,210 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-base font-semibold text-foreground">Managers</h2>
+      <p class="text-sm text-muted-foreground">Team members who can manage this application.</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      @if (!store.isPrimaryOwner()) {
+        <button hlmBtn variant="destructive" type="button" (click)="showLeaveModal.set(true)">
+          Leave Application
+        </button>
+      }
+      <button hlmBtn type="button" (click)="openInviteModal()">Invite Manager</button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div
+      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+    >
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Managers Table -->
+  <div class="rounded-md border bg-card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-muted/50 border-b text-xs uppercase text-muted-foreground">
+          <tr>
+            <th class="px-4 py-3 font-medium">Name</th>
+            <th class="px-4 py-3 font-medium">Email</th>
+            <th class="px-4 py-3 font-medium">Role</th>
+            <th class="px-4 py-3 font-medium">Status</th>
+            <th class="px-4 py-3 font-medium text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          @if (loading()) {
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-muted-foreground text-xs">
+                Loading managers...
+              </td>
+            </tr>
+          } @else if (managers().length === 0) {
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-muted-foreground text-xs">
+                No managers found.
+              </td>
+            </tr>
+          } @else {
+            @for (m of managers(); track m.appManagerId) {
+              <tr class="hover:bg-muted/30 transition-colors">
+                <td class="px-4 py-3 font-medium text-foreground">
+                  {{ m.firstName }} {{ m.lastName }}
+                </td>
+                <td class="px-4 py-3 text-muted-foreground font-mono text-xs">
+                  {{ m.email }}
+                </td>
+                <td class="px-4 py-3 text-xs">
+                  @if (m.primaryOwner) {
+                    <span hlmBadge variant="default">Primary Owner</span>
+                  } @else {
+                    <span hlmBadge variant="secondary">Member</span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-xs">
+                  <span hlmBadge [variant]="statusBadgeVariant(m.status)">
+                    {{ m.status }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right text-xs">
+                  @if (store.isPrimaryOwner() && !m.primaryOwner) {
+                    <div class="flex items-center justify-end gap-2">
+                      @if (m.status === 'ACTIVE') {
+                        <button
+                          hlmBtn
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          (click)="openTransferModal(m)"
+                        >
+                          Transfer Ownership
+                        </button>
+                      }
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        class="text-destructive hover:text-destructive"
+                        (click)="openRemoveModal(m)"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="text-muted-foreground">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Invite Dialog -->
+<app-dialog [(isOpen)]="showInviteModal">
+  <div class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-foreground">Invite Manager</h2>
+      <p class="text-xs text-muted-foreground">Send an invitation link to a new manager.</p>
+    </div>
+
+    @if (inviteError()) {
+      <p class="text-xs text-destructive">{{ inviteError() }}</p>
+    }
+
+    <form [formGroup]="inviteForm" (ngSubmit)="onInviteSubmit()" class="space-y-3">
+      <div class="space-y-1">
+        <label hlmLabel for="mgr-email">Email Address</label>
+        <input hlmInput id="mgr-email" type="email" formControlName="email" class="w-full" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label hlmLabel for="mgr-first-name">First Name</label>
+          <input
+            hlmInput
+            id="mgr-first-name"
+            type="text"
+            formControlName="firstName"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1">
+          <label hlmLabel for="mgr-last-name">Last Name</label>
+          <input
+            hlmInput
+            id="mgr-last-name"
+            type="text"
+            formControlName="lastName"
+            class="w-full"
+          />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="showInviteModal.set(false)"
+          [disabled]="inviting()"
+        >
+          Cancel
+        </button>
+        <button hlmBtn type="submit" [disabled]="inviteForm.invalid || inviting()">
+          {{ inviting() ? 'Sending...' : 'Send Invitation' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</app-dialog>
+
+<!-- Leave App Confirmation -->
+<app-confirm-dialog
+  [(open)]="showLeaveModal"
+  title="Leave application"
+  description="You will lose access to this application immediately."
+  confirmLabel="Leave"
+  variant="destructive"
+  [busy]="leaving()"
+  [errorMessage]="leaveError()"
+  (confirmed)="onConfirmLeave()"
+/>
+
+<!-- Remove Manager Confirmation -->
+<app-confirm-dialog
+  [(open)]="showRemoveModal"
+  title="Remove manager"
+  [description]="
+    (targetManager()?.email || 'This manager') + ' will lose access to this application.'
+  "
+  confirmLabel="Remove"
+  variant="destructive"
+  [busy]="removing()"
+  [errorMessage]="removeError()"
+  (confirmed)="onConfirmRemove()"
+/>
+
+<!-- Transfer Ownership Confirmation -->
+<app-confirm-dialog
+  [(open)]="showTransferModal"
+  title="Transfer ownership"
+  [description]="
+    (targetManager()?.email || 'This manager') +
+    ' will become the primary owner. You will remain a member without owner privileges.'
+  "
+  confirmLabel="Transfer"
+  variant="destructive"
+  [confirmationText]="store.app()?.slug || ''"
+  [busy]="transferring()"
+  [errorMessage]="transferError()"
+  (confirmed)="onConfirmTransfer()"
+/>

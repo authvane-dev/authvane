@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
@@ -13,8 +13,8 @@ import { problemMessage } from '../../../../../core/errors/problem-message';
   templateUrl: './platform-role-templates.component.html',
   styleUrl: './platform-role-templates.component.css',
 })
-export class PlatformRoleTemplatesComponent implements OnInit {
-  appId = input<string>('');
+export class PlatformRoleTemplatesComponent {
+  readonly appId = input.required<string>();
 
   private platformRoleTemplateService = inject(PlatformRoleTemplateService);
   private fb = inject(FormBuilder);
@@ -55,11 +55,14 @@ export class PlatformRoleTemplatesComponent implements OnInit {
     description: [''],
   });
 
-  ngOnInit(): void {
-    if (this.appId()) {
-      this.loadTemplates();
-      this.loadPermissions();
-    }
+  constructor() {
+    effect(() => {
+      const id = this.appId();
+      if (id) {
+        this.loadTemplates();
+        this.loadPermissions();
+      }
+    });
   }
 
   loadTemplates(): void {

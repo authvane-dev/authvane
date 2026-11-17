@@ -1,0 +1,97 @@
+<app-dialog [isOpen]="open()" (isOpenChange)="open.set($event)">
+  <div class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold text-foreground">
+        {{ mode() === 'create' ? 'Create Client' : 'Edit Client' }}
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        {{ mode() === 'create' ? 'Register a new application client for API access.' : 'Update client details.' }}
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      @if (errorMessage()) {
+        <div class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="space-y-1">
+        <label appLabel for="client-name">Client Name</label>
+        <input
+          appInput
+          id="client-name"
+          type="text"
+          formControlName="name"
+          placeholder="e.g. Web Dashboard"
+          class="w-full"
+        />
+      </div>
+
+      @if (mode() === 'create') {
+        <div class="space-y-1">
+          <label appLabel for="client-type">Client Type</label>
+          <select
+            id="client-type"
+            formControlName="clientType"
+            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="CONFIDENTIAL">Confidential (Backend server / daemon)</option>
+            <option value="PUBLIC">Public (SPA / Native Mobile)</option>
+          </select>
+          <p class="text-xs text-muted-foreground">
+            Client type cannot be changed once created.
+          </p>
+        </div>
+      } @else {
+        <div class="space-y-1">
+          <label appLabel>Client Type</label>
+          <div class="text-sm font-medium text-foreground">
+            {{ client()?.clientType }}
+          </div>
+        </div>
+      }
+
+      @if (form.get('clientType')?.value === 'PUBLIC') {
+        <div class="space-y-1">
+          <label appLabel for="allowed-origins">Allowed Origins (One per line)</label>
+          <textarea
+            id="allowed-origins"
+            formControlName="allowedOrigins"
+            rows="3"
+            placeholder="https://app.example.com&#10;https://localhost:4200"
+            class="block w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+          ></textarea>
+          @if (originError) {
+            <p class="text-xs text-destructive">
+              {{ originError }}
+            </p>
+          }
+          <p class="text-xs text-muted-foreground">
+            Must be valid origins (scheme://host:port) without paths or trailing slashes.
+          </p>
+        </div>
+      }
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          appButton
+          variant="outline"
+          (click)="open.set(false)"
+          [disabled]="busy()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          appButton
+          variant="default"
+          [disabled]="busy() || form.invalid"
+        >
+          {{ busy() ? 'Saving...' : (mode() === 'create' ? 'Create Client' : 'Save Changes') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</app-dialog>

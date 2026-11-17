@@ -1,0 +1,78 @@
+<app-dialog [isOpen]="open()" (isOpenChange)="open.set($event)">
+  <div class="space-y-4">
+    <div class="space-y-1">
+      <h2 class="text-lg font-semibold text-foreground">
+        {{ mode() === 'create' ? 'Create Permission' : 'Edit Permission' }}
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        {{ mode() === 'create' ? 'Define a new permission to control access in this application.' : 'Update permission details.' }}
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      @if (errorMessage()) {
+        <div class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="space-y-1">
+        <label appLabel for="perm-name">Permission Name</label>
+        <input
+          appInput
+          id="perm-name"
+          type="text"
+          formControlName="name"
+          placeholder="e.g. documents:read"
+          class="w-full font-mono text-sm"
+        />
+        <p class="text-xs text-muted-foreground">
+          Lowercase letters, numbers, and : . _ - characters only.
+        </p>
+      </div>
+
+      <div class="space-y-1">
+        <label appLabel for="perm-group">Group Name</label>
+        <input
+          appInput
+          id="perm-group"
+          type="text"
+          formControlName="groupName"
+          placeholder="e.g. Document Management"
+          class="w-full"
+        />
+      </div>
+
+      <div class="space-y-1">
+        <label appLabel for="perm-desc">Description (Optional)</label>
+        <textarea
+          id="perm-desc"
+          formControlName="description"
+          rows="2"
+          placeholder="Allows reading documents"
+          class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          appButton
+          variant="outline"
+          (click)="open.set(false)"
+          [disabled]="busy()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          appButton
+          variant="default"
+          [disabled]="busy() || form.invalid"
+        >
+          {{ busy() ? 'Saving...' : (mode() === 'create' ? 'Create Permission' : 'Save Changes') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</app-dialog>

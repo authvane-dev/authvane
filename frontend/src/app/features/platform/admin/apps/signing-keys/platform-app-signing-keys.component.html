@@ -1,0 +1,88 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Signing Keys</h2>
+      <p class="text-sm text-neutral-500">
+        Asymmetric key pairs (RS256) used for signing and validating JWT tokens.
+      </p>
+    </div>
+    @if (store.isPrimaryOwner()) {
+      <button
+        appButton
+        variant="default"
+        size="sm"
+        [disabled]="rotating() || loading()"
+        (click)="confirmRotate()"
+      >
+        {{ rotating() ? 'Rotating...' : 'Rotate Key' }}
+      </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div
+      class="rounded-md border border-danger-500/20 bg-danger-500/10 p-4 text-sm text-danger-700 dark:text-danger-400"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <div class="py-8 text-center text-sm text-neutral-500">Loading signing keys...</div>
+    } @else if (keys().length === 0) {
+      <div class="py-8 text-center text-sm text-neutral-500">No signing keys found.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead
+            class="border-b border-neutral-200 text-xs font-medium uppercase text-neutral-500 dark:border-neutral-700"
+          >
+            <tr>
+              <th class="px-4 py-3">Key ID (kid)</th>
+              <th class="px-4 py-3">Algorithm</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Activated</th>
+              <th class="px-4 py-3">Retired</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+            @for (k of keys(); track k.id) {
+              <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                <td
+                  class="px-4 py-3 font-mono text-xs font-medium text-neutral-900 dark:text-neutral-100"
+                >
+                  {{ k.kid }}
+                </td>
+                <td class="px-4 py-3 font-mono text-xs text-neutral-600 dark:text-neutral-400">
+                  {{ k.algorithm || 'RS256' }}
+                </td>
+                <td class="px-4 py-3">
+                  <span appBadge [variant]="statusBadgeVariant(k.status)">
+                    {{ k.status }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-xs text-neutral-600 dark:text-neutral-400">
+                  {{ k.activatedAt ? (k.activatedAt | date: 'medium') : '—' }}
+                </td>
+                <td class="px-4 py-3 text-xs text-neutral-600 dark:text-neutral-400">
+                  {{ k.retiredAt ? (k.retiredAt | date: 'medium') : '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+
+  <app-confirm-dialog
+    [open]="confirmOpen()"
+    (openChange)="confirmOpen.set($event)"
+    title="Rotate signing key"
+    description="A new key starts signing tokens now. The current key stays published until existing access tokens expire."
+    confirmLabel="Rotate"
+    variant="destructive"
+    (confirmed)="onRotateConfirmed()"
+  />
+</div>

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PlatformAuditService } from '../../../../../services/platform';
@@ -11,8 +11,8 @@ import { AuditEventResponse } from '../../../../../core/api/model/models';
   templateUrl: './platform-audit-events-list.component.html',
   styleUrl: './platform-audit-events-list.component.css',
 })
-export class PlatformAuditEventsListComponent implements OnInit {
-  @Input({ required: true }) appId!: string;
+export class PlatformAuditEventsListComponent {
+  readonly appId = input.required<string>();
 
   private readonly fb = inject(FormBuilder);
   private readonly platformAuditService = inject(PlatformAuditService);
@@ -33,12 +33,18 @@ export class PlatformAuditEventsListComponent implements OnInit {
     to: [''],
   });
 
-  ngOnInit(): void {
-    this.loadEvents();
+  constructor() {
+    effect(() => {
+      const id = this.appId();
+      if (id) {
+        this.loadEvents();
+      }
+    });
   }
 
   loadEvents(): void {
-    if (!this.appId) return;
+    const id = this.appId();
+    if (!id) return;
 
     this.loading.set(true);
 
@@ -56,7 +62,7 @@ export class PlatformAuditEventsListComponent implements OnInit {
     const to = formValues.to ? new Date(formValues.to).toISOString() : undefined;
 
     this.platformAuditService
-      .listAuditEvents(this.appId, pageable as any, tenantId, eventType, actor, from, to)
+      .listAuditEvents(id, pageable as any, tenantId, eventType, actor, from, to)
       .subscribe({
         next: (page) => {
           this.events.set(page.content || []);

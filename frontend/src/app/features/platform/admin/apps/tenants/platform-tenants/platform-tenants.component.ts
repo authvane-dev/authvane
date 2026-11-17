@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,8 +16,8 @@ import { problemMessage } from '../../../../../../core/errors/problem-message';
   templateUrl: './platform-tenants.component.html',
   styleUrl: './platform-tenants.component.css',
 })
-export class PlatformTenantsComponent implements OnInit {
-  appId = input<string>('');
+export class PlatformTenantsComponent {
+  readonly appId = input.required<string>();
 
   private platformTenantService = inject(PlatformTenantService);
   private fb = inject(FormBuilder);
@@ -44,10 +44,13 @@ export class PlatformTenantsComponent implements OnInit {
     selfRegistrationEnabled: [true],
   });
 
-  ngOnInit(): void {
-    if (this.appId()) {
-      this.loadTenants();
-    }
+  constructor() {
+    effect(() => {
+      const id = this.appId();
+      if (id) {
+        this.loadTenants();
+      }
+    });
   }
 
   loadTenants(): void {
