@@ -64,4 +64,13 @@ class SlugValidatorTest {
         assertFalse(validator.isValid(null));
         assertThrows(ApiException.class, () -> validator.validate(null));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"swagger-ui", "actuator", "v3", "problems"})
+    @DisplayName("New reserved slugs are rejected")
+    void newReservedSlugsAreRejected(String slug) {
+        assertFalse(validator.isValid(slug));
+        ApiException ex = assertThrows(ApiException.class, () -> validator.validate(slug));
+        assertEquals(ErrorCode.INVALID_SLUG, ex.getErrorCode());
+    }
 }
