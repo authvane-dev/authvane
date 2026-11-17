@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
+export type SessionScope = { kind: 'platform' } | { kind: 'app'; appSlug: string };
 export type SessionType = 'platform' | 'app';
 
 @Injectable({
@@ -8,11 +9,19 @@ export type SessionType = 'platform' | 'app';
 export class SessionStore {
   // In-memory access tokens (never in localStorage)
   private platformAccessToken = signal<string | null>(null);
-  private currentAppSlug = signal<string | null>(null);
+  private activeScope = signal<SessionScope | null>(null);
   private appAccessTokens = new Map<string, string>();
 
   private readonly PLATFORM_REFRESH_KEY = 'uaa_refresh_token_platform';
   private readonly APP_REFRESH_KEY_PREFIX = 'uaa_refresh_token_app_';
+
+  setActiveScope(scope: SessionScope | null): void {
+    this.activeScope.set(scope);
+  }
+
+  getActiveScope(): SessionScope | null {
+    return this.activeScope();
+  }
 
   // --- Platform Session ---
 
@@ -34,6 +43,9 @@ export class SessionStore {
   clearPlatformSession(): void {
     this.platformAccessToken.set(null);
     this.safeLocalStorageRemove(this.PLATFORM_REFRESH_KEY);
+    if (this.activeScope()?.kind === 'platform') {
+      this.activeScope.set(null);
+    }
   }
 
   hasPlatformSession(): boolean {
@@ -42,16 +54,7 @@ export class SessionStore {
 
   // --- App Session ---
 
-  setCurrentAppSlug(slug: string | null): void {
-    this.currentAppSlug.set(slug);
-  }
-
-  getCurrentAppSlug(): string | null {
-    return this.currentAppSlug();
-  }
-
   setAppSession(appSlug: string, accessToken: string, refreshToken?: string): void {
-    this.currentAppSlug.set(appSlug);
     this.appAccessTokens.set(appSlug, accessToken);
     if (refreshToken) {
       this.safeLocalStorageSet(this.getAppRefreshKey(appSlug), refreshToken);
@@ -67,8 +70,9 @@ export class SessionStore {
   }
 
   clearAppSession(appSlug: string): void {
-    if (this.currentAppSlug() === appSlug) {
-      this.currentAppSlug.set(null);
+    const scope = this.activeScope();
+    if (scope?.kind === 'app' && scope.appSlug === appSlug) {
+      this.activeScope.set(null);
     }
     this.appAccessTokens.delete(appSlug);
     this.safeLocalStorageRemove(this.getAppRefreshKey(appSlug));

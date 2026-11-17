@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '../core/guards/auth.guard';
 import { tenantManagerGuard } from '../core/guards/tenant-manager.guard';
+import { AuthLayoutComponent } from '../shared/layout/auth-layout/auth-layout.component';
 import { TenantLayoutComponent } from '../features/tenant/tenant-layout/tenant-layout.component';
 import { TenantOverviewComponent } from '../features/tenant/tenant-overview/tenant-overview.component';
 import { TenantUsersListComponent } from '../features/tenant/users/tenant-users-list/tenant-users-list.component';
@@ -8,34 +8,45 @@ import { TenantRolesListComponent } from '../features/tenant/roles/tenant-roles-
 import { TenantSettingsComponent } from '../features/tenant/tenant-settings/tenant-settings.component';
 
 export const TENANT_ROUTES: Routes = [
-  // Tenant authentication flows (login, password reset, invitations)
   {
-    path: 'login',
-    loadComponent: () =>
-      import('../features/tenant/auth/tenant-login/tenant-login.component').then(
-        (m) => m.TenantLoginComponent,
-      ),
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full',
   },
+  // Tenant authentication flows (login, password reset, invitations) under AuthLayoutComponent
   {
-    path: 'reset-password',
-    loadComponent: () =>
-      import('../features/tenant/auth/tenant-reset-password/tenant-reset-password.component').then(
-        (m) => m.TenantResetPasswordComponent,
-      ),
-  },
-  {
-    path: 'accept-invitation',
-    loadComponent: () =>
-      import('../features/tenant/auth/tenant-accept-invitation/tenant-accept-invitation.component').then(
-        (m) => m.TenantAcceptInvitationComponent,
-      ),
-  },
-  {
-    path: 'verify-email',
-    loadComponent: () =>
-      import('../features/tenant/auth/tenant-verify-email/tenant-verify-email.component').then(
-        (m) => m.TenantVerifyEmailComponent,
-      ),
+    path: '',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: 'login',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-login/tenant-login.component').then(
+            (m) => m.TenantLoginComponent,
+          ),
+      },
+      {
+        path: 'reset-password',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-reset-password/tenant-reset-password.component').then(
+            (m) => m.TenantResetPasswordComponent,
+          ),
+      },
+      {
+        path: 'accept-invitation',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-accept-invitation/tenant-accept-invitation.component').then(
+            (m) => m.TenantAcceptInvitationComponent,
+          ),
+      },
+      {
+        path: 'verify-email',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-verify-email/tenant-verify-email.component').then(
+            (m) => m.TenantVerifyEmailComponent,
+          ),
+      },
+    ],
   },
 
   // Tenant management portal (requires tenantManagerGuard)
@@ -66,11 +77,5 @@ export const TENANT_ROUTES: Routes = [
         component: TenantSettingsComponent,
       },
     ],
-  },
-
-  {
-    path: '',
-    canActivate: [authGuard],
-    children: [],
   },
 ];

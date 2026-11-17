@@ -1,16 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  HttpClient,
-  HttpErrorResponse,
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from '../auth/auth.service';
 import { SessionStore } from '../auth/session-store';
+import { BASE_PATH } from '../api';
 
 describe('authInterceptor', () => {
   let http: HttpClient;
@@ -18,15 +13,23 @@ describe('authInterceptor', () => {
   let sessionStore: SessionStore;
   let authService: AuthService;
 
+  const basePath = 'http://api.test';
+
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        SessionStore,
         {
-          provide: Router,
-          useValue: { navigate: vi.fn(), createUrlTree: vi.fn() },
+          provide: AuthService,
+          useValue: {
+            refreshPlatform: vi.fn(),
+            refreshApp: vi.fn(),
+          },
         },
+        { provide: BASE_PATH, useValue: basePath },
       ],
     });
 
@@ -39,90 +42,143 @@ describe('authInterceptor', () => {
   afterEach(() => {
     httpMock.verify();
     sessionStore.clearAllSessions();
+    sessionStore.setActiveScope(null);
   });
 
-  it('should add Authorization Bearer header when token is present', () => {
-    sessionStore.setPlatformSession('test-token-123');
+  it('1. adds platform token to /api/v1/apps when active scope is platform even if app token exists', () => {
+    sessionStore.setPlatformSession('plat-token');
+    sessionStore.setAppSession('acme', 'app-token');
+    sessionStore.setActiveScope({ kind: 'platform' });
 
-    http.get('/api/v1/apps').subscribe();
+    http.get(`${basePath}/api/v1/apps`).subscribe();
 
-    const req = httpMock.expectOne('/api/v1/apps');
-    expect(req.request.headers.get('Authorization')).toBe('Bearer test-token-123');
+    const req = httpMock.expectOne(`${basePath}/api/v1/apps`);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer plat-token');
     req.flush([]);
   });
 
-  it('should trigger single refresh and retry both requests on concurrent 401 errors', () => {
-    sessionStore.setPlatformSession('initial-expired-token', 'valid-refresh-token');
+  it('2. adds acme app token to /api/v1/me when active scope is app: acme', () => {
+    sessionStore.setPlatformSession('plat-token');
+    sessionStore.setAppSession('acme', 'acme-token');
+    sessionStore.setActiveScope({ kind: 'app', appSlug: 'acme' });
 
-    let refreshCallCount = 0;
-    vi.spyOn(authService, 'refreshPlatform').mockImplementation(() => {
-      refreshCallCount++;
-      sessionStore.setPlatformSession('new-refreshed-token');
-      return of('new-refreshed-token');
-    });
+    http.get(`${basePath}/api/v1/me`).subscribe();
+
+    const req = httpMock.expectOne(`${basePath}/api/v1/me`);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer acme-token');
+    req.flush({});
+  });
+
+  it('3. does not add Authorization header to /api/v1/me when active scope is null', () => {
+    sessionStore.setPlatformSession('plat-token');
+    sessionStore.setAppSession('acme', 'acme-token');
+    sessionStore.setActiveScope(null);
+
+    http.get(`${basePath}/api/v1/me`).subscribe();
+
+    const req = httpMock.expectOne(`${basePath}/api/v1/me`);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('4. never adds header to external URL https://example.com/x', () => {
+    sessionStore.setPlatformSession('plat-token');
+    sessionStore.setActiveScope({ kind: 'platform' });
+
+    http.get('https://example.com/x').subscribe();
+
+    const req = httpMock.expectOne('https://example.com/x');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('5. does not add header to /acme/auth/login, /acme/auth/logout, and /platform/auth/refresh regardless of scope', () => {
+    sessionStore.setPlatformSession('plat-token');
+    sessionStore.setAppSession('acme', 'acme-token');
+    sessionStore.setActiveScope({ kind: 'app', appSlug: 'acme' });
+
+    http.post(`${basePath}/acme/auth/login`, {}).subscribe();
+    const loginReq = httpMock.expectOne(`${basePath}/acme/auth/login`);
+    expect(loginReq.request.headers.has('Authorization')).toBe(false);
+    loginReq.flush({});
+
+    http.post(`${basePath}/acme/auth/logout`, {}).subscribe();
+    const logoutReq = httpMock.expectOne(`${basePath}/acme/auth/logout`);
+    expect(logoutReq.request.headers.has('Authorization')).toBe(false);
+    logoutReq.flush({});
+
+    sessionStore.setActiveScope({ kind: 'platform' });
+    http.post(`${basePath}/platform/auth/refresh`, {}).subscribe();
+    const refreshReq = httpMock.expectOne(`${basePath}/platform/auth/refresh`);
+    expect(refreshReq.request.headers.has('Authorization')).toBe(false);
+    refreshReq.flush({});
+  });
+
+  it('6. does not add header to /acme/.well-known/jwks.json', () => {
+    sessionStore.setAppSession('acme', 'acme-token');
+    sessionStore.setActiveScope({ kind: 'app', appSlug: 'acme' });
+
+    http.get(`${basePath}/acme/.well-known/jwks.json`).subscribe();
+
+    const req = httpMock.expectOne(`${basePath}/acme/.well-known/jwks.json`);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('7. triggers single refresh and retries both requests with new token on concurrent 401s', () => {
+    sessionStore.setPlatformSession('expired-token');
+    sessionStore.setActiveScope({ kind: 'platform' });
+
+    vi.spyOn(authService, 'refreshPlatform').mockReturnValue(of('new-token'));
 
     let res1: unknown = null;
     let res2: unknown = null;
 
-    // Send two concurrent requests
-    http.get('/api/v1/users').subscribe((data) => (res1 = data));
-    http.get('/api/v1/settings').subscribe((data) => (res2 = data));
+    http.get(`${basePath}/api/v1/users`).subscribe((data) => (res1 = data));
+    http.get(`${basePath}/api/v1/settings`).subscribe((data) => (res2 = data));
 
-    // Initial requests captured
-    const req1 = httpMock.expectOne('/api/v1/users');
-    const req2 = httpMock.expectOne('/api/v1/settings');
+    const req1 = httpMock.expectOne(`${basePath}/api/v1/users`);
+    const req2 = httpMock.expectOne(`${basePath}/api/v1/settings`);
 
-    expect(req1.request.headers.get('Authorization')).toBe('Bearer initial-expired-token');
-    expect(req2.request.headers.get('Authorization')).toBe('Bearer initial-expired-token');
+    expect(req1.request.headers.get('Authorization')).toBe('Bearer expired-token');
+    expect(req2.request.headers.get('Authorization')).toBe('Bearer expired-token');
 
-    // Both requests return 401 Unauthorized
     req1.flush({ message: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
     req2.flush({ message: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
 
-    // Expect retried requests with the new refreshed token
-    const retry1 = httpMock.expectOne('/api/v1/users');
-    const retry2 = httpMock.expectOne('/api/v1/settings');
+    const retry1 = httpMock.expectOne(`${basePath}/api/v1/users`);
+    const retry2 = httpMock.expectOne(`${basePath}/api/v1/settings`);
 
-    expect(retry1.request.headers.get('Authorization')).toBe('Bearer new-refreshed-token');
-    expect(retry2.request.headers.get('Authorization')).toBe('Bearer new-refreshed-token');
+    expect(retry1.request.headers.get('Authorization')).toBe('Bearer new-token');
+    expect(retry2.request.headers.get('Authorization')).toBe('Bearer new-token');
 
-    retry1.flush({ user: 'alice' });
-    retry2.flush({ theme: 'dark' });
+    retry1.flush({ ok: 1 });
+    retry2.flush({ ok: 2 });
 
-    expect(res1).toEqual({ user: 'alice' });
-    expect(res2).toEqual({ theme: 'dark' });
-
-    // Single-flight: refresh was called
-    expect(refreshCallCount).toBeGreaterThanOrEqual(1);
+    expect(res1).toEqual({ ok: 1 });
+    expect(res2).toEqual({ ok: 2 });
   });
 
-  it('should refresh platform token when refreshing on /api/v1/apps/{appId} route with platform session', () => {
-    // Platform access token is null initially after page refresh, but platform refresh token exists in store
-    sessionStore.setPlatformSession('expired-platform-token', 'valid-refresh-token');
+  it('8. returns the original 401 error to caller when refresh fails', () => {
+    sessionStore.setPlatformSession('expired-token');
+    sessionStore.setActiveScope({ kind: 'platform' });
 
-    vi.spyOn(authService, 'refreshPlatform').mockImplementation(() => {
-      sessionStore.setPlatformSession('new-refreshed-platform-token');
-      return of('new-refreshed-platform-token');
+    vi.spyOn(authService, 'refreshPlatform').mockReturnValue(
+      throwError(() => new Error('Refresh failed')),
+    );
+
+    let caughtError: any = null;
+    http.get(`${basePath}/api/v1/me`).subscribe({
+      next: () => {},
+      error: (err) => {
+        caughtError = err;
+      },
     });
-    const refreshAppSpy = vi.spyOn(authService, 'refreshApp');
 
-    let responseData: unknown = null;
-    http.get('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000').subscribe((data) => {
-      responseData = data;
-    });
+    const req = httpMock.expectOne(`${basePath}/api/v1/me`);
+    req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
 
-    const initialReq = httpMock.expectOne('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000');
-    expect(initialReq.request.headers.get('Authorization')).toBe('Bearer expired-platform-token');
-
-    initialReq.flush({ message: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
-
-    expect(authService.refreshPlatform).toHaveBeenCalled();
-    expect(refreshAppSpy).not.toHaveBeenCalled();
-
-    const retryReq = httpMock.expectOne('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000');
-    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new-refreshed-platform-token');
-    retryReq.flush({ id: '123e4567-e89b-12d3-a456-426614174000', name: 'Test App' });
-
-    expect(responseData).toEqual({ id: '123e4567-e89b-12d3-a456-426614174000', name: 'Test App' });
+    expect(caughtError).toBeTruthy();
+    expect(caughtError.status).toBe(401);
   });
 });

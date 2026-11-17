@@ -1,5 +1,10 @@
-<div class="min-h-screen flex items-center justify-center bg-muted/40 p-4 sm:p-6 lg:p-8">
-  <div class="w-full max-w-md space-y-6">
-    <router-outlet></router-outlet>
+<div class="min-h-screen flex flex-col bg-muted/40">
+  <div class="flex justify-end p-4">
+    <app-theme-toggle />
+  </div>
+  <div class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div class="w-full max-w-md space-y-6">
+      <router-outlet></router-outlet>
+    </div>
   </div>
 </div>

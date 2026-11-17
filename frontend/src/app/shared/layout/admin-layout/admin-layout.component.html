@@ -1,7 +1,9 @@
 <div class="min-h-screen flex bg-background">
   <!-- Sidebar -->
   <aside class="w-64 border-r bg-card flex flex-col shrink-0">
-    <div class="h-16 flex items-center px-6 border-b font-semibold text-lg tracking-tight text-foreground">
+    <div
+      class="h-16 flex items-center px-6 border-b font-semibold text-lg tracking-tight text-foreground"
+    >
       UAA Console
     </div>
     <nav class="flex-1 p-4 space-y-1">
@@ -17,7 +19,9 @@
     <!-- User Profile & Sign Out -->
     <div class="p-4 border-t bg-card/50">
       <div class="text-xs font-medium text-foreground truncate">
-        {{ me()?.firstName ? me()?.firstName + ' ' + me()?.lastName : (me()?.email || 'App Manager') }}
+        {{
+          me()?.firstName ? me()?.firstName + ' ' + me()?.lastName : me()?.email || 'App Manager'
+        }}
       </div>
       <div *ngIf="me()?.email" class="text-[11px] text-muted-foreground truncate mb-2">
         {{ me()?.email }}
@@ -35,11 +39,14 @@
   <div class="flex-1 flex flex-col min-w-0">
     <header class="h-16 border-b bg-card flex items-center justify-between px-6">
       <div class="text-sm text-muted-foreground">App Manager Console</div>
-      <span
-        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
-      >
-        Platform Admin
-      </span>
+      <div class="flex items-center gap-3">
+        <app-theme-toggle />
+        <span
+          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
+        >
+          Platform Admin
+        </span>
+      </div>
     </header>
     <main class="flex-1 p-6 overflow-auto">
       <router-outlet></router-outlet>

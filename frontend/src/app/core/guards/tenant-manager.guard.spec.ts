@@ -102,4 +102,25 @@ describe('tenantManagerGuard', () => {
       });
     }
   });
+
+  it('sets the active scope before calling me()', () => {
+    sessionStore.setAppSession('test-app', 'valid-token');
+    let scopeDuringMeCall: any = null;
+    meService.me.mockImplementation(() => {
+      scopeDuringMeCall = sessionStore.getActiveScope();
+      return of({
+        principalType: 'USER',
+        isTenantManager: true,
+        appSlug: 'test-app',
+      });
+    });
+
+    const result$ = TestBed.runInInjectionContext(() => tenantManagerGuard(mockRoute, mockState));
+    if (result$ && typeof (result$ as any).subscribe === 'function') {
+      (result$ as any).subscribe();
+    }
+
+    expect(scopeDuringMeCall).toEqual({ kind: 'app', appSlug: 'test-app' });
+    expect(sessionStore.getActiveScope()).toEqual({ kind: 'app', appSlug: 'test-app' });
+  });
 });

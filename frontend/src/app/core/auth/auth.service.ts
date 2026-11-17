@@ -1,10 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, throwError, of } from 'rxjs';
 import { map, shareReplay, finalize, tap, catchError } from 'rxjs/operators';
 import { SessionStore } from './session-store';
-import { PlatformAuthService } from '../api/api/platform-auth.service';
+import { AppAuthService, PlatformAuthService } from '../api/api/api';
 import {
   AcceptInvitationRequest,
   PasswordResetConfirmRequest,
@@ -14,8 +13,7 @@ import {
   TokenResponse,
   VerifyEmailRequest,
 } from '../api/model/models';
-import { BASE_PATH } from '../api';
-import { environment } from '../../../environments/environment';
+import { consoleClientId } from './console-client';
 
 export type { TokenResponse };
 
@@ -23,11 +21,10 @@ export type { TokenResponse };
   providedIn: 'root',
 })
 export class AuthService {
-  private http = inject(HttpClient);
   private sessionStore = inject(SessionStore);
   private router = inject(Router);
   private platformAuthApi = inject(PlatformAuthService);
-  private basePath = inject(BASE_PATH, { optional: true }) ?? environment.apiUrl ?? '';
+  private appAuthApi = inject(AppAuthService);
 
   // Single-flight refresh observables to prevent concurrent refresh calls
   private platformRefresh$: Observable<string> | null = null;
@@ -96,25 +93,23 @@ export class AuthService {
       return throwError(() => new Error('No platform refresh token available'));
     }
 
-    this.platformRefresh$ = this.http
-      .post<TokenResponse>(`${this.basePath}/platform/auth/refresh`, { refreshToken })
-      .pipe(
-        map((res) => {
-          if (res.accessToken && res.refreshToken) {
-            this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
-          }
-          return res.accessToken || '';
-        }),
-        catchError((err) => {
-          this.sessionStore.clearPlatformSession();
-          this.router.navigate(['/platform/login']);
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.platformRefresh$ = null;
-        }),
-        shareReplay(1),
-      );
+    this.platformRefresh$ = this.platformAuthApi.refresh({ refreshToken }).pipe(
+      map((res) => {
+        if (res.accessToken && res.refreshToken) {
+          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
+        }
+        return res.accessToken || '';
+      }),
+      catchError((err) => {
+        this.sessionStore.clearPlatformSession();
+        this.router.navigate(['/platform/login']);
+        return throwError(() => err);
+      }),
+      finalize(() => {
+        this.platformRefresh$ = null;
+      }),
+      shareReplay(1),
+    );
 
     return this.platformRefresh$;
   }
@@ -135,8 +130,8 @@ export class AuthService {
       return throwError(() => new Error(`No refresh token available for app ${appSlug}`));
     }
 
-    const refreshObs = this.http
-      .post<TokenResponse>(`${this.basePath}/${appSlug}/auth/refresh`, { refreshToken })
+    const refreshObs = this.appAuthApi
+      .appRefresh(appSlug, { clientId: consoleClientId(appSlug), refreshToken })
       .pipe(
         map((res) => {
           if (res.accessToken && res.refreshToken) {
@@ -164,15 +159,16 @@ export class AuthService {
    */
   logoutPlatform(): Observable<void> {
     const refreshToken = this.sessionStore.getPlatformRefreshToken();
-    this.sessionStore.clearPlatformSession();
-    this.router.navigate(['/platform/login']);
-
-    if (refreshToken) {
-      return this.http
-        .post<void>(`${this.basePath}/platform/auth/logout`, { refreshToken })
-        .pipe(catchError(() => of(void 0)));
-    }
-    return of(void 0);
+    const request$ = refreshToken
+      ? this.platformAuthApi.logout({ refreshToken }).pipe(catchError(() => of(void 0)))
+      : of(void 0);
+    return request$.pipe(
+      map(() => void 0),
+      finalize(() => {
+        this.sessionStore.clearPlatformSession();
+        this.router.navigate(['/platform/login']);
+      }),
+    );
   }
 
   /**
@@ -180,14 +176,17 @@ export class AuthService {
    */
   logoutApp(appSlug: string): Observable<void> {
     const refreshToken = this.sessionStore.getAppRefreshToken(appSlug);
-    this.sessionStore.clearAppSession(appSlug);
-    this.router.navigate([`/${appSlug}/login`]);
-
-    if (refreshToken) {
-      return this.http
-        .post<void>(`${this.basePath}/${appSlug}/auth/logout`, { refreshToken })
-        .pipe(catchError(() => of(void 0)));
-    }
-    return of(void 0);
+    const request$ = refreshToken
+      ? this.appAuthApi
+          .appLogout(appSlug, { clientId: consoleClientId(appSlug), refreshToken })
+          .pipe(catchError(() => of(void 0)))
+      : of(void 0);
+    return request$.pipe(
+      map(() => void 0),
+      finalize(() => {
+        this.sessionStore.clearAppSession(appSlug);
+        this.router.navigate([`/${appSlug}/login`]);
+      }),
+    );
   }
 }

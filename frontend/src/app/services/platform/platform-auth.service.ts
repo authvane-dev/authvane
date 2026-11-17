@@ -1,7 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService, TokenResponse } from '../../core/auth/auth.service';
-import { AcceptInvitationRequest, PlatformLoginRequest, PlatformSignupRequest } from '../../core/api/model/models';
+import {
+  AcceptInvitationRequest,
+  PlatformLoginRequest,
+  PlatformSignupRequest,
+} from '../../core/api/model/models';
 
 @Injectable({
   providedIn: 'root',
@@ -33,7 +37,7 @@ export class PlatformAuthService {
     return this.authService.acceptInvitation(request);
   }
 
-  logout(): void {
-    this.authService.logoutPlatform();
+  logout(): Observable<void> {
+    return this.authService.logoutPlatform();
   }
 }
