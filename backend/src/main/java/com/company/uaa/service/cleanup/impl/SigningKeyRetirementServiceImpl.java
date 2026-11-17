@@ -5,6 +5,8 @@ import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.SigningKeyStatus;
 import com.company.uaa.repository.SigningKeyRepository;
 import com.company.uaa.service.cleanup.SigningKeyRetirementService;
+import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.support.AfterCommit;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +27,7 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
 
     private final SigningKeyRepository signingKeyRepository;
+    private final SigningKeyService signingKeyService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
 
@@ -63,6 +66,9 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
                     retiringKey.setRetiredAt(now);
                     signingKeyRepository.save(retiringKey);
                     retiredCount++;
+                    UUID appIdOrNull =
+                            retiringKey.getApp() != null ? retiringKey.getApp().getId() : null;
+                    AfterCommit.run(() -> signingKeyService.evictCaches(appIdOrNull));
                     log.info(
                             "Retired signing key kid={} for scope {}",
                             retiringKey.getKid(),

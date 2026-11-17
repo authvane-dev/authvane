@@ -84,7 +84,7 @@ class SigningKeyRotationTest {
         MutableClock mutableClock = new MutableClock(Instant.now());
         SigningKeyRetirementService retirementJob =
                 new SigningKeyRetirementServiceImpl(
-                        signingKeyRepository, uaaProperties, mutableClock);
+                        signingKeyRepository, signingKeyService, uaaProperties, mutableClock);
 
         // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL +
         // 5m skew = 15m)
@@ -109,5 +109,29 @@ class SigningKeyRotationTest {
         List<RSAKey> publishedAfterRetirement = signingKeyService.getPublishedKeys(app.getId());
         assertEquals(1, publishedAfterRetirement.size());
         assertEquals(replacementKey.getKid(), publishedAfterRetirement.get(0).getKeyID());
+    }
+
+    @Test
+    @DisplayName("Rotation publishes new key immediately (evicts publishedKeysCache)")
+    void rotationPublishesNewKeyImmediately() {
+        App app =
+                appRepository.save(
+                        App.builder()
+                                .slug("rot-imm-" + UUID.randomUUID())
+                                .name("Rotation Immediate App")
+                                .status(AppStatus.ACTIVE)
+                                .build());
+
+        SigningKey initialKey = signingKeyService.createActiveKey(app.getId());
+        List<RSAKey> initialPublished = signingKeyService.getPublishedKeys(app.getId());
+        assertEquals(1, initialPublished.size());
+        assertEquals(initialKey.getKid(), initialPublished.get(0).getKeyID());
+
+        SigningKey newKey = signingKeyService.rotate(app.getId());
+
+        List<RSAKey> publishedAfterRotation = signingKeyService.getPublishedKeys(app.getId());
+        List<String> kids = publishedAfterRotation.stream().map(RSAKey::getKeyID).toList();
+        assertTrue(kids.contains(newKey.getKid()));
+        assertTrue(kids.contains(initialKey.getKid()));
     }
 }

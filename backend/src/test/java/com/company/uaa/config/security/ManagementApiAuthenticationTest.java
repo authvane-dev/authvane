@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.company.uaa.model.entity.*;
 import com.company.uaa.model.enums.*;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.crypto.SigningKeyService;
 import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
@@ -54,6 +55,8 @@ class ManagementApiAuthenticationTest {
 
     @Autowired private IssuerUriService issuerUris;
 
+    @Autowired private com.company.uaa.service.app.AppIssuerStatusService appIssuerStatusService;
+
     private App app;
     private Tenant tenant;
     private Client client;
@@ -95,11 +98,11 @@ class ManagementApiAuthenticationTest {
                 clientRepository.save(
                         Client.builder()
                                 .app(app)
-                                .clientId("test-client-" + UUID.randomUUID())
+                                .clientId(ConsoleClients.forApp(app.getSlug()))
                                 .clientType(ClientType.PUBLIC)
-                                .name("Web Client")
+                                .name("Console Client")
                                 .status(ClientStatus.ACTIVE)
-                                .builtIn(false)
+                                .builtIn(true)
                                 .build());
 
         user =
@@ -255,6 +258,7 @@ class ManagementApiAuthenticationTest {
         // Disable app
         app.setStatus(AppStatus.DISABLED);
         appRepository.save(app);
+        appIssuerStatusService.evict(app.getSlug());
 
         mockMvc.perform(
                         get("/api/v1/me")
@@ -276,5 +280,58 @@ class ManagementApiAuthenticationTest {
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token.tokenValue()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.principalType").value("USER"));
+    }
+
+    @Test
+    @DisplayName("App token for non-console client is rejected with 401")
+    void appTokenForNonConsoleClientIsRejected() throws Exception {
+        Client nonConsoleClient =
+                clientRepository.save(
+                        Client.builder()
+                                .app(app)
+                                .clientId("product-client-" + UUID.randomUUID())
+                                .clientType(ClientType.PUBLIC)
+                                .name("Product Client")
+                                .status(ClientStatus.ACTIVE)
+                                .builtIn(false)
+                                .build());
+
+        IssuedAccessToken token =
+                accessTokenIssuer.issueForUser(user, app, tenant, nonConsoleClient, List.of());
+
+        mockMvc.perform(
+                        get("/api/v1/me")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token.tokenValue()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Platform token with wrong audience is rejected with 401")
+    void platformTokenWithWrongAudienceIsRejected() throws Exception {
+        RSAKey platformKey = signingKeyService.getActiveSigningKey(null);
+        Instant now = Instant.now();
+
+        JWSHeader header =
+                new JWSHeader.Builder(JWSAlgorithm.RS256)
+                        .type(AccessTokenIssuerService.ACCESS_TOKEN_TYPE)
+                        .keyID(platformKey.getKeyID())
+                        .build();
+
+        JWTClaimsSet claims =
+                new JWTClaimsSet.Builder()
+                        .issuer(issuerUris.forPlatform())
+                        .subject(appManager.getId().toString())
+                        .audience("other")
+                        .issueTime(Date.from(now))
+                        .expirationTime(Date.from(now.plus(1, ChronoUnit.HOURS)))
+                        .jwtID(UUID.randomUUID().toString())
+                        .build();
+
+        SignedJWT signedJWT = new SignedJWT(header, claims);
+        signedJWT.sign(new RSASSASigner(platformKey.toRSAPrivateKey()));
+        String token = signedJWT.serialize();
+
+        mockMvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isUnauthorized());
     }
 }

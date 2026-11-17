@@ -15,10 +15,12 @@ import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.access.AppAccessGuardService;
+import com.company.uaa.service.app.AppIssuerStatusService;
 import com.company.uaa.service.app.AppManagementService;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.mail.EmailLinkService;
 import com.company.uaa.service.mail.EmailLinkType;
+import com.company.uaa.service.support.AfterCommit;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +42,7 @@ public class AppManagementServiceImpl implements AppManagementService {
     private final AppAccessGuardService appAccessGuard;
     private final AuditEventService auditEventService;
     private final EmailLinkService emailLinkBuilder;
+    private final AppIssuerStatusService appIssuerStatus;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -125,6 +128,8 @@ public class AppManagementServiceImpl implements AppManagementService {
         app.setStatus(AppStatus.DISABLED);
         appRepository.save(app);
 
+        AfterCommit.run(() -> appIssuerStatus.evict(app.getSlug()));
+
         // Revoke all refresh tokens for this app
         refreshTokenRepository.revokeByAppId(appId, RevocationReason.APP_DISABLED, clock.instant());
 
@@ -152,6 +157,8 @@ public class AppManagementServiceImpl implements AppManagementService {
         App app = membership.getApp();
         app.setStatus(AppStatus.ACTIVE);
         appRepository.save(app);
+
+        AfterCommit.run(() -> appIssuerStatus.evict(app.getSlug()));
 
         log.info(
                 "App id={} enabled by primary owner id={}",

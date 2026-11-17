@@ -9,6 +9,7 @@ import com.company.uaa.repository.SigningKeyRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.crypto.KeyEncryptionService;
 import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.support.AfterCommit;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -41,6 +42,12 @@ public class SigningKeyServiceImpl implements SigningKeyService {
 
     private final Cache<String, RSAKey> activeKeyCache =
             Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(5)).maximumSize(1000).build();
+
+    private final Cache<String, List<RSAKey>> publishedKeysCache =
+            Caffeine.newBuilder()
+                    .expireAfterWrite(Duration.ofSeconds(60))
+                    .maximumSize(1_000)
+                    .build();
 
     /**
      * Creates and saves a new ACTIVE 2048-bit RSA signing key for the given app (or platform if
@@ -104,6 +111,7 @@ public class SigningKeyServiceImpl implements SigningKeyService {
 
             SigningKey saved = signingKeyRepository.saveAndFlush(signingKey);
             log.info("Created new active signing key with kid={} for {}", kid, cacheKey);
+            AfterCommit.run(() -> evictCaches(appIdOrNull));
             return saved;
         } catch (Exception e) {
             throw new IllegalStateException("Failed to generate and store RSA signing key", e);
@@ -141,6 +149,11 @@ public class SigningKeyServiceImpl implements SigningKeyService {
     /** Returns all published (ACTIVE and RETIRING) public keys for JWKS serving. */
     @Transactional(readOnly = true)
     public List<RSAKey> getPublishedKeys(UUID appIdOrNull) {
+        return publishedKeysCache.get(
+                cacheKeyOf(appIdOrNull), key -> loadPublishedKeys(appIdOrNull));
+    }
+
+    private List<RSAKey> loadPublishedKeys(UUID appIdOrNull) {
         List<SigningKeyStatus> statuses =
                 List.of(SigningKeyStatus.ACTIVE, SigningKeyStatus.RETIRING);
         List<SigningKey> entities =
@@ -158,6 +171,12 @@ public class SigningKeyServiceImpl implements SigningKeyService {
             }
         }
         return published;
+    }
+
+    public void evictCaches(UUID appIdOrNull) {
+        String cacheKey = cacheKeyOf(appIdOrNull);
+        activeKeyCache.invalidate(cacheKey);
+        publishedKeysCache.invalidate(cacheKey);
     }
 
     /**
@@ -199,6 +218,8 @@ public class SigningKeyServiceImpl implements SigningKeyService {
                 "SIGNING_KEY",
                 newKey.getId(),
                 details);
+
+        AfterCommit.run(() -> evictCaches(appIdOrNull));
 
         return newKey;
     }

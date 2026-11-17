@@ -17,6 +17,7 @@ import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.app.SlugValidatorService;
+import com.company.uaa.service.client.ConsoleClients;
 import com.company.uaa.service.crypto.SigningKeyService;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,7 @@ public class AppProvisioningServiceImpl implements AppProvisioningService {
             Client consoleClient =
                     Client.builder()
                             .app(savedApp)
-                            .clientId("console_" + savedApp.getSlug())
+                            .clientId(ConsoleClients.forApp(savedApp.getSlug()))
                             .name("UAA Console")
                             .clientType(ClientType.PUBLIC)
                             .allowedOrigins(origins)

@@ -1,8 +1,10 @@
 package com.company.uaa.config.security;
 
+import com.company.uaa.service.token.IssuerUriService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -12,14 +14,17 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class UaaJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
+
+    private final IssuerUriService issuerUris;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         String issuer = jwt.getIssuer().toString();
         List<GrantedAuthority> authorities = new ArrayList<>();
 
-        if (issuer.endsWith("/platform")) {
+        if (issuerUris.forPlatform().equals(issuer)) {
             UUID managerId = UUID.fromString(jwt.getSubject());
             authorities.add(new SimpleGrantedAuthority("ROLE_PLATFORM_MANAGER"));
             AppManagerPrincipal principal = new AppManagerPrincipal(managerId);
