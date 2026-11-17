@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 
 @Component({
   selector: 'app-tenant-accept-invitation',
@@ -17,6 +18,8 @@ export class TenantAcceptInvitationComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private tenantAuthService = inject(TenantAuthService);
 
+  protected readonly passwordHint = PASSWORD_HINT;
+
   appSlug = signal<string>('Application');
   loading = signal(false);
   success = signal(false);
@@ -28,7 +31,7 @@ export class TenantAcceptInvitationComponent implements OnInit {
     {
       firstName: ['', [Validators.required, Validators.maxLength(100)]],
       lastName: ['', [Validators.required, Validators.maxLength(100)]],
-      password: ['', [Validators.required, Validators.minLength(12)]],
+      password: ['', passwordValidators],
       confirmPassword: ['', [Validators.required]],
     },
     {

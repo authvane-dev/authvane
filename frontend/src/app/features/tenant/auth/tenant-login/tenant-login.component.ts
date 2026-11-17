@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,7 +21,7 @@ export class TenantLoginComponent implements OnInit {
   private tenantAuthService = inject(TenantAuthService);
   private sessionStore = inject(SessionStore);
 
-  appSlug = signal<string>('Application');
+  readonly appSlug = input.required<string>();
   loading = signal(false);
   errorMessage = signal<string | null>(null);
 
@@ -31,11 +31,6 @@ export class TenantLoginComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const slug = this.route.snapshot.paramMap.get('appSlug');
-    if (slug) {
-      this.appSlug.set(slug);
-    }
-
     const errorParam = this.route.snapshot.queryParamMap.get('error');
     if (errorParam === 'forbidden') {
       this.errorMessage.set('Access forbidden: Tenant Manager privileges required.');
@@ -93,7 +88,7 @@ export class TenantLoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(problemMessage(err, 'Invalid credentials or login failed.'));
+        this.errorMessage.set(problemMessage(err, 'Sign in failed. Please try again.'));
       },
     });
   }

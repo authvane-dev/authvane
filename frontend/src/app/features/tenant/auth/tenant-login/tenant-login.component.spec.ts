@@ -62,6 +62,7 @@ describe('TenantLoginComponent', () => {
 
     fixture = TestBed.createComponent(TenantLoginComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('appSlug', 'test-company');
     fixture.detectChanges();
   });
 
@@ -146,5 +147,26 @@ describe('TenantLoginComponent', () => {
 
     expect(component.errorMessage()).toBe('The email or password is incorrect.');
     expect(sessionStore.getAppAccessToken('test-company')).toBeNull();
+  });
+
+  it('should show account disabled message on account_disabled response', () => {
+    component.form.controls.email.setValue('disabled@tenant.com');
+    component.form.controls.password.setValue('ValidPassword123!');
+
+    mockAppAuthService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 403,
+            error: { code: 'account_disabled' },
+          }),
+      ),
+    );
+
+    component.onSubmit();
+
+    expect(component.errorMessage()).toBe(
+      'This account has been disabled. Please contact your administrator.',
+    );
   });
 });

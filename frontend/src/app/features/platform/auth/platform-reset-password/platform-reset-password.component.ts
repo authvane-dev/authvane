@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 
 @Component({
   selector: 'app-platform-reset-password',
@@ -16,6 +17,8 @@ export class PlatformResetPasswordComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(PlatformAuthService);
 
+  protected readonly passwordHint = PASSWORD_HINT;
+
   loading = signal(false);
   success = signal(false);
   errorMessage = signal<string | null>(null);
@@ -24,7 +27,7 @@ export class PlatformResetPasswordComponent implements OnInit {
 
   form = this.fb.group(
     {
-      newPassword: ['', [Validators.required, Validators.minLength(12)]],
+      newPassword: ['', passwordValidators],
       confirmPassword: ['', [Validators.required]],
     },
     {

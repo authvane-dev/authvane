@@ -99,4 +99,19 @@ describe('PlatformSignupComponent', () => {
     expect(component.submitted()).toBe(false);
     expect(component.errorMessage()).toBe('This slug is already taken. Please choose another one.');
   });
+
+  it('rejects a 129 character password', () => {
+    const longPassword = 'A'.repeat(129);
+    component.signupForm.setValue({
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john.doe@example.com',
+      password: longPassword,
+      appName: 'Demo App',
+      appSlug: 'demo-app',
+    });
+
+    expect(component.signupForm.get('password')?.hasError('maxlength')).toBe(true);
+    expect(component.signupForm.valid).toBe(false);
+  });
 });
