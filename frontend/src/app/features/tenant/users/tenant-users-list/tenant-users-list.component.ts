@@ -1,16 +1,22 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../core/errors/problem-message';
 
 @Component({
   selector: 'app-tenant-users-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TenantInviteUserDialogComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    TenantInviteUserDialogComponent,
+    ConfirmDialogComponent,
+  ],
   templateUrl: './tenant-users-list.component.html',
   styleUrl: './tenant-users-list.component.css',
 })
@@ -20,8 +26,8 @@ export class TenantUsersListComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
-  @Input() appIdInput?: string;
-  @Input() tenantIdInput?: string;
+  readonly appId = input<string | undefined>(undefined);
+  readonly tenantId = input<string | undefined>(undefined);
 
   resolvedAppId = signal<string>('');
   resolvedTenantId = signal<string>('');
@@ -43,6 +49,7 @@ export class TenantUsersListComponent implements OnInit {
 
   showInviteModal = signal<boolean>(false);
   selectedUser = signal<UserDetailResponse | null>(null);
+  confirmDeleteOpen = signal<boolean>(false);
 
   editForm: FormGroup = this.fb.group({
     firstName: [''],
@@ -50,30 +57,29 @@ export class TenantUsersListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.tenantUserService.getMe().subscribe({
-      next: (meData) => {
-        const appId =
-          this.appIdInput || this.route.snapshot.paramMap.get('appId') || meData.appId || '';
-        const tenantId =
-          this.tenantIdInput ||
-          this.route.snapshot.paramMap.get('tenantId') ||
-          meData.tenantId ||
-          '';
-        this.resolvedAppId.set(appId);
-        this.resolvedTenantId.set(tenantId);
-        this.isAppManager.set(!meData.isTenantManager);
+    this.resolveContext();
+  }
 
+  private resolveContext(): void {
+    const routeAppId = this.appId();
+    const routeTenantId = this.tenantId();
+    if (routeAppId && routeTenantId) {
+      this.resolvedAppId.set(routeAppId);
+      this.resolvedTenantId.set(routeTenantId);
+      this.isAppManager.set(true);
+      this.loadRoles();
+      this.loadUsers();
+      return;
+    }
+    this.tenantUserService.getMe().subscribe({
+      next: (me) => {
+        this.resolvedAppId.set(me.appId ?? '');
+        this.resolvedTenantId.set(me.tenantId ?? '');
+        this.isAppManager.set(false);
         this.loadRoles();
         this.loadUsers();
       },
-      error: () => {
-        const appId = this.appIdInput || this.route.snapshot.paramMap.get('appId') || '';
-        const tenantId = this.tenantIdInput || this.route.snapshot.paramMap.get('tenantId') || '';
-        this.resolvedAppId.set(appId);
-        this.resolvedTenantId.set(tenantId);
-        this.loadRoles();
-        this.loadUsers();
-      },
+      error: (err) => this.errorMessage.set(problemMessage(err, 'Failed to load your profile.')),
     });
   }
 
@@ -310,22 +316,26 @@ export class TenantUsersListComponent implements OnInit {
   onDeleteUser(): void {
     const u = this.selectedUser();
     if (!u) return;
+    this.confirmDeleteOpen.set(true);
+  }
 
-    if (!confirm(`Are you sure you want to permanently delete user ${u.email}?`)) {
-      return;
-    }
+  onConfirmDelete(): void {
+    const u = this.selectedUser();
+    if (!u) return;
 
     this.actionLoading.set(true);
     this.tenantUserService
       .deleteUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
       .subscribe({
         next: () => {
+          this.confirmDeleteOpen.set(false);
           this.closeDetailModal();
           this.loadUsers();
           this.successMessage.set('User deleted successfully.');
         },
         error: (err) => {
           this.actionLoading.set(false);
+          this.confirmDeleteOpen.set(false);
           this.errorMessage.set(problemMessage(err, 'Failed to delete user.'));
         },
       });

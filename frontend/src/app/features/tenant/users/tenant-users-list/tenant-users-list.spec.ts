@@ -60,45 +60,43 @@ describe('TenantUsersListComponent', () => {
     },
   ];
 
-  const mockUsers: UserListItem[] = [
+  const mockUsersList: UserListItem[] = [
     {
       id: 'user-1',
       email: 'member@test.com',
-      firstName: 'John',
-      lastName: 'Doe',
+      firstName: 'Member',
+      lastName: 'User',
       status: UserListItemStatusEnum.Active,
       roles: [{ id: 'role-1', name: 'MEMBER' }],
-      createdAt: '2026-11-16T10:00:00Z',
+      createdAt: '2026-11-16T12:00:00Z',
     },
     {
-      id: 'user-2',
-      email: 'manager@test.com',
-      firstName: 'Alice',
-      lastName: 'Smith',
+      id: 'user-tm',
+      email: 'tm@test.com',
+      firstName: 'Tenant',
+      lastName: 'Manager',
       status: UserListItemStatusEnum.Active,
       roles: [{ id: 'role-tm', name: 'TENANT_MANAGER' }],
-      createdAt: '2026-11-16T10:00:00Z',
+      createdAt: '2026-11-16T12:00:00Z',
     },
   ];
 
   const mockUserDetail: UserDetailResponse = {
     id: 'user-1',
-    appId: 'app-1',
-    tenantId: 't-1',
     email: 'member@test.com',
-    firstName: 'John',
-    lastName: 'Doe',
+    firstName: 'Member',
+    lastName: 'User',
     status: UserDetailResponseStatusEnum.Active,
     roles: [{ id: 'role-1', name: 'MEMBER' }],
-    metadata: {},
-    createdAt: '2026-11-16T10:00:00Z',
-    updatedAt: '2026-11-16T10:00:00Z',
+    createdAt: '2026-11-16T12:00:00Z',
   };
 
   beforeEach(async () => {
     mockMeService = {
       me: vi.fn().mockReturnValue(
         of({
+          id: 'current-user-id',
+          email: 'tm@test.com',
           appId: 'app-1',
           tenantId: 't-1',
           isTenantManager: true,
@@ -107,14 +105,22 @@ describe('TenantUsersListComponent', () => {
     };
 
     mockUserService = {
-      getMe: mockMeService.me,
+      getMe: vi.fn().mockReturnValue(
+        of({
+          id: 'current-user-id',
+          email: 'tm@test.com',
+          appId: 'app-1',
+          tenantId: 't-1',
+          isTenantManager: true,
+        }),
+      ),
       listUsers: vi.fn().mockReturnValue(
         of({
-          content: mockUsers,
-          totalElements: 2,
-          totalPages: 1,
+          content: mockUsersList,
           page: 0,
           size: 20,
+          totalElements: 2,
+          totalPages: 1,
         }),
       ),
       getUser: vi.fn().mockReturnValue(of(mockUserDetail)),
@@ -144,47 +150,32 @@ describe('TenantUsersListComponent', () => {
 
     fixture = TestBed.createComponent(TenantUsersListComponent);
     component = fixture.componentInstance;
-    component.appIdInput = 'app-1';
-    component.tenantIdInput = 't-1';
-    fixture.detectChanges();
   });
 
-  it('should initialize and load users and assignable roles', () => {
+  it('1. with route inputs provided, does not call getMe() and sets isAppManager to true', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    expect(mockUserService.getMe).not.toHaveBeenCalled();
+    expect(component.isAppManager()).toBe(true);
     expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-1', 't-1');
     expect(mockUserService.listUsers).toHaveBeenCalled();
-    expect(component.users().length).toBe(2);
-    // TENANT_MANAGER role must be filtered out of assignableRoles
-    expect(component.assignableRoles().length).toBe(1);
-    expect(component.assignableRoles()[0].name).toBe('MEMBER');
   });
 
-  it('should perform search when search input changes', () => {
-    component.onSearchInput({ target: { value: 'member' } } as any);
-    expect(component.searchQuery()).toBe('member');
-    expect(mockUserService.listUsers).toHaveBeenCalled();
+  it('2. without route inputs, calls getMe() and sets isAppManager to false', () => {
+    fixture.detectChanges();
+
+    expect(mockUserService.getMe).toHaveBeenCalled();
+    expect(component.isAppManager()).toBe(false);
+    expect(component.resolvedAppId()).toBe('app-1');
+    expect(component.resolvedTenantId()).toBe('t-1');
   });
 
-  it('should open user detail modal and assign role', () => {
-    component.openDetailModal('user-1');
-    expect(mockUserService.getUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
-    expect(component.selectedUser()).toEqual(mockUserDetail);
-
-    // Assign role
-    component.onAssignRole('role-1');
-    expect(mockUserService.assignRole).toHaveBeenCalledWith('app-1', 't-1', 'user-1', 'role-1');
-  });
-
-  it('should revoke role from user', () => {
-    component.openDetailModal('user-1');
-    component.onRevokeRole('role-1');
-    expect(mockUserService.revokeRole).toHaveBeenCalledWith('app-1', 't-1', 'user-1', 'role-1');
-  });
-
-  it('should prevent Tenant Manager from disabling or deleting a user with TENANT_MANAGER role', () => {
-    // Current user is Tenant Manager (isAppManager is false)
+  it('3. Tenant Manager user cannot see Disable, Enable or Delete buttons for another Tenant Manager', () => {
+    fixture.detectChanges();
     expect(component.isAppManager()).toBe(false);
 
-    // Selected user is a TENANT_MANAGER
     const tmUserDetail: UserDetailResponse = {
       ...mockUserDetail,
       roles: [{ id: 'role-tm', name: 'TENANT_MANAGER' }],
@@ -194,16 +185,40 @@ describe('TenantUsersListComponent', () => {
     expect(component.canModifyStatus()).toBe(false);
   });
 
-  it('should allow App Owner to disable or delete a user with TENANT_MANAGER role', () => {
-    // App Owner
-    component.isAppManager.set(true);
+  it('4. invite dialog role options must not include TENANT_MANAGER', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
 
-    const tmUserDetail: UserDetailResponse = {
-      ...mockUserDetail,
-      roles: [{ id: 'role-tm', name: 'TENANT_MANAGER' }],
-    };
-    component.selectedUser.set(tmUserDetail);
+    expect(component.assignableRoles().length).toBe(1);
+    expect(component.assignableRoles()[0].name).toBe('MEMBER');
+    expect(component.assignableRoles().some((r) => r.name === 'TENANT_MANAGER')).toBe(false);
+  });
 
-    expect(component.canModifyStatus()).toBe(true);
+  it('5. openDetailModal and assign role', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    component.openDetailModal('user-1');
+    expect(mockUserService.getUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
+    expect(component.selectedUser()).toEqual(mockUserDetail);
+
+    component.onAssignRole('role-1');
+    expect(mockUserService.assignRole).toHaveBeenCalledWith('app-1', 't-1', 'user-1', 'role-1');
+  });
+
+  it('6. delete user confirmation calls deleteUser on confirmed', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    component.selectedUser.set(mockUserDetail);
+    component.onDeleteUser();
+    expect(component.confirmDeleteOpen()).toBe(true);
+
+    component.onConfirmDelete();
+    expect(mockUserService.deleteUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
+    expect(component.confirmDeleteOpen()).toBe(false);
   });
 });

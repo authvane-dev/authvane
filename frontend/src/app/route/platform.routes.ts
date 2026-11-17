@@ -3,6 +3,7 @@ import { authenticatedGuard } from '../core/guards/authenticated.guard';
 import { AdminLayoutComponent } from '../shared/layout/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from '../shared/layout/auth-layout/auth-layout.component';
 import { AppDetailStore } from '../features/platform/admin/apps/app-detail.store';
+import { TenantDetailStore } from '../features/platform/admin/apps/tenants/tenant-detail.store';
 
 /**
  * Platform Authentication Routes (/platform/*)
@@ -85,6 +86,38 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           import('../features/platform/admin/apps/tenants/platform-tenant-detail/platform-tenant-detail.component').then(
             (m) => m.PlatformTenantDetailComponent,
           ),
+        providers: [TenantDetailStore],
+        children: [
+          { path: '', redirectTo: 'settings', pathMatch: 'full' },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/tenants/settings/platform-tenant-settings.component').then(
+                (m) => m.PlatformTenantSettingsComponent,
+              ),
+          },
+          {
+            path: 'tenant-managers',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/tenants/tenant-managers/platform-tenant-managers.component').then(
+                (m) => m.PlatformTenantManagersComponent,
+              ),
+          },
+          {
+            path: 'users',
+            loadComponent: () =>
+              import('../features/tenant/users/tenant-users-list/tenant-users-list.component').then(
+                (m) => m.TenantUsersListComponent,
+              ),
+          },
+          {
+            path: 'roles',
+            loadComponent: () =>
+              import('../features/tenant/roles/tenant-roles-list/tenant-roles-list.component').then(
+                (m) => m.TenantRolesListComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'apps/:appId',

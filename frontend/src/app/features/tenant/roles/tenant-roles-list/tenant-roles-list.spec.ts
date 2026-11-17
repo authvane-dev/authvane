@@ -5,7 +5,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantRolesListComponent } from './tenant-roles-list.component';
 import { TenantRoleService } from '../../../../services/tenant';
 import { MeService } from '../../../../core/api/api/api';
-import { PermissionResponse, PermissionResponseStatusEnum, RoleResponse } from '../../../../core/api/model/models';
+import {
+  PermissionResponse,
+  PermissionResponseStatusEnum,
+  RoleResponse,
+} from '../../../../core/api/model/models';
 
 describe('TenantRolesListComponent', () => {
   let component: TenantRolesListComponent;
@@ -34,42 +38,41 @@ describe('TenantRolesListComponent', () => {
       id: 'role-1',
       appId: 'app-1',
       tenantId: 't-1',
-      name: 'MEMBER',
+      name: 'Custom Role',
+      description: 'A custom role',
       builtIn: false,
-      userCount: 2,
-      permissionCount: 1,
+      userCount: 3,
+      permissionCount: 2,
     },
     {
-      id: 'role-tm',
+      id: 'role-built-in',
       appId: 'app-1',
       tenantId: 't-1',
       name: 'TENANT_MANAGER',
+      description: 'Built-in manager role',
       builtIn: true,
       userCount: 1,
       permissionCount: 5,
     },
   ];
 
-  const mockCatalogPermissions: PermissionResponse[] = [
+  const mockPermissions: PermissionResponse[] = [
     {
       id: 'perm-1',
-      appId: 'app-1',
-      name: 'users.read',
-      groupName: 'Users',
+      name: 'documents:read',
+      groupName: 'Documents',
       status: PermissionResponseStatusEnum.Active,
     },
     {
       id: 'perm-2',
-      appId: 'app-1',
-      name: 'users.write',
-      groupName: 'Users',
+      name: 'documents:write',
+      groupName: 'Documents',
       status: PermissionResponseStatusEnum.Active,
     },
     {
-      id: 'perm-dep',
-      appId: 'app-1',
-      name: 'legacy.view',
-      groupName: 'Legacy',
+      id: 'perm-deprecated',
+      name: 'documents:delete',
+      groupName: 'Documents',
       status: PermissionResponseStatusEnum.Deprecated,
     },
   ];
@@ -80,23 +83,25 @@ describe('TenantRolesListComponent', () => {
       getRole: vi.fn().mockReturnValue(
         of({
           ...mockRoles[0],
-          permissions: [{ id: 'perm-1', name: 'users.read', groupName: 'Users' }],
+          permissions: [mockPermissions[0]],
         }),
       ),
-      createRole: vi.fn(),
-      updateRole: vi.fn(),
+      createRole: vi.fn().mockReturnValue(of(mockRoles[0])),
+      updateRole: vi.fn().mockReturnValue(of(mockRoles[0])),
       deleteRole: vi.fn().mockReturnValue(of(undefined)),
       assignPermission: vi.fn().mockReturnValue(of(undefined)),
       revokePermission: vi.fn().mockReturnValue(of(undefined)),
     };
 
     mockPermissionService = {
-      listPermissions: vi.fn().mockReturnValue(of(mockCatalogPermissions)),
+      listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
     };
 
     mockMeService = {
       me: vi.fn().mockReturnValue(
         of({
+          id: 'current-user-id',
+          email: 'tm@test.com',
           appId: 'app-1',
           tenantId: 't-1',
           isTenantManager: true,
@@ -122,17 +127,22 @@ describe('TenantRolesListComponent', () => {
 
     fixture = TestBed.createComponent(TenantRolesListComponent);
     component = fixture.componentInstance;
-    component.appIdInput = 'app-1';
-    component.tenantIdInput = 't-1';
-    fixture.detectChanges();
   });
 
-  it('should initialize and load roles', () => {
+  it('1. should initialize and load roles with route inputs', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
     expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-1', 't-1');
     expect(component.roles().length).toBe(2);
   });
 
-  it('should open create role modal and edit role modal', () => {
+  it('2. should open create role modal and edit role modal', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
     component.openCreateModal();
     expect(component.showRoleModal()).toBe(true);
     expect(component.selectedRoleForEdit()).toBeNull();
@@ -142,7 +152,11 @@ describe('TenantRolesListComponent', () => {
     expect(component.selectedRoleForEdit()).toEqual(mockRoles[0]);
   });
 
-  it('should open permissions modal, load catalog, and assign permission', () => {
+  it('3. should open permissions modal, load catalog, and assign permission when changed', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
     component.openPermissionsModal(mockRoles[0]);
     expect(mockRoleService.getRole).toHaveBeenCalledWith('app-1', 't-1', 'role-1');
     expect(mockPermissionService.listPermissions).toHaveBeenCalledWith('app-1');
@@ -160,7 +174,11 @@ describe('TenantRolesListComponent', () => {
     );
   });
 
-  it('should revoke permission when deselected', () => {
+  it('4. should revoke permission when deselected', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
     component.openPermissionsModal(mockRoles[0]);
     component.onPermissionSelectionChanged([]);
     expect(mockRoleService.revokePermission).toHaveBeenCalledWith(
@@ -171,9 +189,17 @@ describe('TenantRolesListComponent', () => {
     );
   });
 
-  it('should delete custom role when confirmed', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  it('5. should open confirm dialog on onDeleteRole and call deleteRole on confirmation', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
     component.onDeleteRole(mockRoles[0]);
+    expect(component.confirmDeleteOpen()).toBe(true);
+    expect(component.roleToDelete()).toEqual(mockRoles[0]);
+
+    component.onConfirmDelete();
     expect(mockRoleService.deleteRole).toHaveBeenCalledWith('app-1', 't-1', 'role-1');
+    expect(component.confirmDeleteOpen()).toBe(false);
   });
 });

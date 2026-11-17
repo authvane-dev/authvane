@@ -189,4 +189,14 @@
       </div>
     </div>
   </div>
+
+  <app-confirm-dialog
+    [open]="confirmDeleteOpen()"
+    (openChange)="confirmDeleteOpen.set($event)"
+    title="Delete role"
+    description="Users with this role will lose its permissions."
+    confirmLabel="Delete"
+    variant="destructive"
+    (confirmed)="onConfirmDelete()"
+  />
 </div>
