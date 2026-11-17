@@ -69,11 +69,12 @@ function isPublicAuthEndpoint(url: string): boolean {
 }
 
 function extractAppSlug(url: string): string | null {
-  const match = url.match(/^\/(?:api\/v1\/)?apps\/([^/]+)/);
+  const pathname = url.replace(/^https?:\/\/[^/]+/, '');
+  const match = pathname.match(/^\/(?:api\/v1\/)?apps\/([^/]+)/);
   if (match) {
     return match[1];
   }
-  const appAuthMatch = url.match(/^\/([^/]+)\/(?:auth|service)\//);
+  const appAuthMatch = pathname.match(/^\/([^/]+)\/(?:auth|service)\//);
   if (appAuthMatch && appAuthMatch[1] !== 'platform') {
     return appAuthMatch[1];
   }

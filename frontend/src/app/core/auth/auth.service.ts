@@ -12,6 +12,8 @@ import { PasswordResetRequest } from '../api/model/password-reset-request';
 import { PasswordResetConfirmRequest } from '../api/model/password-reset-confirm-request';
 import { AcceptInvitationRequest } from '../api/model/accept-invitation-request';
 import { TokenResponse } from '../api/model/token-response';
+import { BASE_PATH } from '../api';
+import { environment } from '../../../environments/environment';
 
 export type { TokenResponse };
 
@@ -23,6 +25,7 @@ export class AuthService {
   private sessionStore = inject(SessionStore);
   private router = inject(Router);
   private platformAuthApi = inject(PlatformAuthService);
+  private basePath = inject(BASE_PATH, { optional: true }) ?? environment.apiUrl ?? '';
 
   // Single-flight refresh observables to prevent concurrent refresh calls
   private platformRefresh$: Observable<string> | null = null;
@@ -92,7 +95,7 @@ export class AuthService {
     }
 
     this.platformRefresh$ = this.http
-      .post<TokenResponse>('/platform/auth/refresh', { refreshToken })
+      .post<TokenResponse>(`${this.basePath}/platform/auth/refresh`, { refreshToken })
       .pipe(
         map(res => {
           if (res.accessToken && res.refreshToken) {
@@ -131,7 +134,7 @@ export class AuthService {
     }
 
     const refreshObs = this.http
-      .post<TokenResponse>(`/${appSlug}/auth/refresh`, { refreshToken })
+      .post<TokenResponse>(`${this.basePath}/${appSlug}/auth/refresh`, { refreshToken })
       .pipe(
         map(res => {
           if (res.accessToken && res.refreshToken) {
@@ -163,7 +166,7 @@ export class AuthService {
     this.router.navigate(['/platform/login']);
 
     if (refreshToken) {
-      return this.http.post<void>('/platform/auth/logout', { refreshToken }).pipe(
+      return this.http.post<void>(`${this.basePath}/platform/auth/logout`, { refreshToken }).pipe(
         catchError(() => of(void 0))
       );
     }
@@ -179,7 +182,7 @@ export class AuthService {
     this.router.navigate([`/${appSlug}/login`]);
 
     if (refreshToken) {
-      return this.http.post<void>(`/${appSlug}/auth/logout`, { refreshToken }).pipe(
+      return this.http.post<void>(`${this.basePath}/${appSlug}/auth/logout`, { refreshToken }).pipe(
         catchError(() => of(void 0))
       );
     }
