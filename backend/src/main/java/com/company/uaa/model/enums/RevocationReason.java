@@ -7,5 +7,6 @@ public enum RevocationReason {
     ACCOUNT_DISABLED,
     TENANT_DISABLED,
     APP_DISABLED,
-    CLIENT_DISABLED
+    CLIENT_DISABLED,
+    SESSION_EXPIRED
 }

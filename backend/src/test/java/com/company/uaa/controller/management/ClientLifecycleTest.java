@@ -153,7 +153,8 @@ class ClientLifecycleTest {
 
         // Verify session can refresh
         var rotationResult =
-                refreshTokenService.rotate(rawRefreshToken, customClient.getClientId());
+                refreshTokenService.rotate(
+                        rawRefreshToken, customClient.getClientId(), app.getId());
         assertNotNull(rotationResult);
 
         // Disable client via API
@@ -170,7 +171,9 @@ class ClientLifecycleTest {
                 Exception.class,
                 () ->
                         refreshTokenService.rotate(
-                                rotationResult.rawRefreshToken(), customClient.getClientId()));
+                                rotationResult.rawRefreshToken(),
+                                customClient.getClientId(),
+                                app.getId()));
     }
 
     @Test

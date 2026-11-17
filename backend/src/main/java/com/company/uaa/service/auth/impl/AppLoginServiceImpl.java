@@ -153,7 +153,7 @@ public class AppLoginServiceImpl implements AppLoginService {
                 uaaProperties.getTokens().getRefreshTokenTtl().toSeconds());
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public TokenResponse refresh(
             String appSlug,
             AppRefreshRequest request,
@@ -166,15 +166,10 @@ public class AppLoginServiceImpl implements AppLoginService {
                         app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
         RotationResult rotationResult =
-                refreshTokenService.rotate(request.getRefreshToken(), authClient.clientId());
+                refreshTokenService.rotate(
+                        request.getRefreshToken(), authClient.clientId(), app.getId());
 
-        if (!(rotationResult.subject() instanceof SessionSubject.UserSession us)) {
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Not a valid user session");
-        }
-
-        if (!us.appId().equals(app.getId())) {
-            throw new ApiException(ErrorCode.INVALID_GRANT, "Token belongs to another application");
-        }
+        SessionSubject.UserSession us = (SessionSubject.UserSession) rotationResult.subject();
 
         User user =
                 userRepository
@@ -185,10 +180,6 @@ public class AppLoginServiceImpl implements AppLoginService {
                                                 ErrorCode.ACCOUNT_DISABLED, "User not found"));
 
         Tenant tenant = user.getTenant();
-        if (user.getStatus() != UserStatus.ACTIVE
-                || (tenant != null && tenant.getStatus() != TenantStatus.ACTIVE)) {
-            throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account or tenant is not active");
-        }
 
         List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
         Client clientEntity =
@@ -226,6 +217,7 @@ public class AppLoginServiceImpl implements AppLoginService {
         clientAuthenticator.authenticate(
                 app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
-        refreshTokenService.revokeSession(request.getRefreshToken(), RevocationReason.LOGOUT);
+        refreshTokenService.revokeSession(
+                request.getRefreshToken(), RevocationReason.LOGOUT, app.getId());
     }
 }
