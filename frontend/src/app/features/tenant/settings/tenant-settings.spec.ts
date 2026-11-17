@@ -1,0 +1,153 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { TenantSettingsComponent } from './tenant-settings.component';
+import { TenantManagementService } from '../../../core/api/api/tenant-management.service';
+import { RoleManagementService } from '../../../core/api/api/role-management.service';
+import { MeService } from '../../../core/api/api/me.service';
+import { TenantResponse, TenantResponseStatusEnum } from '../../../core/api/model/tenant-response';
+import { RoleResponse } from '../../../core/api/model/role-response';
+
+describe('TenantSettingsComponent', () => {
+  let component: TenantSettingsComponent;
+  let fixture: ComponentFixture<TenantSettingsComponent>;
+
+  let mockTenantService: {
+    getTenant: ReturnType<typeof vi.fn>;
+    updateTenantSettings: ReturnType<typeof vi.fn>;
+  };
+
+  let mockRoleService: {
+    listRoles: ReturnType<typeof vi.fn>;
+  };
+
+  let mockMeService: {
+    me: ReturnType<typeof vi.fn>;
+  };
+
+  const mockTenant: TenantResponse = {
+    id: 'tenant-123',
+    appId: 'app-456',
+    name: 'Acme Corp',
+    slug: 'acme-corp',
+    status: TenantResponseStatusEnum.Active,
+    selfRegistrationEnabled: true,
+    defaultRoleId: 'role-member',
+    userCount: 5
+  };
+
+  const mockRoles: RoleResponse[] = [
+    {
+      id: 'role-member',
+      appId: 'app-456',
+      tenantId: 'tenant-123',
+      name: 'MEMBER',
+      builtIn: false,
+      description: 'Default member role'
+    },
+    {
+      id: 'role-admin',
+      appId: 'app-456',
+      tenantId: 'tenant-123',
+      name: 'ADMIN',
+      builtIn: false,
+      description: 'Administrator'
+    },
+    {
+      id: 'role-tm',
+      appId: 'app-456',
+      tenantId: 'tenant-123',
+      name: 'TENANT_MANAGER',
+      builtIn: true,
+      description: 'Tenant manager role'
+    }
+  ];
+
+  beforeEach(async () => {
+    mockTenantService = {
+      getTenant: vi.fn().mockReturnValue(of(mockTenant)),
+      updateTenantSettings: vi.fn().mockReturnValue(of(mockTenant))
+    };
+
+    mockRoleService = {
+      listRoles: vi.fn().mockReturnValue(of(mockRoles))
+    };
+
+    mockMeService = {
+      me: vi.fn().mockReturnValue(of({
+        appId: 'app-456',
+        tenantId: 'tenant-123',
+        tenantName: 'Acme Corp',
+        isTenantManager: true
+      }))
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [TenantSettingsComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: {
+                get: (key: string) => (key === 'appSlug' ? 'acme-portal' : null)
+              }
+            }
+          }
+        },
+        { provide: TenantManagementService, useValue: mockTenantService },
+        { provide: RoleManagementService, useValue: mockRoleService },
+        { provide: MeService, useValue: mockMeService }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TenantSettingsComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should initialize and load tenant settings and selectable roles excluding TENANT_MANAGER', () => {
+    expect(mockTenantService.getTenant).toHaveBeenCalledWith('app-456', 'tenant-123');
+    expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-456', 'tenant-123');
+
+    expect(component.tenant()?.name).toBe('Acme Corp');
+    expect(component.form.get('selfRegistrationEnabled')?.value).toBe(true);
+    expect(component.form.get('defaultRoleId')?.value).toBe('role-member');
+
+    // TENANT_MANAGER must be filtered out
+    expect(component.assignableRoles().length).toBe(2);
+    expect(component.assignableRoles().map(r => r.name)).not.toContain('TENANT_MANAGER');
+  });
+
+  it('should display tenant slug for client integration', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const input: HTMLInputElement | null = el.querySelector('input[readonly]');
+    expect(input?.value).toBe('acme-corp');
+  });
+
+  it('should submit updated settings with selfRegistrationEnabled and defaultRoleId', () => {
+    component.form.patchValue({
+      selfRegistrationEnabled: false,
+      defaultRoleId: 'role-admin'
+    });
+
+    component.onSubmit();
+
+    expect(mockTenantService.updateTenantSettings).toHaveBeenCalledWith('app-456', 'tenant-123', {
+      selfRegistrationEnabled: false,
+      defaultRoleId: 'role-admin'
+    });
+    expect(component.successMessage()).toContain('successfully');
+  });
+
+  it('should display error message on update failure', () => {
+    mockTenantService.updateTenantSettings.mockReturnValue(
+      throwError(() => ({ error: { detail: 'Role is invalid for default' } }))
+    );
+
+    component.onSubmit();
+
+    expect(component.errorMessage()).toBe('Role is invalid for default');
+  });
+});

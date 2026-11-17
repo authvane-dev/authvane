@@ -35,6 +35,7 @@ public enum ErrorCode {
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "email_already_registered", "Email Already Registered In Application"),
     BUILT_IN_ROLE(HttpStatus.CONFLICT, "built_in_role", "Built-in role cannot be modified or deleted"),
     TENANT_MANAGER_ROLE_RESTRICTED(HttpStatus.FORBIDDEN, "tenant_manager_role_restricted", "Tenant Manager role cannot be assigned or revoked via this endpoint"),
+    SELF_REGISTRATION_DISABLED(HttpStatus.FORBIDDEN, "self_registration_disabled", "Self-registration is disabled for this tenant"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;

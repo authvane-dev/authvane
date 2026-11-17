@@ -7,6 +7,7 @@ import com.company.uaa.dto.tenant.CreateTenantRequest;
 import com.company.uaa.dto.tenant.TenantResponse;
 import com.company.uaa.dto.tenant.TenantSummaryResponse;
 import com.company.uaa.dto.tenant.UpdateTenantRequest;
+import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
 import com.company.uaa.service.tenant.TenantManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -75,6 +76,16 @@ public class TenantController {
             @AuthenticationPrincipal AppManagerPrincipal principal) {
         requireAppManagerPrincipal(principal);
         return ResponseEntity.ok(tenantManagementService.updateTenant(appId, principal.appManagerId(), tenantId, request));
+    }
+
+    @PatchMapping("/{tenantId}/settings")
+    @Operation(summary = "Update tenant self-registration settings and default role", operationId = "updateTenantSettings")
+    public ResponseEntity<TenantResponse> updateTenantSettings(
+            @PathVariable UUID appId,
+            @PathVariable UUID tenantId,
+            @Valid @RequestBody UpdateTenantSettingsRequest request) {
+        tenantAccessGuard.require(appId, tenantId);
+        return ResponseEntity.ok(tenantManagementService.updateTenantSettings(appId, tenantId, request));
     }
 
     @PostMapping("/{tenantId}/disable")

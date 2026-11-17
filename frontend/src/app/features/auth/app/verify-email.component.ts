@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { AppAuthService } from '../../../core/api/api/app-auth.service';
 
 @Component({
   selector: 'app-property-verify-email',
@@ -32,6 +33,7 @@ import { ActivatedRoute } from '@angular/router';
 })
 export class AppVerifyEmailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private appAuthService = inject(AppAuthService);
 
   appSlug = signal<string>('Application');
   verifying = signal(true);
@@ -55,9 +57,17 @@ export class AppVerifyEmailComponent implements OnInit {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
-    // Email verification endpoint will be connected in Step 16
-    this.verifying.set(false);
-    this.success.set(true);
+    this.verifying.set(true);
+    this.appAuthService.appVerifyEmail(slug, { token }).subscribe({
+      next: () => {
+        this.verifying.set(false);
+        this.success.set(true);
+      },
+      error: (err) => {
+        this.verifying.set(false);
+        this.errorMessage.set(err?.error?.detail || 'Verification failed. The token may be invalid or expired.');
+      }
+    });
   }
 
   private extractTokenFromFragment(): string | null {

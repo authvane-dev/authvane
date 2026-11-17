@@ -4,6 +4,7 @@ import { TenantLayoutComponent } from './tenant-layout.component';
 import { TenantOverviewComponent } from './tenant-overview.component';
 import { UsersListComponent } from './users/users-list.component';
 import { RolesListComponent } from './roles/roles-list.component';
+import { TenantSettingsComponent } from './settings/tenant-settings.component';
 
 export const TENANT_ROUTES: Routes = [
   {
@@ -27,6 +28,10 @@ export const TENANT_ROUTES: Routes = [
       {
         path: 'roles',
         component: RolesListComponent
+      },
+      {
+        path: 'settings',
+        component: TenantSettingsComponent
       }
     ]
   }
