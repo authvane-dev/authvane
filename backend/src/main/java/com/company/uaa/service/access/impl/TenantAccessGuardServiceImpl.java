@@ -66,55 +66,65 @@ public class TenantAccessGuardServiceImpl implements TenantAccessGuardService {
                 throw new ApiException(ErrorCode.FORBIDDEN, "Tenant or application scope mismatch");
             }
 
-            App app =
-                    appRepository
-                            .findById(appId)
-                            .orElseThrow(
-                                    () ->
-                                            new ApiException(
-                                                    ErrorCode.NOT_FOUND,
-                                                    "Application not found: " + appId));
-
-            String expectedClientId = ConsoleClients.forApp(app.getSlug());
-            if (!expectedClientId.equals(aup.clientId())) {
-                throw new ApiException(
-                        ErrorCode.FORBIDDEN, "Access allowed only via console client");
-            }
-
-            User user =
-                    userRepository
-                            .findById(aup.userId())
-                            .orElseThrow(
-                                    () -> new ApiException(ErrorCode.FORBIDDEN, "User not found"));
-            if (user.getStatus() != UserStatus.ACTIVE) {
-                throw new ApiException(ErrorCode.FORBIDDEN, "User is not active");
-            }
-
-            Tenant tenant =
-                    tenantRepository
-                            .findById(tenantId)
-                            .orElseThrow(
-                                    () ->
-                                            new ApiException(
-                                                    ErrorCode.FORBIDDEN, "Tenant not found"));
-            if (tenant.getStatus() != TenantStatus.ACTIVE) {
-                throw new ApiException(ErrorCode.FORBIDDEN, "Tenant is not active");
-            }
-            if (!tenant.getApp().getId().equals(appId)) {
-                throw new ApiException(
-                        ErrorCode.FORBIDDEN, "Tenant does not belong to application");
-            }
-
-            List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
-            if (!roleNames.contains(BuiltInRoles.TENANT_MANAGER)) {
-                throw new ApiException(
-                        ErrorCode.FORBIDDEN, "User does not have TENANT_MANAGER role");
-            }
+            verifyTenantManager(aup, appId, tenantId);
 
             return TenantAccessLevel.TENANT_MANAGER;
         }
 
         throw new ApiException(ErrorCode.FORBIDDEN, "Access forbidden");
+    }
+
+    public AppUserPrincipal requireTenantManagerOfApp(UUID appId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof AppUserPrincipal aup)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Tenant Manager credentials required");
+        }
+        if (!aup.appId().equals(appId)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Tenant or application scope mismatch");
+        }
+        verifyTenantManager(aup, appId, aup.tenantId());
+        return aup;
+    }
+
+    private void verifyTenantManager(AppUserPrincipal aup, UUID appId, UUID tenantId) {
+        App app =
+                appRepository
+                        .findById(appId)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Application not found: " + appId));
+
+        String expectedClientId = ConsoleClients.forApp(app.getSlug());
+        if (!expectedClientId.equals(aup.clientId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Access allowed only via console client");
+        }
+
+        User user =
+                userRepository
+                        .findById(aup.userId())
+                        .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN, "User not found"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "User is not active");
+        }
+
+        Tenant tenant =
+                tenantRepository
+                        .findById(tenantId)
+                        .orElseThrow(
+                                () -> new ApiException(ErrorCode.FORBIDDEN, "Tenant not found"));
+        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Tenant is not active");
+        }
+        if (!tenant.getApp().getId().equals(appId)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Tenant does not belong to application");
+        }
+
+        List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
+        if (!roleNames.contains(BuiltInRoles.TENANT_MANAGER)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "User does not have TENANT_MANAGER role");
+        }
     }
 
     public void requireAppManager(UUID appId, UUID tenantId) {

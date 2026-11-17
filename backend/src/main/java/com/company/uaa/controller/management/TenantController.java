@@ -1,12 +1,13 @@
 package com.company.uaa.controller.management;
 
-import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.common.PagedResponse;
 import com.company.uaa.dto.tenant.CreateTenantRequest;
 import com.company.uaa.dto.tenant.TenantResponse;
 import com.company.uaa.dto.tenant.TenantSummaryResponse;
 import com.company.uaa.dto.tenant.UpdateTenantRequest;
 import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
+import com.company.uaa.service.access.AppAccessGuardService;
+import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.tenant.TenantManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -18,8 +19,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,34 +28,31 @@ import org.springframework.web.bind.annotation.*;
         name = "Tenant Management",
         description = "Endpoints for managing tenants, isolation, and role defaults")
 @SecurityRequirement(name = "bearerAuth")
-@PreAuthorize("isAuthenticated()")
 public class TenantController {
 
     private final TenantManagementService tenantManagementService;
-    private final com.company.uaa.service.access.TenantAccessGuardService tenantAccessGuard;
+    private final TenantAccessGuardService tenantAccessGuard;
+    private final AppAccessGuardService appAccessGuard;
 
     @GetMapping
     @Operation(summary = "List tenants for an application with pagination and search")
     public ResponseEntity<PagedResponse<TenantSummaryResponse>> listTenants(
             @PathVariable UUID appId,
             @RequestParam(required = false) String query,
-            @PageableDefault(size = 20) Pageable pageable,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
+            @PageableDefault(size = 20) Pageable pageable) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         return ResponseEntity.ok(
-                tenantManagementService.listTenants(
-                        appId, principal.appManagerId(), query, pageable));
+                tenantManagementService.listTenants(appId, managerId, query, pageable));
     }
 
     @PostMapping
     @Operation(summary = "Create a new tenant under an application")
     public ResponseEntity<TenantResponse> createTenant(
-            @PathVariable UUID appId,
-            @Valid @RequestBody CreateTenantRequest request,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
-        TenantResponse response =
-                tenantManagementService.createTenant(appId, principal.appManagerId(), request);
+            @PathVariable UUID appId, @Valid @RequestBody CreateTenantRequest request) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        TenantResponse response = tenantManagementService.createTenant(appId, managerId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -73,12 +69,11 @@ public class TenantController {
     public ResponseEntity<TenantResponse> updateTenant(
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
-            @Valid @RequestBody UpdateTenantRequest request,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
+            @Valid @RequestBody UpdateTenantRequest request) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         return ResponseEntity.ok(
-                tenantManagementService.updateTenant(
-                        appId, principal.appManagerId(), tenantId, request));
+                tenantManagementService.updateTenant(appId, managerId, tenantId, request));
     }
 
     @PatchMapping("/{tenantId}/settings")
@@ -97,41 +92,30 @@ public class TenantController {
     @PostMapping("/{tenantId}/disable")
     @Operation(summary = "Disable tenant and revoke all tenant refresh tokens")
     public ResponseEntity<Void> disableTenant(
-            @PathVariable UUID appId,
-            @PathVariable UUID tenantId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
-        tenantManagementService.disableTenant(appId, principal.appManagerId(), tenantId);
+            @PathVariable UUID appId, @PathVariable UUID tenantId) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        tenantManagementService.disableTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{tenantId}/enable")
     @Operation(summary = "Enable an inactive tenant")
     public ResponseEntity<Void> enableTenant(
-            @PathVariable UUID appId,
-            @PathVariable UUID tenantId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
-        tenantManagementService.enableTenant(appId, principal.appManagerId(), tenantId);
+            @PathVariable UUID appId, @PathVariable UUID tenantId) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        tenantManagementService.enableTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{tenantId}")
     @Operation(summary = "Delete an inactive tenant and all its associated data")
     public ResponseEntity<Void> deleteTenant(
-            @PathVariable UUID appId,
-            @PathVariable UUID tenantId,
-            @AuthenticationPrincipal AppManagerPrincipal principal) {
-        requireAppManagerPrincipal(principal);
-        tenantManagementService.deleteTenant(appId, principal.appManagerId(), tenantId);
+            @PathVariable UUID appId, @PathVariable UUID tenantId) {
+        appAccessGuard.requireMember(appId);
+        UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        tenantManagementService.deleteTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
-    }
-
-    private void requireAppManagerPrincipal(AppManagerPrincipal principal) {
-        if (principal == null) {
-            throw new com.company.uaa.controller.error.ApiException(
-                    com.company.uaa.controller.error.ErrorCode.FORBIDDEN,
-                    "App Manager privilege required");
-        }
     }
 }

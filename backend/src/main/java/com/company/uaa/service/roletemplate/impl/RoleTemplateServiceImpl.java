@@ -6,6 +6,7 @@ import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
 import com.company.uaa.dto.roletemplate.RoleTemplateResponse;
 import com.company.uaa.dto.roletemplate.SetPermissionsRequest;
 import com.company.uaa.dto.roletemplate.UpdateRoleTemplateRequest;
+import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Permission;
 import com.company.uaa.model.entity.RoleTemplate;
@@ -31,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RoleTemplateServiceImpl implements RoleTemplateService {
 
-    public static final String RESERVED_ROLE_TENANT_MANAGER = "TENANT_MANAGER";
+    public static final String RESERVED_ROLE_TENANT_MANAGER = BuiltInRoles.TENANT_MANAGER;
 
     private final RoleTemplateRepository roleTemplateRepository;
     private final RoleTemplatePermissionRepository roleTemplatePermissionRepository;

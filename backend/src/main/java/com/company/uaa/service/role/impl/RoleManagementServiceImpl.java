@@ -7,6 +7,7 @@ import com.company.uaa.dto.role.CreateRoleRequest;
 import com.company.uaa.dto.role.RoleResponse;
 import com.company.uaa.dto.role.UpdateRoleRequest;
 import com.company.uaa.mapper.PermissionMapper;
+import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Permission;
 import com.company.uaa.model.entity.Role;
@@ -101,7 +102,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
     public RoleResponse createRole(UUID appId, UUID tenantId, CreateRoleRequest request) {
         String trimmedName = request.getName().trim();
 
-        if ("TENANT_MANAGER".equalsIgnoreCase(trimmedName)) {
+        if (BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(trimmedName)) {
             throw new ApiException(
                     ErrorCode.RESERVED_ROLE_NAME,
                     "Cannot create role with reserved name: " + trimmedName);
@@ -194,7 +195,7 @@ public class RoleManagementServiceImpl implements RoleManagementService {
                         ErrorCode.BUILT_IN_ROLE, "Built-in role name cannot be modified");
             }
             if (!role.getName().equalsIgnoreCase(newName)) {
-                if ("TENANT_MANAGER".equalsIgnoreCase(newName)) {
+                if (BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(newName)) {
                     throw new ApiException(
                             ErrorCode.RESERVED_ROLE_NAME,
                             "Cannot rename role to reserved name: " + newName);

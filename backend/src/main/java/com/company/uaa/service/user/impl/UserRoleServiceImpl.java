@@ -2,6 +2,7 @@ package com.company.uaa.service.user.impl;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.User;
 import com.company.uaa.model.entity.UserRole;
@@ -33,7 +34,7 @@ public class UserRoleServiceImpl implements UserRoleService {
         User user = findUserInTenant(appId, tenantId, userId);
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
-        if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
+        if (BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(role.getName())) {
             throw new ApiException(
                     ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
                     "Tenant Manager role cannot be assigned via this endpoint");
@@ -67,7 +68,7 @@ public class UserRoleServiceImpl implements UserRoleService {
         User user = findUserInTenant(appId, tenantId, userId);
         Role role = findRoleInTenant(appId, tenantId, roleId);
 
-        if ("TENANT_MANAGER".equalsIgnoreCase(role.getName())) {
+        if (BuiltInRoles.TENANT_MANAGER.equalsIgnoreCase(role.getName())) {
             throw new ApiException(
                     ErrorCode.TENANT_MANAGER_ROLE_RESTRICTED,
                     "Tenant Manager role cannot be revoked via this endpoint");
