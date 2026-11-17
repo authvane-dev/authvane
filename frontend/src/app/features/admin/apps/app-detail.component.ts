@@ -15,6 +15,7 @@ import { PermissionResponse } from '../../../core/api/model/permission-response'
 import { CreateClientRequestClientTypeEnum } from '../../../core/api/model/create-client-request';
 import { RoleTemplatesComponent } from './role-templates/role-templates.component';
 import { TenantsComponent } from './tenants/tenants.component';
+import { AuditEventsListComponent } from './audit-events/audit-events-list.component';
 
 export interface GroupedPermissionList {
   groupName: string;
@@ -24,7 +25,7 @@ export interface GroupedPermissionList {
 @Component({
   selector: 'app-admin-app-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, RoleTemplatesComponent, TenantsComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, RoleTemplatesComponent, TenantsComponent, AuditEventsListComponent],
   template: `
     <div class="space-y-6">
       <!-- Breadcrumbs and Header -->
@@ -107,6 +108,13 @@ export interface GroupedPermissionList {
           [ngClass]="activeTab() === 'keys' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
         >
           Signing Keys
+        </button>
+        <button
+          (click)="activeTab.set('audit')"
+          class="pb-2.5 font-medium border-b-2 transition-colors"
+          [ngClass]="activeTab() === 'audit' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+        >
+          Audit Events
         </button>
       </div>
 
@@ -657,6 +665,11 @@ export interface GroupedPermissionList {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Tab Content: Audit Events -->
+      <div *ngIf="activeTab() === 'audit'">
+        <app-audit-events-list [appId]="appId" />
       </div>
 
       <!-- Create Client Modal -->
@@ -1264,7 +1277,7 @@ export class AppDetailComponent implements OnInit {
   managers = signal<ManagerResponse[]>([]);
   clients = signal<ClientResponse[]>([]);
   permissions = signal<PermissionResponse[]>([]);
-  activeTab = signal<'settings' | 'clients' | 'permissions' | 'role-templates' | 'tenants' | 'managers' | 'keys'>('settings');
+  activeTab = signal<'settings' | 'clients' | 'permissions' | 'role-templates' | 'tenants' | 'managers' | 'keys' | 'audit'>('settings');
 
   // Filters for permissions
   permissionSearch = '';
