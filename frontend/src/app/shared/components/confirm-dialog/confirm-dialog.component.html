@@ -1,0 +1,43 @@
+<app-dialog [isOpen]="open()" (isOpenChange)="onOpenChange($event)">
+  <div class="space-y-2">
+    <h2 class="text-lg font-semibold text-foreground">{{ title() }}</h2>
+    @if (description()) {
+      <p class="text-sm text-muted-foreground">{{ description() }}</p>
+    }
+  </div>
+
+  @if (confirmationText(); as expected) {
+    <div class="space-y-2">
+      <label hlmLabel for="confirm-dialog-input">
+        Type <strong>{{ expected }}</strong> to confirm
+      </label>
+      <input
+        hlmInput
+        id="confirm-dialog-input"
+        class="w-full"
+        [ngModel]="typedText()"
+        (ngModelChange)="typedText.set($event)"
+        autocomplete="off"
+      />
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <p class="text-sm text-destructive">{{ errorMessage() }}</p>
+  }
+
+  <div class="flex justify-end gap-2">
+    <button hlmBtn variant="outline" type="button" (click)="onCancel()" [disabled]="busy()">
+      {{ cancelLabel() }}
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      [variant]="variant() === 'destructive' ? 'destructive' : 'default'"
+      [disabled]="!canConfirm()"
+      (click)="onConfirm()"
+    >
+      {{ busy() ? 'Working...' : confirmLabel() }}
+    </button>
+  </div>
+</app-dialog>
