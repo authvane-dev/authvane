@@ -10,6 +10,7 @@ import {
 import {
   AppResponse,
   AppSummaryResponse,
+  ClientCreatedResponse,
   ClientResponse,
   ClientSecretResponse,
   CreateAppRequest,
@@ -51,11 +52,11 @@ export class PlatformAppService {
     return this.appApi.updateApp(appId, request);
   }
 
-  enableApp(appId: string): Observable<AppResponse> {
+  enableApp(appId: string): Observable<void> {
     return this.appApi.enableApp(appId);
   }
 
-  disableApp(appId: string): Observable<AppResponse> {
+  disableApp(appId: string): Observable<void> {
     return this.appApi.disableApp(appId);
   }
 
@@ -90,7 +91,7 @@ export class PlatformAppService {
     return this.clientApi.listClients(appId);
   }
 
-  createClient(appId: string, request: CreateClientRequest): Observable<ClientSecretResponse> {
+  createClient(appId: string, request: CreateClientRequest): Observable<ClientCreatedResponse> {
     return this.clientApi.createClient(appId, request);
   }
 

@@ -1,0 +1,127 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { PlatformAppClientsComponent } from './platform-app-clients.component';
+import { AppDetailStore } from '../app-detail.store';
+import { PlatformAppService } from '../../../../../services/platform';
+import { ToastService } from '../../../../../shared/ui';
+import { ClientResponse } from '../../../../../core/api/model/models';
+
+describe('PlatformAppClientsComponent', () => {
+  let component: PlatformAppClientsComponent;
+  let fixture: ComponentFixture<PlatformAppClientsComponent>;
+  let mockAppService: {
+    listClients: ReturnType<typeof vi.fn>;
+    createClient: ReturnType<typeof vi.fn>;
+    updateClient: ReturnType<typeof vi.fn>;
+    rotateClientSecret: ReturnType<typeof vi.fn>;
+    enableClient: ReturnType<typeof vi.fn>;
+    disableClient: ReturnType<typeof vi.fn>;
+    deleteClient: ReturnType<typeof vi.fn>;
+  };
+  let mockStore: { app: ReturnType<typeof vi.fn> };
+  let mockToast: { show: ReturnType<typeof vi.fn> };
+
+  const mockClients: ClientResponse[] = [
+    {
+      id: 'c1',
+      clientId: 'console-client',
+      name: 'UAA Console',
+      clientType: 'PUBLIC' as any,
+      allowedOrigins: ['https://console.example.com'],
+      status: 'ACTIVE' as any,
+      builtIn: true,
+      appId: 'app-1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 'c2',
+      clientId: 'backend-worker',
+      name: 'Backend Worker',
+      clientType: 'CONFIDENTIAL' as any,
+      allowedOrigins: [],
+      status: 'ACTIVE' as any,
+      builtIn: false,
+      appId: 'app-1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ];
+
+  beforeEach(async () => {
+    mockAppService = {
+      listClients: vi.fn().mockReturnValue(of(mockClients)),
+      createClient: vi.fn(),
+      updateClient: vi.fn(),
+      rotateClientSecret: vi.fn(),
+      enableClient: vi.fn(),
+      disableClient: vi.fn(),
+      deleteClient: vi.fn(),
+    };
+
+    mockStore = {
+      app: vi.fn().mockReturnValue({
+        id: 'app-1',
+        name: 'Test App',
+        slug: 'test-app',
+      }),
+    };
+
+    mockToast = { show: vi.fn() };
+
+    await TestBed.configureTestingModule({
+      imports: [PlatformAppClientsComponent],
+      providers: [
+        { provide: PlatformAppService, useValue: mockAppService },
+        { provide: AppDetailStore, useValue: mockStore },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(PlatformAppClientsComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create and load clients on init', () => {
+    expect(component).toBeTruthy();
+    expect(mockAppService.listClients).toHaveBeenCalledWith('app-1');
+    expect(component.clients().length).toBe(2);
+  });
+
+  it('should render clients in table', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('UAA Console');
+    expect(compiled.textContent).toContain('Backend Worker');
+    expect(compiled.textContent).toContain('Built-in');
+  });
+
+  it('should not show actions for builtIn clients', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Managed');
+  });
+
+  it('should open create dialog when Register Client is clicked', () => {
+    component.openCreateDialog();
+    expect(component.formOpen()).toBe(true);
+    expect(component.formMode()).toBe('create');
+  });
+
+  it('should call updateClient on form submit in edit mode', () => {
+    mockAppService.updateClient.mockReturnValue(of({} as any));
+    component.selectedClient.set(mockClients[1]);
+    component.formMode.set('edit');
+
+    component.onFormSubmit({
+      name: 'Updated Name',
+      clientType: 'CONFIDENTIAL',
+      allowedOrigins: [],
+    });
+
+    expect(mockAppService.updateClient).toHaveBeenCalledWith('app-1', 'c2', {
+      name: 'Updated Name',
+      allowedOrigins: [],
+    });
+  });
+});

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authenticatedGuard } from '../core/guards/authenticated.guard';
 import { AdminLayoutComponent } from '../shared/layout/admin-layout/admin-layout.component';
 import { AuthLayoutComponent } from '../shared/layout/auth-layout/auth-layout.component';
+import { AppDetailStore } from '../features/platform/admin/apps/app-detail.store';
 
 /**
  * Platform Authentication Routes (/platform/*)
@@ -79,18 +80,78 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           ),
       },
       {
-        path: 'apps/:appId',
-        loadComponent: () =>
-          import('../features/platform/admin/apps/platform-app-detail/platform-app-detail.component').then(
-            (m) => m.PlatformAppDetailComponent,
-          ),
-      },
-      {
         path: 'apps/:appId/tenants/:tenantId',
         loadComponent: () =>
           import('../features/platform/admin/apps/tenants/platform-tenant-detail/platform-tenant-detail.component').then(
             (m) => m.PlatformTenantDetailComponent,
           ),
+      },
+      {
+        path: 'apps/:appId',
+        loadComponent: () =>
+          import('../features/platform/admin/apps/platform-app-detail/platform-app-detail.component').then(
+            (m) => m.PlatformAppDetailComponent,
+          ),
+        providers: [AppDetailStore],
+        children: [
+          { path: '', redirectTo: 'managers', pathMatch: 'full' },
+          {
+            path: 'managers',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/managers/platform-app-managers.component').then(
+                (m) => m.PlatformAppManagersComponent,
+              ),
+          },
+          {
+            path: 'clients',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/clients/platform-app-clients.component').then(
+                (m) => m.PlatformAppClientsComponent,
+              ),
+          },
+          {
+            path: 'permissions',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/permissions/platform-app-permissions.component').then(
+                (m) => m.PlatformAppPermissionsComponent,
+              ),
+          },
+          {
+            path: 'role-templates',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/platform-role-templates/platform-role-templates.component').then(
+                (m) => m.PlatformRoleTemplatesComponent,
+              ),
+          },
+          {
+            path: 'tenants',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/tenants/platform-tenants/platform-tenants.component').then(
+                (m) => m.PlatformTenantsComponent,
+              ),
+          },
+          {
+            path: 'signing-keys',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/signing-keys/platform-app-signing-keys.component').then(
+                (m) => m.PlatformAppSigningKeysComponent,
+              ),
+          },
+          {
+            path: 'audit-events',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/platform-audit-events-list/platform-audit-events-list.component').then(
+                (m) => m.PlatformAuditEventsListComponent,
+              ),
+          },
+          {
+            path: 'settings',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/settings/platform-app-settings.component').then(
+                (m) => m.PlatformAppSettingsComponent,
+              ),
+          },
+        ],
       },
       {
         path: '',

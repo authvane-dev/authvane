@@ -44,7 +44,7 @@ describe('PlatformAuditEventsListComponent', () => {
 
     fixture = TestBed.createComponent(PlatformAuditEventsListComponent);
     component = fixture.componentInstance;
-    component.appId = 'app-123';
+    fixture.componentRef.setInput('appId', 'app-123');
   });
 
   it('should initialize and load audit events on ngOnInit', () => {

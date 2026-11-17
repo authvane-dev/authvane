@@ -1,0 +1,249 @@
+import { Component, effect, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AppDetailStore } from '../app-detail.store';
+import { PlatformAppService } from '../../../../../services/platform';
+import {
+  ToastService,
+  BadgeDirective,
+  ButtonDirective,
+  CardComponent,
+} from '../../../../../shared/ui';
+import { problemMessage } from '../../../../../core/errors/problem-message';
+import { ClientResponse } from '../../../../../core/api/model/models';
+import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ClientFormDialogComponent } from './client-form-dialog.component';
+import { ClientSecretDialogComponent } from './client-secret-dialog.component';
+
+@Component({
+  selector: 'app-platform-app-clients',
+  standalone: true,
+  imports: [
+    CommonModule,
+    CardComponent,
+    ButtonDirective,
+    BadgeDirective,
+    ConfirmDialogComponent,
+    ClientFormDialogComponent,
+    ClientSecretDialogComponent,
+  ],
+  templateUrl: './platform-app-clients.component.html',
+})
+export class PlatformAppClientsComponent {
+  readonly store = inject(AppDetailStore);
+  private appService = inject(PlatformAppService);
+  private toast = inject(ToastService);
+
+  clients = signal<ClientResponse[]>([]);
+  loading = signal<boolean>(false);
+  errorMessage = signal<string | null>(null);
+
+  formOpen = signal<boolean>(false);
+  formMode = signal<'create' | 'edit'>('create');
+  selectedClient = signal<ClientResponse | null>(null);
+  formBusy = signal<boolean>(false);
+  formError = signal<string | null>(null);
+
+  secretDialogOpen = signal<boolean>(false);
+  secretClientName = signal<string>('');
+  secretClientId = signal<string>('');
+  secretValue = signal<string>('');
+
+  confirmOpen = signal<boolean>(false);
+  confirmTitle = signal<string>('');
+  confirmDescription = signal<string>('');
+  confirmVariant = signal<'default' | 'destructive'>('destructive');
+  confirmAction: (() => void) | null = null;
+
+  constructor() {
+    effect(() => {
+      const app = this.store.app();
+      if (app?.id) {
+        this.loadClients(app.id);
+      }
+    });
+  }
+
+  loadClients(appId: string): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.appService.listClients(appId).subscribe({
+      next: (data) => {
+        this.clients.set(data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.errorMessage.set(problemMessage(err));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  openCreateDialog(): void {
+    this.formMode.set('create');
+    this.selectedClient.set(null);
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  openEditDialog(client: ClientResponse): void {
+    this.formMode.set('edit');
+    this.selectedClient.set(client);
+    this.formError.set(null);
+    this.formOpen.set(true);
+  }
+
+  onFormSubmit(payload: {
+    name: string;
+    clientType: 'CONFIDENTIAL' | 'PUBLIC';
+    allowedOrigins: string[];
+  }): void {
+    const appId = this.store.app()?.id;
+    if (!appId) return;
+
+    this.formBusy.set(true);
+    this.formError.set(null);
+
+    if (this.formMode() === 'create') {
+      this.appService
+        .createClient(appId, {
+          name: payload.name,
+          clientType: payload.clientType as any,
+          allowedOrigins: payload.clientType === 'PUBLIC' ? payload.allowedOrigins : [],
+        })
+        .subscribe({
+          next: (res) => {
+            this.formBusy.set(false);
+            this.formOpen.set(false);
+            this.toast.show({ variant: 'success', description: 'Client created.' });
+            this.loadClients(appId);
+            if (res.clientSecret) {
+              this.secretClientName.set(res.name || payload.name);
+              this.secretClientId.set(res.clientId || '');
+              this.secretValue.set(res.clientSecret);
+              this.secretDialogOpen.set(true);
+            }
+          },
+          error: (err) => {
+            this.formBusy.set(false);
+            this.formError.set(problemMessage(err));
+          },
+        });
+    } else {
+      const client = this.selectedClient();
+      if (!client?.id) return;
+      this.appService
+        .updateClient(appId, client.id, {
+          name: payload.name,
+          allowedOrigins: client.clientType === 'PUBLIC' ? payload.allowedOrigins : [],
+        })
+        .subscribe({
+          next: () => {
+            this.formBusy.set(false);
+            this.formOpen.set(false);
+            this.toast.show({ variant: 'success', description: 'Client updated.' });
+            this.loadClients(appId);
+          },
+          error: (err) => {
+            this.formBusy.set(false);
+            this.formError.set(problemMessage(err));
+          },
+        });
+    }
+  }
+
+  confirmRotateSecret(client: ClientResponse): void {
+    this.confirmTitle.set('Rotate client secret');
+    this.confirmDescription.set(
+      'The current secret stops working immediately. Services using it must be updated.',
+    );
+    this.confirmVariant.set('destructive');
+    this.confirmAction = () => this.rotateSecret(client);
+    this.confirmOpen.set(true);
+  }
+
+  private rotateSecret(client: ClientResponse): void {
+    const appId = this.store.app()?.id;
+    if (!appId || !client.id) return;
+
+    this.appService.rotateClientSecret(appId, client.id).subscribe({
+      next: (res) => {
+        this.toast.show({ variant: 'success', description: 'Client secret rotated.' });
+        if (res.clientSecret) {
+          this.secretClientName.set(client.name || '');
+          this.secretClientId.set(client.clientId || '');
+          this.secretValue.set(res.clientSecret);
+          this.secretDialogOpen.set(true);
+        }
+      },
+      error: (err) => {
+        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+      },
+    });
+  }
+
+  confirmToggleStatus(client: ClientResponse): void {
+    const nextState = client.status !== 'ACTIVE';
+    this.confirmTitle.set(nextState ? 'Enable client' : 'Disable client');
+    this.confirmDescription.set(
+      nextState
+        ? `Are you sure you want to enable "${client.name}"?`
+        : 'All sessions issued to this client will be revoked.',
+    );
+    this.confirmVariant.set(nextState ? 'default' : 'destructive');
+    this.confirmAction = () => this.toggleStatus(client, nextState);
+    this.confirmOpen.set(true);
+  }
+
+  private toggleStatus(client: ClientResponse, enable: boolean): void {
+    const appId = this.store.app()?.id;
+    if (!appId || !client.id) return;
+
+    const op = enable
+      ? this.appService.enableClient(appId, client.id)
+      : this.appService.disableClient(appId, client.id);
+
+    op.subscribe({
+      next: () => {
+        this.toast.show({
+          variant: 'success',
+          description: enable ? 'Client enabled.' : 'Client disabled.',
+        });
+        this.loadClients(appId);
+      },
+      error: (err) => {
+        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+      },
+    });
+  }
+
+  confirmDeleteClient(client: ClientResponse): void {
+    this.confirmTitle.set('Delete client');
+    this.confirmDescription.set('This action cannot be undone.');
+    this.confirmVariant.set('destructive');
+    this.confirmAction = () => this.deleteClient(client);
+    this.confirmOpen.set(true);
+  }
+
+  private deleteClient(client: ClientResponse): void {
+    const appId = this.store.app()?.id;
+    if (!appId || !client.id) return;
+
+    this.appService.deleteClient(appId, client.id).subscribe({
+      next: () => {
+        this.toast.show({ variant: 'success', description: 'Client deleted.' });
+        this.loadClients(appId);
+      },
+      error: (err) => {
+        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+      },
+    });
+  }
+
+  onConfirm(): void {
+    this.confirmOpen.set(false);
+    if (this.confirmAction) {
+      this.confirmAction();
+      this.confirmAction = null;
+    }
+  }
+}
