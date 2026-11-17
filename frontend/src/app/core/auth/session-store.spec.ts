@@ -73,4 +73,25 @@ describe('SessionStore', () => {
     expect(store.hasAppSession('app-1')).toBe(false);
     expect(store.hasAppSession('app-2')).toBe(false);
   });
+
+  it('clearing the app session resets the matching active scope', () => {
+    store.setAppSession('app-a', 'token-a', 'refresh-a');
+    store.setActiveScope({ kind: 'app', appSlug: 'app-a' });
+    expect(store.getActiveScope()).toEqual({ kind: 'app', appSlug: 'app-a' });
+
+    store.clearAppSession('app-b');
+    expect(store.getActiveScope()).toEqual({ kind: 'app', appSlug: 'app-a' });
+
+    store.clearAppSession('app-a');
+    expect(store.getActiveScope()).toBeNull();
+  });
+
+  it('clearing the platform session resets the platform scope', () => {
+    store.setPlatformSession('token-p', 'refresh-p');
+    store.setActiveScope({ kind: 'platform' });
+    expect(store.getActiveScope()).toEqual({ kind: 'platform' });
+
+    store.clearPlatformSession();
+    expect(store.getActiveScope()).toBeNull();
+  });
 });

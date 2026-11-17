@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { SessionStore } from '../../../../core/auth/session-store';
+import { consoleClientId } from '../../../../core/auth/console-client';
 
 @Component({
   selector: 'app-tenant-login',
@@ -48,7 +49,7 @@ export class TenantLoginComponent implements OnInit {
     const slug = this.appSlug();
     const email = this.form.value.email!.trim().toLowerCase();
     const password = this.form.value.password!;
-    const clientId = 'console_' + slug;
+    const clientId = consoleClientId(slug);
 
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -63,6 +64,7 @@ export class TenantLoginComponent implements OnInit {
 
         // Store session temporarily to execute me() request
         this.sessionStore.setAppSession(slug, tokens.accessToken, tokens.refreshToken);
+        this.sessionStore.setActiveScope({ kind: 'app', appSlug: slug });
 
         this.tenantAuthService.getMe().subscribe({
           next: (me) => {

@@ -2,24 +2,12 @@ import { CanActivateFn, Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { SessionStore } from '../auth/session-store';
 
-export const authenticatedGuard: CanActivateFn = (route, state) => {
+export const authenticatedGuard: CanActivateFn = (_route, state) => {
   const sessionStore = inject(SessionStore);
   const router = inject(Router);
 
-  // Check if route is scoped to an app
-  const appSlug = route.paramMap.get('appSlug');
-
-  if (appSlug) {
-    if (sessionStore.hasAppSession(appSlug)) {
-      return true;
-    }
-    return router.createUrlTree([`/${appSlug}/login`], {
-      queryParams: { returnUrl: state.url },
-    });
-  }
-
-  // Otherwise, platform session is required
   if (sessionStore.hasPlatformSession()) {
+    sessionStore.setActiveScope({ kind: 'platform' });
     return true;
   }
 

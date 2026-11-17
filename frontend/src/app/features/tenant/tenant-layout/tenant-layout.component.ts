@@ -9,11 +9,12 @@ import {
 } from '@angular/router';
 import { TenantSettingsService, TenantAuthService } from '../../../services/tenant';
 import { MeResponse } from '../../../core/api/model/models';
+import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-tenant-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent],
   templateUrl: './tenant-layout.component.html',
   styleUrl: './tenant-layout.component.css',
 })
@@ -44,9 +45,6 @@ export class TenantLayoutComponent implements OnInit {
   }
 
   onSignOut(): void {
-    this.tenantAuthService.logout(this.appSlug()).subscribe({
-      next: () => this.router.navigate([`/${this.appSlug()}/login`]),
-      error: () => this.router.navigate([`/${this.appSlug()}/login`]),
-    });
+    this.tenantAuthService.logout(this.appSlug()).subscribe();
   }
 }

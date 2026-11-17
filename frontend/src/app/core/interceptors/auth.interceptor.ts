@@ -1,16 +1,17 @@
 import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpEvent,
+  HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
-  HttpHandlerFn,
-  HttpEvent,
-  HttpErrorResponse,
-  HttpContextToken,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { SessionStore } from '../auth/session-store';
+import { BASE_PATH } from '../api';
 import { AuthService } from '../auth/auth.service';
+import { SessionStore } from '../auth/session-store';
 
 export const IS_RETRY = new HttpContextToken<boolean>(() => false);
 
@@ -20,73 +21,53 @@ export const authInterceptor: HttpInterceptorFn = (
 ): Observable<HttpEvent<unknown>> => {
   const sessionStore = inject(SessionStore);
   const authService = inject(AuthService);
+  const basePath = inject(BASE_PATH, { optional: true }) ?? '';
 
-  // Skip auth header and refresh handling for authentication endpoints and public JWKS
-  if (isPublicAuthEndpoint(req.url)) {
+  if (!basePath || !req.url.startsWith(basePath)) {
     return next(req);
   }
 
-  const appSlug = extractAppSlug(req.url) || sessionStore.getCurrentAppSlug();
-  const token =
-    sessionStore.getPlatformAccessToken() ||
-    (appSlug ? sessionStore.getAppAccessToken(appSlug) : null);
-
-  let authReq = req;
-  if (token && !req.headers.has('Authorization')) {
-    authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+  // Only management API calls carry a bearer token. Authentication endpoints
+  // (/platform/auth/**, /{appSlug}/auth/**) authenticate with the request body.
+  const path = req.url.substring(basePath.length);
+  const scope = path.startsWith('/api/v1/') ? sessionStore.getActiveScope() : null;
+  if (!scope) {
+    return next(req);
   }
+
+  const token =
+    scope.kind === 'platform'
+      ? sessionStore.getPlatformAccessToken()
+      : sessionStore.getAppAccessToken(scope.appSlug);
+
+  const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(authReq).pipe(
     catchError((error: unknown) => {
       if (
-        error instanceof HttpErrorResponse &&
-        error.status === 401 &&
-        !req.context.get(IS_RETRY)
+        !(error instanceof HttpErrorResponse) ||
+        error.status !== 401 ||
+        req.context.get(IS_RETRY)
       ) {
-        // Trigger single-flight refresh based on scope
-        const refresh$ =
-          sessionStore.getPlatformAccessToken() || !appSlug
-            ? authService.refreshPlatform()
-            : authService.refreshApp(appSlug);
-
-        return refresh$.pipe(
-          switchMap((newToken) => {
-            const retryReq = req.clone({
-              context: req.context.set(IS_RETRY, true),
-              setHeaders: {
-                Authorization: `Bearer ${newToken}`,
-              },
-            });
-            return next(retryReq);
-          }),
-          catchError((refreshErr) => throwError(() => refreshErr)),
-        );
+        return throwError(() => error);
       }
 
-      return throwError(() => error);
+      const refresh$ =
+        scope.kind === 'platform'
+          ? authService.refreshPlatform()
+          : authService.refreshApp(scope.appSlug);
+
+      return refresh$.pipe(
+        switchMap((newToken) =>
+          next(
+            req.clone({
+              context: req.context.set(IS_RETRY, true),
+              setHeaders: { Authorization: `Bearer ${newToken}` },
+            }),
+          ),
+        ),
+        catchError(() => throwError(() => error)),
+      );
     }),
   );
 };
-
-function isPublicAuthEndpoint(url: string): boolean {
-  return (
-    url.includes('/auth/login') ||
-    url.includes('/auth/signup') ||
-    url.includes('/auth/refresh') ||
-    url.includes('/auth/password/') ||
-    url.includes('/.well-known/')
-  );
-}
-
-function extractAppSlug(url: string): string | null {
-  const pathname = url.replace(/^https?:\/\/[^/]+/, '');
-  const appAuthMatch = pathname.match(/^\/([^/]+)\/(?:auth|service)\//);
-  if (appAuthMatch && appAuthMatch[1] !== 'platform') {
-    return appAuthMatch[1];
-  }
-  return null;
-}
