@@ -1,9 +1,7 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
-import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
-import { MeService } from '../../../../core/api/api/me.service';
+import { TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/role-response';
 import { PermissionResponse } from '../../../../core/api/model/permission-response';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
@@ -17,9 +15,7 @@ import { PermissionPickerComponent } from '../../../../shared/components/permiss
   styleUrl: './tenant-roles-list.component.css',
 })
 export class TenantRolesListComponent implements OnInit {
-  private roleManagementService = inject(RoleManagementService);
-  private permissionService = inject(PermissionCatalogManagementService);
-  private meService = inject(MeService);
+  private tenantRoleService = inject(TenantRoleService);
   private route = inject(ActivatedRoute);
 
   @Input() appIdInput?: string;
@@ -44,7 +40,7 @@ export class TenantRolesListComponent implements OnInit {
   selectedPermissionIds = signal<string[]>([]);
 
   ngOnInit(): void {
-    this.meService.me().subscribe({
+    this.tenantRoleService.getMe().subscribe({
       next: (meData) => {
         const appId =
           this.appIdInput || this.route.snapshot.paramMap.get('appId') || meData.appId || '';
@@ -73,7 +69,7 @@ export class TenantRolesListComponent implements OnInit {
     if (!this.resolvedAppId() || !this.resolvedTenantId()) return;
 
     this.loading.set(true);
-    this.roleManagementService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
+    this.tenantRoleService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
       next: (data) => {
         this.roles.set(data);
         this.loading.set(false);
@@ -107,7 +103,7 @@ export class TenantRolesListComponent implements OnInit {
     this.catalogLoading.set(true);
 
     // Fetch full role details to get current permissions
-    this.roleManagementService
+    this.tenantRoleService
       .getRole(this.resolvedAppId(), this.resolvedTenantId(), role.id!)
       .subscribe({
         next: (detailedRole) => {
@@ -115,7 +111,7 @@ export class TenantRolesListComponent implements OnInit {
           this.selectedPermissionIds.set(currentIds);
 
           // Fetch application catalog permissions
-          this.permissionService.listPermissions(this.resolvedAppId()).subscribe({
+          this.tenantRoleService.listAppPermissions(this.resolvedAppId()).subscribe({
             next: (perms) => {
               // Only active permissions
               this.catalogPermissions.set(perms.filter((p) => p.status === 'ACTIVE'));
@@ -150,7 +146,7 @@ export class TenantRolesListComponent implements OnInit {
     // Find added permission
     const added = newSelection.filter((id) => !oldSelection.includes(id));
     for (const permId of added) {
-      this.roleManagementService
+      this.tenantRoleService
         .assignPermission(this.resolvedAppId(), this.resolvedTenantId(), role.id!, permId)
         .subscribe({
           next: () => {
@@ -165,7 +161,7 @@ export class TenantRolesListComponent implements OnInit {
     // Find removed permission
     const removed = oldSelection.filter((id) => !newSelection.includes(id));
     for (const permId of removed) {
-      this.roleManagementService
+      this.tenantRoleService
         .revokePermission(this.resolvedAppId(), this.resolvedTenantId(), role.id!, permId)
         .subscribe({
           next: () => {
@@ -187,7 +183,7 @@ export class TenantRolesListComponent implements OnInit {
       return;
     }
 
-    this.roleManagementService
+    this.tenantRoleService
       .deleteRole(this.resolvedAppId(), this.resolvedTenantId(), role.id!)
       .subscribe({
         next: () => {

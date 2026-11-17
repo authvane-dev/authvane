@@ -1,10 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformAppDetailComponent } from './platform-app-detail.component';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
-import { SigningKeysManagementService } from '../../../../../core/api/api/signing-keys-management.service';
-import { AppManagerManagementService } from '../../../../../core/api/api/app-manager-management.service';
-import { ClientManagementService } from '../../../../../core/api/api/client-management.service';
-import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { PlatformAppService } from '../../../../../services/platform';
 import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
 import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
@@ -27,35 +23,23 @@ describe('PlatformAppDetailComponent', () => {
   let fixture: ComponentFixture<PlatformAppDetailComponent>;
   let component: PlatformAppDetailComponent;
 
-  let mockAppManagementService: {
+  let mockPlatformAppService: {
     getApp: ReturnType<typeof vi.fn>;
     updateApp: ReturnType<typeof vi.fn>;
     disableApp: ReturnType<typeof vi.fn>;
     enableApp: ReturnType<typeof vi.fn>;
-  };
-
-  let mockSigningKeysService: {
-    listKeys: ReturnType<typeof vi.fn>;
-    rotateKey: ReturnType<typeof vi.fn>;
-  };
-
-  let mockAppManagerManagementService: {
+    listSigningKeys: ReturnType<typeof vi.fn>;
+    rotateSigningKey: ReturnType<typeof vi.fn>;
     listManagers: ReturnType<typeof vi.fn>;
     inviteManager: ReturnType<typeof vi.fn>;
     removeManager: ReturnType<typeof vi.fn>;
     transferOwnership: ReturnType<typeof vi.fn>;
-  };
-
-  let mockClientManagementService: {
     listClients: ReturnType<typeof vi.fn>;
     createClient: ReturnType<typeof vi.fn>;
-    rotateSecret: ReturnType<typeof vi.fn>;
+    rotateClientSecret: ReturnType<typeof vi.fn>;
     disableClient: ReturnType<typeof vi.fn>;
     enableClient: ReturnType<typeof vi.fn>;
     deleteClient: ReturnType<typeof vi.fn>;
-  };
-
-  let mockPermissionService: {
     listPermissions: ReturnType<typeof vi.fn>;
     createPermission: ReturnType<typeof vi.fn>;
     updatePermission: ReturnType<typeof vi.fn>;
@@ -150,35 +134,23 @@ describe('PlatformAppDetailComponent', () => {
   ];
 
   beforeEach(async () => {
-    mockAppManagementService = {
+    mockPlatformAppService = {
       getApp: vi.fn().mockReturnValue(of(mockApp)),
       updateApp: vi.fn(),
       disableApp: vi.fn(),
       enableApp: vi.fn(),
-    };
-
-    mockSigningKeysService = {
-      listKeys: vi.fn().mockReturnValue(of([])),
-      rotateKey: vi.fn(),
-    };
-
-    mockAppManagerManagementService = {
+      listSigningKeys: vi.fn().mockReturnValue(of([])),
+      rotateSigningKey: vi.fn(),
       listManagers: vi.fn().mockReturnValue(of(mockManagers)),
       inviteManager: vi.fn(),
       removeManager: vi.fn(),
       transferOwnership: vi.fn(),
-    };
-
-    mockClientManagementService = {
       listClients: vi.fn().mockReturnValue(of(mockClients)),
       createClient: vi.fn(),
-      rotateSecret: vi.fn(),
+      rotateClientSecret: vi.fn(),
       disableClient: vi.fn(),
       enableClient: vi.fn(),
       deleteClient: vi.fn(),
-    };
-
-    mockPermissionService = {
       listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
       createPermission: vi.fn(),
       updatePermission: vi.fn(),
@@ -211,11 +183,7 @@ describe('PlatformAppDetailComponent', () => {
             },
           },
         },
-        { provide: AppManagementService, useValue: mockAppManagementService },
-        { provide: SigningKeysManagementService, useValue: mockSigningKeysService },
-        { provide: AppManagerManagementService, useValue: mockAppManagerManagementService },
-        { provide: ClientManagementService, useValue: mockClientManagementService },
-        { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
+        { provide: PlatformAppService, useValue: mockPlatformAppService },
         { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService },
         { provide: TenantManagementService, useValue: mockTenantManagementService },
       ],
@@ -227,11 +195,11 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should load app, keys, managers, clients, and permissions on initialization', () => {
-    expect(mockAppManagementService.getApp).toHaveBeenCalledWith('test-app-id');
-    expect(mockSigningKeysService.listKeys).toHaveBeenCalledWith('test-app-id');
-    expect(mockAppManagerManagementService.listManagers).toHaveBeenCalledWith('test-app-id');
-    expect(mockClientManagementService.listClients).toHaveBeenCalledWith('test-app-id');
-    expect(mockPermissionService.listPermissions).toHaveBeenCalledWith('test-app-id');
+    expect(mockPlatformAppService.getApp).toHaveBeenCalledWith('test-app-id');
+    expect(mockPlatformAppService.listSigningKeys).toHaveBeenCalledWith('test-app-id');
+    expect(mockPlatformAppService.listManagers).toHaveBeenCalledWith('test-app-id');
+    expect(mockPlatformAppService.listClients).toHaveBeenCalledWith('test-app-id');
+    expect(mockPlatformAppService.listPermissions).toHaveBeenCalledWith('test-app-id');
     expect(component.app()?.name).toBe('Test App');
     expect(component.managers().length).toBe(2);
     expect(component.clients().length).toBe(2);
@@ -261,7 +229,7 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should invite a new manager through modal', () => {
-    mockAppManagerManagementService.inviteManager.mockReturnValue(
+    mockPlatformAppService.inviteManager.mockReturnValue(
       of({
         id: 'mem-3',
         appManagerId: 'mgr-3',
@@ -284,7 +252,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onInviteSubmit();
 
-    expect(mockAppManagerManagementService.inviteManager).toHaveBeenCalledWith('test-app-id', {
+    expect(mockPlatformAppService.inviteManager).toHaveBeenCalledWith('test-app-id', {
       email: 'new@example.com',
       firstName: 'New',
       lastName: 'Manager',
@@ -293,7 +261,7 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should create CONFIDENTIAL client and display secret modal', () => {
-    mockClientManagementService.createClient.mockReturnValue(
+    mockPlatformAppService.createClient.mockReturnValue(
       of({
         id: 'cl-new-1',
         appId: 'test-app-id',
@@ -317,7 +285,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onCreateClientSubmit();
 
-    expect(mockClientManagementService.createClient).toHaveBeenCalledWith('test-app-id', {
+    expect(mockPlatformAppService.createClient).toHaveBeenCalledWith('test-app-id', {
       name: 'Payment Service',
       clientType: 'CONFIDENTIAL',
       allowedOrigins: undefined,
@@ -328,7 +296,7 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should create manual permission through modal', () => {
-    mockPermissionService.createPermission.mockReturnValue(
+    mockPlatformAppService.createPermission.mockReturnValue(
       of({
         id: 'p3',
         appId: 'test-app-id',
@@ -351,7 +319,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onCreatePermissionSubmit();
 
-    expect(mockPermissionService.createPermission).toHaveBeenCalledWith('test-app-id', {
+    expect(mockPlatformAppService.createPermission).toHaveBeenCalledWith('test-app-id', {
       name: 'invoice:read',
       groupName: 'Invoices',
       description: 'Read invoices',
@@ -360,7 +328,7 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should edit manual permission', () => {
-    mockPermissionService.updatePermission.mockReturnValue(
+    mockPlatformAppService.updatePermission.mockReturnValue(
       of({
         id: 'p2',
         appId: 'test-app-id',
@@ -384,7 +352,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onEditPermissionSubmit();
 
-    expect(mockPermissionService.updatePermission).toHaveBeenCalledWith('test-app-id', 'p2', {
+    expect(mockPlatformAppService.updatePermission).toHaveBeenCalledWith('test-app-id', 'p2', {
       groupName: 'UpdatedGroup',
       description: 'Updated description',
     });
@@ -392,7 +360,7 @@ describe('PlatformAppDetailComponent', () => {
   });
 
   it('should delete manual permission after confirmation', () => {
-    mockPermissionService.deletePermission.mockReturnValue(of(void 0));
+    mockPlatformAppService.deletePermission.mockReturnValue(of(void 0));
 
     const perm = mockPermissions[1];
     component.openDeletePermissionModal(perm);
@@ -400,7 +368,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onConfirmDeletePermission();
 
-    expect(mockPermissionService.deletePermission).toHaveBeenCalledWith('test-app-id', 'p2');
+    expect(mockPlatformAppService.deletePermission).toHaveBeenCalledWith('test-app-id', 'p2');
     expect(component.showDeletePermissionModal()).toBe(false);
   });
 
@@ -433,7 +401,7 @@ describe('PlatformAppDetailComponent', () => {
     component.settingsForm.controls.emailLinkBaseUrl.setValue('https://auth.clientapp.com');
     expect(component.settingsForm.valid).toBe(true);
 
-    mockAppManagementService.updateApp.mockReturnValue(
+    mockPlatformAppService.updateApp.mockReturnValue(
       of({
         ...mockApp,
         name: 'Updated App Name',
@@ -443,7 +411,7 @@ describe('PlatformAppDetailComponent', () => {
 
     component.onSaveSettings();
 
-    expect(mockAppManagementService.updateApp).toHaveBeenCalledWith('test-app-id', {
+    expect(mockPlatformAppService.updateApp).toHaveBeenCalledWith('test-app-id', {
       name: 'Updated App Name',
       description: undefined,
       emailLinkBaseUrl: 'https://auth.clientapp.com',

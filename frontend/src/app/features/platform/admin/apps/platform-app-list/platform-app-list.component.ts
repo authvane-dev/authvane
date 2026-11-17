@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
+import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/app-summary-response';
 
 @Component({
@@ -13,7 +13,7 @@ import { AppSummaryResponse } from '../../../../../core/api/model/app-summary-re
   styleUrl: './platform-app-list.component.css',
 })
 export class PlatformAppListComponent implements OnInit {
-  private appManagementService = inject(AppManagementService);
+  private platformAppService = inject(PlatformAppService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
 
@@ -35,7 +35,7 @@ export class PlatformAppListComponent implements OnInit {
 
   loadApps(): void {
     this.loading.set(true);
-    this.appManagementService.listApps().subscribe({
+    this.platformAppService.listApps().subscribe({
       next: (apps) => {
         this.apps.set(apps || []);
         this.loading.set(false);
@@ -84,7 +84,7 @@ export class PlatformAppListComponent implements OnInit {
 
     const { name, slug } = this.createForm.value;
 
-    this.appManagementService.createApp({ name: name!, slug: slug! }).subscribe({
+    this.platformAppService.createApp({ name: name!, slug: slug! }).subscribe({
       next: () => {
         this.creating.set(false);
         this.closeCreateModal();

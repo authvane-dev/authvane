@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TenantResetPasswordComponent } from './tenant-reset-password.component';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 describe('TenantResetPasswordComponent', () => {
   const activatedRouteMock = {
@@ -19,13 +19,13 @@ describe('TenantResetPasswordComponent', () => {
   let component: TenantResetPasswordComponent;
   let fixture: ComponentFixture<TenantResetPasswordComponent>;
   let mockAppAuthService: {
-    appResetPassword: ReturnType<typeof vi.fn>;
+    resetPassword: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     window.location.hash = '#token=sample-reset-token-123';
     mockAppAuthService = {
-      appResetPassword: vi.fn(),
+      resetPassword: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -34,7 +34,7 @@ describe('TenantResetPasswordComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: activatedRouteMock },
-        { provide: AppAuthService, useValue: mockAppAuthService },
+        { provide: TenantAuthService, useValue: mockAppAuthService },
       ],
     }).compileComponents();
 
@@ -54,7 +54,7 @@ describe('TenantResetPasswordComponent', () => {
   });
 
   it('should submit password and display completion message', () => {
-    mockAppAuthService.appResetPassword.mockReturnValue(of({}));
+    mockAppAuthService.resetPassword.mockReturnValue(of({}));
 
     component.form.patchValue({
       newPassword: 'SecureNewPassword123!',
@@ -64,7 +64,7 @@ describe('TenantResetPasswordComponent', () => {
     component.onSubmit();
     fixture.detectChanges();
 
-    expect(mockAppAuthService.appResetPassword).toHaveBeenCalledWith('test-portal', {
+    expect(mockAppAuthService.resetPassword).toHaveBeenCalledWith('test-portal', {
       token: 'sample-reset-token-123',
       newPassword: 'SecureNewPassword123!',
     });

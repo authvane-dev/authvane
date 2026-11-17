@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformLoginComponent } from './platform-login.component';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { routes } from '../../../../app.routes';
 import { Router, provideRouter } from '@angular/router';
@@ -14,12 +14,12 @@ describe('PlatformLoginComponent Navigation Integration', () => {
   let router: Router;
   let sessionStore: SessionStore;
   let mockAuthService: {
-    loginPlatform: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     mockAuthService = {
-      loginPlatform: vi.fn(),
+      login: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -27,7 +27,7 @@ describe('PlatformLoginComponent Navigation Integration', () => {
       providers: [
         provideRouter(routes),
         { provide: BASE_PATH, useValue: 'http://localhost:8080' },
-        { provide: AuthService, useValue: mockAuthService },
+        { provide: PlatformAuthService, useValue: mockAuthService },
       ],
     }).compileComponents();
 
@@ -41,7 +41,7 @@ describe('PlatformLoginComponent Navigation Integration', () => {
   });
 
   it('should navigate to /admin/apps when platform session is set and returnUrl is not set', async () => {
-    mockAuthService.loginPlatform.mockImplementation(() => {
+    mockAuthService.login.mockImplementation(() => {
       sessionStore.setPlatformSession('access-token', 'refresh-token');
       return of({
         accessToken: 'access-token',

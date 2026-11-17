@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TenantVerifyEmailComponent } from './tenant-verify-email.component';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 describe('TenantVerifyEmailComponent', () => {
   const activatedRouteMock = {
@@ -17,20 +17,20 @@ describe('TenantVerifyEmailComponent', () => {
   let component: TenantVerifyEmailComponent;
   let fixture: ComponentFixture<TenantVerifyEmailComponent>;
   let mockAppAuthService: {
-    appVerifyEmail: ReturnType<typeof vi.fn>;
+    verifyEmail: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     window.location.hash = '#token=sample-verify-token-789';
     mockAppAuthService = {
-      appVerifyEmail: vi.fn().mockReturnValue(of({})),
+      verifyEmail: vi.fn().mockReturnValue(of({})),
     };
 
     await TestBed.configureTestingModule({
       imports: [TenantVerifyEmailComponent],
       providers: [
         { provide: ActivatedRoute, useValue: activatedRouteMock },
-        { provide: AppAuthService, useValue: mockAppAuthService },
+        { provide: TenantAuthService, useValue: mockAppAuthService },
       ],
     }).compileComponents();
 
@@ -44,7 +44,7 @@ describe('TenantVerifyEmailComponent', () => {
   });
 
   it('should extract token from fragment, call API, and display completion message', () => {
-    expect(mockAppAuthService.appVerifyEmail).toHaveBeenCalledWith('test-portal', {
+    expect(mockAppAuthService.verifyEmail).toHaveBeenCalledWith('test-portal', {
       token: 'sample-verify-token-789',
     });
     expect(component.appSlug()).toBe('test-portal');

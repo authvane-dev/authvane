@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformVerifyEmailComponent } from './platform-verify-email.component';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -19,7 +19,7 @@ describe('PlatformVerifyEmailComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [PlatformVerifyEmailComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: mockAuthService }],
+      providers: [provideRouter([]), { provide: PlatformAuthService, useValue: mockAuthService }],
     }).compileComponents();
   });
 

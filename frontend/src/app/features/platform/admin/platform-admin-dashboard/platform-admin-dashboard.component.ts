@@ -1,15 +1,10 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { PlatformAppService } from '../../../../services/platform';
+import { AppSummaryResponse } from '../../../../core/api/model/app-summary-response';
 
-export interface AppDto {
-  id: string;
-  name: string;
-  slug: string;
-  status: string;
-  description?: string;
-}
+export type AppDto = AppSummaryResponse;
 
 @Component({
   selector: 'app-platform-admin-dashboard',
@@ -19,14 +14,14 @@ export interface AppDto {
   styleUrl: './platform-admin-dashboard.component.css',
 })
 export class PlatformAdminDashboardComponent implements OnInit {
-  private http = inject(HttpClient);
+  private platformAppService = inject(PlatformAppService);
   private router = inject(Router);
 
   apps = signal<AppDto[]>([]);
   loading = signal(true);
 
   ngOnInit(): void {
-    this.http.get<AppDto[]>('/api/v1/platform/apps').subscribe({
+    this.platformAppService.listApps().subscribe({
       next: (data) => {
         this.apps.set(data);
         this.loading.set(false);

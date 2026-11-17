@@ -3,8 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantRolesListComponent } from './tenant-roles-list.component';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
-import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
+import { TenantRoleService } from '../../../../services/tenant';
 import { MeService } from '../../../../core/api/api/me.service';
 import { RoleResponse } from '../../../../core/api/model/role-response';
 import {
@@ -113,8 +112,14 @@ describe('TenantRolesListComponent', () => {
       imports: [TenantRolesListComponent],
       providers: [
         provideRouter([]),
-        { provide: RoleManagementService, useValue: mockRoleService },
-        { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
+        {
+          provide: TenantRoleService,
+          useValue: {
+            ...mockRoleService,
+            listAppPermissions: mockPermissionService.listPermissions,
+            getMe: mockMeService.me,
+          },
+        },
         { provide: MeService, useValue: mockMeService },
       ],
     }).compileComponents();

@@ -3,8 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantUsersListComponent } from './tenant-users-list.component';
-import { UserManagementService } from '../../../../core/api/api/user-management.service';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
+import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { MeService } from '../../../../core/api/api/me.service';
 import { UserListItem, UserListItemStatusEnum } from '../../../../core/api/model/user-list-item';
 import {
@@ -18,6 +17,7 @@ describe('TenantUsersListComponent', () => {
   let fixture: ComponentFixture<TenantUsersListComponent>;
 
   let mockUserService: {
+    getMe: ReturnType<typeof vi.fn>;
     listUsers: ReturnType<typeof vi.fn>;
     getUser: ReturnType<typeof vi.fn>;
     inviteUser: ReturnType<typeof vi.fn>;
@@ -95,7 +95,18 @@ describe('TenantUsersListComponent', () => {
   };
 
   beforeEach(async () => {
+    mockMeService = {
+      me: vi.fn().mockReturnValue(
+        of({
+          appId: 'app-1',
+          tenantId: 't-1',
+          isTenantManager: true,
+        }),
+      ),
+    };
+
     mockUserService = {
+      getMe: mockMeService.me,
       listUsers: vi.fn().mockReturnValue(
         of({
           content: mockUsers,
@@ -120,22 +131,12 @@ describe('TenantUsersListComponent', () => {
       listRoles: vi.fn().mockReturnValue(of(mockRoles)),
     };
 
-    mockMeService = {
-      me: vi.fn().mockReturnValue(
-        of({
-          appId: 'app-1',
-          tenantId: 't-1',
-          isTenantManager: true,
-        }),
-      ),
-    };
-
     await TestBed.configureTestingModule({
       imports: [TenantUsersListComponent],
       providers: [
         provideRouter([]),
-        { provide: UserManagementService, useValue: mockUserService },
-        { provide: RoleManagementService, useValue: mockRoleService },
+        { provide: TenantUserService, useValue: mockUserService },
+        { provide: TenantRoleService, useValue: mockRoleService },
         { provide: MeService, useValue: mockMeService },
       ],
     }).compileComponents();

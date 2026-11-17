@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformSignupComponent } from './platform-signup.component';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
@@ -9,17 +9,17 @@ describe('PlatformSignupComponent', () => {
   let fixture: ComponentFixture<PlatformSignupComponent>;
   let component: PlatformSignupComponent;
   let mockAuthService: {
-    signupPlatform: ReturnType<typeof vi.fn>;
+    signup: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     mockAuthService = {
-      signupPlatform: vi.fn(),
+      signup: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [PlatformSignupComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: mockAuthService }],
+      providers: [provideRouter([]), { provide: PlatformAuthService, useValue: mockAuthService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PlatformSignupComponent);
@@ -48,7 +48,7 @@ describe('PlatformSignupComponent', () => {
   });
 
   it('should submit valid signup request and switch to submitted view', () => {
-    mockAuthService.signupPlatform.mockReturnValue(of(void 0));
+    mockAuthService.signup.mockReturnValue(of(void 0));
 
     component.signupForm.setValue({
       firstName: 'John',
@@ -61,7 +61,7 @@ describe('PlatformSignupComponent', () => {
 
     component.onSubmit();
 
-    expect(mockAuthService.signupPlatform).toHaveBeenCalledWith({
+    expect(mockAuthService.signup).toHaveBeenCalledWith({
       firstName: 'John',
       lastName: 'Doe',
       email: 'john.doe@example.com',
@@ -74,7 +74,7 @@ describe('PlatformSignupComponent', () => {
   });
 
   it('should show error message if signup fails', () => {
-    mockAuthService.signupPlatform.mockReturnValue(
+    mockAuthService.signup.mockReturnValue(
       throwError(() => ({ error: { detail: 'Slug is already taken' } })),
     );
 

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantRoleDialogComponent } from './tenant-role-dialog.component';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
+import { TenantRoleService } from '../../../../services/tenant';
 
 describe('TenantRoleDialogComponent', () => {
   let component: TenantRoleDialogComponent;
@@ -21,7 +21,7 @@ describe('TenantRoleDialogComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [TenantRoleDialogComponent],
-      providers: [{ provide: RoleManagementService, useValue: mockRoleService }],
+      providers: [{ provide: TenantRoleService, useValue: mockRoleService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TenantRoleDialogComponent);

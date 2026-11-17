@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 
 @Component({
   selector: 'app-platform-accept-invitation',
@@ -13,7 +13,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 })
 export class PlatformAcceptInvitationComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  private authService = inject(PlatformAuthService);
 
   loading = signal(false);
   success = signal(false);

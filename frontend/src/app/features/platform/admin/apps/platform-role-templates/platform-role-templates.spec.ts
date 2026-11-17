@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformRoleTemplatesComponent } from './platform-role-templates.component';
-import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
-import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import {
@@ -71,8 +70,10 @@ describe('PlatformRoleTemplatesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PlatformRoleTemplatesComponent],
       providers: [
-        { provide: RoleTemplatesManagementService, useValue: mockRoleTemplatesService },
-        { provide: PermissionCatalogManagementService, useValue: mockPermissionService },
+        {
+          provide: PlatformRoleTemplateService,
+          useValue: { ...mockRoleTemplatesService, ...mockPermissionService },
+        },
       ],
     }).compileComponents();
 

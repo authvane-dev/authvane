@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformTenantsComponent } from './platform-tenants.component';
-import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
+import { PlatformTenantService } from '../../../../../../services/platform';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { provideRouter } from '@angular/router';
@@ -50,7 +50,7 @@ describe('PlatformTenantsComponent', () => {
       imports: [PlatformTenantsComponent],
       providers: [
         provideRouter([]),
-        { provide: TenantManagementService, useValue: mockTenantService },
+        { provide: PlatformTenantService, useValue: mockTenantService },
       ],
     }).compileComponents();
 

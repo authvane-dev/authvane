@@ -2,9 +2,7 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { UserManagementService } from '../../../../core/api/api/user-management.service';
-import { RoleManagementService } from '../../../../core/api/api/role-management.service';
-import { MeService } from '../../../../core/api/api/me.service';
+import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { UserListItem } from '../../../../core/api/model/user-list-item';
 import { UserDetailResponse } from '../../../../core/api/model/user-detail-response';
 import { RoleResponse } from '../../../../core/api/model/role-response';
@@ -18,9 +16,8 @@ import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/te
   styleUrl: './tenant-users-list.component.css',
 })
 export class TenantUsersListComponent implements OnInit {
-  private userManagementService = inject(UserManagementService);
-  private roleManagementService = inject(RoleManagementService);
-  private meService = inject(MeService);
+  private tenantUserService = inject(TenantUserService);
+  private tenantRoleService = inject(TenantRoleService);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
@@ -54,7 +51,7 @@ export class TenantUsersListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.meService.me().subscribe({
+    this.tenantUserService.getMe().subscribe({
       next: (meData) => {
         const appId =
           this.appIdInput || this.route.snapshot.paramMap.get('appId') || meData.appId || '';
@@ -84,7 +81,7 @@ export class TenantUsersListComponent implements OnInit {
   loadRoles(): void {
     if (!this.resolvedAppId() || !this.resolvedTenantId()) return;
 
-    this.roleManagementService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
+    this.tenantRoleService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
       next: (roles) => {
         this.tenantRoles.set(roles);
         this.assignableRoles.set(roles.filter((r) => r.name !== 'TENANT_MANAGER'));
@@ -102,7 +99,7 @@ export class TenantUsersListComponent implements OnInit {
       sort: ['createdAt,desc'],
     };
 
-    this.userManagementService
+    this.tenantUserService
       .listUsers(
         this.resolvedAppId(),
         this.resolvedTenantId(),
@@ -152,7 +149,7 @@ export class TenantUsersListComponent implements OnInit {
 
   openDetailModal(userId: string): void {
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .getUser(this.resolvedAppId(), this.resolvedTenantId(), userId)
       .subscribe({
         next: (u) => {
@@ -195,7 +192,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u || this.editForm.invalid) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .updateUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!, {
         firstName: this.editForm.value.firstName?.trim() || undefined,
         lastName: this.editForm.value.lastName?.trim() || undefined,
@@ -219,7 +216,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .assignRole(this.resolvedAppId(), this.resolvedTenantId(), u.id!, roleId)
       .subscribe({
         next: () => {
@@ -238,7 +235,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .revokeRole(this.resolvedAppId(), this.resolvedTenantId(), u.id!, roleId)
       .subscribe({
         next: () => {
@@ -257,7 +254,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .resendInvitation(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
       .subscribe({
         next: () => {
@@ -276,7 +273,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .disableUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
       .subscribe({
         next: () => {
@@ -296,7 +293,7 @@ export class TenantUsersListComponent implements OnInit {
     if (!u) return;
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .enableUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
       .subscribe({
         next: () => {
@@ -320,7 +317,7 @@ export class TenantUsersListComponent implements OnInit {
     }
 
     this.actionLoading.set(true);
-    this.userManagementService
+    this.tenantUserService
       .deleteUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
       .subscribe({
         next: () => {

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { PlatformAuthService } from '../../../../services/platform';
 
 @Component({
   selector: 'app-platform-verify-email',
@@ -11,7 +11,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
   styleUrl: './platform-verify-email.component.css',
 })
 export class PlatformVerifyEmailComponent implements OnInit {
-  private authService = inject(AuthService);
+  private authService = inject(PlatformAuthService);
   private router = inject(Router);
 
   verifying = signal(true);

@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { UserManagementService } from '../../../../core/api/api/user-management.service';
+import { TenantUserService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/role-response';
 
 @Component({
@@ -13,7 +13,7 @@ import { RoleResponse } from '../../../../core/api/model/role-response';
 })
 export class TenantInviteUserDialogComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private userManagementService = inject(UserManagementService);
+  private tenantUserService = inject(TenantUserService);
 
   @Input({ required: true }) appId!: string;
   @Input({ required: true }) tenantId!: string;
@@ -68,7 +68,7 @@ export class TenantInviteUserDialogComponent implements OnInit {
       roleIds: this.selectedRoleIds().length > 0 ? new Set(this.selectedRoleIds()) : undefined,
     };
 
-    this.userManagementService.inviteUser(this.appId, this.tenantId, req).subscribe({
+    this.tenantUserService.inviteUser(this.appId, this.tenantId, req).subscribe({
       next: () => {
         this.loading.set(false);
         this.userInvited.emit();

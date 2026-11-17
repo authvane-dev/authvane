@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
+import { PlatformTenantService } from '../../../../../../services/platform';
 import { TenantSummaryResponse } from '../../../../../../core/api/model/tenant-summary-response';
 import { PagedResponseTenantSummaryResponse } from '../../../../../../core/api/model/paged-response-tenant-summary-response';
 
@@ -16,7 +16,7 @@ import { PagedResponseTenantSummaryResponse } from '../../../../../../core/api/m
 export class PlatformTenantsComponent implements OnInit {
   appId = input<string>('');
 
-  private tenantService = inject(TenantManagementService);
+  private platformTenantService = inject(PlatformTenantService);
   private fb = inject(FormBuilder);
 
   tenants = signal<TenantSummaryResponse[]>([]);
@@ -52,7 +52,7 @@ export class PlatformTenantsComponent implements OnInit {
     const queryParam = this.searchQuery?.trim() ? this.searchQuery.trim() : undefined;
     const pageable = { page: this.page(), size: this.pageSize };
 
-    this.tenantService.listTenants(this.appId(), pageable, queryParam).subscribe({
+    this.platformTenantService.listTenants(this.appId(), pageable, queryParam).subscribe({
       next: (res: PagedResponseTenantSummaryResponse) => {
         this.tenants.set(res.content || []);
         this.totalElements.set(res.totalElements || 0);
@@ -127,7 +127,7 @@ export class PlatformTenantsComponent implements OnInit {
       selfRegistrationEnabled: val.selfRegistrationEnabled ?? true,
     };
 
-    this.tenantService.createTenant(this.appId(), request).subscribe({
+    this.platformTenantService.createTenant(this.appId(), request).subscribe({
       next: (created) => {
         this.isSubmitting.set(false);
         this.closeCreateModal();
@@ -143,7 +143,7 @@ export class PlatformTenantsComponent implements OnInit {
 
   toggleTenantStatus(tenant: TenantSummaryResponse): void {
     if (tenant.status === 'ACTIVE') {
-      this.tenantService.disableTenant(this.appId(), tenant.id!).subscribe({
+      this.platformTenantService.disableTenant(this.appId(), tenant.id!).subscribe({
         next: () => {
           this.message.set(`Tenant "${tenant.name}" disabled.`);
           this.loadTenants();
@@ -151,7 +151,7 @@ export class PlatformTenantsComponent implements OnInit {
         error: (err) => this.error.set(err?.error?.message || 'Failed to disable tenant.'),
       });
     } else {
-      this.tenantService.enableTenant(this.appId(), tenant.id!).subscribe({
+      this.platformTenantService.enableTenant(this.appId(), tenant.id!).subscribe({
         next: () => {
           this.message.set(`Tenant "${tenant.name}" enabled.`);
           this.loadTenants();

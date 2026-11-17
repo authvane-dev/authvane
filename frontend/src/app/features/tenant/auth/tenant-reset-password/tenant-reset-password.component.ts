@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { AppAuthService } from '../../../../core/api/api/app-auth.service';
+import { TenantAuthService } from '../../../../services/tenant';
 
 @Component({
   selector: 'app-tenant-reset-password',
@@ -14,7 +14,7 @@ import { AppAuthService } from '../../../../core/api/api/app-auth.service';
 export class TenantResetPasswordComponent implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
-  private appAuthService = inject(AppAuthService);
+  private tenantAuthService = inject(TenantAuthService);
 
   appSlug = signal<string>('Application');
   loading = signal(false);
@@ -77,8 +77,8 @@ export class TenantResetPasswordComponent implements OnInit {
 
     const newPassword = this.form.value.newPassword!;
 
-    this.appAuthService
-      .appResetPassword(this.appSlug(), {
+    this.tenantAuthService
+      .resetPassword(this.appSlug(), {
         token: this.token,
         newPassword,
       })
