@@ -1,5 +1,8 @@
 package com.company.uaa.service.impl;
 
+import com.company.uaa.config.security.AppManagerPrincipal;
+import com.company.uaa.config.security.AppUserPrincipal;
+import com.company.uaa.config.security.ServiceClientPrincipal;
 import com.company.uaa.service.ActorContextService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,11 +22,11 @@ public class ActorContextServiceImpl implements ActorContextService {
         }
 
         Object principal = authentication.getPrincipal();
-        if (principal instanceof com.company.uaa.config.security.AppManagerPrincipal m) {
+        if (principal instanceof AppManagerPrincipal m) {
             return "APP_MANAGER:" + m.appManagerId();
-        } else if (principal instanceof com.company.uaa.config.security.AppUserPrincipal u) {
+        } else if (principal instanceof AppUserPrincipal u) {
             return "USER:" + u.userId();
-        } else if (principal instanceof com.company.uaa.config.security.ServiceClientPrincipal c) {
+        } else if (principal instanceof ServiceClientPrincipal c) {
             return "CLIENT:" + c.clientId();
         }
 

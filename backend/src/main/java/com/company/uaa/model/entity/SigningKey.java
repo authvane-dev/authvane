@@ -59,8 +59,7 @@ public class SigningKey extends BaseAuditableEntity {
     private SigningKeyStatus status = SigningKeyStatus.ACTIVE;
 
     @Column(name = "activated_at", nullable = false)
-    @Builder.Default
-    private Instant activatedAt = Instant.now();
+    private Instant activatedAt;
 
     @Column(name = "retired_at")
     private Instant retiredAt;

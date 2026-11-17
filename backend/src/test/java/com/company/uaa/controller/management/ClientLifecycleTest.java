@@ -48,6 +48,8 @@ class ClientLifecycleTest {
 
     @Autowired private AccessTokenIssuerService accessTokenIssuer;
 
+    @Autowired private AuditEventRepository auditEventRepository;
+
     private String issuePlatformToken(AppManager manager) {
         IssuedAccessToken token = accessTokenIssuer.issueForAppManager(manager);
         return "Bearer " + token.tokenValue();
@@ -236,5 +238,114 @@ class ClientLifecycleTest {
         Permission remainingPermission =
                 permissionRepository.findById(permission.getId()).orElseThrow();
         assertNull(remainingPermission.getRegisteredByClient());
+    }
+
+    @Test
+    @DisplayName("09.2: Client lifecycle operations are properly audited")
+    void clientLifecycleIsAudited() throws Exception {
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-audit-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("Audit")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Audit Client App",
+                        "audit-cl-app-" + UUID.randomUUID().toString().substring(0, 8));
+        String token = issuePlatformToken(owner);
+
+        // 1. Create client
+        String createJson =
+                """
+                {
+                    "name": "Audit Test Client",
+                    "clientType": "CONFIDENTIAL"
+                }
+                """;
+        var createResult =
+                mockMvc.perform(
+                                post("/api/v1/apps/{appId}/clients", app.getId())
+                                        .header(HttpHeaders.AUTHORIZATION, token)
+                                        .contentType(
+                                                org.springframework.http.MediaType.APPLICATION_JSON)
+                                        .content(createJson))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+
+        String clientId =
+                com.jayway.jsonpath.JsonPath.read(
+                        createResult.getResponse().getContentAsString(), "$.clientId");
+
+        // 2. Update client
+        String updateJson =
+                """
+                {
+                    "name": "Updated Audit Client"
+                }
+                """;
+        mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                                        "/api/v1/apps/{appId}/clients/{clientId}",
+                                        app.getId(),
+                                        clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token)
+                                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                .content(updateJson))
+                .andExpect(status().isOk());
+
+        // 3. Disable client
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/clients/{clientId}/disable",
+                                        app.getId(),
+                                        clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        // 4. Enable client
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/apps/{appId}/clients/{clientId}/enable",
+                                        app.getId(),
+                                        clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        // 5. Delete client
+        mockMvc.perform(
+                        delete("/api/v1/apps/{appId}/clients/{clientId}", app.getId(), clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        List<AuditEvent> events = auditEventRepository.findByAppIdOrderByCreatedAtDesc(app.getId());
+
+        List<String> eventTypes =
+                events.stream()
+                        .filter(e -> "CLIENT".equals(e.getTargetType()))
+                        .map(AuditEvent::getEventType)
+                        .toList();
+
+        assertTrue(eventTypes.contains(AuditEventType.CLIENT_CREATED.name()));
+        assertTrue(eventTypes.contains(AuditEventType.CLIENT_UPDATED.name()));
+        assertTrue(eventTypes.contains(AuditEventType.CLIENT_DISABLED.name()));
+        assertTrue(eventTypes.contains(AuditEventType.CLIENT_ENABLED.name()));
+        assertTrue(eventTypes.contains(AuditEventType.CLIENT_DELETED.name()));
+
+        events.stream()
+                .filter(
+                        e ->
+                                List.of(
+                                                AuditEventType.CLIENT_CREATED.name(),
+                                                AuditEventType.CLIENT_UPDATED.name(),
+                                                AuditEventType.CLIENT_DISABLED.name(),
+                                                AuditEventType.CLIENT_ENABLED.name(),
+                                                AuditEventType.CLIENT_DELETED.name())
+                                        .contains(e.getEventType()))
+                .forEach(e -> assertEquals("CLIENT", e.getTargetType()));
     }
 }

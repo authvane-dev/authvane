@@ -55,6 +55,8 @@ class AppManagementTest {
 
     @Autowired private RefreshTokenService refreshTokenService;
 
+    @Autowired private AuditEventRepository auditEventRepository;
+
     private AppManager manager1;
     private AppManager manager2;
     private App app1;
@@ -240,5 +242,46 @@ class AppManagementTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + userToken.tokenValue()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("09.2: Disabling and enabling app are properly audited")
+    void disableAndEnableAreAudited() throws Exception {
+        String token = "Bearer " + tokenManager1.tokenValue();
+
+        // Disable app
+        mockMvc.perform(
+                        post("/api/v1/apps/{appId}/disable", app1.getId())
+                                .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        // Enable app
+        mockMvc.perform(
+                        post("/api/v1/apps/{appId}/enable", app1.getId())
+                                .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isNoContent());
+
+        List<AuditEvent> events =
+                auditEventRepository.findByAppIdOrderByCreatedAtDesc(app1.getId());
+
+        List<String> eventTypes =
+                events.stream()
+                        .filter(e -> "APP".equals(e.getTargetType()))
+                        .map(AuditEvent::getEventType)
+                        .toList();
+
+        org.junit.jupiter.api.Assertions.assertTrue(
+                eventTypes.contains(AuditEventType.APP_DISABLED.name()));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                eventTypes.contains(AuditEventType.APP_ENABLED.name()));
+
+        events.stream()
+                .filter(
+                        e ->
+                                List.of(
+                                                AuditEventType.APP_DISABLED.name(),
+                                                AuditEventType.APP_ENABLED.name())
+                                        .contains(e.getEventType()))
+                .forEach(e -> assertEquals("APP", e.getTargetType()));
     }
 }

@@ -5,6 +5,7 @@ import com.company.uaa.dto.auth.PasswordResetRequest;
 import com.company.uaa.dto.auth.RefreshTokenRequest;
 import com.company.uaa.dto.auth.TokenResponse;
 import com.company.uaa.dto.auth.VerifyEmailRequest;
+import com.company.uaa.dto.common.AcceptInvitationRequest;
 import com.company.uaa.dto.platform.PlatformLoginRequest;
 import com.company.uaa.dto.platform.PlatformSignupRequest;
 import com.company.uaa.service.platform.PlatformAccountService;
@@ -86,7 +87,7 @@ public class PlatformAuthController {
     @PostMapping("/invitation/accept")
     @Operation(summary = "Accept platform manager invitation")
     public ResponseEntity<Void> acceptInvitation(
-            @Valid @RequestBody com.company.uaa.dto.common.AcceptInvitationRequest request) {
+            @Valid @RequestBody AcceptInvitationRequest request) {
         platformAccountService.acceptInvitation(request);
         return ResponseEntity.noContent().build();
     }

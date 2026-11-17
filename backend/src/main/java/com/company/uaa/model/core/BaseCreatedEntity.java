@@ -18,7 +18,7 @@ public abstract class BaseCreatedEntity {
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt = Instant.now();
+    private Instant createdAt;
 
     @CreatedBy
     @Column(name = "created_by", nullable = false, length = 100, updatable = false)

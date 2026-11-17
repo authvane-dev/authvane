@@ -2,6 +2,7 @@ package com.company.uaa.repository;
 
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.SigningKeyStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,10 +22,9 @@ public interface SigningKeyRepository extends JpaRepository<SigningKey, UUID> {
 
     Optional<SigningKey> findByKid(String kid);
 
-    List<SigningKey> findByAppIdAndStatusIn(
-            UUID appId, java.util.Collection<SigningKeyStatus> statuses);
+    List<SigningKey> findByAppIdAndStatusIn(UUID appId, Collection<SigningKeyStatus> statuses);
 
-    List<SigningKey> findByAppIdIsNullAndStatusIn(java.util.Collection<SigningKeyStatus> statuses);
+    List<SigningKey> findByAppIdIsNullAndStatusIn(Collection<SigningKeyStatus> statuses);
 
     List<SigningKey> findByStatus(SigningKeyStatus status);
 

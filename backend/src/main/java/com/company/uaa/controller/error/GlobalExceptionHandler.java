@@ -1,9 +1,9 @@
 package com.company.uaa.controller.error;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,19 +22,16 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private static final String PROBLEM_BASE_URL = "https://uaa.company.com/problems/";
+    private final ProblemDetailsFactory problemDetailsFactory;
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApiException(
             ApiException ex, HttpServletRequest request) {
         ErrorCode errorCode = ex.getErrorCode();
-        ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(errorCode.getHttpStatus(), ex.getMessage());
-        problem.setTitle(errorCode.getTitle());
-        problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
-        problem.setProperty("code", errorCode.getCode());
+        ProblemDetail problem = problemDetailsFactory.create(errorCode, ex.getMessage());
 
         if (ex.getProperties() != null && !ex.getProperties().isEmpty()) {
             ex.getProperties().forEach(problem::setProperty);
@@ -58,11 +55,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         ErrorCode errorCode = ErrorCode.VALIDATION_FAILED;
         ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(
-                        HttpStatus.BAD_REQUEST, "Validation failed for one or more fields");
-        problem.setTitle(errorCode.getTitle());
-        problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
-        problem.setProperty("code", errorCode.getCode());
+                problemDetailsFactory.create(errorCode, "Validation failed for one or more fields");
 
         Map<String, String> fieldErrors = new HashMap<>();
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
@@ -80,10 +73,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex) {
         ErrorCode errorCode = ErrorCode.FORBIDDEN;
         ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
-        problem.setTitle(errorCode.getTitle());
-        problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
-        problem.setProperty("code", errorCode.getCode());
+                problemDetailsFactory.create(errorCode, "Access to this resource is forbidden");
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
@@ -94,10 +84,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException ex) {
         ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
         ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        problem.setTitle(errorCode.getTitle());
-        problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
-        problem.setProperty("code", errorCode.getCode());
+                problemDetailsFactory.create(
+                        errorCode, "Authentication is required or the access token is invalid");
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
@@ -110,11 +98,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         ErrorCode errorCode = ErrorCode.INTERNAL_ERROR;
         ProblemDetail problem =
-                ProblemDetail.forStatusAndDetail(
-                        HttpStatus.INTERNAL_SERVER_ERROR, "An internal server error occurred");
-        problem.setTitle(errorCode.getTitle());
-        problem.setType(URI.create(PROBLEM_BASE_URL + errorCode.getCode()));
-        problem.setProperty("code", errorCode.getCode());
+                problemDetailsFactory.create(errorCode, "An internal server error occurred");
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);

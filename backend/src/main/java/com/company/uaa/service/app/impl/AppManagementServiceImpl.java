@@ -5,6 +5,7 @@ import com.company.uaa.dto.app.AppResponse;
 import com.company.uaa.dto.app.AppSummaryResponse;
 import com.company.uaa.dto.app.CreateAppRequest;
 import com.company.uaa.dto.app.UpdateAppRequest;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.enums.AppStatus;
@@ -108,7 +109,7 @@ public class AppManagementServiceImpl implements AppManagementService {
                 appId,
                 null,
                 AuditEventType.APP_UPDATED,
-                "APP",
+                AuditTargetType.APP,
                 appId,
                 Map.of(
                         "name",
@@ -136,8 +137,8 @@ public class AppManagementServiceImpl implements AppManagementService {
         auditEventService.recordInNewTransaction(
                 appId,
                 null,
-                AuditEventType.ACCOUNT_DISABLED,
-                "APP",
+                AuditEventType.APP_DISABLED,
+                AuditTargetType.APP,
                 appId,
                 Map.of(
                         "action",
@@ -159,6 +160,9 @@ public class AppManagementServiceImpl implements AppManagementService {
         appRepository.save(app);
 
         AfterCommit.run(() -> appIssuerStatus.evict(app.getSlug()));
+
+        auditEventService.record(
+                appId, null, AuditEventType.APP_ENABLED, AuditTargetType.APP, appId, Map.of());
 
         log.info(
                 "App id={} enabled by primary owner id={}",

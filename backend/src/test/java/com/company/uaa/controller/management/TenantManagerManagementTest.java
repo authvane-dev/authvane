@@ -242,7 +242,9 @@ class TenantManagerManagementTest {
                 auditEventRepository.findAll().stream()
                         .anyMatch(
                                 e ->
-                                        AuditEventType.ROLE_ASSIGNED.name().equals(e.getEventType())
+                                        AuditEventType.TENANT_MANAGER_ASSIGNED
+                                                        .name()
+                                                        .equals(e.getEventType())
                                                 && existingUser.getId().equals(e.getTargetId()));
         assertThat(auditExists).isTrue();
 
@@ -389,7 +391,9 @@ class TenantManagerManagementTest {
                 auditEventRepository.findAll().stream()
                         .anyMatch(
                                 e ->
-                                        AuditEventType.ROLE_REVOKED.name().equals(e.getEventType())
+                                        AuditEventType.TENANT_MANAGER_REVOKED
+                                                        .name()
+                                                        .equals(e.getEventType())
                                                 && tmUser.getId().equals(e.getTargetId()));
         assertThat(revokedAuditExists).isTrue();
     }

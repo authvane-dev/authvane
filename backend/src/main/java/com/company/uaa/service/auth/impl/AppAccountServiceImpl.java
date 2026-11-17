@@ -148,7 +148,7 @@ public class AppAccountServiceImpl implements AppAccountService {
                 app.getId(),
                 user.getTenant() != null ? user.getTenant().getId() : null,
                 AuditEventType.PASSWORD_CHANGED,
-                "USER",
+                AuditTargetType.USER,
                 user.getId(),
                 Map.of("email", user.getEmail()));
 

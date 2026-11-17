@@ -1,20 +1,20 @@
 package com.company.uaa.config.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.controller.error.ProblemDetailsFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import org.springframework.http.MediaType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ProblemAccessDeniedHandler implements AccessDeniedHandler {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ProblemDetailsFactory problemDetailsFactory;
 
     @Override
     public void handle(
@@ -22,20 +22,7 @@ public class ProblemAccessDeniedHandler implements AccessDeniedHandler {
             HttpServletResponse response,
             AccessDeniedException accessDeniedException)
             throws IOException {
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-
-        Map<String, Object> problem = new LinkedHashMap<>();
-        problem.put("type", "urn:problem-type:forbidden");
-        problem.put("title", "Forbidden");
-        problem.put("status", HttpServletResponse.SC_FORBIDDEN);
-        problem.put(
-                "detail",
-                accessDeniedException != null
-                        ? accessDeniedException.getMessage()
-                        : "Access denied");
-        problem.put("code", "forbidden");
-
-        objectMapper.writeValue(response.getOutputStream(), problem);
+        problemDetailsFactory.write(
+                response, ErrorCode.FORBIDDEN, "Access to this resource is forbidden", null);
     }
 }

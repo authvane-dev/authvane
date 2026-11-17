@@ -1,5 +1,6 @@
 package com.company.uaa.service.crypto.impl;
 
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.AuditEventType;
@@ -215,7 +216,7 @@ public class SigningKeyServiceImpl implements SigningKeyService {
                 appIdOrNull,
                 null,
                 AuditEventType.SIGNING_KEY_ROTATED,
-                "SIGNING_KEY",
+                AuditTargetType.SIGNING_KEY,
                 newKey.getId(),
                 details);
 

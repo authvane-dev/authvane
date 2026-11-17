@@ -3,6 +3,7 @@ package com.company.uaa.service.manager.impl;
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.AppMembership;
@@ -97,7 +98,7 @@ public class OwnershipTransferServiceImpl implements OwnershipTransferService {
                 appId,
                 null,
                 AuditEventType.OWNERSHIP_TRANSFERRED,
-                "APP_MANAGER",
+                AuditTargetType.APP_MANAGER,
                 currentOwnerManagerId,
                 Map.of(
                         "previousOwnerId", currentOwnerManagerId.toString(),

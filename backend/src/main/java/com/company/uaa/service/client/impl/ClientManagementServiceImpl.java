@@ -3,6 +3,7 @@ package com.company.uaa.service.client.impl;
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
 import com.company.uaa.dto.client.*;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.App;
 import com.company.uaa.model.entity.Client;
 import com.company.uaa.model.enums.AuditEventType;
@@ -107,12 +108,10 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         auditEventService.recordInNewTransaction(
                 appId,
                 null,
-                AuditEventType.ROLE_ASSIGNED, // or generic audit event
-                "APP_MANAGER",
-                callerManagerId,
+                AuditEventType.CLIENT_CREATED,
+                AuditTargetType.CLIENT,
+                saved.getId(),
                 Map.of(
-                        "action",
-                        "CLIENT_CREATED",
                         "clientId",
                         saved.getClientId(),
                         "clientType",
@@ -171,6 +170,14 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         Client updated = clientRepository.saveAndFlush(client);
         allowedOriginsCache.evict(appId);
 
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.CLIENT_UPDATED,
+                AuditTargetType.CLIENT,
+                client.getId(),
+                Map.of("clientId", client.getClientId()));
+
         log.info(
                 "Updated client id={}, clientId={} for app id={}",
                 updated.getId(),
@@ -199,8 +206,8 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 appId,
                 null,
                 AuditEventType.CLIENT_SECRET_ROTATED,
-                "APP_MANAGER",
-                callerManagerId,
+                AuditTargetType.CLIENT,
+                client.getId(),
                 Map.of("clientId", client.getClientId()));
 
         log.info(
@@ -232,6 +239,14 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 client.getId(), RevocationReason.CLIENT_DISABLED, clock.instant());
         allowedOriginsCache.evict(appId);
 
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.CLIENT_DISABLED,
+                AuditTargetType.CLIENT,
+                client.getId(),
+                Map.of("clientId", client.getClientId()));
+
         log.info(
                 "Disabled client id={}, clientId={} for app id={}",
                 client.getId(),
@@ -247,6 +262,14 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         clientRepository.saveAndFlush(client);
         allowedOriginsCache.evict(appId);
 
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.CLIENT_ENABLED,
+                AuditTargetType.CLIENT,
+                client.getId(),
+                Map.of("clientId", client.getClientId()));
+
         log.info(
                 "Enabled client id={}, clientId={} for app id={}",
                 client.getId(),
@@ -261,6 +284,14 @@ public class ClientManagementServiceImpl implements ClientManagementService {
         if (client.isBuiltIn()) {
             throw new ApiException(ErrorCode.BUILT_IN_CLIENT, "Built-in client cannot be deleted");
         }
+
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.CLIENT_DELETED,
+                AuditTargetType.CLIENT,
+                client.getId(),
+                Map.of("clientId", client.getClientId()));
 
         clientRepository.delete(client);
         allowedOriginsCache.evict(appId);

@@ -2,6 +2,7 @@ package com.company.uaa.service.role.impl;
 
 import com.company.uaa.controller.error.ApiException;
 import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.entity.Permission;
 import com.company.uaa.model.entity.Role;
 import com.company.uaa.model.entity.RolePermission;
@@ -60,7 +61,7 @@ public class RolePermissionServiceImpl implements RolePermissionService {
                 appId,
                 tenantId,
                 AuditEventType.PERMISSION_GRANTED,
-                "role",
+                AuditTargetType.ROLE,
                 roleId,
                 Map.of("permissionId", permissionId, "permissionName", permission.getName()));
 
@@ -87,7 +88,7 @@ public class RolePermissionServiceImpl implements RolePermissionService {
                 appId,
                 tenantId,
                 AuditEventType.PERMISSION_REVOKED,
-                "role",
+                AuditTargetType.ROLE,
                 roleId,
                 Map.of("permissionId", permissionId));
 

@@ -15,6 +15,7 @@ import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
 import com.company.uaa.support.IntegrationTest;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -127,6 +128,7 @@ class PlatformSchemaTest {
                         .publicKey("pub-1")
                         .privateKeyEncrypted("v2:dummy1")
                         .status(SigningKeyStatus.ACTIVE)
+                        .activatedAt(Instant.now())
                         .build());
 
         assertThrows(
@@ -140,6 +142,7 @@ class PlatformSchemaTest {
                                     .publicKey("pub-2")
                                     .privateKeyEncrypted("v2:dummy2")
                                     .status(SigningKeyStatus.ACTIVE)
+                                    .activatedAt(Instant.now())
                                     .build());
                 });
     }

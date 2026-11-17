@@ -204,7 +204,7 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
                 null,
                 null,
                 AuditEventType.PASSWORD_CHANGED,
-                "APP_MANAGER",
+                AuditTargetType.APP_MANAGER,
                 manager.getId(),
                 Map.of("email", manager.getEmail()));
 
