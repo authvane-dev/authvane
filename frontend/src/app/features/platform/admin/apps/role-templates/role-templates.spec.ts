@@ -1,13 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RoleTemplatesComponent } from './role-templates.component';
-import { RoleTemplatesManagementService } from '../../../../core/api/api/role-templates-management.service';
-import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
+import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
+import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import {
   PermissionResponseStatusEnum,
   PermissionResponseSourceEnum,
-} from '../../../../core/api/model/permission-response';
+} from '../../../../../core/api/model/permission-response';
 
 describe('RoleTemplatesComponent', () => {
   let component: RoleTemplatesComponent;

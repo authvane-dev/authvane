@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditEventsListComponent } from './audit-events-list.component';
-import { AuditEventsManagementService } from '../../../../core/api/api/audit-events-management.service';
-import { PagedResponseAuditEventResponse } from '../../../../core/api/model/paged-response-audit-event-response';
+import { AuditEventsManagementService } from '../../../../../core/api/api/audit-events-management.service';
+import { PagedResponseAuditEventResponse } from '../../../../../core/api/model/paged-response-audit-event-response';
 
 describe('AuditEventsListComponent', () => {
   let component: AuditEventsListComponent;

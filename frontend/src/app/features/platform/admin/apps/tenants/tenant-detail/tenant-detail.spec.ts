@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TenantDetailComponent } from './tenant-detail.component';
-import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
-import { TenantManagerManagementService } from '../../../../../core/api/api/tenant-manager-management.service';
-import { RoleManagementService } from '../../../../../core/api/api/role-management.service';
-import { UserManagementService } from '../../../../../core/api/api/user-management.service';
-import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
-import { MeService } from '../../../../../core/api/api/me.service';
-import { AppManagementService } from '../../../../../core/api/api/app-management.service';
+import { TenantManagementService } from '../../../../../../core/api/api/tenant-management.service';
+import { TenantManagerManagementService } from '../../../../../../core/api/api/tenant-manager-management.service';
+import { RoleManagementService } from '../../../../../../core/api/api/role-management.service';
+import { UserManagementService } from '../../../../../../core/api/api/user-management.service';
+import { PermissionCatalogManagementService } from '../../../../../../core/api/api/permission-catalog-management.service';
+import { MeService } from '../../../../../../core/api/api/me.service';
+import { AppManagementService } from '../../../../../../core/api/api/app-management.service';
 import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { TenantResponseStatusEnum } from '../../../../../core/api/model/tenant-response';
+import { TenantResponseStatusEnum } from '../../../../../../core/api/model/tenant-response';
 
 describe('TenantDetailComponent', () => {
   let component: TenantDetailComponent;

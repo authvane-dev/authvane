@@ -12,30 +12,30 @@ export const TENANT_ROUTES: Routes = [
   {
     path: 'login',
     loadComponent: () =>
-      import('../features/auth/tenant/login/tenant-login.component').then(
+      import('../features/tenant/auth/login/tenant-login.component').then(
         (m) => m.TenantLoginComponent,
       ),
   },
   {
     path: 'reset-password',
     loadComponent: () =>
-      import('../features/auth/tenant/reset-password/reset-password.component').then(
-        (m) => m.AppResetPasswordComponent,
-      ),
+      import(
+        '../features/tenant/auth/reset-password/reset-password.component'
+      ).then((m) => m.AppResetPasswordComponent),
   },
   {
     path: 'accept-invitation',
     loadComponent: () =>
-      import('../features/auth/tenant/accept-invitation/accept-invitation.component').then(
-        (m) => m.AppAcceptInvitationComponent,
-      ),
+      import(
+        '../features/tenant/auth/accept-invitation/accept-invitation.component'
+      ).then((m) => m.AppAcceptInvitationComponent),
   },
   {
     path: 'verify-email',
     loadComponent: () =>
-      import('../features/auth/tenant/verify-email/verify-email.component').then(
-        (m) => m.AppVerifyEmailComponent,
-      ),
+      import(
+        '../features/tenant/auth/verify-email/verify-email.component'
+      ).then((m) => m.AppVerifyEmailComponent),
   },
 
   // Tenant management portal (requires tenantManagerGuard)

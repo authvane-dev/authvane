@@ -1,26 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppDetailComponent } from './app-detail.component';
-import { AppManagementService } from '../../../../core/api/api/app-management.service';
-import { SigningKeysManagementService } from '../../../../core/api/api/signing-keys-management.service';
-import { AppManagerManagementService } from '../../../../core/api/api/app-manager-management.service';
-import { ClientManagementService } from '../../../../core/api/api/client-management.service';
-import { PermissionCatalogManagementService } from '../../../../core/api/api/permission-catalog-management.service';
-import { RoleTemplatesManagementService } from '../../../../core/api/api/role-templates-management.service';
-import { TenantManagementService } from '../../../../core/api/api/tenant-management.service';
+import { AppManagementService } from '../../../../../core/api/api/app-management.service';
+import { SigningKeysManagementService } from '../../../../../core/api/api/signing-keys-management.service';
+import { AppManagerManagementService } from '../../../../../core/api/api/app-manager-management.service';
+import { ClientManagementService } from '../../../../../core/api/api/client-management.service';
+import { PermissionCatalogManagementService } from '../../../../../core/api/api/permission-catalog-management.service';
+import { RoleTemplatesManagementService } from '../../../../../core/api/api/role-templates-management.service';
+import { TenantManagementService } from '../../../../../core/api/api/tenant-management.service';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AppResponseStatusEnum } from '../../../../core/api/model/app-response';
-import { ManagerResponseStatusEnum } from '../../../../core/api/model/manager-response';
+import { AppResponseStatusEnum } from '../../../../../core/api/model/app-response';
+import { ManagerResponseStatusEnum } from '../../../../../core/api/model/manager-response';
 import {
   ClientResponseClientTypeEnum,
   ClientResponseStatusEnum,
-} from '../../../../core/api/model/client-response';
-import { CreateClientRequestClientTypeEnum } from '../../../../core/api/model/create-client-request';
+} from '../../../../../core/api/model/client-response';
+import { CreateClientRequestClientTypeEnum } from '../../../../../core/api/model/create-client-request';
 import {
   PermissionResponse,
   PermissionResponseSourceEnum,
   PermissionResponseStatusEnum,
-} from '../../../../core/api/model/permission-response';
+} from '../../../../../core/api/model/permission-response';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('AppDetailComponent', () => {
