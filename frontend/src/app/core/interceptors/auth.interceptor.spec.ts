@@ -95,4 +95,34 @@ describe('authInterceptor', () => {
     // Single-flight: refresh was called
     expect(refreshCallCount).toBeGreaterThanOrEqual(1);
   });
+
+  it('should refresh platform token when refreshing on /api/v1/apps/{appId} route with platform session', () => {
+    // Platform access token is null initially after page refresh, but platform refresh token exists in store
+    sessionStore.setPlatformSession('expired-platform-token', 'valid-refresh-token');
+
+    vi.spyOn(authService, 'refreshPlatform').mockImplementation(() => {
+      sessionStore.setPlatformSession('new-refreshed-platform-token');
+      return of('new-refreshed-platform-token');
+    });
+    const refreshAppSpy = vi.spyOn(authService, 'refreshApp');
+
+    let responseData: unknown = null;
+    http.get('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000').subscribe((data) => {
+      responseData = data;
+    });
+
+    const initialReq = httpMock.expectOne('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000');
+    expect(initialReq.request.headers.get('Authorization')).toBe('Bearer expired-platform-token');
+
+    initialReq.flush({ message: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.refreshPlatform).toHaveBeenCalled();
+    expect(refreshAppSpy).not.toHaveBeenCalled();
+
+    const retryReq = httpMock.expectOne('/api/v1/apps/123e4567-e89b-12d3-a456-426614174000');
+    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new-refreshed-platform-token');
+    retryReq.flush({ id: '123e4567-e89b-12d3-a456-426614174000', name: 'Test App' });
+
+    expect(responseData).toEqual({ id: '123e4567-e89b-12d3-a456-426614174000', name: 'Test App' });
+  });
 });
