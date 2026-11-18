@@ -1,9 +1,9 @@
-package com.company.uaa.service.roletemplate;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
-import com.company.uaa.dto.roletemplate.RoleTemplateResponse;
-import com.company.uaa.dto.roletemplate.SetPermissionsRequest;
-import com.company.uaa.dto.roletemplate.UpdateRoleTemplateRequest;
+import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.RoleTemplateResponse;
+import com.company.uaa.dto.SetPermissionsRequest;
+import com.company.uaa.dto.UpdateRoleTemplateRequest;
 import com.company.uaa.model.BuiltInRoles;
 import java.util.List;
 import java.util.UUID;

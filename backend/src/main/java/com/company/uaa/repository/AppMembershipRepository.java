@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.AppMembership;
-import com.company.uaa.model.enums.AppMembershipStatus;
+import com.company.uaa.model.AppMembership;
+import com.company.uaa.model.AppMembershipStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

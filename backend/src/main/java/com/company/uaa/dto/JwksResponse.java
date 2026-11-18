@@ -1,4 +1,4 @@
-package com.company.uaa.dto.signingkey;
+package com.company.uaa.dto;
 
 import java.util.List;
 import lombok.AllArgsConstructor;

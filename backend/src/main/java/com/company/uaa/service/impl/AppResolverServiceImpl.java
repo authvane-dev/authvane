@@ -1,11 +1,11 @@
-package com.company.uaa.service.app.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.app.AppResolverService;
+import com.company.uaa.service.AppResolverService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

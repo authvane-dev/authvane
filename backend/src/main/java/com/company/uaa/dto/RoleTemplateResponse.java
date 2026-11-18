@@ -1,6 +1,5 @@
-package com.company.uaa.dto.roletemplate;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.permission.PermissionResponse;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;

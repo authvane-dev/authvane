@@ -1,7 +1,6 @@
-package com.company.uaa.dto.app;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.validation.ValidLinkBaseUrl;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.AppStatus;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

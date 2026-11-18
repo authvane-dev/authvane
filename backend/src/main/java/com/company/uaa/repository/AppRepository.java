@@ -1,6 +1,6 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.App;
+import com.company.uaa.model.App;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;

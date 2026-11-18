@@ -1,6 +1,6 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
-import com.company.uaa.model.enums.RevocationReason;
+import com.company.uaa.model.RevocationReason;
 import java.util.Optional;
 
 public interface SessionStateCheckerService {

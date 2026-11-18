@@ -1,14 +1,14 @@
-package com.company.uaa.service.client.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
 import com.company.uaa.repository.ClientRepository;
+import com.company.uaa.service.AuthenticatedClient;
+import com.company.uaa.service.ClientAuthenticatorService;
 import com.company.uaa.service.SecureTokenService;
-import com.company.uaa.service.client.AuthenticatedClient;
-import com.company.uaa.service.client.ClientAuthenticatorService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;

@@ -1,12 +1,12 @@
-package com.company.uaa.service.audit.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.dto.audit.AuditEventResponse;
-import com.company.uaa.dto.common.PagedResponse;
+import com.company.uaa.dto.AuditEventResponse;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.mapper.AuditEventMapper;
-import com.company.uaa.model.entity.AuditEvent;
+import com.company.uaa.model.AuditEvent;
 import com.company.uaa.repository.AuditEventRepository;
-import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.audit.AuditEventQueryService;
+import com.company.uaa.service.AppAccessGuardService;
+import com.company.uaa.service.AuditEventQueryService;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
 import java.util.ArrayList;

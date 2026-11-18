@@ -1,4 +1,4 @@
-package com.company.uaa.controller.access;
+package com.company.uaa.controller;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;

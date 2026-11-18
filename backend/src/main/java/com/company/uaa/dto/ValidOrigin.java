@@ -1,4 +1,4 @@
-package com.company.uaa.dto.validation;
+package com.company.uaa.dto;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

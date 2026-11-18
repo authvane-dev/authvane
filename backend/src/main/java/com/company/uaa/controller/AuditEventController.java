@@ -1,11 +1,9 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.audit.AuditEventResponse;
-import com.company.uaa.dto.common.PagedResponse;
-import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.audit.AuditEventQueryService;
+import com.company.uaa.dto.AuditEventResponse;
+import com.company.uaa.dto.PagedResponse;
+import com.company.uaa.service.AppAccessGuardService;
+import com.company.uaa.service.AuditEventQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;

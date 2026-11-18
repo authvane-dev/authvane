@@ -1,10 +1,10 @@
-package com.company.uaa.service.mail;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.company.uaa.model.entity.MailOutboxMessage;
-import com.company.uaa.model.enums.MailOutboxStatus;
+import com.company.uaa.model.MailOutboxMessage;
+import com.company.uaa.model.MailOutboxStatus;
 import com.company.uaa.repository.MailOutboxRepository;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;

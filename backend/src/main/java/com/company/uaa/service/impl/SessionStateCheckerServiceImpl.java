@@ -1,10 +1,9 @@
-package com.company.uaa.service.token.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.token.SessionStateCheckerService;
-import com.company.uaa.service.token.SessionSubject;
+import com.company.uaa.service.SessionStateCheckerService;
+import com.company.uaa.service.SessionSubject;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

@@ -1,4 +1,4 @@
-package com.company.uaa.controller.error;
+package com.company.uaa.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;

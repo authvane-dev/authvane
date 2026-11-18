@@ -1,10 +1,10 @@
-package com.company.uaa.service.permission.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.dto.service.RolePermissionsResponse;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.dto.RolePermissionsResponse;
 import com.company.uaa.repository.RoleRepository;
-import com.company.uaa.service.permission.RolePermissionResolverService;
+import com.company.uaa.service.RolePermissionResolverService;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

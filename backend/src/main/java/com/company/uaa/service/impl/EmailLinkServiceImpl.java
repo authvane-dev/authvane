@@ -1,7 +1,7 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.mail.EmailLinkService;
-import com.company.uaa.service.mail.EmailLinkType;
+import com.company.uaa.service.EmailLinkService;
+import com.company.uaa.service.EmailLinkType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 

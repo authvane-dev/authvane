@@ -1,8 +1,8 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.audit.AuditEventResponse;
-import com.company.uaa.dto.audit.CreateAuditEventRequest;
-import com.company.uaa.model.entity.AuditEvent;
+import com.company.uaa.dto.AuditEventResponse;
+import com.company.uaa.dto.CreateAuditEventRequest;
+import com.company.uaa.model.AuditEvent;
 import java.util.HashMap;
 import org.springframework.stereotype.Service;
 

@@ -1,7 +1,7 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.token.RefreshTokenResponse;
-import com.company.uaa.model.entity.RefreshToken;
+import com.company.uaa.dto.RefreshTokenResponse;
+import com.company.uaa.model.RefreshToken;
 import org.springframework.stereotype.Service;
 
 @Service

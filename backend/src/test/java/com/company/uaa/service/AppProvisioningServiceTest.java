@@ -1,11 +1,10 @@
-package com.company.uaa.service.app;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.support.IntegrationTest;
 import java.util.List;

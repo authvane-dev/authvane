@@ -1,15 +1,15 @@
-package com.company.uaa.service.token.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.User;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.IssuedAccessToken;
+import com.company.uaa.service.IssuerUriService;
+import com.company.uaa.service.SigningKeyService;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;

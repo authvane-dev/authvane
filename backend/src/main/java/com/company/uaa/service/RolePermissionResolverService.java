@@ -1,6 +1,6 @@
-package com.company.uaa.service.permission;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.service.RolePermissionsResponse;
+import com.company.uaa.dto.RolePermissionsResponse;
 import java.util.Collection;
 import java.util.UUID;
 

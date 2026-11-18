@@ -1,6 +1,6 @@
-package com.company.uaa.dto.token;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.model.VerificationTokenType;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;

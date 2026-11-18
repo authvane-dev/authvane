@@ -1,8 +1,8 @@
-package com.company.uaa.dto.permission;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.core.EndpointDefinition;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.model.EndpointDefinition;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

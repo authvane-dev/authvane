@@ -1,6 +1,6 @@
-package com.company.uaa.service.platform;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.platform.PlatformSignupRequest;
+import com.company.uaa.dto.PlatformSignupRequest;
 
 public interface PlatformSignupService {
     public void signup(PlatformSignupRequest request, String clientIp);

@@ -1,7 +1,7 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.signingkey.SigningKeyResponse;
-import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.dto.SigningKeyResponse;
+import com.company.uaa.model.SigningKey;
 import org.springframework.stereotype.Service;
 
 @Service

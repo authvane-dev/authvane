@@ -1,4 +1,4 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 public interface SigningKeyEncryptionUpgradeService {
     public int upgradeLegacyKeys();

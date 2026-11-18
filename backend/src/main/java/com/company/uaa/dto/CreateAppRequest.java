@@ -1,4 +1,4 @@
-package com.company.uaa.dto.app;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

@@ -1,11 +1,10 @@
-package com.company.uaa.service.user;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.common.PagedResponse;
-import com.company.uaa.dto.user.InviteUserRequest;
-import com.company.uaa.dto.user.UpdateUserRequest;
-import com.company.uaa.dto.user.UserDetailResponse;
-import com.company.uaa.dto.user.UserListItem;
-import com.company.uaa.service.access.TenantAccessLevel;
+import com.company.uaa.dto.InviteUserRequest;
+import com.company.uaa.dto.PagedResponse;
+import com.company.uaa.dto.UpdateUserRequest;
+import com.company.uaa.dto.UserDetailResponse;
+import com.company.uaa.dto.UserListItem;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 

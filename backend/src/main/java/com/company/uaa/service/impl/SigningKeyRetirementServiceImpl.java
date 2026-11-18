@@ -1,15 +1,14 @@
-package com.company.uaa.service.cleanup.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.cleanup.ScheduledJob;
-import com.company.uaa.service.cleanup.ScheduledJobLockService;
-import com.company.uaa.service.cleanup.SigningKeyRetirementService;
-import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.crypto.impl.SigningKeyServiceImpl;
-import com.company.uaa.service.support.AfterCommit;
+import com.company.uaa.service.AfterCommit;
+import com.company.uaa.service.ScheduledJob;
+import com.company.uaa.service.ScheduledJobLockService;
+import com.company.uaa.service.SigningKeyRetirementService;
+import com.company.uaa.service.SigningKeyService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -1,7 +1,5 @@
-package com.company.uaa.model.entity;
+package com.company.uaa.model;
 
-import com.company.uaa.model.core.BaseCreatedAtEntity;
-import com.company.uaa.model.enums.MailOutboxStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

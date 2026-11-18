@@ -1,7 +1,7 @@
-package com.company.uaa.dto.user;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

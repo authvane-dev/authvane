@@ -1,12 +1,12 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.controller.error.ProblemDetailsFactory;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.service.app.AppResolverService;
-import com.company.uaa.service.client.AuthenticatedClient;
-import com.company.uaa.service.client.ClientAuthenticatorService;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.controller.ProblemDetailsFactory;
+import com.company.uaa.model.App;
+import com.company.uaa.service.AppResolverService;
+import com.company.uaa.service.AuthenticatedClient;
+import com.company.uaa.service.ClientAuthenticatorService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

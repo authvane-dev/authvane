@@ -2,36 +2,36 @@ package com.company.uaa.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.dto.app.AppResponse;
-import com.company.uaa.dto.app.CreateAppRequest;
-import com.company.uaa.dto.app.UpdateAppRequest;
-import com.company.uaa.dto.appmanager.AppManagerResponse;
-import com.company.uaa.dto.appmanager.CreateAppManagerRequest;
-import com.company.uaa.dto.appmanager.InviteAppManagerRequest;
-import com.company.uaa.dto.audit.AuditEventResponse;
-import com.company.uaa.dto.audit.CreateAuditEventRequest;
-import com.company.uaa.dto.permission.CreatePermissionRequest;
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.role.CreateRoleRequest;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.tenant.CreateTenantRequest;
-import com.company.uaa.dto.tenant.TenantResponse;
-import com.company.uaa.dto.user.CreateUserRequest;
-import com.company.uaa.dto.user.UserResponse;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.AuditEvent;
-import com.company.uaa.model.entity.Permission;
-import com.company.uaa.model.entity.RefreshToken;
-import com.company.uaa.model.entity.Role;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.entity.UserRole;
-import com.company.uaa.model.entity.VerificationToken;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.RevocationReason;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.dto.AppManagerResponse;
+import com.company.uaa.dto.AppResponse;
+import com.company.uaa.dto.AuditEventResponse;
+import com.company.uaa.dto.CreateAppManagerRequest;
+import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.CreateAuditEventRequest;
+import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.CreateTenantRequest;
+import com.company.uaa.dto.CreateUserRequest;
+import com.company.uaa.dto.InviteAppManagerRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.TenantResponse;
+import com.company.uaa.dto.UpdateAppRequest;
+import com.company.uaa.dto.UserResponse;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.Permission;
+import com.company.uaa.model.RefreshToken;
+import com.company.uaa.model.RevocationReason;
+import com.company.uaa.model.Role;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserRole;
+import com.company.uaa.model.VerificationToken;
+import com.company.uaa.model.VerificationTokenType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -151,10 +151,8 @@ class MapperTests {
         App app = new App();
         app.setId(UUID.randomUUID());
 
-        List<com.company.uaa.model.core.EndpointDefinition> endpoints =
-                List.of(
-                        new com.company.uaa.model.core.EndpointDefinition(
-                                "GET", "/api/v1/invoices"));
+        List<com.company.uaa.model.EndpointDefinition> endpoints =
+                List.of(new com.company.uaa.model.EndpointDefinition("GET", "/api/v1/invoices"));
         CreatePermissionRequest req =
                 CreatePermissionRequest.builder()
                         .appId(app.getId())

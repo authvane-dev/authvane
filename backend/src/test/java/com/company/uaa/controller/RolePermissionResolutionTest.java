@@ -1,18 +1,18 @@
-package com.company.uaa.controller.service;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.client.CreateClientRequest;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.ClientType;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.model.*;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.ClientType;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.client.ClientManagementService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.ClientManagementService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

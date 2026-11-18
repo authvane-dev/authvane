@@ -1,17 +1,15 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.crypto.impl.SigningKeyServiceImpl;
+import com.company.uaa.service.impl.SigningKeyServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.nimbusds.jose.jwk.RSAKey;
 import java.nio.ByteBuffer;

@@ -1,18 +1,17 @@
-package com.company.uaa.service.tenant;
+package com.company.uaa.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.*;
+import com.company.uaa.model.AppManagerStatus;
 import com.company.uaa.model.BuiltInRoles;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
-import com.company.uaa.model.enums.TenantStatus;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
+import com.company.uaa.model.TenantStatus;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import java.util.List;
 import java.util.UUID;

@@ -1,6 +1,6 @@
-package com.company.uaa.dto.user;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.model.UserStatus;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
 import lombok.AllArgsConstructor;

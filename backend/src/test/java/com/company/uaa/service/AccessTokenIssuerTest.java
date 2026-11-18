@@ -1,11 +1,9 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.crypto.SigningKeyService;
 import com.company.uaa.support.IntegrationTest;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.RSAKey;

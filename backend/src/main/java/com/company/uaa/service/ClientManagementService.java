@@ -1,10 +1,10 @@
-package com.company.uaa.service.client;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.client.ClientCreatedResponse;
-import com.company.uaa.dto.client.ClientResponse;
-import com.company.uaa.dto.client.ClientSecretResponse;
-import com.company.uaa.dto.client.CreateClientRequest;
-import com.company.uaa.dto.client.UpdateClientRequest;
+import com.company.uaa.dto.ClientCreatedResponse;
+import com.company.uaa.dto.ClientResponse;
+import com.company.uaa.dto.ClientSecretResponse;
+import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.dto.UpdateClientRequest;
 import java.util.List;
 import java.util.UUID;
 

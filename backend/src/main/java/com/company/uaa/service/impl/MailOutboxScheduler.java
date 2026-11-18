@@ -1,6 +1,6 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.mail.MailOutboxDispatcherService;
+import com.company.uaa.service.MailOutboxDispatcherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -1,8 +1,8 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.mail.MailDeliveryService;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailTemplateService;
+import com.company.uaa.service.MailDeliveryService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailTemplateService;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;

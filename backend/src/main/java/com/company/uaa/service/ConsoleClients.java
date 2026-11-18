@@ -1,4 +1,4 @@
-package com.company.uaa.service.client;
+package com.company.uaa.service;
 
 public final class ConsoleClients {
 

@@ -1,10 +1,10 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.User;
 import com.nimbusds.jose.JOSEObjectType;
 import java.util.Collection;
 

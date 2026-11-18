@@ -1,4 +1,4 @@
-package com.company.uaa.dto.auth;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;

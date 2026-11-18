@@ -1,7 +1,7 @@
-package com.company.uaa.service.manager;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.manager.InviteManagerRequest;
-import com.company.uaa.dto.manager.ManagerResponse;
+import com.company.uaa.dto.InviteManagerRequest;
+import com.company.uaa.dto.ManagerResponse;
 import java.util.UUID;
 
 public interface AppManagerInvitationService {

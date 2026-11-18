@@ -1,7 +1,7 @@
-package com.company.uaa.service.token.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.service.IssuerUriService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

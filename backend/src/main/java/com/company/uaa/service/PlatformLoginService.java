@@ -1,7 +1,7 @@
-package com.company.uaa.service.platform;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.dto.platform.PlatformLoginRequest;
+import com.company.uaa.dto.PlatformLoginRequest;
+import com.company.uaa.dto.TokenResponse;
 
 public interface PlatformLoginService {
     public TokenResponse login(PlatformLoginRequest request, String clientIp);

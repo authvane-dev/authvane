@@ -1,18 +1,18 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.tenant.UpdateTenantRequest;
+import com.company.uaa.dto.UpdateTenantRequest;
+import com.company.uaa.model.*;
+import com.company.uaa.model.AppManagerStatus;
 import com.company.uaa.model.BuiltInRoles;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.model.UserStatus;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -38,8 +38,7 @@ class TenantManagerSelfAccessTest {
 
     @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired
-    private com.company.uaa.service.tenant.TenantProvisioningService tenantProvisioningService;
+    @Autowired private com.company.uaa.service.TenantProvisioningService tenantProvisioningService;
 
     @Autowired private TenantRepository tenantRepository;
 

@@ -1,7 +1,7 @@
-package com.company.uaa.service.cleanup.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.cleanup.ScheduledJob;
-import com.company.uaa.service.cleanup.ScheduledJobLockService;
+import com.company.uaa.service.ScheduledJob;
+import com.company.uaa.service.ScheduledJobLockService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;

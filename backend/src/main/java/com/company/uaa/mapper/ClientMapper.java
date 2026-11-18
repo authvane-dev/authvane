@@ -1,12 +1,12 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.client.ClientResponse;
-import com.company.uaa.dto.client.ClientSecretResponse;
-import com.company.uaa.dto.client.CreateClientRequest;
-import com.company.uaa.dto.client.UpdateClientRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.enums.ClientStatus;
+import com.company.uaa.dto.ClientResponse;
+import com.company.uaa.dto.ClientSecretResponse;
+import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.dto.UpdateClientRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
 import java.util.ArrayList;
 import org.springframework.stereotype.Service;
 

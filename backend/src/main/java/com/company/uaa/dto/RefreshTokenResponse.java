@@ -1,6 +1,6 @@
-package com.company.uaa.dto.token;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.RevocationReason;
+import com.company.uaa.model.RevocationReason;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;

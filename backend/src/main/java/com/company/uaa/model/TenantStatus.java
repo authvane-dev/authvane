@@ -1,4 +1,4 @@
-package com.company.uaa.model.enums;
+package com.company.uaa.model;
 
 public enum TenantStatus {
     ACTIVE,

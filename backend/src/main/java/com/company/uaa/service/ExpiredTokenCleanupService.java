@@ -1,4 +1,4 @@
-package com.company.uaa.service.cleanup;
+package com.company.uaa.service;
 
 import java.time.Instant;
 

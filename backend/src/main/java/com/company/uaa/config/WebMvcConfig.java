@@ -1,6 +1,6 @@
 package com.company.uaa.config;
 
-import com.company.uaa.controller.access.AccessRuleInterceptor;
+import com.company.uaa.controller.AccessRuleInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;

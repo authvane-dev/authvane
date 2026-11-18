@@ -1,6 +1,5 @@
-package com.company.uaa.dto.client;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.validation.ValidOrigin;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.AllArgsConstructor;

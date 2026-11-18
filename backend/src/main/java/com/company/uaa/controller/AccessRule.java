@@ -1,4 +1,4 @@
-package com.company.uaa.controller.access;
+package com.company.uaa.controller;
 
 public enum AccessRule {
     /** Any authenticated principal. Spring Security already enforces authentication. */

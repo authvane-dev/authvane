@@ -1,19 +1,18 @@
-package com.company.uaa.controller.auth;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRefreshRequest;
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRefreshRequest;
+import com.company.uaa.dto.TokenResponse;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.AppProvisioningService;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.tenant.TenantProvisioningService;
+import com.company.uaa.service.TenantProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;

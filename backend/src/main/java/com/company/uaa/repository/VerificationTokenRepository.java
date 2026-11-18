@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.VerificationToken;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.model.VerificationToken;
+import com.company.uaa.model.VerificationTokenType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

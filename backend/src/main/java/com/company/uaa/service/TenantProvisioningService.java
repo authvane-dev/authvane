@@ -1,6 +1,6 @@
-package com.company.uaa.service.tenant;
+package com.company.uaa.service;
 
-import com.company.uaa.model.entity.Tenant;
+import com.company.uaa.model.Tenant;
 import java.util.UUID;
 
 public interface TenantProvisioningService {

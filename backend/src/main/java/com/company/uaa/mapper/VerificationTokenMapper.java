@@ -1,7 +1,7 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.token.VerificationTokenResponse;
-import com.company.uaa.model.entity.VerificationToken;
+import com.company.uaa.dto.VerificationTokenResponse;
+import com.company.uaa.model.VerificationToken;
 import org.springframework.stereotype.Service;
 
 @Service

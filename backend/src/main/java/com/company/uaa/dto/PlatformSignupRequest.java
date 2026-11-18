@@ -1,6 +1,5 @@
-package com.company.uaa.dto.platform;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

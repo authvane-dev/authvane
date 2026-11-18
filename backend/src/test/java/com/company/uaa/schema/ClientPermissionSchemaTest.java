@@ -2,16 +2,16 @@ package com.company.uaa.schema;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.entity.Permission;
-import com.company.uaa.model.entity.RoleTemplate;
-import com.company.uaa.model.entity.RoleTemplatePermission;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
+import com.company.uaa.model.Permission;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
+import com.company.uaa.model.RoleTemplate;
+import com.company.uaa.model.RoleTemplatePermission;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.repository.PermissionRepository;

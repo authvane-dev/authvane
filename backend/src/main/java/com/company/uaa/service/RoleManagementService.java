@@ -1,8 +1,8 @@
-package com.company.uaa.service.role;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.role.CreateRoleRequest;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.role.UpdateRoleRequest;
+import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.UpdateRoleRequest;
 import java.util.List;
 import java.util.UUID;
 

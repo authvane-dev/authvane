@@ -1,10 +1,8 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
-import com.company.uaa.dto.tenant.TenantManagerResponse;
-import com.company.uaa.service.tenant.TenantManagerService;
+import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.TenantManagerResponse;
+import com.company.uaa.service.TenantManagerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -1,9 +1,9 @@
-package com.company.uaa.service.app;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.app.AppResponse;
-import com.company.uaa.dto.app.AppSummaryResponse;
-import com.company.uaa.dto.app.CreateAppRequest;
-import com.company.uaa.dto.app.UpdateAppRequest;
+import com.company.uaa.dto.AppResponse;
+import com.company.uaa.dto.AppSummaryResponse;
+import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.UpdateAppRequest;
 import java.util.List;
 import java.util.UUID;
 

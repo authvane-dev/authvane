@@ -1,6 +1,6 @@
-package com.company.uaa.service.app;
+package com.company.uaa.service;
 
-import com.company.uaa.model.entity.App;
+import com.company.uaa.model.App;
 import java.util.UUID;
 
 public interface AppProvisioningService {

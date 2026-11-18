@@ -1,16 +1,16 @@
-package com.company.uaa.service.crypto.impl;
+package com.company.uaa.service.impl;
 
+import com.company.uaa.model.App;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.model.AuditTargetType;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.AuditEventType;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
+import com.company.uaa.service.AfterCommit;
 import com.company.uaa.service.AuditEventService;
-import com.company.uaa.service.crypto.KeyEncryptionService;
-import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.support.AfterCommit;
+import com.company.uaa.service.KeyEncryptionService;
+import com.company.uaa.service.SigningKeyService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.nimbusds.jose.JWSAlgorithm;

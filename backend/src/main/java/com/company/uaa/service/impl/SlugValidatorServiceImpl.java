@@ -1,8 +1,8 @@
-package com.company.uaa.service.app.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.service.app.SlugValidatorService;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.service.SlugValidatorService;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;

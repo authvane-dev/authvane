@@ -1,4 +1,4 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -6,15 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.client.ConsoleClients;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
-import com.company.uaa.service.token.RefreshTokenService;
-import com.company.uaa.service.token.SessionSubject;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.ConsoleClients;
+import com.company.uaa.service.IssuedAccessToken;
+import com.company.uaa.service.RefreshTokenService;
+import com.company.uaa.service.SessionSubject;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;

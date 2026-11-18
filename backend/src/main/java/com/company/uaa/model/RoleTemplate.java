@@ -1,6 +1,5 @@
-package com.company.uaa.model.entity;
+package com.company.uaa.model;
 
-import com.company.uaa.model.core.BaseAuditableEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,6 +1,6 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
-import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.model.SigningKey;
 import com.nimbusds.jose.jwk.RSAKey;
 import java.util.List;
 import java.util.UUID;

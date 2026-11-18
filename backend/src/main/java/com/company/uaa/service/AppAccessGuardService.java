@@ -1,7 +1,7 @@
-package com.company.uaa.service.access;
+package com.company.uaa.service;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.model.entity.AppMembership;
+import com.company.uaa.model.AppMembership;
 import java.util.UUID;
 
 public interface AppAccessGuardService {

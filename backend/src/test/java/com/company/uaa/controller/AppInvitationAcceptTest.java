@@ -1,4 +1,4 @@
-package com.company.uaa.controller.auth;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -6,27 +6,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.common.AcceptInvitationRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.dto.AcceptInvitationRequest;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.repository.UserRepository;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailService;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.user.UserInvitationService;
+import com.company.uaa.service.TenantProvisioningService;
+import com.company.uaa.service.UserInvitationService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -285,12 +285,12 @@ class AppInvitationAcceptTest {
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());
 
-        List<com.company.uaa.model.entity.AuditEvent> events = auditEventRepository.findAll();
+        List<com.company.uaa.model.AuditEvent> events = auditEventRepository.findAll();
         boolean found =
                 events.stream()
                         .anyMatch(
                                 e ->
-                                        com.company.uaa.model.enums.AuditEventType
+                                        com.company.uaa.model.AuditEventType
                                                         .USER_INVITATION_ACCEPTED
                                                         .name()
                                                         .equals(e.getEventType())

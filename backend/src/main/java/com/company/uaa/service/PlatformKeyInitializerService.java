@@ -1,4 +1,4 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 import org.springframework.boot.ApplicationArguments;
 

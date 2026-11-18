@@ -1,6 +1,6 @@
-package com.company.uaa.service.platform;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.common.AcceptInvitationRequest;
+import com.company.uaa.dto.AcceptInvitationRequest;
 
 public interface PlatformAccountService {
     public void acceptInvitation(AcceptInvitationRequest request);

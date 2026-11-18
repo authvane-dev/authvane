@@ -1,12 +1,12 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.MailOutboxMessage;
-import com.company.uaa.model.enums.MailOutboxStatus;
+import com.company.uaa.model.MailOutboxMessage;
+import com.company.uaa.model.MailOutboxStatus;
 import com.company.uaa.repository.MailOutboxRepository;
-import com.company.uaa.service.mail.MailDeliveryService;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailOutboxDispatcherService;
-import com.company.uaa.service.mail.MailOutboxPayloadService;
+import com.company.uaa.service.MailDeliveryService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailOutboxDispatcherService;
+import com.company.uaa.service.MailOutboxPayloadService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

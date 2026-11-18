@@ -1,16 +1,13 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.AuditEventService;
-import com.company.uaa.service.SecureTokenService;
-import com.company.uaa.service.token.impl.RefreshTokenServiceImpl;
+import com.company.uaa.service.impl.RefreshTokenServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import java.time.Duration;

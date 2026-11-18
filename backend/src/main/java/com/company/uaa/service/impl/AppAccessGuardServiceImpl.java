@@ -1,12 +1,12 @@
-package com.company.uaa.service.access.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.AppMembership;
-import com.company.uaa.model.enums.AppMembershipStatus;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.AppMembership;
+import com.company.uaa.model.AppMembershipStatus;
 import com.company.uaa.repository.AppMembershipRepository;
-import com.company.uaa.service.access.AppAccessGuardService;
+import com.company.uaa.service.AppAccessGuardService;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

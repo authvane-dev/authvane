@@ -4,10 +4,10 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.SigningKeyService;
 import com.company.uaa.support.IntegrationTest;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

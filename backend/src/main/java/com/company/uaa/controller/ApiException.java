@@ -1,4 +1,4 @@
-package com.company.uaa.controller.error;
+package com.company.uaa.controller;
 
 import java.util.Collections;
 import java.util.Map;

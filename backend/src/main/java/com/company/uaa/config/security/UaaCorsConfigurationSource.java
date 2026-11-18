@@ -1,10 +1,10 @@
 package com.company.uaa.config.security;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.client.AllowedOriginsCacheService;
+import com.company.uaa.service.AllowedOriginsCacheService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import lombok.RequiredArgsConstructor;

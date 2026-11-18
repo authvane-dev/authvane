@@ -1,7 +1,7 @@
-package com.company.uaa.service.crypto.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.service.crypto.KeyEncryptionService;
+import com.company.uaa.service.KeyEncryptionService;
 import jakarta.annotation.PostConstruct;
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;

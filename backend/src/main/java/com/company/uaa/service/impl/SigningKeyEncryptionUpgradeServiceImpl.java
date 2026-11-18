@@ -1,9 +1,9 @@
-package com.company.uaa.service.crypto.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.model.SigningKey;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.crypto.KeyEncryptionService;
-import com.company.uaa.service.crypto.SigningKeyEncryptionUpgradeService;
+import com.company.uaa.service.KeyEncryptionService;
+import com.company.uaa.service.SigningKeyEncryptionUpgradeService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

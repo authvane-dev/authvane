@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.company.uaa.model.core;
+package com.company.uaa.model;
 
 import java.io.Serializable;
 import lombok.AllArgsConstructor;

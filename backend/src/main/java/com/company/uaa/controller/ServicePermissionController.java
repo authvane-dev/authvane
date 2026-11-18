@@ -1,11 +1,11 @@
-package com.company.uaa.controller.service;
+package com.company.uaa.controller;
 
 import com.company.uaa.config.security.ServiceClientPrincipal;
-import com.company.uaa.dto.service.PermissionSyncRequest;
-import com.company.uaa.dto.service.PermissionSyncResponse;
-import com.company.uaa.dto.service.RolePermissionsResponse;
-import com.company.uaa.service.permission.PermissionSyncService;
-import com.company.uaa.service.permission.RolePermissionResolverService;
+import com.company.uaa.dto.PermissionSyncRequest;
+import com.company.uaa.dto.PermissionSyncResponse;
+import com.company.uaa.dto.RolePermissionsResponse;
+import com.company.uaa.service.PermissionSyncService;
+import com.company.uaa.service.RolePermissionResolverService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

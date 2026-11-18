@@ -1,6 +1,6 @@
-package com.company.uaa.dto.app;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.AppStatus;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

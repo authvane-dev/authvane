@@ -1,4 +1,4 @@
-package com.company.uaa.service.user;
+package com.company.uaa.service;
 
 import java.util.UUID;
 

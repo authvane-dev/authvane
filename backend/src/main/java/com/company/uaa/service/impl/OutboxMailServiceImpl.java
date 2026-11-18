@@ -1,11 +1,11 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.MailOutboxMessage;
-import com.company.uaa.model.enums.MailOutboxStatus;
+import com.company.uaa.model.MailOutboxMessage;
+import com.company.uaa.model.MailOutboxStatus;
 import com.company.uaa.repository.MailOutboxRepository;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailOutboxPayloadService;
-import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailOutboxPayloadService;
+import com.company.uaa.service.MailService;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

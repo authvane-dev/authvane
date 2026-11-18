@@ -1,4 +1,4 @@
-package com.company.uaa.service.support;
+package com.company.uaa.service;
 
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;

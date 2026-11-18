@@ -1,11 +1,9 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.signingkey.SigningKeyResponse;
-import com.company.uaa.model.entity.SigningKey;
+import com.company.uaa.dto.SigningKeyResponse;
+import com.company.uaa.model.SigningKey;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.SigningKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;

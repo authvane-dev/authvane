@@ -1,6 +1,6 @@
-package com.company.uaa.dto.tenant;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.TenantStatus;
+import com.company.uaa.model.TenantStatus;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;

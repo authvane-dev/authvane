@@ -1,6 +1,6 @@
-package com.company.uaa.dto.manager;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.AppMembershipStatus;
+import com.company.uaa.model.AppMembershipStatus;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Builder;
