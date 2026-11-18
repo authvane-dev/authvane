@@ -34,10 +34,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Slf4j
 @Service
@@ -55,8 +57,8 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final AuditEventService auditEventService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public TokenResponse login(
             String appSlug,
             AppLoginRequest request,
@@ -89,7 +91,36 @@ public class AppLoginServiceImpl implements AppLoginService {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
 
-        User user = userOpt.get();
+        UUID userId = userOpt.get().getId();
+        return transactionTemplate.execute(
+                status ->
+                        startUserSession(
+                                appSlug,
+                                app,
+                                authClient,
+                                userId,
+                                storedHash,
+                                normalizedEmail,
+                                ipKey));
+    }
+
+    private TokenResponse startUserSession(
+            String appSlug,
+            App app,
+            AuthenticatedClient authClient,
+            UUID userId,
+            String verifiedHash,
+            String normalizedEmail,
+            String ipKey) {
+        User user =
+                userRepository
+                        .findById(userId)
+                        .filter(u -> verifiedHash.equals(u.getPasswordHash()))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CREDENTIALS,
+                                                "Invalid email or password"));
 
         if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
             throw new ApiException(
