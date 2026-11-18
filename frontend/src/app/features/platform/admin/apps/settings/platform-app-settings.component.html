@@ -18,11 +18,11 @@
 
     <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1">
+        <div hlmFormField>
           <label hlmLabel for="app-name">Application Name</label>
           <input hlmInput id="app-name" type="text" formControlName="name" class="w-full" />
         </div>
-        <div class="space-y-1">
+        <div hlmFormField>
           <label hlmLabel for="app-slug">Slug (immutable)</label>
           <input
             hlmInput
@@ -35,7 +35,7 @@
         </div>
       </div>
 
-      <div class="space-y-1">
+      <div hlmFormField>
         <label hlmLabel for="app-description">Description</label>
         <input
           hlmInput
@@ -54,7 +54,7 @@
         </p>
 
         <div class="space-y-3">
-          <div class="space-y-1">
+          <div hlmFormField>
             <label hlmLabel for="verify-email-url">Email Verification URL</label>
             <input
               hlmInput
@@ -64,7 +64,7 @@
               class="w-full"
             />
           </div>
-          <div class="space-y-1">
+          <div hlmFormField>
             <label hlmLabel for="reset-password-url">Password Reset URL</label>
             <input
               hlmInput
@@ -74,7 +74,7 @@
               class="w-full"
             />
           </div>
-          <div class="space-y-1">
+          <div hlmFormField>
             <label hlmLabel for="accept-invitation-url">Accept Invitation URL</label>
             <input
               hlmInput

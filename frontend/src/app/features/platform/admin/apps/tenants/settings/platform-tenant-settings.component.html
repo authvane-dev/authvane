@@ -1,7 +1,7 @@
 <div class="space-y-6">
   <div>
-    <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Tenant Settings</h2>
-    <p class="text-sm text-neutral-500">
+    <h2 class="text-lg font-semibold text-foreground">Tenant Settings</h2>
+    <p class="text-sm text-muted-foreground">
       Configure tenant details, default roles, and tenant status.
     </p>
   </div>
@@ -15,12 +15,12 @@
   }
 
   <!-- General Settings Form -->
-  <app-card>
+  <section hlmCard class="p-6">
     <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="space-y-4">
-      <div class="space-y-1">
-        <label appLabel for="tenant-name">Tenant Name</label>
+      <div hlmFormField>
+        <label hlmLabel for="tenant-name">Tenant Name</label>
         <input
-          appInput
+          hlmInput
           id="tenant-name"
           type="text"
           formControlName="name"
@@ -29,13 +29,9 @@
         />
       </div>
 
-      <div class="space-y-1">
-        <label appLabel for="default-role">Default Role for New Users</label>
-        <select
-          id="default-role"
-          formControlName="defaultRoleId"
-          class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
-        >
+      <div hlmFormField>
+        <label hlmLabel for="default-role">Default Role for New Users</label>
+        <select hlmInput id="default-role" formControlName="defaultRoleId" class="w-full">
           <option [ngValue]="null">No default role</option>
           @for (role of selectableRoles; track role.id) {
             <option [value]="role.id">{{ role.name }}</option>
@@ -51,49 +47,42 @@
           type="checkbox"
           id="self-registration"
           formControlName="selfRegistrationEnabled"
-          class="rounded border-input text-primary focus:ring-primary"
+          class="h-4 w-4 accent-primary"
         />
-        <label appLabel for="self-registration" class="cursor-pointer text-sm font-normal">
+        <label hlmLabel for="self-registration" class="cursor-pointer">
           Allow users to self-register into this tenant
         </label>
       </div>
 
       <div class="flex justify-end pt-4">
-        <button
-          type="submit"
-          appButton
-          variant="default"
-          [disabled]="isSaving() || settingsForm.invalid"
-        >
+        <button type="submit" hlmBtn [disabled]="isSaving() || settingsForm.invalid">
           {{ isSaving() ? 'Saving...' : 'Save Settings' }}
         </button>
       </div>
     </form>
-  </app-card>
+  </section>
 
   <!-- Tenant Status Section -->
-  <app-card>
+  <section hlmCard class="p-6">
     <div class="space-y-4">
       <div>
-        <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-          Tenant Status
-        </h3>
-        <p class="text-sm text-neutral-500">
+        <h3 class="text-base font-semibold text-foreground">Tenant Status</h3>
+        <p class="text-sm text-muted-foreground">
           Manage lifecycle and operational status of this tenant.
         </p>
       </div>
 
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div class="font-medium text-neutral-900 dark:text-neutral-100">
+          <div class="font-medium text-foreground">
             Current Status: {{ store.tenant()?.status }}
           </div>
           @if (store.tenant()?.status === 'ACTIVE') {
-            <p class="text-xs text-neutral-500">
+            <p class="text-xs text-muted-foreground">
               Users can sign in and access the application. Disable the tenant before deleting it.
             </p>
           } @else {
-            <p class="text-xs text-neutral-500">
+            <p class="text-xs text-muted-foreground">
               Tenant is inactive. Users cannot sign in. You can re-enable or permanently delete it.
             </p>
           }
@@ -103,7 +92,7 @@
           @if (store.tenant()?.status === 'ACTIVE') {
             <button
               type="button"
-              appButton
+              hlmBtn
               variant="destructive"
               size="sm"
               [disabled]="isActionLoading()"
@@ -114,8 +103,7 @@
           } @else {
             <button
               type="button"
-              appButton
-              variant="default"
+              hlmBtn
               size="sm"
               [disabled]="isActionLoading()"
               (click)="confirmEnableOpen.set(true)"
@@ -124,7 +112,7 @@
             </button>
             <button
               type="button"
-              appButton
+              hlmBtn
               variant="destructive"
               size="sm"
               [disabled]="isActionLoading()"
@@ -136,7 +124,7 @@
         </div>
       </div>
     </div>
-  </app-card>
+  </section>
 
   <!-- Confirm Dialogs -->
   <app-confirm-dialog

@@ -1,5 +1,4 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
@@ -9,6 +8,13 @@ import {
   ButtonDirective,
   CardComponent,
   InputDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { PermissionResponse } from '../../../../../core/api/model/models';
@@ -24,12 +30,17 @@ export interface GroupedPermissionList {
   selector: 'app-platform-app-permissions',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     CardComponent,
     ButtonDirective,
     BadgeDirective,
     InputDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
     ConfirmDialogComponent,
     PermissionFormDialogComponent,
   ],
@@ -39,6 +50,7 @@ export class PlatformAppPermissionsComponent {
   readonly store = inject(AppDetailStore);
   private appService = inject(PlatformAppService);
   private toast = inject(ToastService);
+  protected readonly statusBadgeVariant = statusBadgeVariant;
 
   permissions = signal<PermissionResponse[]>([]);
   loading = signal<boolean>(false);

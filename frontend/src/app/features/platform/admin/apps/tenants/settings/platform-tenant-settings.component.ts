@@ -1,5 +1,4 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TenantDetailStore } from '../tenant-detail.store';
@@ -10,6 +9,7 @@ import {
   CardComponent,
   InputDirective,
   LabelDirective,
+  FormFieldComponent,
 } from '../../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
@@ -19,12 +19,12 @@ import { RoleResponse } from '../../../../../../core/api/model/models';
   selector: 'app-platform-tenant-settings',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     CardComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
+    FormFieldComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-tenant-settings.component.html',

@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MeService, PermissionCatalogManagementService, RoleManagementService } from '../../core/api/api/api';
+import {
+  MeService,
+  PermissionCatalogManagementService,
+  RoleManagementService,
+} from '../../core/api/api/api';
 import {
   CreateRoleRequest,
   MeResponse,

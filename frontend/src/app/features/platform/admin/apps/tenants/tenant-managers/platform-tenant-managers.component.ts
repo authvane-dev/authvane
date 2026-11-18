@@ -1,5 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantDetailStore } from '../tenant-detail.store';
 import { PlatformTenantService } from '../../../../../../services/platform';
@@ -11,6 +11,13 @@ import {
   LabelDirective,
   DialogComponent,
   BadgeDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  FormFieldComponent,
   statusBadgeVariant,
 } from '../../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -21,7 +28,6 @@ import { TenantManagerResponse } from '../../../../../../core/api/model/models';
   selector: 'app-platform-tenant-managers',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     ReactiveFormsModule,
     CardComponent,
@@ -30,6 +36,13 @@ import { TenantManagerResponse } from '../../../../../../core/api/model/models';
     LabelDirective,
     DialogComponent,
     BadgeDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    FormFieldComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-tenant-managers.component.html',

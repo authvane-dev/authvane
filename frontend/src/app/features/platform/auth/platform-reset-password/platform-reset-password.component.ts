@@ -1,17 +1,32 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+  FormErrorComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-reset-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+    FormErrorComponent,
+  ],
   templateUrl: './platform-reset-password.component.html',
-  styleUrl: './platform-reset-password.component.css',
 })
 export class PlatformResetPasswordComponent implements OnInit {
   private fb = inject(FormBuilder);

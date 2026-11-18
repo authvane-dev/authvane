@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TenantRoleService } from '../../../../services/tenant';
 import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
@@ -7,22 +6,41 @@ import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dia
 import { PermissionPickerComponent } from '../../../../shared/components/permission-picker/permission-picker.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  BadgeDirective,
+  DialogComponent,
+  ToastService,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-roles-list',
   standalone: true,
   imports: [
-    CommonModule,
     TenantRoleDialogComponent,
     PermissionPickerComponent,
     ConfirmDialogComponent,
+    DialogComponent,
+    ButtonDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    BadgeDirective,
   ],
   templateUrl: './tenant-roles-list.component.html',
-  styleUrl: './tenant-roles-list.component.css',
 })
 export class TenantRolesListComponent implements OnInit {
   private tenantRoleService = inject(TenantRoleService);
-  private route = inject(ActivatedRoute);
+  private toast = inject(ToastService);
 
   readonly appId = input<string | undefined>(undefined);
   readonly tenantId = input<string | undefined>(undefined);
@@ -35,7 +53,6 @@ export class TenantRolesListComponent implements OnInit {
 
   loading = signal<boolean>(true);
   catalogLoading = signal<boolean>(false);
-  successMessage = signal<string | null>(null);
   errorMessage = signal<string | null>(null);
   permissionActionError = signal<string | null>(null);
 
@@ -99,7 +116,10 @@ export class TenantRolesListComponent implements OnInit {
 
   onRoleSaved(): void {
     this.showRoleModal.set(false);
-    this.successMessage.set('Role saved successfully.');
+    this.toast.show({
+      variant: 'success',
+      description: 'Role saved successfully.',
+    });
     this.loadRoles();
   }
 
@@ -195,7 +215,10 @@ export class TenantRolesListComponent implements OnInit {
         next: () => {
           this.confirmDeleteOpen.set(false);
           this.roleToDelete.set(null);
-          this.successMessage.set(`Role ${role.name} deleted successfully.`);
+          this.toast.show({
+            variant: 'success',
+            description: `Role ${role.name} deleted successfully.`,
+          });
           this.loadRoles();
         },
         error: (err) => {

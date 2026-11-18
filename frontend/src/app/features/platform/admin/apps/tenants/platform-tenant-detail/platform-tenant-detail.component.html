@@ -1,18 +1,13 @@
 <div class="space-y-6">
   <!-- Breadcrumb -->
-  <nav class="flex items-center text-sm text-neutral-500">
-    <a routerLink="/admin/apps" class="hover:text-neutral-700 dark:hover:text-neutral-300">
-      Applications
-    </a>
-    <span class="mx-2 text-neutral-400">/</span>
-    <a
-      [routerLink]="['/admin/apps', appId(), 'tenants']"
-      class="hover:text-neutral-700 dark:hover:text-neutral-300"
-    >
+  <nav class="flex items-center text-sm text-muted-foreground">
+    <a routerLink="/admin/apps" class="hover:text-foreground"> Applications </a>
+    <span class="mx-2 text-muted-foreground">/</span>
+    <a [routerLink]="['/admin/apps', appId(), 'tenants']" class="hover:text-foreground">
       {{ store.app()?.name || 'Application' }}
     </a>
-    <span class="mx-2 text-neutral-400">/</span>
-    <span class="font-medium text-neutral-900 dark:text-neutral-100">
+    <span class="mx-2 text-muted-foreground">/</span>
+    <span class="font-medium text-foreground">
       {{ store.tenant()?.name || 'Tenant Details' }}
     </span>
   </nav>
@@ -20,18 +15,20 @@
   <!-- Header -->
   <div>
     <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
+      <h1 class="text-2xl font-bold tracking-tight text-foreground">
         {{ store.tenant()?.name || 'Loading...' }}
       </h1>
       @if (store.tenant()) {
-        <span appBadge [variant]="statusBadgeVariant(store.tenant()?.status)">
+        <span hlmBadge [variant]="statusBadgeVariant(store.tenant()?.status)">
           {{ store.tenant()?.status }}
         </span>
-        <span class="font-mono text-xs text-neutral-500"> slug: {{ store.tenant()?.slug }} </span>
+        <span class="font-mono text-xs text-muted-foreground">
+          slug: {{ store.tenant()?.slug }}
+        </span>
       }
     </div>
     @if (store.error()) {
-      <div class="mt-2 text-sm text-danger-600 dark:text-danger-400">
+      <div class="mt-2 text-sm text-destructive">
         {{ store.error() }}
       </div>
     }
@@ -45,8 +42,8 @@
         @for (section of sections; track section.path) {
           <a
             [routerLink]="section.path"
-            routerLinkActive="bg-neutral-100 text-neutral-900 font-semibold dark:bg-neutral-800 dark:text-neutral-50"
-            class="flex items-center rounded-md px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/50 dark:hover:text-neutral-200"
+            routerLinkActive="bg-accent text-accent-foreground font-semibold"
+            class="flex items-center rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
           >
             {{ section.label }}
           </a>

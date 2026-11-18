@@ -1,11 +1,10 @@
 import { Component, input, model, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ButtonDirective, DialogComponent } from '../../../../../shared/ui';
+import { ButtonDirective, DialogComponent, InputDirective } from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-client-secret-dialog',
   standalone: true,
-  imports: [CommonModule, DialogComponent, ButtonDirective],
+  imports: [DialogComponent, ButtonDirective, InputDirective],
   templateUrl: './client-secret-dialog.component.html',
 })
 export class ClientSecretDialogComponent {

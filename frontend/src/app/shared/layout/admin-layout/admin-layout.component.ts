@@ -1,17 +1,23 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { PlatformAuthService } from '../../../services/platform';
 import { MeService } from '../../../core/api/api/me.service';
 import { MeResponse } from '../../../core/api/model/models';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
+import { ButtonDirective, BadgeDirective } from '../../ui';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ThemeToggleComponent,
+    ButtonDirective,
+    BadgeDirective,
+  ],
   templateUrl: './admin-layout.component.html',
-  styleUrl: './admin-layout.component.css',
 })
 export class AdminLayoutComponent implements OnInit {
   private platformAuthService = inject(PlatformAuthService);

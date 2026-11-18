@@ -1,5 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
@@ -7,6 +7,12 @@ import {
   BadgeDirective,
   ButtonDirective,
   CardComponent,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -17,11 +23,16 @@ import { ConfirmDialogComponent } from '../../../../../shared/components/confirm
   selector: 'app-platform-app-signing-keys',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     CardComponent,
     ButtonDirective,
     BadgeDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-app-signing-keys.component.html',

@@ -1,19 +1,47 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/models';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  BadgeDirective,
+  DialogComponent,
+  FormFieldComponent,
+  statusBadgeVariant,
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-app-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    BadgeDirective,
+    DialogComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-app-list.component.html',
-  styleUrl: './platform-app-list.component.css',
 })
 export class PlatformAppListComponent implements OnInit {
+  protected readonly statusBadgeVariant = statusBadgeVariant;
   private platformAppService = inject(PlatformAppService);
   private router = inject(Router);
   private fb = inject(FormBuilder);

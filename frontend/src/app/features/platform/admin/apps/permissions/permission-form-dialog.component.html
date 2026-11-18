@@ -5,21 +5,27 @@
         {{ mode() === 'create' ? 'Create Permission' : 'Edit Permission' }}
       </h2>
       <p class="text-sm text-muted-foreground">
-        {{ mode() === 'create' ? 'Define a new permission to control access in this application.' : 'Update permission details.' }}
+        {{
+          mode() === 'create'
+            ? 'Define a new permission to control access in this application.'
+            : 'Update permission details.'
+        }}
       </p>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
       @if (errorMessage()) {
-        <div class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+        <div
+          class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           {{ errorMessage() }}
         </div>
       }
 
-      <div class="space-y-1">
-        <label appLabel for="perm-name">Permission Name</label>
+      <div hlmFormField>
+        <label hlmLabel for="perm-name">Permission Name</label>
         <input
-          appInput
+          hlmInput
           id="perm-name"
           type="text"
           formControlName="name"
@@ -31,10 +37,10 @@
         </p>
       </div>
 
-      <div class="space-y-1">
-        <label appLabel for="perm-group">Group Name</label>
+      <div hlmFormField>
+        <label hlmLabel for="perm-group">Group Name</label>
         <input
-          appInput
+          hlmInput
           id="perm-group"
           type="text"
           formControlName="groupName"
@@ -43,34 +49,30 @@
         />
       </div>
 
-      <div class="space-y-1">
-        <label appLabel for="perm-desc">Description (Optional)</label>
+      <div hlmFormField>
+        <label hlmLabel for="perm-desc">Description (Optional)</label>
         <textarea
+          hlmInput
           id="perm-desc"
           formControlName="description"
           rows="2"
           placeholder="Allows reading documents"
-          class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+          class="w-full text-sm"
         ></textarea>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
         <button
           type="button"
-          appButton
+          hlmBtn
           variant="outline"
           (click)="open.set(false)"
           [disabled]="busy()"
         >
           Cancel
         </button>
-        <button
-          type="submit"
-          appButton
-          variant="default"
-          [disabled]="busy() || form.invalid"
-        >
-          {{ busy() ? 'Saving...' : (mode() === 'create' ? 'Create Permission' : 'Save Changes') }}
+        <button type="submit" hlmBtn [disabled]="busy() || form.invalid">
+          {{ busy() ? 'Saving...' : mode() === 'create' ? 'Create Permission' : 'Save Changes' }}
         </button>
       </div>
     </form>

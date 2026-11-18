@@ -1,15 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { ButtonDirective, CardComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-verify-email',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink, ButtonDirective, CardComponent],
   templateUrl: './platform-verify-email.component.html',
-  styleUrl: './platform-verify-email.component.css',
 })
 export class PlatformVerifyEmailComponent implements OnInit {
   private authService = inject(PlatformAuthService);

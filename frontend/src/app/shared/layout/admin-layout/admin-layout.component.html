@@ -23,12 +23,17 @@
           me()?.firstName ? me()?.firstName + ' ' + me()?.lastName : me()?.email || 'App Manager'
         }}
       </div>
-      <div *ngIf="me()?.email" class="text-[11px] text-muted-foreground truncate mb-2">
-        {{ me()?.email }}
-      </div>
+      @if (me()?.email) {
+        <div class="text-[11px] text-muted-foreground truncate mb-2">
+          {{ me()?.email }}
+        </div>
+      }
       <button
+        hlmBtn
+        variant="destructive"
+        size="sm"
         (click)="onSignOut()"
-        class="w-full text-left px-2 py-1 text-xs text-destructive hover:bg-destructive/10 rounded transition-colors"
+        class="w-full justify-start mt-2"
       >
         Sign Out
       </button>
@@ -41,11 +46,7 @@
       <div class="text-sm text-muted-foreground">App Manager Console</div>
       <div class="flex items-center gap-3">
         <app-theme-toggle />
-        <span
-          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
-        >
-          Platform Admin
-        </span>
+        <span hlmBadge variant="outline"> Platform Admin </span>
       </div>
     </header>
     <main class="flex-1 p-6 overflow-auto">

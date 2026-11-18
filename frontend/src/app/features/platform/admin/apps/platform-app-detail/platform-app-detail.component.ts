@@ -1,5 +1,4 @@
 import { Component, effect, inject, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AppDetailStore } from '../app-detail.store';
 import { BadgeDirective, statusBadgeVariant } from '../../../../../shared/ui';
@@ -7,7 +6,7 @@ import { BadgeDirective, statusBadgeVariant } from '../../../../../shared/ui';
 @Component({
   selector: 'app-platform-app-detail',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, BadgeDirective],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BadgeDirective],
   templateUrl: './platform-app-detail.component.html',
 })
 export class PlatformAppDetailComponent {

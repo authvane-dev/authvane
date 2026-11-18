@@ -1,30 +1,57 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  FormFieldComponent,
+  InputDirective,
+  LabelDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  BadgeDirective,
+  DialogComponent,
+  ToastService,
+  statusBadgeVariant,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-users-list',
   standalone: true,
   imports: [
-    CommonModule,
+    DatePipe,
     ReactiveFormsModule,
     TenantInviteUserDialogComponent,
     ConfirmDialogComponent,
+    DialogComponent,
+    ButtonDirective,
+    FormFieldComponent,
+    InputDirective,
+    LabelDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    BadgeDirective,
   ],
   templateUrl: './tenant-users-list.component.html',
-  styleUrl: './tenant-users-list.component.css',
 })
 export class TenantUsersListComponent implements OnInit {
   private tenantUserService = inject(TenantUserService);
   private tenantRoleService = inject(TenantRoleService);
-  private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
+  private toast = inject(ToastService);
+  protected readonly statusBadgeVariant = statusBadgeVariant;
 
   readonly appId = input<string | undefined>(undefined);
   readonly tenantId = input<string | undefined>(undefined);
@@ -39,7 +66,6 @@ export class TenantUsersListComponent implements OnInit {
 
   loading = signal<boolean>(true);
   actionLoading = signal<boolean>(false);
-  successMessage = signal<string | null>(null);
   errorMessage = signal<string | null>(null);
 
   searchQuery = signal<string>('');
@@ -148,7 +174,10 @@ export class TenantUsersListComponent implements OnInit {
 
   onUserInvited(): void {
     this.showInviteModal.set(false);
-    this.successMessage.set('User invitation sent successfully.');
+    this.toast.show({
+      variant: 'success',
+      description: 'User invitation sent successfully.',
+    });
     this.loadUsers();
   }
 
@@ -206,7 +235,10 @@ export class TenantUsersListComponent implements OnInit {
         next: (updated) => {
           this.selectedUser.set(updated);
           this.actionLoading.set(false);
-          this.successMessage.set('Profile updated successfully.');
+          this.toast.show({
+            variant: 'success',
+            description: 'Profile updated successfully.',
+          });
           this.loadUsers();
         },
         error: (err) => {
@@ -264,7 +296,10 @@ export class TenantUsersListComponent implements OnInit {
       .subscribe({
         next: () => {
           this.actionLoading.set(false);
-          this.successMessage.set('Invitation resent successfully.');
+          this.toast.show({
+            variant: 'success',
+            description: 'Invitation resent successfully.',
+          });
         },
         error: (err) => {
           this.actionLoading.set(false);
@@ -284,7 +319,10 @@ export class TenantUsersListComponent implements OnInit {
         next: () => {
           this.openDetailModal(u.id!);
           this.loadUsers();
-          this.successMessage.set('User disabled successfully.');
+          this.toast.show({
+            variant: 'success',
+            description: 'User disabled successfully.',
+          });
         },
         error: (err) => {
           this.actionLoading.set(false);
@@ -304,7 +342,10 @@ export class TenantUsersListComponent implements OnInit {
         next: () => {
           this.openDetailModal(u.id!);
           this.loadUsers();
-          this.successMessage.set('User enabled successfully.');
+          this.toast.show({
+            variant: 'success',
+            description: 'User enabled successfully.',
+          });
         },
         error: (err) => {
           this.actionLoading.set(false);
@@ -331,7 +372,10 @@ export class TenantUsersListComponent implements OnInit {
           this.confirmDeleteOpen.set(false);
           this.closeDetailModal();
           this.loadUsers();
-          this.successMessage.set('User deleted successfully.');
+          this.toast.show({
+            variant: 'success',
+            description: 'User deleted successfully.',
+          });
         },
         error: (err) => {
           this.actionLoading.set(false);

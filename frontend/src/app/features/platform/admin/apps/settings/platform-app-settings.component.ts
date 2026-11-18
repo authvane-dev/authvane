@@ -1,11 +1,15 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
 import { problemMessage } from '../../../../../core/errors/problem-message';
-import { ButtonDirective, InputDirective, LabelDirective } from '../../../../../shared/ui';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  FormFieldComponent,
+} from '../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 function validHttpUrl(control: { value: string | null }) {
@@ -29,11 +33,11 @@ function validHttpUrl(control: { value: string | null }) {
   selector: 'app-platform-app-settings',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     ButtonDirective,
     InputDirective,
     LabelDirective,
+    FormFieldComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-app-settings.component.html',

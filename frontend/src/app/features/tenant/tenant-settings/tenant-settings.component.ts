@@ -1,22 +1,36 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantSettingsService } from '../../../services/tenant';
 import { RoleResponse, TenantResponse } from '../../../core/api/model/models';
 import { problemMessage } from '../../../core/errors/problem-message';
+import {
+  CardComponent,
+  FormFieldComponent,
+  LabelDirective,
+  InputDirective,
+  ButtonDirective,
+  ToastService,
+} from '../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-settings',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    CardComponent,
+    FormFieldComponent,
+    LabelDirective,
+    InputDirective,
+    ButtonDirective,
+  ],
   templateUrl: './tenant-settings.component.html',
-  styleUrl: './tenant-settings.component.css',
 })
 export class TenantSettingsComponent implements OnInit {
   private tenantSettingsService = inject(TenantSettingsService);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
+  private toast = inject(ToastService);
 
   appSlug = signal<string>('');
   appId = signal<string>('');
@@ -27,7 +41,6 @@ export class TenantSettingsComponent implements OnInit {
 
   loading = signal<boolean>(true);
   saving = signal<boolean>(false);
-  successMessage = signal<string | null>(null);
   errorMessage = signal<string | null>(null);
 
   form: FormGroup = this.fb.group({
@@ -95,7 +108,6 @@ export class TenantSettingsComponent implements OnInit {
 
   onSubmit(): void {
     this.saving.set(true);
-    this.successMessage.set(null);
     this.errorMessage.set(null);
 
     const formVal = this.form.value;
@@ -108,7 +120,10 @@ export class TenantSettingsComponent implements OnInit {
       next: (updated) => {
         this.tenant.set(updated);
         this.saving.set(false);
-        this.successMessage.set('Tenant settings updated successfully.');
+        this.toast.show({
+          variant: 'success',
+          description: 'Tenant settings updated successfully.',
+        });
       },
       error: (err) => {
         this.saving.set(false);

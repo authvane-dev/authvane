@@ -1,5 +1,4 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
@@ -7,6 +6,13 @@ import {
   BadgeDirective,
   ButtonDirective,
   CardComponent,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { ClientResponse } from '../../../../../core/api/model/models';
@@ -18,10 +24,15 @@ import { ClientSecretDialogComponent } from './client-secret-dialog.component';
   selector: 'app-platform-app-clients',
   standalone: true,
   imports: [
-    CommonModule,
     CardComponent,
     ButtonDirective,
     BadgeDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
     ConfirmDialogComponent,
     ClientFormDialogComponent,
     ClientSecretDialogComponent,
@@ -32,6 +43,7 @@ export class PlatformAppClientsComponent {
   readonly store = inject(AppDetailStore);
   private appService = inject(PlatformAppService);
   private toast = inject(ToastService);
+  protected readonly statusBadgeVariant = statusBadgeVariant;
 
   clients = signal<ClientResponse[]>([]);
   loading = signal<boolean>(false);

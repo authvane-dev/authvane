@@ -1,15 +1,29 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { consoleClientId } from '../../../../core/auth/console-client';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-forgot-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './tenant-forgot-password.component.html',
 })
 export class TenantForgotPasswordComponent {
