@@ -1,5 +1,6 @@
 package com.company.uaa.controller.platform;
 
+import com.company.uaa.controller.support.ClientIpResolver;
 import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
 import com.company.uaa.dto.auth.PasswordResetRequest;
 import com.company.uaa.dto.auth.RefreshTokenRequest;
@@ -30,12 +31,13 @@ public class PlatformAuthController {
     private final PlatformSignupService platformSignupService;
     private final PlatformLoginService platformLoginService;
     private final PlatformAccountService platformAccountService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/signup")
     @Operation(summary = "Register new App Manager and initial App")
     public ResponseEntity<Void> signup(
             @Valid @RequestBody PlatformSignupRequest request, HttpServletRequest servletRequest) {
-        platformSignupService.signup(request, getClientIp(servletRequest));
+        platformSignupService.signup(request, clientIpResolver.resolveClientIp(servletRequest));
         return ResponseEntity.accepted().build();
     }
 
@@ -50,7 +52,9 @@ public class PlatformAuthController {
     @Operation(summary = "Log in as App Manager")
     public ResponseEntity<TokenResponse> login(
             @Valid @RequestBody PlatformLoginRequest request, HttpServletRequest servletRequest) {
-        TokenResponse response = platformLoginService.login(request, getClientIp(servletRequest));
+        TokenResponse response =
+                platformLoginService.login(
+                        request, clientIpResolver.resolveClientIp(servletRequest));
         return ResponseEntity.ok(response);
     }
 
@@ -72,7 +76,8 @@ public class PlatformAuthController {
     @Operation(summary = "Request password reset email")
     public ResponseEntity<Void> forgotPassword(
             @Valid @RequestBody PasswordResetRequest request, HttpServletRequest servletRequest) {
-        platformAccountService.forgotPassword(request.getEmail(), getClientIp(servletRequest));
+        platformAccountService.forgotPassword(
+                request.getEmail(), clientIpResolver.resolveClientIp(servletRequest));
         return ResponseEntity.accepted().build();
     }
 
@@ -90,13 +95,5 @@ public class PlatformAuthController {
             @Valid @RequestBody AcceptInvitationRequest request) {
         platformAccountService.acceptInvitation(request);
         return ResponseEntity.noContent().build();
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-        String xf = request.getHeader("X-Forwarded-For");
-        if (xf != null && !xf.isBlank()) {
-            return xf.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }
