@@ -150,8 +150,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return new RotationResult(newRawToken, newExpiresAt, subject);
     }
 
-    private static final String INVALID_GRANT_DETAIL_CONSTANT_DUMMY = "";
-
     private boolean isInExpectedScope(RefreshToken token, UUID expectedAppId) {
         if (expectedAppId == null) {
             return token.getAppManager() != null;
