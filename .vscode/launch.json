@@ -41,7 +41,8 @@
       "type": "java",
       "request": "launch",
       "mainClass": "com.company.uaa.UaaApplication",
-      "projectName": "backend",
+      "projectName": "uaa",
+      "args": "--spring.profiles.active=local",
       "cwd": "${workspaceFolder}/backend"
     },
     {
