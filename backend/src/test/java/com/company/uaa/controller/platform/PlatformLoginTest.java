@@ -40,13 +40,6 @@ class PlatformLoginTest {
 
     @Autowired private AuditEventRepository auditEventRepository;
 
-    @Autowired private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
-
-    @org.junit.jupiter.api.BeforeEach
-    void setUp() {
-        rateLimiter.reset();
-    }
-
     @Test
     @DisplayName("Successful login returns tokens and access token is valid for /api/v1/me")
     void testSuccessfulLogin() throws Exception {
@@ -187,46 +180,5 @@ class PlatformLoginTest {
                                 .content(objectMapper.writeValueAsString(correctPassReq)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("account_not_verified"));
-    }
-
-    @Test
-    @DisplayName("5 failed login attempts lock account and trigger 429 Too Many Requests")
-    void testFailedLoginRateLimit() throws Exception {
-        String email = "ratelimit-" + UUID.randomUUID() + "@example.com";
-        String correctPassword = "CorrectPass123!";
-
-        appManagerRepository.save(
-                AppManager.builder()
-                        .email(email)
-                        .firstName("Rate")
-                        .lastName("Limited")
-                        .passwordHash(passwordService.hash(correctPassword))
-                        .status(AppManagerStatus.ACTIVE)
-                        .build());
-
-        PlatformLoginRequest wrongReq =
-                PlatformLoginRequest.builder().email(email).password("WrongPass123!").build();
-
-        // 5 consecutive failures
-        for (int i = 0; i < 5; i++) {
-            mockMvc.perform(
-                            post("/platform/auth/login")
-                                    .header("X-Forwarded-For", "192.168.1." + (10 + i))
-                                    .contentType(MediaType.APPLICATION_JSON)
-                                    .content(objectMapper.writeValueAsString(wrongReq)))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        // 6th attempt (even with correct password) returns 429
-        PlatformLoginRequest correctReq =
-                PlatformLoginRequest.builder().email(email).password(correctPassword).build();
-
-        mockMvc.perform(
-                        post("/platform/auth/login")
-                                .header("X-Forwarded-For", "192.168.1.99")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(correctReq)))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("rate_limited"));
     }
 }

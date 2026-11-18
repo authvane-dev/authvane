@@ -24,8 +24,6 @@ import com.company.uaa.service.app.AppResolverService;
 import com.company.uaa.service.auth.AppLoginService;
 import com.company.uaa.service.client.AuthenticatedClient;
 import com.company.uaa.service.client.ClientAuthenticatorService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.AccessTokenIssuerService;
 import com.company.uaa.service.token.IssuedAccessToken;
 import com.company.uaa.service.token.RefreshTokenService;
@@ -54,7 +52,6 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final PasswordService passwordService;
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
-    private final RateLimiterService rateLimiter;
     private final AuditEventService auditEventService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
@@ -68,7 +65,6 @@ public class AppLoginServiceImpl implements AppLoginService {
             String clientIp) {
 
         String ipKey = clientIp != null ? clientIp : "unknown";
-        rateLimiter.checkAndConsume(RateLimitPolicy.LOGIN_PER_IP, ipKey);
 
         App app = appResolver.requireActiveBySlug(appSlug);
         AuthenticatedClient authClient =
@@ -77,20 +73,12 @@ public class AppLoginServiceImpl implements AppLoginService {
 
         String normalizedEmail =
                 request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
-        String accountKey = app.getId().toString() + ":" + normalizedEmail;
-
-        if (rateLimiter.isBlocked(RateLimitPolicy.FAILED_LOGIN_PER_ACCOUNT, accountKey)) {
-            throw new ApiException(
-                    ErrorCode.RATE_LIMITED,
-                    "Too many failed login attempts. Please try again later.");
-        }
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
         String storedHash = userOpt.map(User::getPasswordHash).orElse(null);
         boolean passwordMatches = passwordService.matchesOrDummy(request.getPassword(), storedHash);
 
         if (!passwordMatches || userOpt.isEmpty()) {
-            rateLimiter.consume(RateLimitPolicy.FAILED_LOGIN_PER_ACCOUNT, accountKey);
             auditEventService.recordInNewTransaction(
                     app.getId(),
                     null,

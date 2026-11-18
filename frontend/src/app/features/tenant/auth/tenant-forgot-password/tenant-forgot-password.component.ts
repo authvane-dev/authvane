@@ -1,9 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { consoleClientId } from '../../../../core/auth/console-client';
-import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
+import { problemMessage } from '../../../../core/errors/problem-message';
 import {
   ButtonDirective,
   InputDirective,
@@ -61,8 +62,7 @@ export class TenantForgotPasswordComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        const code = problemCode(err);
-        if (code === 'rate_limited') {
+        if (err instanceof HttpErrorResponse && err.status === 429) {
           this.errorMessage.set(problemMessage(err));
         } else {
           // Generic success message prevents user enumeration

@@ -21,8 +21,6 @@ import com.company.uaa.service.mail.EmailLinkService;
 import com.company.uaa.service.mail.EmailLinkType;
 import com.company.uaa.service.mail.MailMessage;
 import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import java.util.Map;
@@ -44,7 +42,6 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
     private final UserRoleRepository userRoleRepository;
     private final VerificationTokenService verificationTokenService;
     private final PasswordService passwordService;
-    private final RateLimiterService rateLimiter;
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
 
@@ -55,8 +52,6 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
             String authorizationHeader,
             String originHeader,
             String clientIp) {
-
-        rateLimiter.checkAndConsume(RateLimitPolicy.REGISTER_PER_IP, clientIp);
 
         App app = appResolver.requireActiveBySlug(appSlug);
         clientAuthenticator.authenticate(

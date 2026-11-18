@@ -400,46 +400,4 @@ class AppLoginTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("not_found"));
     }
-
-    @Test
-    @DisplayName("Rate limits are enforced after 5 failed login attempts")
-    void testRateLimiting() throws Exception {
-        String email = "ratelimit-" + UUID.randomUUID() + "@example.com";
-        String password = "Password123!";
-        userRepository.save(
-                User.builder()
-                        .app(app)
-                        .tenant(tenant)
-                        .email(email)
-                        .passwordHash(passwordService.hash(password))
-                        .status(UserStatus.ACTIVE)
-                        .build());
-
-        AppLoginRequest badReq =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(email)
-                        .password("WrongPass")
-                        .build();
-
-        // 5 failed attempts from different IPs so LOGIN_PER_IP won't trigger, testing
-        // FAILED_LOGIN_PER_ACCOUNT
-        for (int i = 0; i < 5; i++) {
-            mockMvc.perform(
-                            post("/" + app.getSlug() + "/auth/login")
-                                    .with(uniqueIp())
-                                    .contentType(MediaType.APPLICATION_JSON)
-                                    .content(objectMapper.writeValueAsString(badReq)))
-                    .andExpect(status().isUnauthorized());
-        }
-
-        // 6th attempt should be rate limited (429)
-        mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
-                                .with(uniqueIp())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(badReq)))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("rate_limited"));
-    }
 }

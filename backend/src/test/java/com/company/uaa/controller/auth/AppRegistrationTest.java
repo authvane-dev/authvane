@@ -70,8 +70,6 @@ class AppRegistrationTest {
 
     @Autowired private PasswordService passwordService;
 
-    @Autowired private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
-
     @MockitoBean private MailService mailSender;
 
     private App appA;
@@ -85,7 +83,6 @@ class AppRegistrationTest {
 
     @BeforeEach
     void setUp() {
-        rateLimiter.reset();
         clearInvocations(mailSender);
 
         AppManager manager =
@@ -384,46 +381,6 @@ class AppRegistrationTest {
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("account_not_verified"));
-    }
-
-    @Test
-    @DisplayName("Registration rate limit is applied per IP")
-    void testRateLimitApplies() throws Exception {
-        String uniqueIp = "198.51.100." + (int) (Math.random() * 200 + 10);
-
-        for (int i = 0; i < 5; i++) {
-            AppRegisterRequest req =
-                    AppRegisterRequest.builder()
-                            .clientId(clientA.getClientId())
-                            .tenantSlug(tenantA.getSlug())
-                            .email("ratelimit-" + i + "-" + UUID.randomUUID() + "@example.com")
-                            .password("Password123!")
-                            .build();
-
-            mockMvc.perform(
-                            post("/{appSlug}/auth/register", appA.getSlug())
-                                    .header("X-Forwarded-For", uniqueIp)
-                                    .contentType(MediaType.APPLICATION_JSON)
-                                    .content(objectMapper.writeValueAsString(req)))
-                    .andExpect(status().isAccepted());
-        }
-
-        // 6th attempt should be rate limited
-        AppRegisterRequest excessReq =
-                AppRegisterRequest.builder()
-                        .clientId(clientA.getClientId())
-                        .tenantSlug(tenantA.getSlug())
-                        .email("ratelimit-excess-" + UUID.randomUUID() + "@example.com")
-                        .password("Password123!")
-                        .build();
-
-        mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
-                                .header("X-Forwarded-For", uniqueIp)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(excessReq)))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("rate_limited"));
     }
 
     @Test

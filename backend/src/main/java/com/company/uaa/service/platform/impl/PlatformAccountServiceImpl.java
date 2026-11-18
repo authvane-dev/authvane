@@ -18,8 +18,6 @@ import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.mail.*;
 import com.company.uaa.service.platform.PlatformAccountService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
@@ -45,7 +43,6 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
     private final EmailLinkService emailLinkBuilder;
     private final MailTemplateService mailTemplateRenderer;
     private final MailService mailSender;
-    private final RateLimiterService rateLimiter;
     private final AuditEventService auditEventService;
     private final Clock clock;
 
@@ -140,7 +137,6 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
     @Transactional
     public void forgotPassword(String email, String clientIp) {
         String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
-        rateLimiter.checkAndConsume(RateLimitPolicy.PASSWORD_RESET_PER_EMAIL, normalizedEmail);
 
         Optional<AppManager> managerOpt = appManagerRepository.findByEmail(normalizedEmail);
         if (managerOpt.isPresent() && managerOpt.get().getStatus() == AppManagerStatus.ACTIVE) {
