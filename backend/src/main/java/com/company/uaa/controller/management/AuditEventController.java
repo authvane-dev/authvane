@@ -1,5 +1,7 @@
 package com.company.uaa.controller.management;
 
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.audit.AuditEventResponse;
 import com.company.uaa.dto.common.PagedResponse;
 import com.company.uaa.service.access.AppAccessGuardService;
@@ -32,6 +34,7 @@ public class AuditEventController {
     private final AuditEventQueryService auditEventQueryService;
     private final AppAccessGuardService appAccessGuard;
 
+    @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(
             summary = "List and filter security audit event logs for an application",
@@ -47,7 +50,6 @@ public class AuditEventController {
                     Instant to,
             @PageableDefault(size = 50) Pageable pageable) {
 
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
 
         return ResponseEntity.ok(

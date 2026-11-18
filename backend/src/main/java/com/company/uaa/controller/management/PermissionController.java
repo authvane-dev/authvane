@@ -1,13 +1,14 @@
 package com.company.uaa.controller.management;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.permission.CreatePermissionRequest;
 import com.company.uaa.dto.permission.PermissionResponse;
 import com.company.uaa.dto.permission.UpdatePermissionRequest;
 import com.company.uaa.model.enums.PermissionSource;
 import com.company.uaa.model.enums.PermissionStatus;
 import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.permission.PermissionManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,8 +32,8 @@ public class PermissionController {
 
     private final PermissionManagementService permissionManagementService;
     private final AppAccessGuardService appAccessGuard;
-    private final TenantAccessGuardService tenantAccessGuard;
 
+    @Access(AccessRule.APP_MEMBER_OR_TENANT_MANAGER)
     @GetMapping
     @Operation(summary = "List application permission catalog with optional filtering")
     public ResponseEntity<List<PermissionResponse>> listPermissions(
@@ -42,33 +43,31 @@ public class PermissionController {
             @RequestParam(required = false) PermissionSource source) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AppManagerPrincipal amp) {
-            appAccessGuard.requireMember(appId);
             return ResponseEntity.ok(
                     permissionManagementService.listPermissions(
                             appId, amp.appManagerId(), group, status, source));
         }
-        tenantAccessGuard.requireTenantManagerOfApp(appId);
         return ResponseEntity.ok(permissionManagementService.listActivePermissions(appId));
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PostMapping
     @Operation(summary = "Create a manual permission in the application catalog")
     public ResponseEntity<PermissionResponse> createPermission(
             @PathVariable UUID appId, @Valid @RequestBody CreatePermissionRequest request) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         PermissionResponse response =
                 permissionManagementService.createPermission(appId, managerId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PatchMapping("/{permissionId}")
     @Operation(summary = "Update a manual permission (group name and/or description)")
     public ResponseEntity<PermissionResponse> updatePermission(
             @PathVariable UUID appId,
             @PathVariable UUID permissionId,
             @Valid @RequestBody UpdatePermissionRequest request) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         PermissionResponse response =
                 permissionManagementService.updatePermission(
@@ -76,11 +75,11 @@ public class PermissionController {
         return ResponseEntity.ok(response);
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @DeleteMapping("/{permissionId}")
     @Operation(summary = "Delete an unused manual permission")
     public ResponseEntity<Void> deletePermission(
             @PathVariable UUID appId, @PathVariable UUID permissionId) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         permissionManagementService.deletePermission(appId, managerId, permissionId);
         return ResponseEntity.noContent().build();

@@ -1,6 +1,8 @@
 package com.company.uaa.controller.management;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.manager.InviteManagerRequest;
 import com.company.uaa.dto.manager.ManagerResponse;
 import com.company.uaa.service.access.AppAccessGuardService;
@@ -31,19 +33,19 @@ public class AppManagerController {
     private final AppManagerMembershipService appManagerMembershipService;
     private final OwnershipTransferService ownershipTransferService;
 
+    @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List all managers of an application")
     public ResponseEntity<List<ManagerResponse>> listManagers(@PathVariable("appId") UUID appId) {
-        appAccessGuard.requireMember(appId);
         List<ManagerResponse> managers = appManagerMembershipService.listManagers(appId);
         return ResponseEntity.ok(managers);
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PostMapping
     @Operation(summary = "Invite a new or existing manager to the application")
     public ResponseEntity<ManagerResponse> inviteManager(
             @PathVariable("appId") UUID appId, @Valid @RequestBody InviteManagerRequest request) {
-        appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
         ManagerResponse response =
@@ -51,22 +53,22 @@ public class AppManagerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @DeleteMapping("/{appManagerId}")
     @Operation(summary = "Remove a manager from the application or leave the application")
     public ResponseEntity<Void> removeManager(
             @PathVariable("appId") UUID appId, @PathVariable("appManagerId") UUID appManagerId) {
-        appAccessGuard.requireMember(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
         appManagerMembershipService.removeManager(appId, principal.appManagerId(), appManagerId);
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.APP_PRIMARY_OWNER)
     @PostMapping("/{appManagerId}/transfer-ownership")
     @Operation(summary = "Transfer primary ownership of the application to another active member")
     public ResponseEntity<Void> transferOwnership(
             @PathVariable("appId") UUID appId, @PathVariable("appManagerId") UUID appManagerId) {
-        appAccessGuard.requirePrimaryOwner(appId);
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
 
         ownershipTransferService.transferOwnership(appId, principal.appManagerId(), appManagerId);

@@ -204,6 +204,7 @@ public class SigningKeyServiceImpl implements SigningKeyService {
         String cacheKey = cacheKeyOf(appIdOrNull);
         activeKeyCache.invalidate(cacheKey);
         publishedKeysCache.invalidate(cacheKey);
+        lastForcedReload.invalidate(cacheKey);
     }
 
     /**

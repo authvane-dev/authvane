@@ -1,8 +1,9 @@
 package com.company.uaa.controller.management;
 
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
 import com.company.uaa.dto.tenant.TenantManagerResponse;
-import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.tenant.TenantManagerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -33,16 +34,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class TenantManagerController {
 
     private final TenantManagerService tenantManagerService;
-    private final TenantAccessGuardService tenantAccessGuard;
 
+    @Access(AccessRule.TENANT_APP_MANAGER)
     @GetMapping
     @Operation(summary = "List tenant managers for a tenant", operationId = "listTenantManagers")
     public ResponseEntity<List<TenantManagerResponse>> listTenantManagers(
             @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        tenantAccessGuard.requireAppManager(appId, tenantId);
         return ResponseEntity.ok(tenantManagerService.listTenantManagers(appId, tenantId));
     }
 
+    @Access(AccessRule.TENANT_APP_MANAGER)
     @PostMapping
     @Operation(
             summary = "Assign or invite a tenant manager",
@@ -51,19 +52,18 @@ public class TenantManagerController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @Valid @RequestBody InviteTenantManagerRequest request) {
-        tenantAccessGuard.requireAppManager(appId, tenantId);
         TenantManagerResponse response =
                 tenantManagerService.assignOrInviteTenantManager(appId, tenantId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Access(AccessRule.TENANT_APP_MANAGER)
     @DeleteMapping("/{userId}")
     @Operation(
             summary = "Revoke tenant manager role from user",
             operationId = "revokeTenantManager")
     public ResponseEntity<Void> revokeTenantManager(
             @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
-        tenantAccessGuard.requireAppManager(appId, tenantId);
         tenantManagerService.revokeTenantManager(appId, tenantId, userId);
         return ResponseEntity.noContent().build();
     }

@@ -1,5 +1,7 @@
 package com.company.uaa.controller.management;
 
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.common.PagedResponse;
 import com.company.uaa.dto.user.InviteUserRequest;
 import com.company.uaa.dto.user.UpdateUserRequest;
@@ -33,6 +35,7 @@ public class UserController {
     private final UserManagementService userManagementService;
     private final UserRoleService userRoleService;
 
+    @Access(AccessRule.TENANT_ACCESS)
     @GetMapping
     @Operation(summary = "List tenant users with optional search and roles")
     public ResponseEntity<PagedResponse<UserListItem>> listUsers(
@@ -41,32 +44,32 @@ public class UserController {
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        tenantAccessGuard.require(appId, tenantId);
         PagedResponse<UserListItem> response =
                 userManagementService.listUsers(appId, tenantId, query, pageable);
         return ResponseEntity.ok(response);
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @GetMapping("/{userId}")
     @Operation(summary = "Get user details with roles")
     public ResponseEntity<UserDetailResponse> getUser(
             @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
-        tenantAccessGuard.require(appId, tenantId);
         UserDetailResponse response = userManagementService.getUser(appId, tenantId, userId);
         return ResponseEntity.ok(response);
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PostMapping
     @Operation(summary = "Invite a new user to the tenant")
     public ResponseEntity<UserDetailResponse> inviteUser(
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @Valid @RequestBody InviteUserRequest request) {
-        tenantAccessGuard.require(appId, tenantId);
         UserDetailResponse response = userManagementService.inviteUser(appId, tenantId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PatchMapping("/{userId}")
     @Operation(summary = "Update user details (firstName, lastName, metadata)")
     public ResponseEntity<UserDetailResponse> updateUser(
@@ -74,21 +77,21 @@ public class UserController {
             @PathVariable UUID tenantId,
             @PathVariable UUID userId,
             @Valid @RequestBody UpdateUserRequest request) {
-        tenantAccessGuard.require(appId, tenantId);
         UserDetailResponse response =
                 userManagementService.updateUser(appId, tenantId, userId, request);
         return ResponseEntity.ok(response);
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PostMapping("/{userId}/resend-invitation")
     @Operation(summary = "Resend invitation email to user")
     public ResponseEntity<Void> resendInvitation(
             @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
-        tenantAccessGuard.require(appId, tenantId);
         userManagementService.resendInvitation(appId, tenantId, userId);
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PostMapping("/{userId}/disable")
     @Operation(summary = "Disable user and revoke active refresh tokens")
     public ResponseEntity<Void> disableUser(
@@ -98,6 +101,7 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PostMapping("/{userId}/enable")
     @Operation(summary = "Enable user")
     public ResponseEntity<Void> enableUser(
@@ -107,6 +111,7 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @DeleteMapping("/{userId}")
     @Operation(summary = "Delete user and associated tokens/roles")
     public ResponseEntity<Void> deleteUser(
@@ -116,6 +121,7 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PostMapping("/{userId}/roles/{roleId}")
     @Operation(summary = "Assign a role to a user")
     public ResponseEntity<Void> assignRole(
@@ -123,11 +129,11 @@ public class UserController {
             @PathVariable UUID tenantId,
             @PathVariable UUID userId,
             @PathVariable UUID roleId) {
-        tenantAccessGuard.require(appId, tenantId);
         userRoleService.assignRole(appId, tenantId, userId, roleId);
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @DeleteMapping("/{userId}/roles/{roleId}")
     @Operation(summary = "Revoke a role from a user")
     public ResponseEntity<Void> revokeRole(
@@ -135,7 +141,6 @@ public class UserController {
             @PathVariable UUID tenantId,
             @PathVariable UUID userId,
             @PathVariable UUID roleId) {
-        tenantAccessGuard.require(appId, tenantId);
         userRoleService.revokeRole(appId, tenantId, userId, roleId);
         return ResponseEntity.noContent().build();
     }
