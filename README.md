@@ -17,8 +17,9 @@ uaa/
 │   │   │   ├── java/com/company/uaa/
 │   │   │   │   ├── config/          # Spring Security, CORS, OpenAPI, mail configuration
 │   │   │   │   ├── controller/      # REST controllers (authentication API and management API)
-│   │   │   │   ├── service/         # Business logic; AuthenticationService owns all login logic
+│   │   │   │   ├── service/         # Business logic; login flows live in service/auth (tenant users) and service/platform (App Managers)
 │   │   │   │   ├── repository/      # Spring Data JPA repositories
+│   │   │   │   ├── mapper/          # Entity to DTO mappers
 │   │   │   │   ├── model/           # Entities (User, Tenant, App, Role, ...)
 │   │   │   │   └── dto/             # Request / response DTOs
 │   │   │   └── resources/
@@ -36,12 +37,17 @@ uaa/
 │       └── app/
 │           ├── core/
 │           │   ├── api/              # [GENERATED] TypeScript interfaces and services
+│           │   ├── auth/             # Session store, auth service and console client ids
+│           │   ├── errors/           # Problem Details message mapping
 │           │   ├── guards/           # Authentication and role based route guards
-│           │   └── interceptors/     # Bearer token, token refresh and error handling interceptors
-│           ├── features/             # Lazy-loaded page modules
-│           │   ├── auth/             # Console sign-in, App Manager sign-up, fallback pages for e-mail links
-│           │   └── admin/            # App Manager and Tenant Manager console
-│           └── shared/               # Shared UI components, layouts, pipes
+│           │   ├── interceptors/     # Bearer token and token refresh interceptor
+│           │   └── theme/            # Light, dark and system theme handling
+│           ├── features/             # Lazy-loaded pages
+│           │   ├── platform/         # App Manager sign-in, sign-up and admin console
+│           │   └── tenant/           # Tenant Manager sign-in and tenant console
+│           ├── route/                # Route definitions per console
+│           ├── services/             # Thin wrappers around the generated API services
+│           └── shared/               # UI kit, layouts, shared components and validators
 │
 └── docker/
     └── docker-compose.yml            # PostgreSQL 16+ and Mailpit (test mail server)
