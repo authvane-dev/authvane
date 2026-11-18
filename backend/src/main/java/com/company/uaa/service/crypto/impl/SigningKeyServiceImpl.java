@@ -24,6 +24,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SigningKeyServiceImpl implements SigningKeyService {
 
+    public static final Duration ACTIVE_KEY_CACHE_TTL = Duration.ofMinutes(5);
+    private static final Duration FORCED_RELOAD_MIN_INTERVAL = Duration.ofSeconds(10);
+
     private final SigningKeyRepository signingKeyRepository;
     private final AppRepository appRepository;
     private final KeyEncryptionService keyEncryptionService;
@@ -42,11 +46,17 @@ public class SigningKeyServiceImpl implements SigningKeyService {
     private final Clock clock;
 
     private final Cache<String, RSAKey> activeKeyCache =
-            Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(5)).maximumSize(1000).build();
+            Caffeine.newBuilder().expireAfterWrite(ACTIVE_KEY_CACHE_TTL).maximumSize(1000).build();
 
     private final Cache<String, List<RSAKey>> publishedKeysCache =
             Caffeine.newBuilder()
                     .expireAfterWrite(Duration.ofSeconds(60))
+                    .maximumSize(1_000)
+                    .build();
+
+    private final Cache<String, Instant> lastForcedReload =
+            Caffeine.newBuilder()
+                    .expireAfterWrite(FORCED_RELOAD_MIN_INTERVAL)
                     .maximumSize(1_000)
                     .build();
 
@@ -152,6 +162,22 @@ public class SigningKeyServiceImpl implements SigningKeyService {
     public List<RSAKey> getPublishedKeys(UUID appIdOrNull) {
         return publishedKeysCache.get(
                 cacheKeyOf(appIdOrNull), key -> loadPublishedKeys(appIdOrNull));
+    }
+
+    /**
+     * Bypasses the published key cache when a token carries a kid that this instance has not seen
+     * yet, for example right after another instance rotated the key. Forced reloads are limited to
+     * one per scope per FORCED_RELOAD_MIN_INTERVAL so that forged kids cannot hammer the database.
+     */
+    @Transactional(readOnly = true)
+    public List<RSAKey> reloadPublishedKeys(UUID appIdOrNull) {
+        String cacheKey = cacheKeyOf(appIdOrNull);
+        if (lastForcedReload.asMap().putIfAbsent(cacheKey, clock.instant()) != null) {
+            return getPublishedKeys(appIdOrNull);
+        }
+        List<RSAKey> fresh = loadPublishedKeys(appIdOrNull);
+        publishedKeysCache.put(cacheKey, fresh);
+        return fresh;
     }
 
     private List<RSAKey> loadPublishedKeys(UUID appIdOrNull) {

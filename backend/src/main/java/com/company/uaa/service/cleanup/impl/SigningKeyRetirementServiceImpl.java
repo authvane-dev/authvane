@@ -4,8 +4,11 @@ import com.company.uaa.config.UaaProperties;
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.model.enums.SigningKeyStatus;
 import com.company.uaa.repository.SigningKeyRepository;
+import com.company.uaa.service.cleanup.ScheduledJob;
+import com.company.uaa.service.cleanup.ScheduledJobLockService;
 import com.company.uaa.service.cleanup.SigningKeyRetirementService;
 import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.crypto.impl.SigningKeyServiceImpl;
 import com.company.uaa.service.support.AfterCommit;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,10 +33,16 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
     private final SigningKeyService signingKeyService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
+    private final ScheduledJobLockService scheduledJobLock;
 
     @Scheduled(cron = "${uaa.signing-key.retirement-cron:0 */15 * * * *}")
     @Transactional
     public void run() {
+        if (!scheduledJobLock.tryAcquireForCurrentTransaction(
+                ScheduledJob.SIGNING_KEY_RETIREMENT)) {
+            log.info("Skipping signing key retirement; another instance holds the lock");
+            return;
+        }
         retireEligibleKeys();
     }
 
@@ -41,7 +50,8 @@ public class SigningKeyRetirementServiceImpl implements SigningKeyRetirementServ
     public int retireEligibleKeys() {
         Instant now = clock.instant();
         Duration accessTokenTtl = uaaProperties.getTokens().getAccessTokenTtl();
-        Duration gracePeriod = accessTokenTtl.plus(CLOCK_SKEW);
+        Duration gracePeriod =
+                accessTokenTtl.plus(SigningKeyServiceImpl.ACTIVE_KEY_CACHE_TTL).plus(CLOCK_SKEW);
 
         List<SigningKey> retiringKeys =
                 signingKeyRepository.findByStatus(SigningKeyStatus.RETIRING);

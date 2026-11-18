@@ -5,6 +5,8 @@ import com.company.uaa.model.entity.AppManager;
 import com.company.uaa.model.entity.AppMembership;
 import com.company.uaa.model.enums.AppManagerStatus;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.cleanup.ScheduledJob;
+import com.company.uaa.service.cleanup.ScheduledJobLockService;
 import com.company.uaa.service.cleanup.UnverifiedSignupCleanupService;
 import java.time.Clock;
 import java.time.Duration;
@@ -32,10 +34,16 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
     private final VerificationTokenRepository verificationTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final Clock clock;
+    private final ScheduledJobLockService scheduledJobLock;
 
     @Scheduled(cron = "${uaa.cleanup.unverified-signups-cron:0 0 2 * * *}") // Every night at 02:00
     @Transactional
     public void run() {
+        if (!scheduledJobLock.tryAcquireForCurrentTransaction(
+                ScheduledJob.UNVERIFIED_SIGNUP_CLEANUP)) {
+            log.info("Skipping unverified signup cleanup; another instance holds the lock");
+            return;
+        }
         cleanUnverifiedSignups();
     }
 
