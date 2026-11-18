@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.UserRole;
-import com.company.uaa.model.entity.UserRoleId;
+import com.company.uaa.model.UserRole;
+import com.company.uaa.model.UserRoleId;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
 import java.util.Collection;
 import java.util.List;

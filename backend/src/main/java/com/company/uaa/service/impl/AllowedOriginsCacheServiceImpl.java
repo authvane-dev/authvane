@@ -1,10 +1,10 @@
-package com.company.uaa.service.client.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
 import com.company.uaa.repository.ClientRepository;
-import com.company.uaa.service.client.AllowedOriginsCacheService;
+import com.company.uaa.service.AllowedOriginsCacheService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;

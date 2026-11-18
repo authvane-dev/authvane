@@ -1,6 +1,5 @@
-package com.company.uaa.model.entity;
+package com.company.uaa.model;
 
-import com.company.uaa.model.core.BaseCreatedAuditableEntity;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

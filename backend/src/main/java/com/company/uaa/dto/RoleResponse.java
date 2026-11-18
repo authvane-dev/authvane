@@ -1,6 +1,5 @@
-package com.company.uaa.dto.role;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.permission.PermissionResponse;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;

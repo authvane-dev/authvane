@@ -1,14 +1,14 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.permission.CreatePermissionRequest;
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.permission.UpdatePermissionRequest;
-import com.company.uaa.model.core.EndpointDefinition;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.entity.Permission;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.UpdatePermissionRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.EndpointDefinition;
+import com.company.uaa.model.Permission;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;

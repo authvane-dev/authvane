@@ -1,18 +1,18 @@
-package com.company.uaa.service.token.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.entity.VerificationToken;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.User;
+import com.company.uaa.model.VerificationToken;
+import com.company.uaa.model.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.service.SecureTokenService;
-import com.company.uaa.service.token.VerificationOwner;
-import com.company.uaa.service.token.VerificationTokenService;
+import com.company.uaa.service.VerificationOwner;
+import com.company.uaa.service.VerificationTokenService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -1,7 +1,7 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.service.app.AppIssuerStatusService;
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.service.AppIssuerStatusService;
+import com.company.uaa.service.IssuerUriService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationManagerResolver;

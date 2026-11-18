@@ -1,18 +1,18 @@
-package com.company.uaa.service.user.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.model.AuditTargetType;
 import com.company.uaa.model.BuiltInRoles;
-import com.company.uaa.model.entity.Role;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.entity.UserRole;
-import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.model.Role;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserRole;
 import com.company.uaa.repository.RoleRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.AuditEventService;
-import com.company.uaa.service.user.UserRoleService;
+import com.company.uaa.service.UserRoleService;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

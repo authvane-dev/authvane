@@ -1,4 +1,4 @@
-package com.company.uaa.controller.support;
+package com.company.uaa.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;

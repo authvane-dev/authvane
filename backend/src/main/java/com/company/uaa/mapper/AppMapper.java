@@ -1,10 +1,10 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.app.AppResponse;
-import com.company.uaa.dto.app.CreateAppRequest;
-import com.company.uaa.dto.app.UpdateAppRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.dto.AppResponse;
+import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.UpdateAppRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import org.springframework.stereotype.Service;
 
 @Service

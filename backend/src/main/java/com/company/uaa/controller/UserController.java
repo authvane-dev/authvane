@@ -1,16 +1,14 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.common.PagedResponse;
-import com.company.uaa.dto.user.InviteUserRequest;
-import com.company.uaa.dto.user.UpdateUserRequest;
-import com.company.uaa.dto.user.UserDetailResponse;
-import com.company.uaa.dto.user.UserListItem;
-import com.company.uaa.service.access.TenantAccessGuardService;
-import com.company.uaa.service.access.TenantAccessLevel;
-import com.company.uaa.service.user.UserManagementService;
-import com.company.uaa.service.user.UserRoleService;
+import com.company.uaa.dto.InviteUserRequest;
+import com.company.uaa.dto.PagedResponse;
+import com.company.uaa.dto.UpdateUserRequest;
+import com.company.uaa.dto.UserDetailResponse;
+import com.company.uaa.dto.UserListItem;
+import com.company.uaa.service.TenantAccessGuardService;
+import com.company.uaa.service.TenantAccessLevel;
+import com.company.uaa.service.UserManagementService;
+import com.company.uaa.service.UserRoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

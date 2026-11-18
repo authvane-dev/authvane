@@ -2,7 +2,7 @@ package com.company.uaa.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.Access;
 import com.company.uaa.support.IntegrationTest;
 import java.util.ArrayList;
 import java.util.List;

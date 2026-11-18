@@ -1,7 +1,7 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.controller.error.ProblemDetailsFactory;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.controller.ProblemDetailsFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

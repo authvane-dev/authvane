@@ -1,9 +1,9 @@
-package com.company.uaa.service.auth;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.auth.AppForgotPasswordRequest;
-import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
-import com.company.uaa.dto.auth.VerifyEmailRequest;
-import com.company.uaa.dto.common.AcceptInvitationRequest;
+import com.company.uaa.dto.AcceptInvitationRequest;
+import com.company.uaa.dto.AppForgotPasswordRequest;
+import com.company.uaa.dto.PasswordResetConfirmRequest;
+import com.company.uaa.dto.VerifyEmailRequest;
 
 public interface AppAccountService {
     public void forgotPassword(

@@ -1,23 +1,23 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
-import com.company.uaa.dto.roletemplate.SetPermissionsRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.Permission;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.SetPermissionsRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.Permission;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.PermissionRepository;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;

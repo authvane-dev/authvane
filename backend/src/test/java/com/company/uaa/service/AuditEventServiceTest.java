@@ -2,8 +2,8 @@ package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.model.entity.AuditEvent;
-import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.support.IntegrationTest;
 import java.util.List;

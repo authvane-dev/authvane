@@ -1,8 +1,8 @@
-package com.company.uaa.service.auth;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRefreshRequest;
-import com.company.uaa.dto.auth.TokenResponse;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRefreshRequest;
+import com.company.uaa.dto.TokenResponse;
 
 public interface AppLoginService {
     public TokenResponse login(

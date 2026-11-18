@@ -1,12 +1,12 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
 import com.company.uaa.support.IntegrationTest;

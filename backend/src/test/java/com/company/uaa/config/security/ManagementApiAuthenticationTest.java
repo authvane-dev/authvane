@@ -4,14 +4,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.client.ConsoleClients;
-import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.ConsoleClients;
+import com.company.uaa.service.IssuedAccessToken;
+import com.company.uaa.service.IssuerUriService;
+import com.company.uaa.service.SigningKeyService;
 import com.company.uaa.support.IntegrationTest;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -55,7 +54,7 @@ class ManagementApiAuthenticationTest {
 
     @Autowired private IssuerUriService issuerUris;
 
-    @Autowired private com.company.uaa.service.app.AppIssuerStatusService appIssuerStatusService;
+    @Autowired private com.company.uaa.service.AppIssuerStatusService appIssuerStatusService;
 
     private App app;
     private Tenant tenant;

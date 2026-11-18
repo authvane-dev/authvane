@@ -1,4 +1,4 @@
-package com.company.uaa.dto.role;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;

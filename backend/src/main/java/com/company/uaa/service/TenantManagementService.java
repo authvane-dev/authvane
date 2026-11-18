@@ -1,12 +1,12 @@
-package com.company.uaa.service.tenant;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.common.PagedResponse;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.tenant.CreateTenantRequest;
-import com.company.uaa.dto.tenant.TenantResponse;
-import com.company.uaa.dto.tenant.TenantSummaryResponse;
-import com.company.uaa.dto.tenant.UpdateTenantRequest;
-import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
+import com.company.uaa.dto.CreateTenantRequest;
+import com.company.uaa.dto.PagedResponse;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.TenantResponse;
+import com.company.uaa.dto.TenantSummaryResponse;
+import com.company.uaa.dto.UpdateTenantRequest;
+import com.company.uaa.dto.UpdateTenantSettingsRequest;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;

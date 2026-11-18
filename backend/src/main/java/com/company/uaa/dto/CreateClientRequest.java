@@ -1,7 +1,6 @@
-package com.company.uaa.dto.client;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.validation.ValidOrigin;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.model.ClientType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

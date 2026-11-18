@@ -1,6 +1,6 @@
-package com.company.uaa.service.manager;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.manager.ManagerResponse;
+import com.company.uaa.dto.ManagerResponse;
 import java.util.List;
 import java.util.UUID;
 

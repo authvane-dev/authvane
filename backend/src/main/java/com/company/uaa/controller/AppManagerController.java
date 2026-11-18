@@ -1,14 +1,12 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.manager.InviteManagerRequest;
-import com.company.uaa.dto.manager.ManagerResponse;
-import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.manager.AppManagerInvitationService;
-import com.company.uaa.service.manager.AppManagerMembershipService;
-import com.company.uaa.service.manager.OwnershipTransferService;
+import com.company.uaa.dto.InviteManagerRequest;
+import com.company.uaa.dto.ManagerResponse;
+import com.company.uaa.service.AppAccessGuardService;
+import com.company.uaa.service.AppManagerInvitationService;
+import com.company.uaa.service.AppManagerMembershipService;
+import com.company.uaa.service.OwnershipTransferService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

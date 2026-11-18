@@ -1,6 +1,6 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.RoleTemplate;
+import com.company.uaa.model.RoleTemplate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

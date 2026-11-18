@@ -1,4 +1,4 @@
-package com.company.uaa.controller.platform;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -6,15 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.platform.PlatformSignupRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.dto.PlatformSignupRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;

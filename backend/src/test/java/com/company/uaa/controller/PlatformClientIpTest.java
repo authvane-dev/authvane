@@ -1,15 +1,15 @@
-package com.company.uaa.controller.platform;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.platform.PlatformLoginRequest;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.AuditEvent;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.dto.PlatformLoginRequest;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.service.PasswordService;

@@ -1,4 +1,4 @@
-package com.company.uaa.model.core;
+package com.company.uaa.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;

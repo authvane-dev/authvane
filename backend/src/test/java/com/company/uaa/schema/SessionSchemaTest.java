@@ -2,8 +2,7 @@ package com.company.uaa.schema;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
 import com.company.uaa.support.IntegrationTest;
 import java.time.Instant;

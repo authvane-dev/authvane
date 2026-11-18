@@ -1,10 +1,10 @@
-package com.company.uaa.service.permission;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.permission.CreatePermissionRequest;
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.permission.UpdatePermissionRequest;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.UpdatePermissionRequest;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
 import java.util.List;
 import java.util.UUID;
 

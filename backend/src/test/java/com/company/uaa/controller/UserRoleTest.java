@@ -1,24 +1,24 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRefreshRequest;
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRefreshRequest;
+import com.company.uaa.dto.TokenResponse;
+import com.company.uaa.model.*;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
+import com.company.uaa.model.UserStatus;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
+import com.company.uaa.service.TenantProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jwt.SignedJWT;

@@ -1,8 +1,8 @@
-package com.company.uaa.service.app.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.app.AppIssuerStatusService;
+import com.company.uaa.service.AppIssuerStatusService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;

@@ -1,12 +1,10 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.app.AppResponse;
-import com.company.uaa.dto.app.AppSummaryResponse;
-import com.company.uaa.dto.app.CreateAppRequest;
-import com.company.uaa.dto.app.UpdateAppRequest;
-import com.company.uaa.service.app.AppManagementService;
+import com.company.uaa.dto.AppResponse;
+import com.company.uaa.dto.AppSummaryResponse;
+import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.UpdateAppRequest;
+import com.company.uaa.service.AppManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

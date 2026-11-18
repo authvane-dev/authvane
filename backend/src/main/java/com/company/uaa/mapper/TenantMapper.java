@@ -1,12 +1,12 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.tenant.CreateTenantRequest;
-import com.company.uaa.dto.tenant.TenantResponse;
-import com.company.uaa.dto.tenant.UpdateTenantRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Role;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.enums.TenantStatus;
+import com.company.uaa.dto.CreateTenantRequest;
+import com.company.uaa.dto.TenantResponse;
+import com.company.uaa.dto.UpdateTenantRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.Role;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.TenantStatus;
 import org.springframework.stereotype.Service;
 
 @Service

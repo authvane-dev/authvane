@@ -1,4 +1,4 @@
-package com.company.uaa.dto.tenant;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.Size;
 import java.util.UUID;

@@ -1,9 +1,9 @@
-package com.company.uaa.service.crypto.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.crypto.PlatformKeyInitializerService;
-import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.PlatformKeyInitializerService;
+import com.company.uaa.service.SigningKeyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;

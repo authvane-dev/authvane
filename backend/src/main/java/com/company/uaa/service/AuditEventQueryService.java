@@ -1,7 +1,7 @@
-package com.company.uaa.service.audit;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.audit.AuditEventResponse;
-import com.company.uaa.dto.common.PagedResponse;
+import com.company.uaa.dto.AuditEventResponse;
+import com.company.uaa.dto.PagedResponse;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;

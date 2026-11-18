@@ -1,4 +1,4 @@
-package com.company.uaa.dto.audit;
+package com.company.uaa.dto;
 
 import java.time.Instant;
 import java.util.Map;

@@ -1,4 +1,4 @@
-package com.company.uaa.controller.platform;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -6,19 +6,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.common.AcceptInvitationRequest;
-import com.company.uaa.dto.platform.PlatformLoginRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.AppMembership;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.AppMembershipStatus;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.dto.AcceptInvitationRequest;
+import com.company.uaa.dto.PlatformLoginRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AppMembership;
+import com.company.uaa.model.AppMembershipStatus;
+import com.company.uaa.model.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppMembershipRepository;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.VerificationOwner;
-import com.company.uaa.service.token.VerificationTokenService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.VerificationOwner;
+import com.company.uaa.service.VerificationTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.Timestamp;

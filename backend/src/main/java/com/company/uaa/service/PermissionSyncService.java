@@ -1,7 +1,7 @@
-package com.company.uaa.service.permission;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.service.PermissionSyncRequest;
-import com.company.uaa.dto.service.PermissionSyncResponse;
+import com.company.uaa.dto.PermissionSyncRequest;
+import com.company.uaa.dto.PermissionSyncResponse;
 import java.util.UUID;
 
 public interface PermissionSyncService {

@@ -1,8 +1,8 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

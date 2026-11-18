@@ -1,4 +1,4 @@
-package com.company.uaa.dto.validation;
+package com.company.uaa.dto;
 
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.PARAMETER;

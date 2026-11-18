@@ -6,31 +6,31 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AcceptInvitationRequest;
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRegisterRequest;
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.dto.auth.VerifyEmailRequest;
-import com.company.uaa.dto.client.ClientCreatedResponse;
-import com.company.uaa.dto.client.CreateClientRequest;
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.platform.PlatformLoginRequest;
-import com.company.uaa.dto.platform.PlatformSignupRequest;
-import com.company.uaa.dto.role.CreateRoleRequest;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.roletemplate.CreateRoleTemplateRequest;
-import com.company.uaa.dto.roletemplate.RoleTemplateResponse;
-import com.company.uaa.dto.roletemplate.SetPermissionsRequest;
-import com.company.uaa.dto.service.PermissionSyncItem;
-import com.company.uaa.dto.service.PermissionSyncRequest;
-import com.company.uaa.dto.service.RolePermissionsResponse;
-import com.company.uaa.dto.tenant.CreateTenantRequest;
-import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
-import com.company.uaa.dto.tenant.TenantResponse;
-import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
-import com.company.uaa.model.enums.ClientType;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailService;
+import com.company.uaa.dto.AcceptInvitationRequest;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRegisterRequest;
+import com.company.uaa.dto.ClientCreatedResponse;
+import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.CreateTenantRequest;
+import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.PermissionSyncItem;
+import com.company.uaa.dto.PermissionSyncRequest;
+import com.company.uaa.dto.PlatformLoginRequest;
+import com.company.uaa.dto.PlatformSignupRequest;
+import com.company.uaa.dto.RolePermissionsResponse;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.RoleTemplateResponse;
+import com.company.uaa.dto.SetPermissionsRequest;
+import com.company.uaa.dto.TenantResponse;
+import com.company.uaa.dto.TokenResponse;
+import com.company.uaa.dto.UpdateTenantSettingsRequest;
+import com.company.uaa.dto.VerifyEmailRequest;
+import com.company.uaa.model.ClientType;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -371,12 +371,7 @@ class SetupFlowEndToEndTest {
         // TM accepts invite
         String tmPassword = "TmPassword123!";
         AcceptInvitationRequest tmAcceptReq =
-                AcceptInvitationRequest.builder()
-                        .token(tmInviteToken)
-                        .password(tmPassword)
-                        .firstName("Bob")
-                        .lastName("TM")
-                        .build();
+                new AcceptInvitationRequest(tmInviteToken, tmPassword, "Bob", "TM");
         mockMvc.perform(
                         post("/{appSlug}/auth/invitation/accept", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)

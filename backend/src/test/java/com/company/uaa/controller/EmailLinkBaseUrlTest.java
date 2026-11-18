@@ -1,18 +1,18 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.app.UpdateAppRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
+import com.company.uaa.dto.UpdateAppRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
 import com.company.uaa.repository.AppManagerRepository;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;

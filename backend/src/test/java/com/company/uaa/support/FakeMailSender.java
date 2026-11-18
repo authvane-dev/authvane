@@ -1,7 +1,7 @@
 package com.company.uaa.support;
 
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailService;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailService;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

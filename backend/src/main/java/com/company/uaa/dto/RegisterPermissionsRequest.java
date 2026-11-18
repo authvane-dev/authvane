@@ -1,4 +1,4 @@
-package com.company.uaa.dto.permission;
+package com.company.uaa.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

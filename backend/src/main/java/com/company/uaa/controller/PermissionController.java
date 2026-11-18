@@ -1,15 +1,13 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.permission.CreatePermissionRequest;
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.permission.UpdatePermissionRequest;
-import com.company.uaa.model.enums.PermissionSource;
-import com.company.uaa.model.enums.PermissionStatus;
-import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.permission.PermissionManagementService;
+import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.UpdatePermissionRequest;
+import com.company.uaa.model.PermissionSource;
+import com.company.uaa.model.PermissionStatus;
+import com.company.uaa.service.AppAccessGuardService;
+import com.company.uaa.service.PermissionManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

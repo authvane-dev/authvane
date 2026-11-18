@@ -1,10 +1,10 @@
-package com.company.uaa.service.app;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.service.app.impl.SlugValidatorServiceImpl;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.service.impl.SlugValidatorServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

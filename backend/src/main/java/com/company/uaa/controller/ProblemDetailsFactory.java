@@ -1,4 +1,4 @@
-package com.company.uaa.controller.error;
+package com.company.uaa.controller;
 
 import com.company.uaa.config.UaaProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;

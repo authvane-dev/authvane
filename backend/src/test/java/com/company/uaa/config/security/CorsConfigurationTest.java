@@ -5,11 +5,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Client;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.Client;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.support.IntegrationTest;

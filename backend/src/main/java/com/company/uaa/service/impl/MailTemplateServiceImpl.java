@@ -1,6 +1,6 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.mail.MailTemplateService;
+import com.company.uaa.service.MailTemplateService;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

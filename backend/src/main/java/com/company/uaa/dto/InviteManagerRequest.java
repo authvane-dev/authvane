@@ -1,4 +1,4 @@
-package com.company.uaa.dto.manager;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

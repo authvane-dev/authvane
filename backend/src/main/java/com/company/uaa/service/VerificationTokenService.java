@@ -1,6 +1,6 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.model.VerificationTokenType;
 
 public interface VerificationTokenService {
     public String issue(VerificationTokenType type, VerificationOwner owner);

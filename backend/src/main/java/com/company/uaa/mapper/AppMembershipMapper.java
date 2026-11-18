@@ -1,7 +1,7 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.appmanager.AppMembershipResponse;
-import com.company.uaa.model.entity.AppMembership;
+import com.company.uaa.dto.AppMembershipResponse;
+import com.company.uaa.model.AppMembership;
 import org.springframework.stereotype.Service;
 
 @Service

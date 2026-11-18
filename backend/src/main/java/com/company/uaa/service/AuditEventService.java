@@ -1,7 +1,7 @@
 package com.company.uaa.service;
 
-import com.company.uaa.model.entity.AuditEvent;
-import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.AuditEventType;
 import java.util.Map;
 import java.util.UUID;
 

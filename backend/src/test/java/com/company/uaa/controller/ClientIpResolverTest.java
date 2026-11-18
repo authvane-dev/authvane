@@ -1,4 +1,4 @@
-package com.company.uaa.controller.support;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

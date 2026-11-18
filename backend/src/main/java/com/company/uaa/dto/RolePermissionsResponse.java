@@ -1,4 +1,4 @@
-package com.company.uaa.dto.service;
+package com.company.uaa.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;

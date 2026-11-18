@@ -1,11 +1,9 @@
 package com.company.uaa.controller;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.crypto.SigningKeyService;
+import com.company.uaa.service.SigningKeyService;
 import com.nimbusds.jose.jwk.RSAKey;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

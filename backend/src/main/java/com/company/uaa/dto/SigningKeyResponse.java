@@ -1,6 +1,6 @@
-package com.company.uaa.dto.signingkey;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.SigningKeyStatus;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;

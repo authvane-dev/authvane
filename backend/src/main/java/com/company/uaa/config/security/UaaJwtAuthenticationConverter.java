@@ -1,6 +1,6 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.service.IssuerUriService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

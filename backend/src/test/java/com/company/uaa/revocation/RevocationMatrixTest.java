@@ -5,24 +5,23 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRefreshRequest;
-import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRefreshRequest;
+import com.company.uaa.dto.PasswordResetConfirmRequest;
+import com.company.uaa.dto.TokenResponse;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.AppAccountService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.ClientManagementService;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.auth.AppAccountService;
-import com.company.uaa.service.client.ClientManagementService;
-import com.company.uaa.service.role.RolePermissionService;
-import com.company.uaa.service.tenant.TenantManagementService;
-import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.token.VerificationOwner;
-import com.company.uaa.service.token.VerificationTokenService;
-import com.company.uaa.service.user.UserManagementService;
-import com.company.uaa.service.user.UserRoleService;
+import com.company.uaa.service.RolePermissionService;
+import com.company.uaa.service.TenantManagementService;
+import com.company.uaa.service.TenantProvisioningService;
+import com.company.uaa.service.UserManagementService;
+import com.company.uaa.service.UserRoleService;
+import com.company.uaa.service.VerificationOwner;
+import com.company.uaa.service.VerificationTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -80,7 +79,7 @@ class RevocationMatrixTest {
 
     @Autowired private TenantManagementService tenantManagementService;
 
-    @Autowired private com.company.uaa.service.tenant.TenantManagerService tenantManagerService;
+    @Autowired private com.company.uaa.service.TenantManagerService tenantManagerService;
 
     @Autowired private RolePermissionService rolePermissionService;
 
@@ -88,7 +87,7 @@ class RevocationMatrixTest {
 
     @Autowired private com.company.uaa.service.SecureTokenService secureTokenGenerator;
 
-    @Autowired private com.company.uaa.service.crypto.SigningKeyService signingKeyService;
+    @Autowired private com.company.uaa.service.SigningKeyService signingKeyService;
 
     private App app;
     private AppManager appManager;
@@ -355,7 +354,7 @@ class RevocationMatrixTest {
                 app.getId(),
                 tenant1.getId(),
                 user1A.getId(),
-                com.company.uaa.service.access.TenantAccessLevel.APP_MANAGER);
+                com.company.uaa.service.TenantAccessLevel.APP_MANAGER);
 
         // Refreshing session 1A returns 401 invalid_grant because tokens are revoked
         AppRefreshRequest refreshReq1A =

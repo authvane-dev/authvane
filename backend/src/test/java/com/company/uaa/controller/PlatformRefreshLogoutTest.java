@@ -1,4 +1,4 @@
-package com.company.uaa.controller.platform;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -6,13 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.RefreshTokenRequest;
-import com.company.uaa.dto.auth.TokenResponse;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.dto.RefreshTokenRequest;
+import com.company.uaa.dto.TokenResponse;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.token.RefreshTokenService;
-import com.company.uaa.service.token.SessionSubject;
+import com.company.uaa.service.RefreshTokenService;
+import com.company.uaa.service.SessionSubject;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;

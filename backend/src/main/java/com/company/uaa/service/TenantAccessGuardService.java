@@ -1,4 +1,4 @@
-package com.company.uaa.service.access;
+package com.company.uaa.service;
 
 import com.company.uaa.config.security.AppUserPrincipal;
 import java.util.UUID;

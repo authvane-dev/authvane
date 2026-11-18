@@ -1,7 +1,7 @@
 package com.company.uaa.service.impl;
 
-import com.company.uaa.model.entity.AuditEvent;
-import com.company.uaa.model.enums.AuditEventType;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.service.ActorContextService;
 import com.company.uaa.service.AuditEventService;

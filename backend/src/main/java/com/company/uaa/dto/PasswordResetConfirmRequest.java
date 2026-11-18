@@ -1,6 +1,5 @@
-package com.company.uaa.dto.auth;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.validation.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

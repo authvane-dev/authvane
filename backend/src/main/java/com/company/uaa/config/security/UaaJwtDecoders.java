@@ -1,12 +1,12 @@
 package com.company.uaa.config.security;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.enums.AppStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
-import com.company.uaa.service.client.ConsoleClients;
-import com.company.uaa.service.crypto.SigningKeyService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuerUriService;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.ConsoleClients;
+import com.company.uaa.service.IssuerUriService;
+import com.company.uaa.service.SigningKeyService;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.nimbusds.jose.JOSEObjectType;

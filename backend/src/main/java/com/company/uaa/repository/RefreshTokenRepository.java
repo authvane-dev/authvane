@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.RefreshToken;
-import com.company.uaa.model.enums.RevocationReason;
+import com.company.uaa.model.RefreshToken;
+import com.company.uaa.model.RevocationReason;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;

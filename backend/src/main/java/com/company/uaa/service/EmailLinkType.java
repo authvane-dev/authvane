@@ -1,4 +1,4 @@
-package com.company.uaa.service.mail;
+package com.company.uaa.service;
 
 import lombok.Getter;
 

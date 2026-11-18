@@ -1,6 +1,6 @@
-package com.company.uaa.service.auth;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.auth.AppRegisterRequest;
+import com.company.uaa.dto.AppRegisterRequest;
 
 public interface AppRegistrationService {
     public void register(

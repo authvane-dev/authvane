@@ -1,8 +1,8 @@
-package com.company.uaa.controller.access;
+package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
-import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.access.TenantAccessGuardService;
+import com.company.uaa.service.AppAccessGuardService;
+import com.company.uaa.service.TenantAccessGuardService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collections;

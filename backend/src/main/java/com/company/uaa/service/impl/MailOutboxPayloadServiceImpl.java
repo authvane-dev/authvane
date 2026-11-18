@@ -1,7 +1,7 @@
-package com.company.uaa.service.mail.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.service.crypto.KeyEncryptionService;
-import com.company.uaa.service.mail.MailOutboxPayloadService;
+import com.company.uaa.service.KeyEncryptionService;
+import com.company.uaa.service.MailOutboxPayloadService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;

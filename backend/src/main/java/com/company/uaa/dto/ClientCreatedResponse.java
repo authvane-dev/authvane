@@ -1,7 +1,7 @@
-package com.company.uaa.dto.client;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.ClientStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.model.ClientStatus;
+import com.company.uaa.model.ClientType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

@@ -1,12 +1,12 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.permission.PermissionResponse;
-import com.company.uaa.dto.role.CreateRoleRequest;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.role.UpdateRoleRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Role;
-import com.company.uaa.model.entity.Tenant;
+import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.PermissionResponse;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.UpdateRoleRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.Role;
+import com.company.uaa.model.Tenant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;

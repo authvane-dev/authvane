@@ -1,12 +1,10 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
-import com.company.uaa.dto.role.CreateRoleRequest;
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.role.UpdateRoleRequest;
-import com.company.uaa.service.role.RoleManagementService;
-import com.company.uaa.service.role.RolePermissionService;
+import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.UpdateRoleRequest;
+import com.company.uaa.service.RoleManagementService;
+import com.company.uaa.service.RolePermissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

@@ -1,9 +1,9 @@
-package com.company.uaa.service.mail;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.company.uaa.service.mail.impl.MailTemplateServiceImpl;
+import com.company.uaa.service.impl.MailTemplateServiceImpl;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

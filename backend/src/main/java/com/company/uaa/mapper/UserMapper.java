@@ -1,14 +1,14 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.dto.user.CreateUserRequest;
-import com.company.uaa.dto.user.InviteUserRequest;
-import com.company.uaa.dto.user.UpdateUserRequest;
-import com.company.uaa.dto.user.UserResponse;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.dto.CreateUserRequest;
+import com.company.uaa.dto.InviteUserRequest;
+import com.company.uaa.dto.RoleResponse;
+import com.company.uaa.dto.UpdateUserRequest;
+import com.company.uaa.dto.UserResponse;
+import com.company.uaa.model.App;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserStatus;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;

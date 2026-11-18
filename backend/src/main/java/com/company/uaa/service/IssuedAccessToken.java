@@ -1,3 +1,3 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
 public record IssuedAccessToken(String tokenValue, long expiresInSeconds) {}

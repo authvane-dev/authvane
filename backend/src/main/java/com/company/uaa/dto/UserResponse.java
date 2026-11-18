@@ -1,7 +1,6 @@
-package com.company.uaa.dto.user;
+package com.company.uaa.dto;
 
-import com.company.uaa.dto.role.RoleResponse;
-import com.company.uaa.model.enums.UserStatus;
+import com.company.uaa.model.UserStatus;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Set;

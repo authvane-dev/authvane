@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

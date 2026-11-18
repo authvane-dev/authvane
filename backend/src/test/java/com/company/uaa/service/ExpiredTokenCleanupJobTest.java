@@ -1,4 +1,4 @@
-package com.company.uaa.service.cleanup;
+package com.company.uaa.service;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
-import com.company.uaa.service.cleanup.impl.ExpiredTokenCleanupServiceImpl;
+import com.company.uaa.service.impl.ExpiredTokenCleanupServiceImpl;
 import com.company.uaa.support.MutableClock;
 import java.time.Duration;
 import java.time.Instant;

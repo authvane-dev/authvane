@@ -1,11 +1,11 @@
 package com.company.uaa.mapper;
 
-import com.company.uaa.dto.appmanager.AppManagerResponse;
-import com.company.uaa.dto.appmanager.CreateAppManagerRequest;
-import com.company.uaa.dto.appmanager.InviteAppManagerRequest;
-import com.company.uaa.dto.appmanager.UpdateAppManagerRequest;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
+import com.company.uaa.dto.AppManagerResponse;
+import com.company.uaa.dto.CreateAppManagerRequest;
+import com.company.uaa.dto.InviteAppManagerRequest;
+import com.company.uaa.dto.UpdateAppManagerRequest;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
 import org.springframework.stereotype.Service;
 
 @Service

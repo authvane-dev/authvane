@@ -1,6 +1,6 @@
-package com.company.uaa.dto.appmanager;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.enums.AppManagerStatus;
+import com.company.uaa.model.AppManagerStatus;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,16 +1,15 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.cleanup.SigningKeyRetirementService;
-import com.company.uaa.service.cleanup.impl.SigningKeyRetirementServiceImpl;
+import com.company.uaa.service.impl.SigningKeyRetirementServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -33,8 +32,7 @@ class SigningKeyRotationTest {
 
     @Autowired private UaaProperties uaaProperties;
 
-    @Autowired
-    private com.company.uaa.service.cleanup.ScheduledJobLockService scheduledJobLockService;
+    @Autowired private com.company.uaa.service.ScheduledJobLockService scheduledJobLockService;
 
     @Test
     @DisplayName(

@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.MailOutboxMessage;
-import com.company.uaa.model.enums.MailOutboxStatus;
+import com.company.uaa.model.MailOutboxMessage;
+import com.company.uaa.model.MailOutboxStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

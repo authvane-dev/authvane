@@ -1,7 +1,7 @@
-package com.company.uaa.service.client.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.repository.ClientRepository;
-import com.company.uaa.service.client.ClientIdGeneratorService;
+import com.company.uaa.service.ClientIdGeneratorService;
 import java.security.SecureRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

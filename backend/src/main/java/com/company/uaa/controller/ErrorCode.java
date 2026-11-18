@@ -1,4 +1,4 @@
-package com.company.uaa.controller.error;
+package com.company.uaa.controller;
 
 import lombok.Getter;
 import org.springframework.http.HttpStatus;

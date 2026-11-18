@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.RoleTemplatePermission;
-import com.company.uaa.model.entity.RoleTemplatePermissionId;
+import com.company.uaa.model.RoleTemplatePermission;
+import com.company.uaa.model.RoleTemplatePermissionId;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

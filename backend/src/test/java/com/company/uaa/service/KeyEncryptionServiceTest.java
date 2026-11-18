@@ -1,9 +1,9 @@
-package com.company.uaa.service.crypto;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.service.crypto.impl.KeyEncryptionServiceImpl;
+import com.company.uaa.service.impl.KeyEncryptionServiceImpl;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.BeforeEach;

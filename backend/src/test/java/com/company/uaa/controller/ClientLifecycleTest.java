@@ -1,4 +1,4 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -6,14 +6,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
-import com.company.uaa.service.token.RefreshTokenService;
-import com.company.uaa.service.token.SessionSubject;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
+import com.company.uaa.service.RefreshTokenService;
+import com.company.uaa.service.SessionSubject;
 import com.company.uaa.support.IntegrationTest;
 import java.util.List;
 import java.util.UUID;

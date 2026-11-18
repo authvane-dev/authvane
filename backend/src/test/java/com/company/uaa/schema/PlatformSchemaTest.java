@@ -2,14 +2,14 @@ package com.company.uaa.schema;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.AppMembership;
-import com.company.uaa.model.entity.SigningKey;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.AppMembershipStatus;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.SigningKeyStatus;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AppMembership;
+import com.company.uaa.model.AppMembershipStatus;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.SigningKey;
+import com.company.uaa.model.SigningKeyStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppMembershipRepository;
 import com.company.uaa.repository.AppRepository;

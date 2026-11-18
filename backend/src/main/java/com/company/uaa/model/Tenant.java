@@ -1,7 +1,5 @@
-package com.company.uaa.model.entity;
+package com.company.uaa.model;
 
-import com.company.uaa.model.core.BaseAuditableEntity;
-import com.company.uaa.model.enums.TenantStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

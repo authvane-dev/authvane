@@ -1,4 +1,4 @@
-package com.company.uaa.service.support;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 

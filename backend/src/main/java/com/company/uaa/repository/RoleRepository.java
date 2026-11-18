@@ -1,6 +1,6 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.Role;
+import com.company.uaa.model.Role;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

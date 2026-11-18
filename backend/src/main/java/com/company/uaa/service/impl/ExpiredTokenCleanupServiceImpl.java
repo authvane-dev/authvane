@@ -1,10 +1,10 @@
-package com.company.uaa.service.cleanup.impl;
+package com.company.uaa.service.impl;
 
 import com.company.uaa.repository.RefreshTokenRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
-import com.company.uaa.service.cleanup.ExpiredTokenCleanupService;
-import com.company.uaa.service.cleanup.ScheduledJob;
-import com.company.uaa.service.cleanup.ScheduledJobLockService;
+import com.company.uaa.service.ExpiredTokenCleanupService;
+import com.company.uaa.service.ScheduledJob;
+import com.company.uaa.service.ScheduledJobLockService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

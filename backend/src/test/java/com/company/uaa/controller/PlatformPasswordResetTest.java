@@ -1,4 +1,4 @@
-package com.company.uaa.controller.platform;
+package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
@@ -6,20 +6,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.PasswordResetConfirmRequest;
-import com.company.uaa.dto.auth.PasswordResetRequest;
-import com.company.uaa.dto.platform.PlatformLoginRequest;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.dto.PasswordResetConfirmRequest;
+import com.company.uaa.dto.PasswordResetRequest;
+import com.company.uaa.dto.PlatformLoginRequest;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
+import com.company.uaa.service.MailMessage;
+import com.company.uaa.service.MailService;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.mail.MailMessage;
-import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.token.RefreshTokenService;
-import com.company.uaa.service.token.SessionSubject;
-import com.company.uaa.service.token.VerificationOwner;
-import com.company.uaa.service.token.VerificationTokenService;
+import com.company.uaa.service.RefreshTokenService;
+import com.company.uaa.service.SessionSubject;
+import com.company.uaa.service.VerificationOwner;
+import com.company.uaa.service.VerificationTokenService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;

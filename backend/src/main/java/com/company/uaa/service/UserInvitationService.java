@@ -1,6 +1,6 @@
-package com.company.uaa.service.user;
+package com.company.uaa.service;
 
-import com.company.uaa.model.entity.User;
+import com.company.uaa.model.User;
 import java.util.Collection;
 import java.util.UUID;
 

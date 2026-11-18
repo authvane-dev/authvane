@@ -1,4 +1,4 @@
-package com.company.uaa.dto.audit;
+package com.company.uaa.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import java.util.Map;

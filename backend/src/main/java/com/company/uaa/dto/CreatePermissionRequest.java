@@ -1,6 +1,6 @@
-package com.company.uaa.dto.permission;
+package com.company.uaa.dto;
 
-import com.company.uaa.model.core.EndpointDefinition;
+import com.company.uaa.model.EndpointDefinition;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

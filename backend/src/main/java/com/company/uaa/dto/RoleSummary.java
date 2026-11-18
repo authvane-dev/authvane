@@ -1,4 +1,4 @@
-package com.company.uaa.dto.user;
+package com.company.uaa.dto;
 
 import java.util.UUID;
 import lombok.AllArgsConstructor;

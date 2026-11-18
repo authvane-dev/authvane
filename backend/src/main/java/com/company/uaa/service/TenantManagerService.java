@@ -1,7 +1,7 @@
-package com.company.uaa.service.tenant;
+package com.company.uaa.service;
 
-import com.company.uaa.dto.tenant.InviteTenantManagerRequest;
-import com.company.uaa.dto.tenant.TenantManagerResponse;
+import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.TenantManagerResponse;
 import java.util.List;
 import java.util.UUID;
 

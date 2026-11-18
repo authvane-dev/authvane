@@ -1,15 +1,15 @@
-package com.company.uaa.service.manager.impl;
+package com.company.uaa.service.impl;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.dto.manager.ManagerResponse;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.dto.ManagerResponse;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppMembership;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.model.AuditTargetType;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.AppMembership;
-import com.company.uaa.model.enums.AuditEventType;
 import com.company.uaa.repository.AppMembershipRepository;
+import com.company.uaa.service.AppManagerMembershipService;
 import com.company.uaa.service.AuditEventService;
-import com.company.uaa.service.manager.AppManagerMembershipService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

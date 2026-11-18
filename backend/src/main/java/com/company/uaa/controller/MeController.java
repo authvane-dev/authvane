@@ -2,12 +2,10 @@ package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.config.security.AppUserPrincipal;
-import com.company.uaa.controller.access.Access;
-import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.MeResponse;
+import com.company.uaa.model.AppManager;
 import com.company.uaa.model.BuiltInRoles;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.entity.User;
+import com.company.uaa.model.User;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.UserRoleRepository;

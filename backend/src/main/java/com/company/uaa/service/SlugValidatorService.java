@@ -1,4 +1,4 @@
-package com.company.uaa.service.app;
+package com.company.uaa.service;
 
 public interface SlugValidatorService {
     public boolean isValid(String slug);

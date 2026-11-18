@@ -1,24 +1,23 @@
-package com.company.uaa.controller.management;
+package com.company.uaa.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.company.uaa.dto.auth.AppLoginRequest;
-import com.company.uaa.dto.auth.AppRefreshRequest;
-import com.company.uaa.dto.common.AcceptInvitationRequest;
-import com.company.uaa.dto.user.InviteUserRequest;
-import com.company.uaa.dto.user.UpdateUserRequest;
-import com.company.uaa.model.entity.*;
-import com.company.uaa.model.enums.*;
+import com.company.uaa.dto.AcceptInvitationRequest;
+import com.company.uaa.dto.AppLoginRequest;
+import com.company.uaa.dto.AppRefreshRequest;
+import com.company.uaa.dto.InviteUserRequest;
+import com.company.uaa.dto.UpdateUserRequest;
+import com.company.uaa.model.*;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.AccessTokenIssuerService;
+import com.company.uaa.service.AppProvisioningService;
+import com.company.uaa.service.IssuedAccessToken;
+import com.company.uaa.service.MailService;
 import com.company.uaa.service.PasswordService;
-import com.company.uaa.service.app.AppProvisioningService;
-import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.tenant.TenantProvisioningService;
-import com.company.uaa.service.token.AccessTokenIssuerService;
-import com.company.uaa.service.token.IssuedAccessToken;
+import com.company.uaa.service.TenantProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -178,8 +177,8 @@ class UserManagementTest {
                 userRepository.findByTenantIdAndEmail(tenant.getId(), newUserEmail).orElseThrow();
         assertThat(invitedUser.getStatus()).isEqualTo(UserStatus.INVITED);
 
-        org.mockito.ArgumentCaptor<com.company.uaa.service.mail.MailMessage> captor =
-                org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.mail.MailMessage.class);
+        org.mockito.ArgumentCaptor<com.company.uaa.service.MailMessage> captor =
+                org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.MailMessage.class);
         org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce())
                 .send(captor.capture());
         String invitationUrl = (String) captor.getValue().variables().get("invitationUrl");
@@ -465,8 +464,8 @@ class UserManagementTest {
                 objectMapper.readTree(inviteResult.getResponse().getContentAsString());
         UUID createdUserId = UUID.fromString(createdUserJson.get("id").asText());
 
-        org.mockito.ArgumentCaptor<com.company.uaa.service.mail.MailMessage> mailCaptor =
-                org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.mail.MailMessage.class);
+        org.mockito.ArgumentCaptor<com.company.uaa.service.MailMessage> mailCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.company.uaa.service.MailMessage.class);
         org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce())
                 .send(mailCaptor.capture());
 

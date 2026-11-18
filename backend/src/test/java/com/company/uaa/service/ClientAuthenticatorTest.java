@@ -1,16 +1,15 @@
-package com.company.uaa.service.client;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.dto.client.CreateClientRequest;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.AppManager;
-import com.company.uaa.model.enums.AppManagerStatus;
-import com.company.uaa.model.enums.ClientType;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppManager;
+import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
-import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.support.IntegrationTest;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;

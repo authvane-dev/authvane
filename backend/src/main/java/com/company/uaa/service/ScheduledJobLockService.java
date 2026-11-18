@@ -1,4 +1,4 @@
-package com.company.uaa.service.cleanup;
+package com.company.uaa.service;
 
 public interface ScheduledJobLockService {
     boolean tryAcquireForCurrentTransaction(ScheduledJob job);

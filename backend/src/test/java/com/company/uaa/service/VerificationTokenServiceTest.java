@@ -1,24 +1,23 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.company.uaa.config.UaaProperties;
-import com.company.uaa.controller.error.ApiException;
-import com.company.uaa.controller.error.ErrorCode;
-import com.company.uaa.model.entity.App;
-import com.company.uaa.model.entity.Tenant;
-import com.company.uaa.model.entity.User;
-import com.company.uaa.model.enums.AppStatus;
-import com.company.uaa.model.enums.TenantStatus;
-import com.company.uaa.model.enums.UserStatus;
-import com.company.uaa.model.enums.VerificationTokenType;
+import com.company.uaa.controller.ApiException;
+import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.model.App;
+import com.company.uaa.model.AppStatus;
+import com.company.uaa.model.Tenant;
+import com.company.uaa.model.TenantStatus;
+import com.company.uaa.model.User;
+import com.company.uaa.model.UserStatus;
+import com.company.uaa.model.VerificationTokenType;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.TenantRepository;
 import com.company.uaa.repository.UserRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
-import com.company.uaa.service.SecureTokenService;
-import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
+import com.company.uaa.service.impl.VerificationTokenServiceImpl;
 import com.company.uaa.support.IntegrationTest;
 import com.company.uaa.support.MutableClock;
 import java.time.Duration;

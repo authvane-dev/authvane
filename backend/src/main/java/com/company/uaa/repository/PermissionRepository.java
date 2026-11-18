@@ -1,7 +1,7 @@
 package com.company.uaa.repository;
 
-import com.company.uaa.model.entity.Permission;
-import com.company.uaa.model.enums.PermissionStatus;
+import com.company.uaa.model.Permission;
+import com.company.uaa.model.PermissionStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.company.uaa.service.token;
+package com.company.uaa.service;
 
 import java.time.Instant;
 
