@@ -19,10 +19,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Slf4j
 @Service
@@ -36,11 +38,10 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
     private final AuditEventService auditEventService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse login(PlatformLoginRequest request, String clientIp) {
         String ipKey = clientIp != null ? clientIp : "unknown";
-
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
         Optional<AppManager> managerOpt = appManagerRepository.findByEmail(normalizedEmail);
@@ -58,7 +59,22 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
 
-        AppManager manager = managerOpt.get();
+        UUID managerId = managerOpt.get().getId();
+        return transactionTemplate.execute(
+                status -> startPlatformSession(managerId, storedHash, normalizedEmail, ipKey));
+    }
+
+    private TokenResponse startPlatformSession(
+            UUID managerId, String verifiedHash, String normalizedEmail, String ipKey) {
+        AppManager manager =
+                appManagerRepository
+                        .findById(managerId)
+                        .filter(m -> verifiedHash.equals(m.getPasswordHash()))
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CREDENTIALS,
+                                                "Invalid email or password"));
 
         if (manager.getStatus() == AppManagerStatus.PENDING_VERIFICATION) {
             throw new ApiException(
@@ -69,7 +85,6 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
             throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account has been disabled");
         }
 
-        // Successful authentication
         String rawRefreshToken =
                 refreshTokenService.startSession(
                         new SessionSubject.AppManagerSession(manager.getId()));
