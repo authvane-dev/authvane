@@ -6,9 +6,28 @@
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- UUID version 7 (RFC 9562) generator for PostgreSQL 16.
+-- Takes a random version 4 UUID, overwrites the first 48 bits with the Unix epoch in
+-- milliseconds and turns the version nibble from 0100 into 0111. The variant bits of the
+-- version 4 value are already 10.
+CREATE OR REPLACE FUNCTION uuid_generate_v7() RETURNS uuid AS $$
+    SELECT encode(
+        set_bit(
+            set_bit(
+                overlay(
+                    uuid_send(gen_random_uuid())
+                    PLACING substring(
+                        int8send(floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint)
+                        FROM 3)
+                    FROM 1 FOR 6),
+                52, 1),
+            53, 1),
+        'hex')::uuid;
+$$ LANGUAGE sql VOLATILE;
+
 -- 1. app_managers
 CREATE TABLE app_managers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     email CITEXT NOT NULL UNIQUE,
     password_hash VARCHAR(255),
     first_name VARCHAR(100) NOT NULL,
@@ -23,7 +42,7 @@ CREATE TABLE app_managers (
 
 -- 2. apps
 CREATE TABLE apps (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     slug VARCHAR(100) NOT NULL UNIQUE,
     name VARCHAR(150) NOT NULL,
     description TEXT,
@@ -37,7 +56,7 @@ CREATE TABLE apps (
 
 -- 3. app_memberships
 CREATE TABLE app_memberships (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL REFERENCES apps(id) ON DELETE RESTRICT,
     app_manager_id UUID NOT NULL REFERENCES app_managers(id) ON DELETE RESTRICT,
     is_primary_owner BOOLEAN NOT NULL DEFAULT FALSE,
@@ -56,7 +75,7 @@ CREATE UNIQUE INDEX idx_single_primary_owner
 
 -- 4. signing_keys
 CREATE TABLE signing_keys (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID REFERENCES apps(id) ON DELETE RESTRICT,
     kid VARCHAR(64) NOT NULL UNIQUE,
     algorithm VARCHAR(10) NOT NULL DEFAULT 'RS256',
@@ -77,7 +96,7 @@ CREATE UNIQUE INDEX idx_single_active_signing_key
 
 -- 5. clients
 CREATE TABLE clients (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL REFERENCES apps(id) ON DELETE RESTRICT,
     client_id VARCHAR(100) NOT NULL UNIQUE,
     client_secret_hash VARCHAR(255),
@@ -99,7 +118,7 @@ CREATE TABLE clients (
 
 -- 6. permissions
 CREATE TABLE permissions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL REFERENCES apps(id) ON DELETE RESTRICT,
     name VARCHAR(150) NOT NULL,
     group_name VARCHAR(100) NOT NULL,
@@ -118,7 +137,7 @@ CREATE TABLE permissions (
 
 -- 7. role_templates
 CREATE TABLE role_templates (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL REFERENCES apps(id) ON DELETE RESTRICT,
     name VARCHAR(100) NOT NULL,
     description VARCHAR(255),
@@ -146,7 +165,7 @@ CREATE TABLE role_template_permissions (
 
 -- 8. tenants (without default_role_id FK initially to allow roles table creation)
 CREATE TABLE tenants (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL REFERENCES apps(id) ON DELETE RESTRICT,
     slug VARCHAR(100) NOT NULL,
     name VARCHAR(150) NOT NULL,
@@ -163,7 +182,7 @@ CREATE TABLE tenants (
 
 -- 9. roles
 CREATE TABLE roles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL,
     tenant_id UUID NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -202,7 +221,7 @@ CREATE TABLE role_permissions (
 
 -- 11. users
 CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID NOT NULL,
     tenant_id UUID NOT NULL,
     email CITEXT NOT NULL,
@@ -238,7 +257,7 @@ CREATE TABLE user_roles (
 
 -- 13. refresh_tokens
 CREATE TABLE refresh_tokens (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     family_id UUID NOT NULL,
     token_hash VARCHAR(128) NOT NULL UNIQUE,
     user_id UUID,
@@ -261,7 +280,7 @@ CREATE TABLE refresh_tokens (
 
 -- 14. verification_tokens
 CREATE TABLE verification_tokens (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     token_hash VARCHAR(128) NOT NULL UNIQUE,
     token_type VARCHAR(30) NOT NULL,
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -277,7 +296,7 @@ CREATE TABLE verification_tokens (
 
 -- 15. audit_events
 CREATE TABLE audit_events (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     app_id UUID,
     tenant_id UUID,
     actor VARCHAR(100) NOT NULL,

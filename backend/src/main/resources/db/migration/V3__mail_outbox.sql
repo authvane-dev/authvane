@@ -1,5 +1,5 @@
 CREATE TABLE mail_outbox (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
     recipient VARCHAR(320) NOT NULL,
     from_name VARCHAR(200),
     subject VARCHAR(500) NOT NULL,

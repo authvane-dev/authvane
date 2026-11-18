@@ -10,6 +10,7 @@ import com.company.uaa.model.enums.RevocationReason;
 import com.company.uaa.repository.*;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.SecureTokenService;
+import com.company.uaa.service.support.UuidV7;
 import com.company.uaa.service.token.RefreshTokenService;
 import com.company.uaa.service.token.RotationResult;
 import com.company.uaa.service.token.SessionStateCheckerService;
@@ -48,7 +49,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     /** Starts a new session with a unique family_id and returns the first raw refresh token. */
     @Transactional
     public String startSession(SessionSubject subject) {
-        UUID familyId = UUID.randomUUID();
+        UUID familyId = UuidV7.next(clock);
         Instant now = clock.instant();
         Duration ttl = uaaProperties.getTokens().getRefreshTokenTtl();
         Instant expiresAt = now.plus(ttl);
