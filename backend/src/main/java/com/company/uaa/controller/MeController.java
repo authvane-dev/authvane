@@ -16,6 +16,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +31,7 @@ public class MeController {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
 
+    @Transactional(readOnly = true)
     @Access(AccessRule.AUTHENTICATED)
     @GetMapping
     @Operation(summary = "Get current authenticated principal")
@@ -54,7 +56,7 @@ public class MeController {
                             .lastName(manager.getLastName())
                             .build());
         } else if (principal instanceof AppUserPrincipal aup) {
-            Optional<User> userOpt = userRepository.findById(aup.userId());
+            Optional<User> userOpt = userRepository.findByIdWithAppAndTenant(aup.userId());
             if (userOpt.isEmpty()) {
                 return ResponseEntity.status(401).build();
             }

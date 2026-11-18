@@ -73,7 +73,7 @@ describe('TenantInviteUserDialogComponent', () => {
         email: 'newuser@example.com',
         firstName: 'Alice',
         lastName: 'Wonderland',
-        roleIds: new Set(['r-editor']),
+        roleIds: ['r-editor'],
       }),
     );
     expect(emittedSpy).toHaveBeenCalled();

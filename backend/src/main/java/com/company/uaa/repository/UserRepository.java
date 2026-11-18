@@ -16,6 +16,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
 
+    @Query("SELECT u FROM User u JOIN FETCH u.app JOIN FETCH u.tenant WHERE u.id = :id")
+    Optional<User> findByIdWithAppAndTenant(@Param("id") UUID id);
+
     Optional<User> findByAppIdAndEmail(UUID appId, String email);
 
     Optional<User> findByTenantIdAndEmail(UUID tenantId, String email);
