@@ -33,6 +33,9 @@ class SigningKeyRotationTest {
 
     @Autowired private UaaProperties uaaProperties;
 
+    @Autowired
+    private com.company.uaa.service.cleanup.ScheduledJobLockService scheduledJobLockService;
+
     @Test
     @DisplayName(
             "Rotation transitions current key to RETIRING, creates new ACTIVE key, and publishes both")
@@ -84,18 +87,22 @@ class SigningKeyRotationTest {
         MutableClock mutableClock = new MutableClock(Instant.now());
         SigningKeyRetirementService retirementJob =
                 new SigningKeyRetirementServiceImpl(
-                        signingKeyRepository, signingKeyService, uaaProperties, mutableClock);
+                        signingKeyRepository,
+                        signingKeyService,
+                        uaaProperties,
+                        mutableClock,
+                        scheduledJobLockService);
 
         // Right after rotation, retirement should not retire the key yet (grace period is 10m TTL +
-        // 5m skew = 15m)
+        // 5m active key cache + 5m skew = 20m)
         int retiredCount = retirementJob.retireEligibleKeys();
         assertEquals(0, retiredCount);
 
         SigningKey stillRetiring = signingKeyRepository.findById(initialKey.getId()).orElseThrow();
         assertEquals(SigningKeyStatus.RETIRING, stillRetiring.getStatus());
 
-        // Advance clock by 16 minutes
-        mutableClock.advance(Duration.ofMinutes(16));
+        // Advance clock by 21 minutes
+        mutableClock.advance(Duration.ofMinutes(21));
 
         // Now run retirement job
         retiredCount = retirementJob.retireEligibleKeys();

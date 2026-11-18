@@ -28,6 +28,8 @@ class ExpiredTokenCleanupJobTest {
 
     @Mock private VerificationTokenRepository verificationTokenRepository;
 
+    @Mock private ScheduledJobLockService scheduledJobLock;
+
     private MutableClock clock;
     private ExpiredTokenCleanupService cleanupJob;
 
@@ -36,12 +38,17 @@ class ExpiredTokenCleanupJobTest {
         clock = new MutableClock(Instant.parse("2026-11-16T10:00:00Z"));
         cleanupJob =
                 new ExpiredTokenCleanupServiceImpl(
-                        refreshTokenRepository, verificationTokenRepository, clock);
+                        refreshTokenRepository,
+                        verificationTokenRepository,
+                        clock,
+                        scheduledJobLock);
     }
 
     @Test
     @DisplayName("Cleanup should delete expired tokens with 7-day retention threshold")
     void testCleanupExpiredTokens() {
+        when(scheduledJobLock.tryAcquireForCurrentTransaction(ScheduledJob.EXPIRED_TOKEN_CLEANUP))
+                .thenReturn(true);
         Instant expectedThreshold = clock.instant().minus(Duration.ofDays(7));
         List<UUID> mockRefreshIds = List.of(UUID.randomUUID(), UUID.randomUUID());
         List<UUID> mockVerificationIds = List.of(UUID.randomUUID());
@@ -61,5 +68,17 @@ class ExpiredTokenCleanupJobTest {
 
         verify(refreshTokenRepository).deleteByIds(mockRefreshIds);
         verify(verificationTokenRepository).deleteByIds(mockVerificationIds);
+    }
+
+    @Test
+    @DisplayName("Cleanup is skipped when lock is held elsewhere")
+    void cleanupIsSkippedWhenLockIsHeldElsewhere() {
+        when(scheduledJobLock.tryAcquireForCurrentTransaction(ScheduledJob.EXPIRED_TOKEN_CLEANUP))
+                .thenReturn(false);
+
+        cleanupJob.cleanupExpiredTokens();
+
+        verifyNoInteractions(refreshTokenRepository);
+        verifyNoInteractions(verificationTokenRepository);
     }
 }

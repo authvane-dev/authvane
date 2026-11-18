@@ -90,13 +90,21 @@ public class UaaJwtDecoders {
         jwtProcessor.setJWSTypeVerifier(
                 new DefaultJOSEObjectTypeVerifier<>(new JOSEObjectType("at+jwt")));
 
-        // Key selector pulling keys directly from SigningKeyService (active and retiring)
         JWKSource<SecurityContext> jwkSource =
                 (jwkSelector, context) -> {
-                    List<com.nimbusds.jose.jwk.RSAKey> published =
-                            signingKeyService.getPublishedKeys(appIdOrNull);
-                    List<JWK> jwks = new ArrayList<>(published);
-                    return jwkSelector.select(new JWKSet(jwks));
+                    List<JWK> selected =
+                            jwkSelector.select(
+                                    new JWKSet(
+                                            new ArrayList<JWK>(
+                                                    signingKeyService.getPublishedKeys(
+                                                            appIdOrNull))));
+                    if (!selected.isEmpty()) {
+                        return selected;
+                    }
+                    return jwkSelector.select(
+                            new JWKSet(
+                                    new ArrayList<JWK>(
+                                            signingKeyService.reloadPublishedKeys(appIdOrNull))));
                 };
 
         JWSKeySelector<SecurityContext> keySelector =

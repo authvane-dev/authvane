@@ -19,3 +19,5 @@ uaa:
   mail:
     from: no-reply@uaa.company.com
     platform-name: UAA Platform
+    outbox:
+      dispatcher-enabled: false
