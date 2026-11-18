@@ -2,6 +2,8 @@ package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.config.security.AppUserPrincipal;
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.MeResponse;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.entity.AppManager;
@@ -30,6 +32,7 @@ public class MeController {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
 
+    @Access(AccessRule.AUTHENTICATED)
     @GetMapping
     @Operation(summary = "Get current authenticated principal")
     public ResponseEntity<MeResponse> me(Authentication authentication) {

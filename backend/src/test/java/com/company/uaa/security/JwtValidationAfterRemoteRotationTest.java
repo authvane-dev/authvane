@@ -63,6 +63,11 @@ class JwtValidationAfterRemoteRotationTest {
 
     @Autowired private TransactionTemplate transactionTemplate;
 
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        defaultSigningKeyService.evictCaches(null);
+    }
+
     @Test
     @DisplayName("Token signed with unseen kid rotated remotely is accepted on /api/v1/me")
     void tokenSignedWithUnseenKidIsAccepted() throws Exception {

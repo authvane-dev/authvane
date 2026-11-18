@@ -1,9 +1,10 @@
 package com.company.uaa.controller.management;
 
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.signingkey.SigningKeyResponse;
 import com.company.uaa.model.entity.SigningKey;
 import com.company.uaa.repository.SigningKeyRepository;
-import com.company.uaa.service.access.AppAccessGuardService;
 import com.company.uaa.service.crypto.SigningKeyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,24 +24,21 @@ public class SigningKeyController {
 
     private final SigningKeyRepository signingKeyRepository;
     private final SigningKeyService signingKeyService;
-    private final AppAccessGuardService appAccessGuard;
 
+    @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List signing keys for an app")
     public ResponseEntity<List<SigningKeyResponse>> listKeys(@PathVariable UUID appId) {
-        appAccessGuard.requireMember(appId);
-
         List<SigningKey> keys = signingKeyRepository.findByAppId(appId);
         List<SigningKeyResponse> response = keys.stream().map(this::toResponse).toList();
 
         return ResponseEntity.ok(response);
     }
 
+    @Access(AccessRule.APP_PRIMARY_OWNER)
     @PostMapping("/rotate")
     @Operation(summary = "Rotate active signing key for an app (Primary Owner only)")
     public ResponseEntity<SigningKeyResponse> rotateKey(@PathVariable UUID appId) {
-        appAccessGuard.requirePrimaryOwner(appId);
-
         SigningKey newKey = signingKeyService.rotate(appId);
         return ResponseEntity.ok(toResponse(newKey));
     }

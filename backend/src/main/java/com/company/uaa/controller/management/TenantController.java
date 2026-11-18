@@ -1,5 +1,7 @@
 package com.company.uaa.controller.management;
 
+import com.company.uaa.controller.access.Access;
+import com.company.uaa.controller.access.AccessRule;
 import com.company.uaa.dto.common.PagedResponse;
 import com.company.uaa.dto.tenant.CreateTenantRequest;
 import com.company.uaa.dto.tenant.TenantResponse;
@@ -7,7 +9,6 @@ import com.company.uaa.dto.tenant.TenantSummaryResponse;
 import com.company.uaa.dto.tenant.UpdateTenantRequest;
 import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
 import com.company.uaa.service.access.AppAccessGuardService;
-import com.company.uaa.service.access.TenantAccessGuardService;
 import com.company.uaa.service.tenant.TenantManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -31,51 +32,51 @@ import org.springframework.web.bind.annotation.*;
 public class TenantController {
 
     private final TenantManagementService tenantManagementService;
-    private final TenantAccessGuardService tenantAccessGuard;
     private final AppAccessGuardService appAccessGuard;
 
+    @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List tenants for an application with pagination and search")
     public ResponseEntity<PagedResponse<TenantSummaryResponse>> listTenants(
             @PathVariable UUID appId,
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20) Pageable pageable) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         return ResponseEntity.ok(
                 tenantManagementService.listTenants(appId, managerId, query, pageable));
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PostMapping
     @Operation(summary = "Create a new tenant under an application")
     public ResponseEntity<TenantResponse> createTenant(
             @PathVariable UUID appId, @Valid @RequestBody CreateTenantRequest request) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         TenantResponse response = tenantManagementService.createTenant(appId, managerId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @GetMapping("/{tenantId}")
     @Operation(summary = "Get tenant details by ID")
     public ResponseEntity<TenantResponse> getTenant(
             @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        tenantAccessGuard.require(appId, tenantId);
         return ResponseEntity.ok(tenantManagementService.getTenant(appId, tenantId));
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PatchMapping("/{tenantId}")
     @Operation(summary = "Update tenant name, self-registration, or default role")
     public ResponseEntity<TenantResponse> updateTenant(
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @Valid @RequestBody UpdateTenantRequest request) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         return ResponseEntity.ok(
                 tenantManagementService.updateTenant(appId, managerId, tenantId, request));
     }
 
+    @Access(AccessRule.TENANT_ACCESS)
     @PatchMapping("/{tenantId}/settings")
     @Operation(
             summary = "Update tenant self-registration settings and default role",
@@ -84,36 +85,35 @@ public class TenantController {
             @PathVariable UUID appId,
             @PathVariable UUID tenantId,
             @Valid @RequestBody UpdateTenantSettingsRequest request) {
-        tenantAccessGuard.require(appId, tenantId);
         return ResponseEntity.ok(
                 tenantManagementService.updateTenantSettings(appId, tenantId, request));
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PostMapping("/{tenantId}/disable")
     @Operation(summary = "Disable tenant and revoke all tenant refresh tokens")
     public ResponseEntity<Void> disableTenant(
             @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         tenantManagementService.disableTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @PostMapping("/{tenantId}/enable")
     @Operation(summary = "Enable an inactive tenant")
     public ResponseEntity<Void> enableTenant(
             @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         tenantManagementService.enableTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
     }
 
+    @Access(AccessRule.APP_MEMBER)
     @DeleteMapping("/{tenantId}")
     @Operation(summary = "Delete an inactive tenant and all its associated data")
     public ResponseEntity<Void> deleteTenant(
             @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        appAccessGuard.requireMember(appId);
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
         tenantManagementService.deleteTenant(appId, managerId, tenantId);
         return ResponseEntity.noContent().build();
