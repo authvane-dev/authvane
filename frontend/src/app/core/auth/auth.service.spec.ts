@@ -6,6 +6,28 @@ import { AuthService } from './auth.service';
 import { SessionStore } from './session-store';
 import { BASE_PATH } from '../api';
 
+function installFakeLocks(beforeEachLock?: () => void): string[] {
+  const requested: string[] = [];
+  let chain: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: {
+      request: (name: string, callback: () => Promise<unknown>) => {
+        requested.push(name);
+        const run = chain.then(() => {
+          beforeEachLock?.();
+          return callback();
+        });
+        chain = run.catch(() => undefined);
+        return run;
+      },
+    },
+  });
+  return requested;
+}
+
+const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe('AuthService', () => {
   let service: AuthService;
   let httpTesting: HttpTestingController;
@@ -15,6 +37,7 @@ describe('AuthService', () => {
   const basePath = 'http://api.test';
 
   beforeEach(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -41,6 +64,7 @@ describe('AuthService', () => {
   afterEach(() => {
     httpTesting.verify();
     localStorage.clear();
+    Reflect.deleteProperty(navigator, 'locks');
   });
 
   it('refreshApp("acme") sends POST to /acme/auth/refresh with console_acme and stored refresh token', () => {
@@ -145,5 +169,96 @@ describe('AuthService', () => {
     expect(sessionStore.getAppAccessToken('acme')).toBeNull();
     expect(sessionStore.getAppRefreshToken('acme')).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/acme/login']);
+  });
+
+  it('refreshPlatform() requests the uaa-refresh-platform lock', async () => {
+    const requested = installFakeLocks();
+    sessionStore.setPlatformSession('old-access', 'stored-refresh-token');
+
+    let responseToken = '';
+    service.refreshPlatform().subscribe((token) => {
+      responseToken = token;
+    });
+
+    await flushMicrotasks();
+
+    const req = httpTesting.expectOne(`${basePath}/platform/auth/refresh`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ refreshToken: 'stored-refresh-token' });
+
+    req.flush({ accessToken: 'new-plat-access', refreshToken: 'new-plat-refresh' });
+
+    await flushMicrotasks();
+
+    expect(requested).toEqual(['uaa-refresh-platform']);
+    expect(responseToken).toBe('new-plat-access');
+    expect(sessionStore.getPlatformAccessToken()).toBe('new-plat-access');
+    expect(sessionStore.getPlatformRefreshToken()).toBe('new-plat-refresh');
+  });
+
+  it('refreshApp("acme") reads the refresh token after acquiring the lock', async () => {
+    localStorage.setItem('uaa_refresh_token_app_acme', 'rt-old');
+
+    installFakeLocks(() => {
+      localStorage.setItem('uaa_refresh_token_app_acme', 'rt-new');
+    });
+
+    let responseToken = '';
+    service.refreshApp('acme').subscribe((token) => {
+      responseToken = token;
+    });
+
+    await flushMicrotasks();
+
+    const req = httpTesting.expectOne(`${basePath}/acme/auth/refresh`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      clientId: 'console_acme',
+      refreshToken: 'rt-new',
+    });
+
+    req.flush({ accessToken: 'access-new', refreshToken: 'rt-after' });
+    await flushMicrotasks();
+
+    expect(responseToken).toBe('access-new');
+  });
+
+  it('refreshApp("acme") stores the new refresh token before the lock is released', async () => {
+    installFakeLocks();
+    sessionStore.setAppSession('acme', 'old-access', 'rt-1');
+
+    let responseToken = '';
+    service.refreshApp('acme').subscribe((token) => {
+      responseToken = token;
+    });
+
+    await flushMicrotasks();
+
+    const req = httpTesting.expectOne(`${basePath}/acme/auth/refresh`);
+    req.flush({ accessToken: 'new-access', refreshToken: 'rt-2' });
+
+    await flushMicrotasks();
+
+    expect(localStorage.getItem('uaa_refresh_token_app_acme')).toBe('rt-2');
+    expect(responseToken).toBe('new-access');
+  });
+
+  it('refreshPlatform() without a stored token clears the session and navigates to login', async () => {
+    installFakeLocks();
+    localStorage.clear();
+
+    let errorOccurred = false;
+    service.refreshPlatform().subscribe({
+      next: () => {},
+      error: () => {
+        errorOccurred = true;
+      },
+    });
+
+    await flushMicrotasks();
+
+    httpTesting.expectNone(`${basePath}/platform/auth/refresh`);
+    expect(errorOccurred).toBe(true);
+    expect(router.navigate).toHaveBeenCalledWith(['/platform/login']);
   });
 });
