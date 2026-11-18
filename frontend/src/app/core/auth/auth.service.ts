@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, throwError, of } from 'rxjs';
+import { Observable, firstValueFrom, from, throwError, of } from 'rxjs';
 import { map, shareReplay, finalize, tap, catchError } from 'rxjs/operators';
 import { SessionStore } from './session-store';
 import { AppAuthService, PlatformAuthService } from '../api/api/api';
@@ -16,6 +16,9 @@ import {
 import { consoleClientId } from './console-client';
 
 export type { TokenResponse };
+
+const PLATFORM_REFRESH_LOCK = 'uaa-refresh-platform';
+const APP_REFRESH_LOCK_PREFIX = 'uaa-refresh-app:';
 
 @Injectable({
   providedIn: 'root',
@@ -79,27 +82,17 @@ export class AuthService {
   }
 
   /**
-   * Refreshes the platform access token using single-flight deduplication.
+   * Refreshes the platform access token. Deduplicated within the tab and serialized across tabs
+   * so that two tabs never send the same single-use refresh token.
    */
   refreshPlatform(): Observable<string> {
     if (this.platformRefresh$) {
       return this.platformRefresh$;
     }
 
-    const refreshToken = this.sessionStore.getPlatformRefreshToken();
-    if (!refreshToken) {
-      this.sessionStore.clearPlatformSession();
-      this.router.navigate(['/platform/login']);
-      return throwError(() => new Error('No platform refresh token available'));
-    }
-
-    this.platformRefresh$ = this.platformAuthApi.refresh({ refreshToken }).pipe(
-      map((res) => {
-        if (res.accessToken && res.refreshToken) {
-          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
-        }
-        return res.accessToken || '';
-      }),
+    this.platformRefresh$ = this.withRefreshLock(PLATFORM_REFRESH_LOCK, () =>
+      this.performPlatformRefresh(),
+    ).pipe(
       catchError((err) => {
         this.sessionStore.clearPlatformSession();
         this.router.navigate(['/platform/login']);
@@ -115,7 +108,8 @@ export class AuthService {
   }
 
   /**
-   * Refreshes the app access token for the given appSlug using single-flight deduplication.
+   * Refreshes the app access token for the given appSlug. Deduplicated within the tab and
+   * serialized across tabs so that two tabs never send the same single-use refresh token.
    */
   refreshApp(appSlug: string): Observable<string> {
     const existing = this.appRefresh$.get(appSlug);
@@ -123,32 +117,19 @@ export class AuthService {
       return existing;
     }
 
-    const refreshToken = this.sessionStore.getAppRefreshToken(appSlug);
-    if (!refreshToken) {
-      this.sessionStore.clearAppSession(appSlug);
-      this.router.navigate([`/${appSlug}/login`]);
-      return throwError(() => new Error(`No refresh token available for app ${appSlug}`));
-    }
-
-    const refreshObs = this.appAuthApi
-      .appRefresh(appSlug, { clientId: consoleClientId(appSlug), refreshToken })
-      .pipe(
-        map((res) => {
-          if (res.accessToken && res.refreshToken) {
-            this.sessionStore.setAppSession(appSlug, res.accessToken, res.refreshToken);
-          }
-          return res.accessToken || '';
-        }),
-        catchError((err) => {
-          this.sessionStore.clearAppSession(appSlug);
-          this.router.navigate([`/${appSlug}/login`]);
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.appRefresh$.delete(appSlug);
-        }),
-        shareReplay(1),
-      );
+    const refreshObs = this.withRefreshLock(`${APP_REFRESH_LOCK_PREFIX}${appSlug}`, () =>
+      this.performAppRefresh(appSlug),
+    ).pipe(
+      catchError((err) => {
+        this.sessionStore.clearAppSession(appSlug);
+        this.router.navigate([`/${appSlug}/login`]);
+        return throwError(() => err);
+      }),
+      finalize(() => {
+        this.appRefresh$.delete(appSlug);
+      }),
+      shareReplay(1),
+    );
 
     this.appRefresh$.set(appSlug, refreshObs);
     return refreshObs;
@@ -188,5 +169,49 @@ export class AuthService {
         this.router.navigate([`/${appSlug}/login`]);
       }),
     );
+  }
+
+  private performPlatformRefresh(): Observable<string> {
+    const refreshToken = this.sessionStore.getPlatformRefreshToken();
+    if (!refreshToken) {
+      return throwError(() => new Error('No platform refresh token available'));
+    }
+    return this.platformAuthApi.refresh({ refreshToken }).pipe(
+      map((res) => {
+        if (res.accessToken && res.refreshToken) {
+          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
+        }
+        return res.accessToken || '';
+      }),
+    );
+  }
+
+  private performAppRefresh(appSlug: string): Observable<string> {
+    const refreshToken = this.sessionStore.getAppRefreshToken(appSlug);
+    if (!refreshToken) {
+      return throwError(() => new Error(`No refresh token available for app ${appSlug}`));
+    }
+    return this.appAuthApi
+      .appRefresh(appSlug, { clientId: consoleClientId(appSlug), refreshToken })
+      .pipe(
+        map((res) => {
+          if (res.accessToken && res.refreshToken) {
+            this.sessionStore.setAppSession(appSlug, res.accessToken, res.refreshToken);
+          }
+          return res.accessToken || '';
+        }),
+      );
+  }
+
+  /**
+   * Runs the work while holding a cross-tab Web Lock. The refresh token is read inside the work,
+   * so every tab uses the token written by the tab that refreshed before it.
+   */
+  private withRefreshLock<T>(lockName: string, work: () => Observable<T>): Observable<T> {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (!locks) {
+      return work();
+    }
+    return from(locks.request(lockName, () => firstValueFrom(work())));
   }
 }
