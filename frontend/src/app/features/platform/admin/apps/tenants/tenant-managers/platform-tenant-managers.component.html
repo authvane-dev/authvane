@@ -1,12 +1,10 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between">
     <div>
-      <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Tenant Managers</h2>
-      <p class="text-sm text-neutral-500">Users authorized to administer this tenant.</p>
+      <h2 class="text-lg font-semibold text-foreground">Tenant Managers</h2>
+      <p class="text-sm text-muted-foreground">Users authorized to administer this tenant.</p>
     </div>
-    <button appButton variant="default" size="sm" (click)="openInviteModal()">
-      Add Tenant Manager
-    </button>
+    <button hlmBtn size="sm" (click)="openInviteModal()">Add Tenant Manager</button>
   </div>
 
   @if (errorMessage()) {
@@ -17,56 +15,48 @@
     </div>
   }
 
-  <app-card>
+  <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-neutral-500">Loading managers...</div>
+      <div class="py-8 text-center text-sm text-muted-foreground">Loading managers...</div>
     } @else if (managers().length === 0) {
-      <div class="py-8 text-center text-sm text-neutral-500">
+      <div class="py-8 text-center text-sm text-muted-foreground">
         No managers assigned to this tenant yet.
       </div>
     } @else {
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead
-            class="border-b border-neutral-200 text-xs font-medium uppercase text-neutral-500 dark:border-neutral-700"
-          >
-            <tr>
-              <th class="px-4 py-3">Name</th>
-              <th class="px-4 py-3">Email</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3">Assigned</th>
-              <th class="px-4 py-3 text-right">Actions</th>
+        <table hlmTable>
+          <thead hlmTableHeader>
+            <tr hlmTableRow>
+              <th hlmTableHead>Name</th>
+              <th hlmTableHead>Email</th>
+              <th hlmTableHead>Status</th>
+              <th hlmTableHead>Assigned</th>
+              <th hlmTableHead class="text-right">Actions</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+          <tbody hlmTableBody>
             @for (m of managers(); track m.userId) {
-              <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
-                <td class="px-4 py-3 font-medium text-neutral-900 dark:text-neutral-100">
+              <tr hlmTableRow>
+                <td hlmTableCell class="font-medium text-foreground">
                   {{
                     m.firstName || m.lastName
                       ? ((m.firstName || '') + ' ' + (m.lastName || '')).trim()
                       : '—'
                   }}
                 </td>
-                <td class="px-4 py-3 font-mono text-xs text-neutral-600 dark:text-neutral-400">
+                <td hlmTableCell class="font-mono text-xs text-muted-foreground">
                   {{ m.email }}
                 </td>
-                <td class="px-4 py-3">
-                  <span appBadge [variant]="statusBadgeVariant(m.status)">
+                <td hlmTableCell>
+                  <span hlmBadge [variant]="statusBadgeVariant(m.status)">
                     {{ m.status }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-xs text-neutral-600 dark:text-neutral-400">
+                <td hlmTableCell class="text-xs text-muted-foreground">
                   {{ m.assignedAt ? (m.assignedAt | date: 'medium') : '—' }}
                 </td>
-                <td class="px-4 py-3 text-right">
-                  <button
-                    appButton
-                    variant="ghost"
-                    size="sm"
-                    class="text-danger-600 hover:text-danger-700 dark:text-danger-400"
-                    (click)="openRevokeModal(m)"
-                  >
+                <td hlmTableCell class="text-right">
+                  <button hlmBtn variant="destructive" size="sm" (click)="openRevokeModal(m)">
                     Revoke
                   </button>
                 </td>
@@ -76,7 +66,7 @@
         </table>
       </div>
     }
-  </app-card>
+  </section>
 
   <!-- Add Tenant Manager Modal -->
   <app-dialog [isOpen]="inviteModalOpen()" (isOpenChange)="inviteModalOpen.set($event)">
@@ -98,10 +88,10 @@
           </div>
         }
 
-        <div class="space-y-1">
-          <label appLabel for="tm-email">Email Address</label>
+        <div hlmFormField>
+          <label hlmLabel for="tm-email">Email Address</label>
           <input
-            appInput
+            hlmInput
             id="tm-email"
             type="email"
             formControlName="email"
@@ -111,10 +101,10 @@
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1">
-            <label appLabel for="tm-fname">First Name (Optional)</label>
+          <div hlmFormField>
+            <label hlmLabel for="tm-fname">First Name (Optional)</label>
             <input
-              appInput
+              hlmInput
               id="tm-fname"
               type="text"
               formControlName="firstName"
@@ -122,10 +112,10 @@
               class="w-full"
             />
           </div>
-          <div class="space-y-1">
-            <label appLabel for="tm-lname">Last Name (Optional)</label>
+          <div hlmFormField>
+            <label hlmLabel for="tm-lname">Last Name (Optional)</label>
             <input
-              appInput
+              hlmInput
               id="tm-lname"
               type="text"
               formControlName="lastName"
@@ -138,19 +128,14 @@
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
-            appButton
+            hlmBtn
             variant="outline"
             (click)="inviteModalOpen.set(false)"
             [disabled]="isSubmittingInvite()"
           >
             Cancel
           </button>
-          <button
-            type="submit"
-            appButton
-            variant="default"
-            [disabled]="isSubmittingInvite() || inviteForm.invalid"
-          >
+          <button type="submit" hlmBtn [disabled]="isSubmittingInvite() || inviteForm.invalid">
             {{ isSubmittingInvite() ? 'Adding...' : 'Add Manager' }}
           </button>
         </div>

@@ -1,11 +1,11 @@
 import { Component, effect, input, model, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ButtonDirective,
   DialogComponent,
   InputDirective,
   LabelDirective,
+  FormFieldComponent,
 } from '../../../../../shared/ui';
 import { PermissionResponse } from '../../../../../core/api/model/models';
 
@@ -13,12 +13,12 @@ import { PermissionResponse } from '../../../../../core/api/model/models';
   selector: 'app-permission-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     DialogComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
+    FormFieldComponent,
   ],
   templateUrl: './permission-form-dialog.component.html',
 })

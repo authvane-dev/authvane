@@ -1,16 +1,29 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-login.component.html',
-  styleUrl: './platform-login.component.css',
 })
 export class PlatformLoginComponent {
   private fb = inject(FormBuilder);

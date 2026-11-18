@@ -8,187 +8,150 @@
       </p>
     </div>
 
-    <button
-      (click)="openCreateModal()"
-      class="px-3 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold rounded-md shadow-sm transition-colors flex items-center space-x-1"
-    >
+    <button hlmBtn (click)="openCreateModal()">
       <span>+</span>
       <span>Create Role</span>
     </button>
   </div>
 
   <!-- Feedback Alerts -->
-  <div
-    *ngIf="successMessage()"
-    class="p-3 rounded-md bg-green-500/10 border border-green-500/20 text-xs text-green-700 dark:text-green-300"
-  >
-    {{ successMessage() }}
-  </div>
-  <div
-    *ngIf="errorMessage()"
-    class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-  >
-    {{ errorMessage() }}
-  </div>
+  @if (errorMessage()) {
+    <div
+      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
 
   <!-- Loading State -->
-  <div *ngIf="loading()" class="py-12 text-center text-xs text-muted-foreground">
-    Loading roles...
-  </div>
+  @if (loading()) {
+    <div class="py-12 text-center text-xs text-muted-foreground">Loading roles...</div>
+  }
 
   <!-- Empty State -->
-  <div
-    *ngIf="!loading() && roles().length === 0"
-    class="py-12 text-center border rounded-lg bg-card"
-  >
-    <div class="text-sm font-medium text-foreground">No roles configured</div>
-    <p class="text-xs text-muted-foreground mt-1">
-      Create your first role to start defining access privileges.
-    </p>
-  </div>
+  @if (!loading() && roles().length === 0) {
+    <div class="py-12 text-center border rounded-lg bg-card">
+      <div class="text-sm font-medium text-foreground">No roles configured</div>
+      <p class="text-xs text-muted-foreground mt-1">
+        Create your first role to start defining access privileges.
+      </p>
+    </div>
+  }
 
   <!-- Roles Table -->
-  <div *ngIf="!loading() && roles().length > 0" class="border rounded-lg bg-card overflow-hidden">
-    <table class="w-full text-left text-xs">
-      <thead
-        class="bg-muted/50 border-b text-muted-foreground uppercase text-[10px] tracking-wider"
-      >
-        <tr>
-          <th class="px-4 py-3 font-semibold">Role Name</th>
-          <th class="px-4 py-3 font-semibold">Description</th>
-          <th class="px-4 py-3 font-semibold text-center">Permissions</th>
-          <th class="px-4 py-3 font-semibold text-center">Users</th>
-          <th class="px-4 py-3 font-semibold text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border">
-        <tr *ngFor="let role of roles()" class="hover:bg-muted/20 transition-colors">
-          <td class="px-4 py-3">
-            <div class="flex items-center space-x-2">
-              <span class="font-mono font-semibold text-foreground">{{ role.name }}</span>
-              <span
-                *ngIf="role.builtIn"
-                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20"
-              >
-                Built-in
-              </span>
-            </div>
-          </td>
-          <td class="px-4 py-3 text-muted-foreground max-w-xs truncate">
-            {{ role.description || '—' }}
-          </td>
-          <td class="px-4 py-3 text-center">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-foreground"
-            >
-              {{ role.permissionCount || 0 }}
-            </span>
-          </td>
-          <td class="px-4 py-3 text-center">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-foreground"
-            >
-              {{ role.userCount || 0 }}
-            </span>
-          </td>
-          <td class="px-4 py-3 text-right">
-            <div class="flex items-center justify-end space-x-2">
-              <button
-                (click)="openPermissionsModal(role)"
-                class="text-xs text-primary hover:underline font-medium"
-              >
-                Permissions
-              </button>
-              <button
-                (click)="openEditModal(role)"
-                class="text-xs text-muted-foreground hover:text-foreground font-medium"
-              >
-                Edit
-              </button>
-              <button
-                *ngIf="!role.builtIn"
-                (click)="onDeleteRole(role)"
-                class="text-xs text-destructive hover:underline font-medium"
-              >
-                Delete
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  @if (!loading() && roles().length > 0) {
+    <div class="border rounded-lg bg-card overflow-hidden">
+      <table hlmTable>
+        <thead hlmTableHeader>
+          <tr hlmTableRow>
+            <th hlmTableHead>Role Name</th>
+            <th hlmTableHead>Description</th>
+            <th hlmTableHead class="text-center">Permissions</th>
+            <th hlmTableHead class="text-center">Users</th>
+            <th hlmTableHead class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody hlmTableBody>
+          @for (role of roles(); track role.id) {
+            <tr hlmTableRow>
+              <td hlmTableCell>
+                <div class="flex items-center space-x-2">
+                  <span class="font-mono font-semibold text-foreground">{{ role.name }}</span>
+                  @if (role.builtIn) {
+                    <span hlmBadge variant="default"> Built-in </span>
+                  }
+                </div>
+              </td>
+              <td hlmTableCell class="text-muted-foreground max-w-xs truncate">
+                {{ role.description || '—' }}
+              </td>
+              <td hlmTableCell class="text-center">
+                <span hlmBadge variant="outline">
+                  {{ role.permissionCount || 0 }}
+                </span>
+              </td>
+              <td hlmTableCell class="text-center">
+                <span hlmBadge variant="outline">
+                  {{ role.userCount || 0 }}
+                </span>
+              </td>
+              <td hlmTableCell class="text-right">
+                <div class="flex items-center justify-end space-x-2">
+                  <button hlmBtn variant="ghost" size="sm" (click)="openPermissionsModal(role)">
+                    Permissions
+                  </button>
+                  <button hlmBtn variant="ghost" size="sm" (click)="openEditModal(role)">
+                    Edit
+                  </button>
+                  @if (!role.builtIn) {
+                    <button hlmBtn variant="destructive" size="sm" (click)="onDeleteRole(role)">
+                      Delete
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 
   <!-- Create / Edit Dialog Modal -->
-  <app-tenant-role-dialog
-    *ngIf="showRoleModal()"
-    [appId]="resolvedAppId()"
-    [tenantId]="resolvedTenantId()"
-    [role]="selectedRoleForEdit()"
-    (saved)="onRoleSaved()"
-    (cancelled)="showRoleModal.set(false)"
-  ></app-tenant-role-dialog>
+  @if (showRoleModal()) {
+    <app-tenant-role-dialog
+      [appId]="resolvedAppId()"
+      [tenantId]="resolvedTenantId()"
+      [role]="selectedRoleForEdit()"
+      (saved)="onRoleSaved()"
+      (cancelled)="showRoleModal.set(false)"
+    />
+  }
 
   <!-- Role Permissions Detail Modal -->
-  <div
-    *ngIf="managingRole()"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-  >
-    <div
-      class="bg-card w-full max-w-2xl rounded-lg border shadow-lg overflow-hidden animate-in fade-in-50 duration-200"
-    >
-      <div class="px-6 py-4 border-b flex items-center justify-between">
-        <div>
-          <div class="flex items-center space-x-2">
-            <h2 class="text-base font-semibold text-foreground">Manage Permissions</h2>
-            <span
-              class="font-mono text-xs px-2 py-0.5 rounded bg-muted text-foreground font-medium"
-            >
-              {{ managingRole()?.name }}
-            </span>
+  <app-dialog [isOpen]="!!managingRole()" (isOpenChange)="closePermissionsModal()">
+    <div class="space-y-4">
+      <div class="border-b pb-3">
+        <div class="flex items-center space-x-2">
+          <h2 class="text-base font-semibold text-foreground">Manage Permissions</h2>
+          <span class="font-mono text-xs px-2 py-0.5 rounded bg-muted text-foreground font-medium">
+            {{ managingRole()?.name }}
+          </span>
+        </div>
+        <p class="text-xs text-muted-foreground mt-0.5">
+          Toggle catalog permissions to grant or revoke them from this role.
+        </p>
+      </div>
+
+      <div class="max-h-[65vh] overflow-y-auto space-y-4">
+        @if (permissionActionError()) {
+          <div
+            class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+          >
+            {{ permissionActionError() }}
           </div>
-          <p class="text-xs text-muted-foreground mt-0.5">
-            Toggle catalog permissions to grant or revoke them from this role.
-          </p>
-        </div>
-        <button
-          (click)="closePermissionsModal()"
-          class="text-muted-foreground hover:text-foreground text-sm font-semibold"
-        >
-          ✕
-        </button>
+        }
+
+        @if (catalogLoading()) {
+          <div class="py-8 text-center text-xs text-muted-foreground">
+            Loading permissions catalog...
+          </div>
+        }
+
+        @if (!catalogLoading()) {
+          <app-permission-picker
+            [permissions]="catalogPermissions()"
+            [selectedPermissionIds]="selectedPermissionIds()"
+            (selectedPermissionIdsChange)="onPermissionSelectionChanged($event)"
+          />
+        }
       </div>
 
-      <div class="p-6 max-h-[75vh] overflow-y-auto space-y-4">
-        <div
-          *ngIf="permissionActionError()"
-          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-        >
-          {{ permissionActionError() }}
-        </div>
-
-        <div *ngIf="catalogLoading()" class="py-8 text-center text-xs text-muted-foreground">
-          Loading permissions catalog...
-        </div>
-
-        <app-permission-picker
-          *ngIf="!catalogLoading()"
-          [permissions]="catalogPermissions()"
-          [selectedPermissionIds]="selectedPermissionIds()"
-          (selectedPermissionIdsChange)="onPermissionSelectionChanged($event)"
-        ></app-permission-picker>
-      </div>
-
-      <div class="px-6 py-3 border-t bg-muted/20 flex justify-end">
-        <button
-          (click)="closePermissionsModal()"
-          class="px-4 py-2 bg-primary text-primary-foreground text-xs font-medium rounded-md hover:bg-primary/90 transition-colors"
-        >
-          Done
-        </button>
+      <div class="pt-3 border-t flex justify-end">
+        <button hlmBtn (click)="closePermissionsModal()">Done</button>
       </div>
     </div>
-  </div>
+  </app-dialog>
 
   <app-confirm-dialog
     [open]="confirmDeleteOpen()"

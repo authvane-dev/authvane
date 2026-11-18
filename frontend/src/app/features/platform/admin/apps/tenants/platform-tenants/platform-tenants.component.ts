@@ -1,5 +1,4 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformTenantService } from '../../../../../../services/platform';
@@ -8,18 +7,51 @@ import {
   TenantSummaryResponse,
 } from '../../../../../../core/api/model/models';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  BadgeDirective,
+  DialogComponent,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  FormFieldComponent,
+  ToastService,
+  statusBadgeVariant,
+} from '../../../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-tenants',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    BadgeDirective,
+    DialogComponent,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-tenants.component.html',
-  styleUrl: './platform-tenants.component.css',
 })
 export class PlatformTenantsComponent {
   readonly appId = input.required<string>();
 
+  protected readonly statusBadgeVariant = statusBadgeVariant;
   private platformTenantService = inject(PlatformTenantService);
+  private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
 
   tenants = signal<TenantSummaryResponse[]>([]);
@@ -30,7 +62,6 @@ export class PlatformTenantsComponent {
 
   searchQuery = '';
   loading = signal<boolean>(false);
-  message = signal<string | null>(null);
   error = signal<string | null>(null);
   modalError = signal<string | null>(null);
 
@@ -137,7 +168,10 @@ export class PlatformTenantsComponent {
       next: (created) => {
         this.isSubmitting.set(false);
         this.closeCreateModal();
-        this.message.set(`Tenant "${created.name}" created successfully.`);
+        this.toastService.show({
+          variant: 'success',
+          description: `Tenant "${created.name}" created successfully.`,
+        });
         this.loadTenants();
       },
       error: (err) => {
@@ -151,7 +185,10 @@ export class PlatformTenantsComponent {
     if (tenant.status === 'ACTIVE') {
       this.platformTenantService.disableTenant(this.appId(), tenant.id!).subscribe({
         next: () => {
-          this.message.set(`Tenant "${tenant.name}" disabled.`);
+          this.toastService.show({
+            variant: 'success',
+            description: `Tenant "${tenant.name}" disabled.`,
+          });
           this.loadTenants();
         },
         error: (err) => this.error.set(problemMessage(err, 'Failed to disable tenant.')),
@@ -159,7 +196,10 @@ export class PlatformTenantsComponent {
     } else {
       this.platformTenantService.enableTenant(this.appId(), tenant.id!).subscribe({
         next: () => {
-          this.message.set(`Tenant "${tenant.name}" enabled.`);
+          this.toastService.show({
+            variant: 'success',
+            description: `Tenant "${tenant.name}" enabled.`,
+          });
           this.loadTenants();
         },
         error: (err) => this.error.set(problemMessage(err, 'Failed to enable tenant.')),

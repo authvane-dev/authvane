@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   ActivatedRoute,
   Router,
@@ -10,13 +9,20 @@ import {
 import { TenantSettingsService, TenantAuthService } from '../../../services/tenant';
 import { MeResponse } from '../../../core/api/model/models';
 import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/theme-toggle.component';
+import { ButtonDirective, BadgeDirective } from '../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ThemeToggleComponent,
+    ButtonDirective,
+    BadgeDirective,
+  ],
   templateUrl: './tenant-layout.component.html',
-  styleUrl: './tenant-layout.component.css',
 })
 export class TenantLayoutComponent implements OnInit {
   private route = inject(ActivatedRoute);

@@ -1,16 +1,30 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/models';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  FormFieldComponent,
+  FormErrorComponent,
+  InputDirective,
+  LabelDirective,
+  DialogComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-role-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    DialogComponent,
+    ButtonDirective,
+    FormFieldComponent,
+    FormErrorComponent,
+    InputDirective,
+    LabelDirective,
+  ],
   templateUrl: './tenant-role-dialog.component.html',
-  styleUrl: './tenant-role-dialog.component.css',
 })
 export class TenantRoleDialogComponent implements OnInit {
   private fb = inject(FormBuilder);

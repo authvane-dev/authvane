@@ -1,11 +1,12 @@
 import { Component, effect, input, model, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ButtonDirective,
   DialogComponent,
   InputDirective,
   LabelDirective,
+  FormFieldComponent,
+  FormErrorComponent,
 } from '../../../../../shared/ui';
 import { ClientResponse } from '../../../../../core/api/model/models';
 
@@ -15,12 +16,13 @@ const ORIGIN_REGEX = /^https?:\/\/[a-zA-Z0-9.-]+(:\d{1,5})?$/;
   selector: 'app-client-form-dialog',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     DialogComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
+    FormFieldComponent,
+    FormErrorComponent,
   ],
   templateUrl: './client-form-dialog.component.html',
 })

@@ -8,114 +8,96 @@
       </p>
     </div>
 
-    <button
-      (click)="openCreateModal()"
-      class="px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md hover:bg-primary/90 transition-colors shadow-sm"
-    >
-      + Create Tenant
-    </button>
+    <button hlmBtn (click)="openCreateModal()">+ Create Tenant</button>
   </div>
 
   <!-- Feedback Messages -->
-  <div
-    *ngIf="message()"
-    class="p-3 rounded-md bg-green-500/10 border border-green-500/20 text-xs text-green-700 dark:text-green-300"
-  >
-    {{ message() }}
-  </div>
-  <div
-    *ngIf="error()"
-    class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-  >
-    {{ error() }}
-  </div>
+  @if (error()) {
+    <div
+      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+    >
+      {{ error() }}
+    </div>
+  }
 
   <!-- Search and Filter Bar -->
   <div class="flex items-center space-x-3">
     <div class="relative flex-1 max-w-sm">
       <input
+        hlmInput
         type="text"
         [(ngModel)]="searchQuery"
         (ngModelChange)="onSearchChange()"
         placeholder="Search by name or slug..."
-        class="w-full pl-3 pr-3 py-1.5 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
       />
     </div>
   </div>
 
   <!-- Tenants Table -->
   <div class="border rounded-lg bg-card overflow-hidden">
-    <table class="w-full text-left border-collapse text-xs">
-      <thead>
-        <tr
-          class="border-b bg-muted/50 font-semibold text-muted-foreground uppercase tracking-wider"
-        >
-          <th class="py-3 px-4">Organization Name</th>
-          <th class="py-3 px-4">Slug</th>
-          <th class="py-3 px-4">Status</th>
-          <th class="py-3 px-4 text-center">Users</th>
-          <th class="py-3 px-4 text-right">Actions</th>
+    <table hlmTable>
+      <thead hlmTableHeader>
+        <tr hlmTableRow>
+          <th hlmTableHead>Organization Name</th>
+          <th hlmTableHead>Slug</th>
+          <th hlmTableHead>Status</th>
+          <th hlmTableHead class="text-center">Users</th>
+          <th hlmTableHead class="text-right">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-border">
-        <tr *ngIf="tenants().length === 0 && !loading()">
-          <td colspan="5" class="py-8 text-center text-muted-foreground">
-            No tenants found. Click "Create Tenant" to provision a new tenant.
-          </td>
-        </tr>
-        <tr *ngFor="let t of tenants()" class="hover:bg-muted/20">
-          <td class="py-3.5 px-4 font-semibold text-foreground">
-            <a
-              [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
-              class="hover:underline text-primary"
-            >
-              {{ t.name }}
-            </a>
-          </td>
-          <td class="py-3.5 px-4 font-mono text-muted-foreground">
-            {{ t.slug }}
-          </td>
-          <td class="py-3.5 px-4">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium"
-              [ngClass]="{
-                'bg-green-500/10 text-green-700 dark:text-green-300': t.status === 'ACTIVE',
-                'bg-zinc-500/10 text-zinc-700 dark:text-zinc-400': t.status === 'INACTIVE',
-              }"
-            >
-              {{ t.status }}
-            </span>
-          </td>
-          <td class="py-3.5 px-4 text-center">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground"
-            >
-              {{ t.userCount || 0 }}
-            </span>
-          </td>
-          <td class="py-3.5 px-4 text-right space-x-2">
-            <a
-              [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
-              class="text-xs text-primary hover:underline font-medium"
-            >
-              Manage
-            </a>
-            <button
-              *ngIf="t.status === 'ACTIVE'"
-              (click)="toggleTenantStatus(t)"
-              class="text-xs text-destructive hover:underline font-medium"
-            >
-              Disable
-            </button>
-            <button
-              *ngIf="t.status === 'INACTIVE'"
-              (click)="toggleTenantStatus(t)"
-              class="text-xs text-green-600 hover:underline font-medium"
-            >
-              Enable
-            </button>
-          </td>
-        </tr>
+      <tbody hlmTableBody>
+        @if (tenants().length === 0 && !loading()) {
+          <tr hlmTableRow>
+            <td hlmTableCell colspan="5" class="py-8 text-center text-muted-foreground">
+              No tenants found. Click "Create Tenant" to provision a new tenant.
+            </td>
+          </tr>
+        }
+        @for (t of tenants(); track t.id) {
+          <tr hlmTableRow>
+            <td hlmTableCell class="font-semibold text-foreground">
+              <a
+                [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
+                class="hover:underline text-primary"
+              >
+                {{ t.name }}
+              </a>
+            </td>
+            <td hlmTableCell class="font-mono text-muted-foreground">
+              {{ t.slug }}
+            </td>
+            <td hlmTableCell>
+              <span hlmBadge [variant]="statusBadgeVariant(t.status)">
+                {{ t.status }}
+              </span>
+            </td>
+            <td hlmTableCell class="text-center">
+              <span hlmBadge variant="outline">
+                {{ t.userCount || 0 }}
+              </span>
+            </td>
+            <td hlmTableCell class="text-right space-x-2">
+              <a
+                [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
+                hlmBtn
+                variant="outline"
+                size="sm"
+              >
+                Manage
+              </a>
+              @if (t.status === 'ACTIVE') {
+                <button hlmBtn variant="destructive" size="sm" (click)="toggleTenantStatus(t)">
+                  Disable
+                </button>
+              }
+              @if (t.status === 'INACTIVE') {
+                <button hlmBtn variant="outline" size="sm" (click)="toggleTenantStatus(t)">
+                  Enable
+                </button>
+              }
+            </td>
+          </tr>
+        }
       </tbody>
     </table>
 
@@ -128,16 +110,20 @@
       </span>
       <div class="flex space-x-2">
         <button
+          hlmBtn
+          variant="outline"
+          size="sm"
           (click)="previousPage()"
           [disabled]="page() === 0"
-          class="px-2.5 py-1 border rounded bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Previous
         </button>
         <button
+          hlmBtn
+          variant="outline"
+          size="sm"
           (click)="nextPage()"
           [disabled]="page() >= totalPages() - 1"
-          class="px-2.5 py-1 border rounded bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Next
         </button>
@@ -146,11 +132,8 @@
   </div>
 
   <!-- Create Tenant Modal -->
-  <div
-    *ngIf="showCreateModal()"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
-  >
-    <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+  <app-dialog [isOpen]="showCreateModal()" (isOpenChange)="showCreateModal.set($event)">
+    <div class="w-full max-w-md space-y-4">
       <div class="flex items-center justify-between pb-2 border-b">
         <div>
           <h2 class="text-base font-bold text-foreground">Create New Tenant</h2>
@@ -158,46 +141,41 @@
             Provision an isolated customer workspace with default role templates.
           </p>
         </div>
-        <button
-          (click)="closeCreateModal()"
-          class="text-muted-foreground hover:text-foreground text-sm font-semibold"
-        >
-          ✕
-        </button>
+        <button hlmBtn variant="outline" size="sm" (click)="closeCreateModal()">✕</button>
       </div>
 
-      <div
-        *ngIf="modalError()"
-        class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-      >
-        {{ modalError() }}
-      </div>
+      @if (modalError()) {
+        <div
+          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+        >
+          {{ modalError() }}
+        </div>
+      }
 
       <form [formGroup]="createTenantForm" (ngSubmit)="onCreateSubmit()" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="tenantName">
+        <div hlmFormField>
+          <label hlmLabel for="tenantName">
             Organization / Company Name <span class="text-destructive">*</span>
           </label>
           <input
+            hlmInput
             id="tenantName"
             type="text"
             formControlName="name"
             (input)="onNameInput()"
             placeholder="e.g. Acme Corp"
-            class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="tenantSlug">
-            Slug <span class="text-destructive">*</span>
-          </label>
+        <div hlmFormField>
+          <label hlmLabel for="tenantSlug"> Slug <span class="text-destructive">*</span> </label>
           <input
+            hlmInput
             id="tenantSlug"
             type="text"
             formControlName="slug"
             placeholder="e.g. acme-corp"
-            class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+            class="font-mono"
           />
           <p class="text-[11px] text-muted-foreground mt-1">
             Used in URLs and login routing. Only lowercase letters, numbers, and hyphens.
@@ -209,30 +187,22 @@
             id="selfReg"
             type="checkbox"
             formControlName="selfRegistrationEnabled"
-            class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+            class="h-4 w-4 accent-primary"
           />
-          <label for="selfReg" class="text-xs font-medium text-foreground cursor-pointer">
+          <label hlmLabel for="selfReg" class="cursor-pointer">
             Allow user self-registration
           </label>
         </div>
 
         <div class="flex justify-end space-x-2 pt-4 border-t">
-          <button
-            type="button"
-            (click)="closeCreateModal()"
-            class="px-3 py-1.5 border rounded-md text-xs font-semibold hover:bg-muted transition-colors"
-          >
+          <button hlmBtn variant="outline" type="button" (click)="closeCreateModal()">
             Cancel
           </button>
-          <button
-            type="submit"
-            [disabled]="createTenantForm.invalid || isSubmitting()"
-            class="px-3.5 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
-          >
+          <button hlmBtn type="submit" [disabled]="createTenantForm.invalid || isSubmitting()">
             {{ isSubmitting() ? 'Creating...' : 'Create Tenant' }}
           </button>
         </div>
       </form>
     </div>
-  </div>
+  </app-dialog>
 </div>

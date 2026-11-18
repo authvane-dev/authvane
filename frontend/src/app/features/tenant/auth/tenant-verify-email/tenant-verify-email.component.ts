@@ -1,15 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { CardComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-verify-email',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CardComponent],
   templateUrl: './tenant-verify-email.component.html',
-  styleUrl: './tenant-verify-email.component.css',
 })
 export class TenantVerifyEmailComponent implements OnInit {
   private route = inject(ActivatedRoute);

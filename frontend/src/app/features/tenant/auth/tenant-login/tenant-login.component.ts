@@ -1,18 +1,31 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { consoleClientId } from '../../../../core/auth/console-client';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './tenant-login.component.html',
-  styleUrl: './tenant-login.component.css',
 })
 export class TenantLoginComponent implements OnInit {
   private fb = inject(FormBuilder);

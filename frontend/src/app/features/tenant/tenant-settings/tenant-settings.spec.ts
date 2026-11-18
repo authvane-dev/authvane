@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TenantSettingsComponent } from './tenant-settings.component';
 import { TenantSettingsService } from '../../../services/tenant';
+import { ToastService } from '../../../shared/ui';
 import {
   RoleResponse,
   TenantResponse,
@@ -14,6 +15,7 @@ import {
 describe('TenantSettingsComponent', () => {
   let component: TenantSettingsComponent;
   let fixture: ComponentFixture<TenantSettingsComponent>;
+  let toastService: ToastService;
 
   let mockTenantService: {
     getTenant: ReturnType<typeof vi.fn>;
@@ -114,6 +116,8 @@ describe('TenantSettingsComponent', () => {
 
     fixture = TestBed.createComponent(TenantSettingsComponent);
     component = fixture.componentInstance;
+    toastService = TestBed.inject(ToastService);
+    vi.spyOn(toastService, 'show');
     fixture.detectChanges();
   });
 
@@ -148,7 +152,12 @@ describe('TenantSettingsComponent', () => {
       selfRegistrationEnabled: false,
       defaultRoleId: 'role-admin',
     });
-    expect(component.successMessage()).toContain('successfully');
+    expect(toastService.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'success',
+        description: expect.stringContaining('successfully'),
+      }),
+    );
   });
 
   it('should display error message on update failure', () => {

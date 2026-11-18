@@ -1,17 +1,30 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-signup',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-signup.component.html',
-  styleUrl: './platform-signup.component.css',
 })
 export class PlatformSignupComponent {
   private fb = inject(FormBuilder);

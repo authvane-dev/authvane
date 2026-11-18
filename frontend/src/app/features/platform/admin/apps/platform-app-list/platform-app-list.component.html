@@ -6,137 +6,106 @@
         Manage your registered applications and their identity configurations.
       </p>
     </div>
-    <button
-      (click)="openCreateModal()"
-      class="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 transition-colors shadow-sm"
-    >
-      + New Application
-    </button>
+    <button hlmBtn (click)="openCreateModal()">+ New Application</button>
   </div>
 
   <!-- Apps Table -->
   <div class="border rounded-lg bg-card overflow-hidden">
-    <div *ngIf="loading()" class="p-8 text-center text-sm text-muted-foreground">
-      Loading applications...
-    </div>
+    @if (loading()) {
+      <div class="p-8 text-center text-sm text-muted-foreground">Loading applications...</div>
+    }
 
-    <div *ngIf="!loading() && apps().length === 0" class="p-12 text-center">
-      <p class="text-base font-medium text-foreground">No applications found</p>
-      <p class="text-sm text-muted-foreground mt-1">
-        Get started by creating your first application.
-      </p>
-      <button
-        (click)="openCreateModal()"
-        class="mt-4 px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 transition-colors"
-      >
-        Create Application
-      </button>
-    </div>
+    @if (!loading() && apps().length === 0) {
+      <div class="p-12 text-center">
+        <p class="text-base font-medium text-foreground">No applications found</p>
+        <p class="text-sm text-muted-foreground mt-1">
+          Get started by creating your first application.
+        </p>
+        <button hlmBtn (click)="openCreateModal()" class="mt-4">Create Application</button>
+      </div>
+    }
 
-    <table *ngIf="!loading() && apps().length > 0" class="w-full text-left border-collapse text-sm">
-      <thead>
-        <tr
-          class="border-b bg-muted/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider"
-        >
-          <th class="py-3 px-4">Name</th>
-          <th class="py-3 px-4">Slug</th>
-          <th class="py-3 px-4">Status</th>
-          <th class="py-3 px-4">Role</th>
-          <th class="py-3 px-4 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-border">
-        <tr
-          *ngFor="let app of apps()"
-          (click)="goToDetail(app.id!)"
-          class="hover:bg-accent/40 cursor-pointer transition-colors"
-        >
-          <td class="py-3.5 px-4 font-medium text-foreground">{{ app.name }}</td>
-          <td class="py-3.5 px-4 font-mono text-xs text-muted-foreground">{{ app.slug }}</td>
-          <td class="py-3.5 px-4">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
-              [ngClass]="{
-                'bg-green-500/10 text-green-700 dark:text-green-300': app.status === 'ACTIVE',
-                'bg-zinc-500/10 text-zinc-700 dark:text-zinc-400': app.status === 'DISABLED',
-              }"
-            >
-              {{ app.status }}
-            </span>
-          </td>
-          <td class="py-3.5 px-4">
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-              [ngClass]="{
-                'bg-blue-500/10 text-blue-700 dark:text-blue-300': app.primaryOwner,
-                'bg-muted text-muted-foreground': !app.primaryOwner,
-              }"
-            >
-              {{ app.primaryOwner ? 'Primary Owner' : 'Member' }}
-            </span>
-          </td>
-          <td class="py-3.5 px-4 text-right">
-            <button
-              (click)="goToDetail(app.id!); $event.stopPropagation()"
-              class="text-xs font-medium text-primary hover:underline"
-            >
-              Manage →
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    @if (!loading() && apps().length > 0) {
+      <table hlmTable>
+        <thead hlmTableHeader>
+          <tr hlmTableRow>
+            <th hlmTableHead>Name</th>
+            <th hlmTableHead>Slug</th>
+            <th hlmTableHead>Status</th>
+            <th hlmTableHead>Role</th>
+            <th hlmTableHead class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody hlmTableBody>
+          @for (app of apps(); track app.id) {
+            <tr hlmTableRow (click)="goToDetail(app.id!)" class="cursor-pointer">
+              <td hlmTableCell class="font-medium text-foreground">{{ app.name }}</td>
+              <td hlmTableCell class="font-mono text-xs text-muted-foreground">{{ app.slug }}</td>
+              <td hlmTableCell>
+                <span hlmBadge [variant]="statusBadgeVariant(app.status)">
+                  {{ app.status }}
+                </span>
+              </td>
+              <td hlmTableCell>
+                <span hlmBadge [variant]="app.primaryOwner ? 'outline' : 'secondary'">
+                  {{ app.primaryOwner ? 'Primary Owner' : 'Member' }}
+                </span>
+              </td>
+              <td hlmTableCell class="text-right">
+                <button
+                  hlmBtn
+                  variant="link"
+                  size="sm"
+                  (click)="goToDetail(app.id!); $event.stopPropagation()"
+                >
+                  Manage →
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
   </div>
 
   <!-- Create App Modal -->
-  <div
-    *ngIf="showModal()"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
-  >
-    <div class="w-full max-w-md bg-card border rounded-lg shadow-lg p-6 space-y-4">
+  <app-dialog [isOpen]="showModal()" (isOpenChange)="showModal.set($event)">
+    <div class="space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-bold text-foreground">Create Application</h2>
-        <button
-          (click)="closeCreateModal()"
-          class="text-muted-foreground hover:text-foreground text-sm font-semibold"
-        >
-          ✕
-        </button>
+        <button hlmBtn variant="outline" size="sm" (click)="closeCreateModal()">✕</button>
       </div>
 
-      <div
-        *ngIf="modalError()"
-        class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-      >
-        {{ modalError() }}
-      </div>
+      @if (modalError()) {
+        <div
+          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+        >
+          {{ modalError() }}
+        </div>
+      }
 
       <form [formGroup]="createForm" (ngSubmit)="onCreateSubmit()" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="createName"
-            >Application Name</label
-          >
+        <div hlmFormField>
+          <label hlmLabel for="createName">Application Name</label>
           <input
+            hlmInput
             id="createName"
             type="text"
             formControlName="name"
             (input)="onNameChange()"
             placeholder="Enterprise Portal"
-            class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="createSlug"
-            >Application Slug</label
-          >
+        <div hlmFormField>
+          <label hlmLabel for="createSlug">Application Slug</label>
           <input
+            hlmInput
             id="createSlug"
             type="text"
             formControlName="slug"
             (input)="isSlugManuallyEdited = true"
             placeholder="enterprise-portal"
-            class="w-full px-3 py-2 border rounded-md text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <p class="text-[11px] text-muted-foreground mt-1">
             Lower-case alphanumeric with hyphens (e.g. enterprise-portal).
@@ -144,23 +113,18 @@
         </div>
 
         <div class="flex justify-end space-x-2 pt-2">
-          <button
-            type="button"
-            (click)="closeCreateModal()"
-            class="px-4 py-2 border rounded-md text-sm font-medium hover:bg-muted transition-colors"
-          >
+          <button hlmBtn variant="outline" type="button" (click)="closeCreateModal()">
             Cancel
           </button>
-          <button
-            type="submit"
-            [disabled]="createForm.invalid || creating()"
-            class="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 disabled:opacity-50 transition-colors"
-          >
-            <span *ngIf="creating()">Creating...</span>
-            <span *ngIf="!creating()">Create</span>
+          <button hlmBtn type="submit" [disabled]="createForm.invalid || creating()">
+            @if (creating()) {
+              <span>Creating...</span>
+            } @else {
+              <span>Create</span>
+            }
           </button>
         </div>
       </form>
     </div>
-  </div>
+  </app-dialog>
 </div>

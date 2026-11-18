@@ -1,16 +1,30 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantUserService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/models';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  FormFieldComponent,
+  FormErrorComponent,
+  InputDirective,
+  LabelDirective,
+  DialogComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-invite-user-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    ButtonDirective,
+    FormFieldComponent,
+    FormErrorComponent,
+    InputDirective,
+    LabelDirective,
+    DialogComponent,
+  ],
   templateUrl: './tenant-invite-user-dialog.component.html',
-  styleUrl: './tenant-invite-user-dialog.component.css',
 })
 export class TenantInviteUserDialogComponent implements OnInit {
   private fb = inject(FormBuilder);

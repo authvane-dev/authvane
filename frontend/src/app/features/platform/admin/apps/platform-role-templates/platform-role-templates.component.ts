@@ -1,28 +1,60 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { PermissionResponse, RoleTemplateResponse } from '../../../../../core/api/model/models';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
+import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  BadgeDirective,
+  DialogComponent,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  FormFieldComponent,
+  FormErrorComponent,
+  ToastService,
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-role-templates',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, PermissionPickerComponent],
+  imports: [
+    ReactiveFormsModule,
+    PermissionPickerComponent,
+    ConfirmDialogComponent,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    BadgeDirective,
+    DialogComponent,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    FormFieldComponent,
+    FormErrorComponent,
+  ],
   templateUrl: './platform-role-templates.component.html',
-  styleUrl: './platform-role-templates.component.css',
 })
 export class PlatformRoleTemplatesComponent {
   readonly appId = input.required<string>();
 
   private platformRoleTemplateService = inject(PlatformRoleTemplateService);
+  private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
 
   templates = signal<RoleTemplateResponse[]>([]);
   permissions = signal<PermissionResponse[]>([]);
   loading = signal<boolean>(false);
-  message = signal<string | null>(null);
   error = signal<string | null>(null);
   modalError = signal<string | null>(null);
   deleteError = signal<string | null>(null);
@@ -119,7 +151,10 @@ export class PlatformRoleTemplatesComponent {
       next: (created) => {
         this.isSubmitting.set(false);
         this.closeCreateModal();
-        this.message.set(`Role template "${created.name}" created successfully.`);
+        this.toastService.show({
+          variant: 'success',
+          description: `Role template "${created.name}" created successfully.`,
+        });
         this.loadTemplates();
       },
       error: (err) => {
@@ -173,7 +208,10 @@ export class PlatformRoleTemplatesComponent {
               next: (updated) => {
                 this.isSubmitting.set(false);
                 this.closeEditModal();
-                this.message.set(`Role template "${updated.name}" updated successfully.`);
+                this.toastService.show({
+                  variant: 'success',
+                  description: `Role template "${updated.name}" updated successfully.`,
+                });
                 this.loadTemplates();
               },
               error: (err) => {
@@ -212,7 +250,10 @@ export class PlatformRoleTemplatesComponent {
       next: () => {
         this.isDeleting.set(false);
         this.closeDeleteModal();
-        this.message.set(`Role template "${template.name}" deleted successfully.`);
+        this.toastService.show({
+          variant: 'success',
+          description: `Role template "${template.name}" deleted successfully.`,
+        });
         this.loadTemplates();
       },
       error: (err) => {

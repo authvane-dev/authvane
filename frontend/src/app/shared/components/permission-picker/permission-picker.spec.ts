@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PermissionPickerComponent } from './permission-picker.component';
-import { PermissionResponse, PermissionResponseSourceEnum, PermissionResponseStatusEnum } from '../../../core/api/model/models';
+import {
+  PermissionResponse,
+  PermissionResponseSourceEnum,
+  PermissionResponseStatusEnum,
+} from '../../../core/api/model/models';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('PermissionPickerComponent', () => {

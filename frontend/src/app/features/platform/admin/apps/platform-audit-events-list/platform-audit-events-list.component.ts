@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
-import { CommonModule, DatePipe, JsonPipe } from '@angular/common';
+import { DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PlatformAuditService, PlatformTenantService } from '../../../../../services/platform';
 import {
@@ -9,13 +9,40 @@ import {
 } from '../../../../../core/api/model/models';
 import { AUDIT_EVENT_TYPES } from './audit-event-types';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  BadgeDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  FormFieldComponent,
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-audit-events-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatePipe, JsonPipe],
+  imports: [
+    ReactiveFormsModule,
+    DatePipe,
+    JsonPipe,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    BadgeDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-audit-events-list.component.html',
-  styleUrl: './platform-audit-events-list.component.css',
 })
 export class PlatformAuditEventsListComponent {
   readonly appId = input.required<string>();

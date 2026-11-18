@@ -1,5 +1,4 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AppDetailStore } from '../app-detail.store';
@@ -13,6 +12,13 @@ import {
   DialogComponent,
   InputDirective,
   LabelDirective,
+  TableComponent,
+  TableHeaderComponent,
+  TableBodyComponent,
+  TableRowComponent,
+  TableHeadComponent,
+  TableCellComponent,
+  FormFieldComponent,
 } from '../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ManagerResponse } from '../../../../../core/api/model/models';
@@ -21,13 +27,19 @@ import { ManagerResponse } from '../../../../../core/api/model/models';
   selector: 'app-platform-app-managers',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     ButtonDirective,
     BadgeDirective,
     DialogComponent,
     InputDirective,
     LabelDirective,
+    TableComponent,
+    TableHeaderComponent,
+    TableBodyComponent,
+    TableRowComponent,
+    TableHeadComponent,
+    TableCellComponent,
+    FormFieldComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-app-managers.component.html',

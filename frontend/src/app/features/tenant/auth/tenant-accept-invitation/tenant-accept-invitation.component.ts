@@ -1,17 +1,32 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+  FormErrorComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-accept-invitation',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+    FormErrorComponent,
+  ],
   templateUrl: './tenant-accept-invitation.component.html',
-  styleUrl: './tenant-accept-invitation.component.css',
 })
 export class TenantAcceptInvitationComponent implements OnInit {
   private fb = inject(FormBuilder);

@@ -1,83 +1,76 @@
 <div class="space-y-6">
   <div class="flex items-center justify-between">
     <div>
-      <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Clients</h2>
-      <p class="text-sm text-neutral-500">
+      <h2 class="text-lg font-semibold text-foreground">Clients</h2>
+      <p class="text-sm text-muted-foreground">
         Manage client applications and API credentials for this app.
       </p>
     </div>
-    <button appButton variant="default" size="sm" (click)="openCreateDialog()">
-      Register Client
-    </button>
+    <button hlmBtn size="sm" (click)="openCreateDialog()">Register Client</button>
   </div>
 
   @if (errorMessage()) {
     <div
-      class="rounded-md border border-danger-500/20 bg-danger-500/10 p-4 text-sm text-danger-700 dark:text-danger-400"
+      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
     >
       {{ errorMessage() }}
     </div>
   }
 
-  <app-card>
+  <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-neutral-500">Loading clients...</div>
+      <div class="py-8 text-center text-sm text-muted-foreground">Loading clients...</div>
     } @else if (clients().length === 0) {
-      <div class="py-8 text-center text-sm text-neutral-500">No clients registered yet.</div>
+      <div class="py-8 text-center text-sm text-muted-foreground">No clients registered yet.</div>
     } @else {
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead
-            class="border-b border-neutral-200 text-xs font-medium uppercase text-neutral-500 dark:border-neutral-700"
-          >
-            <tr>
-              <th class="px-4 py-3">Name</th>
-              <th class="px-4 py-3">Client ID</th>
-              <th class="px-4 py-3">Type</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3 text-right">Actions</th>
+        <table hlmTable>
+          <thead hlmTableHeader>
+            <tr hlmTableRow>
+              <th hlmTableHead>Name</th>
+              <th hlmTableHead>Client ID</th>
+              <th hlmTableHead>Type</th>
+              <th hlmTableHead>Status</th>
+              <th hlmTableHead class="text-right">Actions</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
+          <tbody hlmTableBody>
             @for (c of clients(); track c.id) {
-              <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
-                <td class="px-4 py-3">
-                  <div class="font-medium text-neutral-900 dark:text-neutral-100">
+              <tr hlmTableRow>
+                <td hlmTableCell>
+                  <div class="font-medium text-foreground">
                     {{ c.name }}
                     @if (c.builtIn) {
-                      <span appBadge variant="outline" class="ml-1.5">Built-in</span>
+                      <span hlmBadge variant="outline" class="ml-1.5">Built-in</span>
                     }
                   </div>
                   @if (
                     c.clientType === 'PUBLIC' && c.allowedOrigins && c.allowedOrigins.length > 0
                   ) {
-                    <div class="mt-0.5 text-xs text-neutral-400">
+                    <div class="mt-0.5 text-xs text-muted-foreground">
                       Origins: {{ c.allowedOrigins.join(', ') }}
                     </div>
                   }
                 </td>
-                <td class="px-4 py-3 font-mono text-xs text-neutral-600 dark:text-neutral-400">
+                <td hlmTableCell class="font-mono text-xs text-muted-foreground">
                   {{ c.clientId }}
                 </td>
-                <td class="px-4 py-3">
-                  <span
-                    appBadge
-                    [variant]="c.clientType === 'CONFIDENTIAL' ? 'default' : 'secondary'"
-                  >
+                <td hlmTableCell>
+                  <span hlmBadge variant="outline">
                     {{ c.clientType }}
                   </span>
                 </td>
-                <td class="px-4 py-3">
-                  <span appBadge [variant]="c.status === 'ACTIVE' ? 'success' : 'secondary'">
+                <td hlmTableCell>
+                  <span hlmBadge [variant]="statusBadgeVariant(c.status)">
                     {{ c.status === 'ACTIVE' ? 'Enabled' : 'Disabled' }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-right">
+                <td hlmTableCell class="text-right">
                   @if (!c.builtIn) {
                     <div class="flex items-center justify-end gap-2">
                       <button
-                        appButton
-                        variant="ghost"
+                        hlmBtn
+                        variant="outline"
                         size="sm"
                         (click)="openEditDialog(c)"
                         title="Edit client"
@@ -86,8 +79,8 @@
                       </button>
                       @if (c.clientType === 'CONFIDENTIAL') {
                         <button
-                          appButton
-                          variant="ghost"
+                          hlmBtn
+                          variant="destructive"
                           size="sm"
                           (click)="confirmRotateSecret(c)"
                           title="Rotate secret"
@@ -95,21 +88,25 @@
                           Rotate
                         </button>
                       }
-                      <button appButton variant="ghost" size="sm" (click)="confirmToggleStatus(c)">
+                      <button
+                        hlmBtn
+                        [variant]="c.status === 'ACTIVE' ? 'destructive' : 'outline'"
+                        size="sm"
+                        (click)="confirmToggleStatus(c)"
+                      >
                         {{ c.status === 'ACTIVE' ? 'Disable' : 'Enable' }}
                       </button>
                       <button
-                        appButton
-                        variant="ghost"
+                        hlmBtn
+                        variant="destructive"
                         size="sm"
                         (click)="confirmDeleteClient(c)"
-                        class="text-danger-600 hover:text-danger-700 dark:text-danger-400"
                       >
                         Delete
                       </button>
                     </div>
                   } @else {
-                    <span class="text-xs text-neutral-400 italic">Managed</span>
+                    <span class="text-xs text-muted-foreground italic">Managed</span>
                   }
                 </td>
               </tr>
@@ -118,7 +115,7 @@
         </table>
       </div>
     }
-  </app-card>
+  </section>
 
   <app-client-form-dialog
     [open]="formOpen()"

@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { RoleManagementService, TenantManagementService, TenantManagerManagementService } from '../../core/api/api/api';
+import {
+  RoleManagementService,
+  TenantManagementService,
+  TenantManagerManagementService,
+} from '../../core/api/api/api';
 import {
   CreateTenantRequest,
   InviteTenantManagerRequest,

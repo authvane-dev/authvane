@@ -1,6 +1,6 @@
 import { Component, computed, input, model } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { PermissionResponse } from '../../../core/api/model/models';
+import { CardComponent, BadgeDirective } from '../../ui';
 
 export interface PermissionGroup {
   name: string;
@@ -10,9 +10,8 @@ export interface PermissionGroup {
 @Component({
   selector: 'app-permission-picker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CardComponent, BadgeDirective],
   templateUrl: './permission-picker.component.html',
-  styleUrl: './permission-picker.component.css',
 })
 export class PermissionPickerComponent {
   permissions = input<PermissionResponse[]>([]);

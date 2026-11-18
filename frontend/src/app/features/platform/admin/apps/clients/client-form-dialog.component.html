@@ -5,21 +5,27 @@
         {{ mode() === 'create' ? 'Create Client' : 'Edit Client' }}
       </h2>
       <p class="text-sm text-muted-foreground">
-        {{ mode() === 'create' ? 'Register a new application client for API access.' : 'Update client details.' }}
+        {{
+          mode() === 'create'
+            ? 'Register a new application client for API access.'
+            : 'Update client details.'
+        }}
       </p>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
       @if (errorMessage()) {
-        <div class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+        <div
+          class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           {{ errorMessage() }}
         </div>
       }
 
-      <div class="space-y-1">
-        <label appLabel for="client-name">Client Name</label>
+      <div hlmFormField>
+        <label hlmLabel for="client-name">Client Name</label>
         <input
-          appInput
+          hlmInput
           id="client-name"
           type="text"
           formControlName="name"
@@ -29,23 +35,17 @@
       </div>
 
       @if (mode() === 'create') {
-        <div class="space-y-1">
-          <label appLabel for="client-type">Client Type</label>
-          <select
-            id="client-type"
-            formControlName="clientType"
-            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
-          >
+        <div hlmFormField>
+          <label hlmLabel for="client-type">Client Type</label>
+          <select hlmInput id="client-type" formControlName="clientType" class="w-full">
             <option value="CONFIDENTIAL">Confidential (Backend server / daemon)</option>
             <option value="PUBLIC">Public (SPA / Native Mobile)</option>
           </select>
-          <p class="text-xs text-muted-foreground">
-            Client type cannot be changed once created.
-          </p>
+          <p class="text-xs text-muted-foreground">Client type cannot be changed once created.</p>
         </div>
       } @else {
-        <div class="space-y-1">
-          <label appLabel>Client Type</label>
+        <div hlmFormField>
+          <label hlmLabel>Client Type</label>
           <div class="text-sm font-medium text-foreground">
             {{ client()?.clientType }}
           </div>
@@ -53,17 +53,18 @@
       }
 
       @if (form.get('clientType')?.value === 'PUBLIC') {
-        <div class="space-y-1">
-          <label appLabel for="allowed-origins">Allowed Origins (One per line)</label>
+        <div hlmFormField>
+          <label hlmLabel for="allowed-origins">Allowed Origins (One per line)</label>
           <textarea
+            hlmInput
             id="allowed-origins"
             formControlName="allowedOrigins"
             rows="3"
             placeholder="https://app.example.com&#10;https://localhost:4200"
-            class="block w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+            class="w-full font-mono text-xs"
           ></textarea>
           @if (originError) {
-            <p class="text-xs text-destructive">
+            <p hlmFormError>
               {{ originError }}
             </p>
           }
@@ -76,20 +77,15 @@
       <div class="flex justify-end gap-2 pt-2">
         <button
           type="button"
-          appButton
+          hlmBtn
           variant="outline"
           (click)="open.set(false)"
           [disabled]="busy()"
         >
           Cancel
         </button>
-        <button
-          type="submit"
-          appButton
-          variant="default"
-          [disabled]="busy() || form.invalid"
-        >
-          {{ busy() ? 'Saving...' : (mode() === 'create' ? 'Create Client' : 'Save Changes') }}
+        <button type="submit" hlmBtn [disabled]="busy() || form.invalid">
+          {{ busy() ? 'Saving...' : mode() === 'create' ? 'Create Client' : 'Save Changes' }}
         </button>
       </div>
     </form>

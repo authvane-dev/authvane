@@ -1,115 +1,96 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-  <div
-    class="bg-card w-full max-w-md rounded-lg border shadow-lg overflow-hidden animate-in fade-in-50 duration-200"
-  >
-    <div class="px-6 py-4 border-b flex items-center justify-between">
+<app-dialog [isOpen]="true" (isOpenChange)="onCancel()">
+  <div class="space-y-4">
+    <div class="border-b pb-3">
       <h2 class="text-base font-semibold text-foreground">Invite User</h2>
-      <button
-        (click)="onCancel()"
-        class="text-muted-foreground hover:text-foreground text-sm font-semibold"
-      >
-        ✕
-      </button>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="p-6 space-y-4">
-      <div
-        *ngIf="errorMessage()"
-        class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-      >
-        {{ errorMessage() }}
-      </div>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      @if (errorMessage()) {
+        <div
+          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
+        >
+          {{ errorMessage() }}
+        </div>
+      }
 
-      <div>
-        <label class="block text-xs font-medium text-foreground mb-1" for="inviteEmail">
+      <div hlmFormField>
+        <label hlmLabel for="inviteEmail">
           Email Address <span class="text-destructive">*</span>
         </label>
         <input
           id="inviteEmail"
+          hlmInput
           type="email"
           formControlName="email"
           placeholder="user@example.com"
-          class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
         />
-        <div
-          *ngIf="form.get('email')?.touched && form.get('email')?.invalid"
-          class="text-[11px] text-destructive mt-1"
-        >
-          Valid email is required.
-        </div>
+        @if (form.get('email')?.touched && form.get('email')?.invalid) {
+          <p hlmFormError>Valid email is required.</p>
+        }
       </div>
 
       <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="inviteFirstName"
-            >First Name</label
-          >
+        <div hlmFormField>
+          <label hlmLabel for="inviteFirstName">First Name</label>
           <input
             id="inviteFirstName"
+            hlmInput
             type="text"
             formControlName="firstName"
             placeholder="Jane"
-            class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
-        <div>
-          <label class="block text-xs font-medium text-foreground mb-1" for="inviteLastName"
-            >Last Name</label
-          >
+        <div hlmFormField>
+          <label hlmLabel for="inviteLastName">Last Name</label>
           <input
             id="inviteLastName"
+            hlmInput
             type="text"
             formControlName="lastName"
             placeholder="Doe"
-            class="w-full px-3 py-2 border rounded-md text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-foreground mb-1">Assign Roles</label>
-        <div *ngIf="selectableRoles().length === 0" class="text-xs text-muted-foreground italic">
-          No roles available for assignment.
-        </div>
-        <div
-          *ngIf="selectableRoles().length > 0"
-          class="space-y-1.5 max-h-40 overflow-y-auto border rounded-md p-2 bg-muted/20"
-        >
-          <label
-            *ngFor="let role of selectableRoles()"
-            class="flex items-center space-x-2 text-xs text-foreground cursor-pointer hover:bg-muted/40 p-1 rounded"
-          >
-            <input
-              type="checkbox"
-              [checked]="isRoleSelected(role.id!)"
-              (change)="toggleRole(role.id!)"
-              class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-            />
-            <span class="font-medium">{{ role.name }}</span>
-            <span *ngIf="role.description" class="text-muted-foreground truncate text-[11px]"
-              >({{ role.description }})</span
-            >
-          </label>
-        </div>
+        <label hlmLabel>Assign Roles</label>
+        @if (selectableRoles().length === 0) {
+          <div class="text-xs text-muted-foreground italic mt-1">
+            No roles available for assignment.
+          </div>
+        }
+        @if (selectableRoles().length > 0) {
+          <div class="space-y-1.5 max-h-40 overflow-y-auto border rounded-md p-2 bg-muted/20 mt-1">
+            @for (role of selectableRoles(); track role.id) {
+              <label
+                class="flex items-center space-x-2 text-xs text-foreground cursor-pointer hover:bg-muted/40 p-1 rounded"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isRoleSelected(role.id!)"
+                  (change)="toggleRole(role.id!)"
+                  class="h-4 w-4 accent-primary"
+                />
+                <span class="font-medium">{{ role.name }}</span>
+                @if (role.description) {
+                  <span class="text-muted-foreground truncate text-[11px]"
+                    >({{ role.description }})</span
+                  >
+                }
+              </label>
+            }
+          </div>
+        }
       </div>
 
       <div class="pt-2 flex justify-end space-x-2">
-        <button
-          type="button"
-          (click)="onCancel()"
-          [disabled]="loading()"
-          class="px-4 py-2 border text-xs font-medium rounded-md hover:bg-muted transition-colors"
-        >
+        <button hlmBtn variant="outline" type="button" (click)="onCancel()" [disabled]="loading()">
           Cancel
         </button>
-        <button
-          type="submit"
-          [disabled]="form.invalid || loading()"
-          class="px-4 py-2 bg-primary text-primary-foreground text-xs font-medium rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50"
-        >
+        <button hlmBtn type="submit" [disabled]="form.invalid || loading()">
           {{ loading() ? 'Sending Invitation...' : 'Send Invitation' }}
         </button>
       </div>
     </form>
   </div>
-</div>
+</app-dialog>

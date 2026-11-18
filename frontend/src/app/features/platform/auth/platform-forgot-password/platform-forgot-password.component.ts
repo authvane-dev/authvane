@@ -1,15 +1,28 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-forgot-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './platform-forgot-password.component.html',
-  styleUrl: './platform-forgot-password.component.css',
 })
 export class PlatformForgotPasswordComponent {
   private fb = inject(FormBuilder);

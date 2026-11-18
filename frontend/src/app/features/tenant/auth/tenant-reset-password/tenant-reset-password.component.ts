@@ -1,17 +1,31 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
+import {
+  ButtonDirective,
+  InputDirective,
+  LabelDirective,
+  CardComponent,
+  FormFieldComponent,
+  FormErrorComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-reset-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    CardComponent,
+    FormFieldComponent,
+    FormErrorComponent,
+  ],
   templateUrl: './tenant-reset-password.component.html',
-  styleUrl: './tenant-reset-password.component.css',
 })
 export class TenantResetPasswordComponent implements OnInit {
   private fb = inject(FormBuilder);
