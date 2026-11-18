@@ -24,8 +24,6 @@ import com.company.uaa.service.mail.EmailLinkService;
 import com.company.uaa.service.mail.EmailLinkType;
 import com.company.uaa.service.mail.MailMessage;
 import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import com.company.uaa.service.token.impl.VerificationTokenServiceImpl;
@@ -48,7 +46,6 @@ public class AppAccountServiceImpl implements AppAccountService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final VerificationTokenService verificationTokenService;
     private final PasswordService passwordService;
-    private final RateLimiterService rateLimiter;
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
     private final AuditEventService auditEventService;
@@ -68,9 +65,6 @@ public class AppAccountServiceImpl implements AppAccountService {
 
         String normalizedEmail =
                 request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
-        String rateLimitKey = app.getId().toString() + ":" + normalizedEmail;
-
-        rateLimiter.checkAndConsume(RateLimitPolicy.PASSWORD_RESET_PER_EMAIL, rateLimitKey);
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
         if (userOpt.isPresent() && userOpt.get().getStatus() == UserStatus.ACTIVE) {

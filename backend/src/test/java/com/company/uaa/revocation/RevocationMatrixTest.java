@@ -88,8 +88,6 @@ class RevocationMatrixTest {
 
     @Autowired private com.company.uaa.service.SecureTokenService secureTokenGenerator;
 
-    @Autowired private com.company.uaa.service.ratelimit.RateLimiterService rateLimiter;
-
     @Autowired private com.company.uaa.service.crypto.SigningKeyService signingKeyService;
 
     private App app;
@@ -117,8 +115,6 @@ class RevocationMatrixTest {
 
     @BeforeEach
     void setUp() {
-        rateLimiter.reset();
-
         appManager =
                 appManagerRepository.save(
                         AppManager.builder()

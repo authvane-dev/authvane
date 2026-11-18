@@ -39,9 +39,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
-        if (ex.getRetryAfterSeconds() != null) {
-            headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()));
-        }
 
         return new ResponseEntity<>(problem, headers, errorCode.getHttpStatus());
     }

@@ -29,7 +29,6 @@ export const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
   reserved_role_name: 'This role name is reserved.',
   invalid_default_role: 'The selected default role is not valid for this tenant.',
   tenant_must_be_inactive: 'Disable the tenant before deleting it.',
-  rate_limited: 'Too many requests. Please try again later.',
   email_in_other_tenant: 'This email address belongs to a user in another tenant.',
   email_already_registered: 'This email address is already registered in the application.',
   built_in_role: 'Built-in roles cannot be renamed or deleted.',
@@ -40,6 +39,7 @@ export const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
 
 const NETWORK_ERROR_MESSAGE = 'Cannot reach the server. Please check your connection.';
 const DEFAULT_MESSAGE = 'An unexpected error occurred. Please try again.';
+const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later.';
 
 export function problemCode(error: unknown): string | null {
   if (error instanceof HttpErrorResponse && error.error && typeof error.error.code === 'string') {
@@ -55,13 +55,13 @@ export function problemMessage(error: unknown, fallback: string = DEFAULT_MESSAG
   if (error.status === 0) {
     return NETWORK_ERROR_MESSAGE;
   }
-  const code = problemCode(error);
-  if (code === 'rate_limited') {
+  if (error.status === 429) {
     const retryAfter = error.headers?.get('Retry-After');
-    if (retryAfter) {
-      return `Too many requests. Please try again in ${retryAfter} seconds.`;
-    }
+    return retryAfter
+      ? `Too many requests. Please try again in ${retryAfter} seconds.`
+      : TOO_MANY_REQUESTS_MESSAGE;
   }
+  const code = problemCode(error);
   if (code && PROBLEM_MESSAGES[code]) {
     return PROBLEM_MESSAGES[code];
   }

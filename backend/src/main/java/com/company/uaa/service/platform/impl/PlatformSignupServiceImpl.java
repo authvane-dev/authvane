@@ -14,8 +14,6 @@ import com.company.uaa.service.app.AppProvisioningService;
 import com.company.uaa.service.app.SlugValidatorService;
 import com.company.uaa.service.mail.*;
 import com.company.uaa.service.platform.PlatformSignupService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.VerificationOwner;
 import com.company.uaa.service.token.VerificationTokenService;
 import java.util.Map;
@@ -39,15 +37,10 @@ public class PlatformSignupServiceImpl implements PlatformSignupService {
     private final EmailLinkService emailLinkBuilder;
     private final MailTemplateService mailTemplateRenderer;
     private final MailService mailSender;
-    private final RateLimiterService rateLimiter;
     private final UaaProperties uaaProperties;
 
     @Transactional
     public void signup(PlatformSignupRequest request, String clientIp) {
-        // 1. Rate limit per IP
-        rateLimiter.checkAndConsume(
-                RateLimitPolicy.REGISTER_PER_IP, clientIp != null ? clientIp : "unknown");
-
         // 2. Validate slug syntax and availability
         slugValidator.validate(request.getAppSlug());
         if (appRepository.existsBySlug(request.getAppSlug())) {

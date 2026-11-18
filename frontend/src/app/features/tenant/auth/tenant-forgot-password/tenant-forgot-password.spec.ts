@@ -60,12 +60,9 @@ describe('TenantForgotPasswordComponent', () => {
     expect(compiled.textContent).toContain('If an account exists for');
   });
 
-  it('3. leaves form open and displays error when rate_limited error occurs', () => {
-    const rateLimitError = new HttpErrorResponse({
-      status: 429,
-      error: { code: 'rate_limited', message: 'Too many requests' },
-    });
-    mockAuthService.forgotPassword.mockReturnValue(throwError(() => rateLimitError));
+  it('3. leaves form open and displays error when the response status is 429', () => {
+    const tooManyRequestsError = new HttpErrorResponse({ status: 429 });
+    mockAuthService.forgotPassword.mockReturnValue(throwError(() => tooManyRequestsError));
     component.form.setValue({ email: 'user@example.com' });
 
     component.onSubmit();

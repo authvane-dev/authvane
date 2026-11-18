@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -44,20 +43,6 @@ class GlobalExceptionHandlerTest {
         assertEquals("User not found", problem.getDetail());
         assertEquals("not_found", problem.getProperties().get("code"));
         assertEquals("http://localhost:8080/problems/not_found", problem.getType().toString());
-    }
-
-    @Test
-    @DisplayName("Should add Retry-After header when rate limited")
-    void testHandleRateLimitedApiException() {
-        ApiException ex = new ApiException(ErrorCode.RATE_LIMITED, "Too many requests", 30L);
-        ResponseEntity<ProblemDetail> response = exceptionHandler.handleApiException(ex, request);
-
-        assertEquals(HttpStatus.TOO_MANY_REQUESTS, response.getStatusCode());
-        assertEquals("30", response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
-        assertEquals("rate_limited", response.getBody().getProperties().get("code"));
-        assertEquals(
-                "http://localhost:8080/problems/rate_limited",
-                response.getBody().getType().toString());
     }
 
     @Test

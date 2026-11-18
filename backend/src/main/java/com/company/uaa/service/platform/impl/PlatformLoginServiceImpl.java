@@ -14,8 +14,6 @@ import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.PasswordService;
 import com.company.uaa.service.platform.PlatformLoginService;
-import com.company.uaa.service.ratelimit.RateLimitPolicy;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.service.token.*;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,7 +33,6 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
     private final PasswordService passwordService;
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
-    private final RateLimiterService rateLimiter;
     private final AuditEventService auditEventService;
     private final UaaProperties uaaProperties;
     private final Clock clock;
@@ -43,23 +40,14 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
     @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse login(PlatformLoginRequest request, String clientIp) {
         String ipKey = clientIp != null ? clientIp : "unknown";
-        rateLimiter.checkAndConsume(RateLimitPolicy.LOGIN_PER_IP, ipKey);
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
-        String accountKey = "platform:" + normalizedEmail;
-
-        if (rateLimiter.isBlocked(RateLimitPolicy.FAILED_LOGIN_PER_ACCOUNT, accountKey)) {
-            throw new ApiException(
-                    ErrorCode.RATE_LIMITED,
-                    "Too many failed login attempts. Please try again in 15 minutes.");
-        }
 
         Optional<AppManager> managerOpt = appManagerRepository.findByEmail(normalizedEmail);
         String storedHash = managerOpt.map(AppManager::getPasswordHash).orElse(null);
         boolean passwordMatches = passwordService.matchesOrDummy(request.getPassword(), storedHash);
 
         if (!passwordMatches || managerOpt.isEmpty()) {
-            rateLimiter.consume(RateLimitPolicy.FAILED_LOGIN_PER_ACCOUNT, accountKey);
             auditEventService.recordInNewTransaction(
                     null,
                     null,

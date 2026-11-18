@@ -31,7 +31,6 @@ import com.company.uaa.dto.tenant.UpdateTenantSettingsRequest;
 import com.company.uaa.model.enums.ClientType;
 import com.company.uaa.service.mail.MailMessage;
 import com.company.uaa.service.mail.MailService;
-import com.company.uaa.service.ratelimit.RateLimiterService;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -63,13 +62,10 @@ class SetupFlowEndToEndTest {
 
     @Autowired private ObjectMapper objectMapper;
 
-    @Autowired private RateLimiterService rateLimiter;
-
     @MockitoBean private MailService mailSender;
 
     @BeforeEach
     void setUp() {
-        rateLimiter.reset();
         reset(mailSender);
     }
 

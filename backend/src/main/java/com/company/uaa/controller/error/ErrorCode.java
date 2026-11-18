@@ -52,7 +52,6 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "tenant_must_be_inactive",
             "Tenant must be inactive before deletion"),
-    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "rate_limited", "Rate Limit Exceeded"),
     EMAIL_IN_OTHER_TENANT(
             HttpStatus.CONFLICT, "email_in_other_tenant", "Email Belongs To Another Tenant"),
     EMAIL_ALREADY_REGISTERED(
