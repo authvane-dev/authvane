@@ -9,6 +9,7 @@ import com.company.uaa.model.AppManagerStatus;
 import com.company.uaa.repository.AppManagerRepository;
 import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.SigningKeyRepository;
+import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.AccessTokenIssuerService;
 import com.company.uaa.service.AuditEventService;
 import com.company.uaa.service.IssuedAccessToken;
@@ -44,6 +45,8 @@ class JwtValidationAfterRemoteRotationTest {
     @Autowired private AppManagerRepository appManagerRepository;
 
     @Autowired private SigningKeyRepository signingKeyRepository;
+
+    @Autowired private UserRoleRepository userRoleRepository;
 
     @Autowired private AppRepository appRepository;
 
@@ -101,7 +104,11 @@ class JwtValidationAfterRemoteRotationTest {
         // 3. Second instance token issuer
         AccessTokenIssuerService otherIssuer =
                 new AccessTokenIssuerServiceImpl(
-                        otherSigningKeyService, issuerUriService, uaaProperties, clock);
+                        otherSigningKeyService,
+                        issuerUriService,
+                        uaaProperties,
+                        clock,
+                        userRoleRepository);
 
         IssuedAccessToken token = otherIssuer.issueForAppManager(manager);
 

@@ -11,11 +11,14 @@ import com.company.uaa.model.ClientType;
 import com.company.uaa.model.PermissionSource;
 import com.company.uaa.model.PermissionStatus;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.AccessTokenIssuerService;
 import com.company.uaa.service.AppProvisioningService;
 import com.company.uaa.service.ClientManagementService;
+import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jwt.SignedJWT;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -48,6 +51,14 @@ class RolePermissionResolutionTest {
     @Autowired private PermissionRepository permissionRepository;
 
     @Autowired private RolePermissionRepository rolePermissionRepository;
+
+    @Autowired private UserRepository userRepository;
+
+    @Autowired private UserRoleRepository userRoleRepository;
+
+    @Autowired private ClientRepository clientRepository;
+
+    @Autowired private AccessTokenIssuerService accessTokenIssuerService;
 
     private App app1;
     private App app2;
@@ -268,5 +279,179 @@ class RolePermissionResolutionTest {
                         result.getResponse().getContentAsString(), new TypeReference<>() {});
 
         assertEquals(100, map.size());
+    }
+
+    @Test
+    @DisplayName("02.2: ETag and Cache-Control headers returned, 304 on matching If-None-Match")
+    void testCacheControlAndEtagHeaders() throws Exception {
+        Tenant tenant =
+                tenantRepository.save(
+                        Tenant.builder()
+                                .app(app1)
+                                .name("Cache Tenant")
+                                .slug("cache-t-" + UUID.randomUUID().toString().substring(0, 8))
+                                .build());
+
+        Role role1 =
+                roleRepository.save(
+                        Role.builder().app(app1).tenant(tenant).name("CACHE_ROLE_1").build());
+        Role role2 =
+                roleRepository.save(
+                        Role.builder().app(app1).tenant(tenant).name("CACHE_ROLE_2").build());
+
+        Permission perm1 =
+                permissionRepository.save(
+                        Permission.builder()
+                                .app(app1)
+                                .name("item:read")
+                                .groupName("items")
+                                .source(PermissionSource.CODE)
+                                .status(PermissionStatus.ACTIVE)
+                                .build());
+        Permission perm2 =
+                permissionRepository.save(
+                        Permission.builder()
+                                .app(app1)
+                                .name("item:write")
+                                .groupName("items")
+                                .source(PermissionSource.CODE)
+                                .status(PermissionStatus.ACTIVE)
+                                .build());
+
+        rolePermissionRepository.save(new RolePermission(role1, perm1, app1));
+
+        String roleIdsParam1 = role1.getId() + "," + role2.getId();
+        String roleIdsParam2 = role2.getId() + "," + role1.getId();
+
+        // 1. First request returns 200, ETag present, Cache-Control includes max-age=60 and private
+        var firstResult =
+                mockMvc.perform(
+                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                basicAuth(client1Id, client1Secret))
+                                        .param("roleIds", roleIdsParam1))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        String etag = firstResult.getResponse().getHeader(HttpHeaders.ETAG);
+        String cacheControl = firstResult.getResponse().getHeader(HttpHeaders.CACHE_CONTROL);
+        assertNotNull(etag);
+        assertNotNull(cacheControl);
+        assertTrue(cacheControl.contains("max-age=60"));
+        assertTrue(cacheControl.contains("private"));
+
+        // 2. Same request with If-None-Match returns 304 and empty body
+        var secondResult =
+                mockMvc.perform(
+                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                basicAuth(client1Id, client1Secret))
+                                        .header(HttpHeaders.IF_NONE_MATCH, etag)
+                                        .param("roleIds", roleIdsParam1))
+                        .andExpect(status().isNotModified())
+                        .andReturn();
+        assertTrue(secondResult.getResponse().getContentAsString().isEmpty());
+
+        // 3. Different order of role IDs produces same ETag
+        var diffOrderResult =
+                mockMvc.perform(
+                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                basicAuth(client1Id, client1Secret))
+                                        .param("roleIds", roleIdsParam2))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        assertEquals(etag, diffOrderResult.getResponse().getHeader(HttpHeaders.ETAG));
+
+        // 4. Assign new permission to role, old ETag returns 200 and new ETag is different
+        rolePermissionRepository.save(new RolePermission(role1, perm2, app1));
+
+        var afterChangeResult =
+                mockMvc.perform(
+                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                basicAuth(client1Id, client1Secret))
+                                        .header(HttpHeaders.IF_NONE_MATCH, etag)
+                                        .param("roleIds", roleIdsParam1))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        String newEtag = afterChangeResult.getResponse().getHeader(HttpHeaders.ETAG);
+        assertNotNull(newEtag);
+        assertNotEquals(etag, newEtag);
+    }
+
+    @Test
+    @DisplayName("02.3: End-to-end user token role_ids to service role-permissions resolution")
+    void testEndToEndRoleIdsToServiceResolution() throws Exception {
+        Tenant tenant =
+                tenantRepository.save(
+                        Tenant.builder()
+                                .app(app1)
+                                .name("E2E Tenant")
+                                .slug("e2e-t-" + UUID.randomUUID().toString().substring(0, 8))
+                                .build());
+
+        Role role =
+                roleRepository.save(
+                        Role.builder().app(app1).tenant(tenant).name("E2E_ROLE").build());
+
+        Permission permission =
+                permissionRepository.save(
+                        Permission.builder()
+                                .app(app1)
+                                .name("documents:sign")
+                                .groupName("documents")
+                                .source(PermissionSource.CODE)
+                                .status(PermissionStatus.ACTIVE)
+                                .build());
+
+        rolePermissionRepository.save(new RolePermission(role, permission, app1));
+
+        User user =
+                userRepository.save(
+                        User.builder()
+                                .app(app1)
+                                .tenant(tenant)
+                                .email("e2e-user-" + UUID.randomUUID() + "@example.com")
+                                .passwordHash("hash")
+                                .status(UserStatus.ACTIVE)
+                                .build());
+
+        userRoleRepository.save(new UserRole(user, role, tenant));
+
+        Client client =
+                clientRepository.findByAppIdAndClientId(app1.getId(), client1Id).orElseThrow();
+
+        IssuedAccessToken token =
+                accessTokenIssuerService.issueForUser(
+                        user, app1, tenant, client, List.of(role.getName()));
+
+        SignedJWT parsedJwt = SignedJWT.parse(token.tokenValue());
+        List<String> roleIdsFromToken = parsedJwt.getJWTClaimsSet().getStringListClaim("role_ids");
+
+        assertNotNull(roleIdsFromToken);
+        assertEquals(List.of(role.getId().toString()), roleIdsFromToken);
+
+        var result =
+                mockMvc.perform(
+                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                basicAuth(client1Id, client1Secret))
+                                        .param("roleIds", String.join(",", roleIdsFromToken)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        Map<String, List<String>> map =
+                objectMapper.readValue(
+                        result.getResponse().getContentAsString(), new TypeReference<>() {});
+
+        assertTrue(map.containsKey(role.getId().toString()));
+        assertEquals(List.of("documents:sign"), map.get(role.getId().toString()));
     }
 }

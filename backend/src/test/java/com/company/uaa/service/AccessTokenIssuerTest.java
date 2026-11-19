@@ -31,6 +31,10 @@ class AccessTokenIssuerTest {
 
     @Autowired private AppManagerRepository appManagerRepository;
 
+    @Autowired private RoleRepository roleRepository;
+
+    @Autowired private UserRoleRepository userRoleRepository;
+
     private App createApp(String slug) {
         App app =
                 appRepository.save(
@@ -167,6 +171,7 @@ class AccessTokenIssuerTest {
         assertNull(parsed.getJWTClaimsSet().getClaim("app_id"));
         assertNull(parsed.getJWTClaimsSet().getClaim("tenant_id"));
         assertNull(parsed.getJWTClaimsSet().getClaim("roles"));
+        assertNull(parsed.getJWTClaimsSet().getClaim("role_ids"));
 
         // Verify with platform published key
         List<RSAKey> publishedPlatform = signingKeyService.getPublishedKeys(null);
@@ -176,5 +181,54 @@ class AccessTokenIssuerTest {
                         .findFirst()
                         .orElseThrow();
         assertTrue(parsed.verify(new RSASSAVerifier(matchingPub.toRSAPublicKey())));
+    }
+
+    @Test
+    @DisplayName("User token includes sorted role_ids claim when roles are assigned")
+    void testUserTokenIncludesSortedRoleIds() throws Exception {
+        App app = createApp("user-role-ids-app-" + UUID.randomUUID());
+        Tenant tenant = createTenant(app);
+        Client client = createClient(app);
+        User user = createUser(app, tenant);
+
+        Role roleB =
+                roleRepository.save(Role.builder().app(app).tenant(tenant).name("ROLE_B").build());
+        Role roleA =
+                roleRepository.save(Role.builder().app(app).tenant(tenant).name("ROLE_A").build());
+
+        userRoleRepository.save(new UserRole(user, roleB, tenant));
+        userRoleRepository.save(new UserRole(user, roleA, tenant));
+
+        IssuedAccessToken issued =
+                accessTokenIssuer.issueForUser(
+                        user, app, tenant, client, List.of("ROLE_B", "ROLE_A"));
+        SignedJWT parsed = SignedJWT.parse(issued.tokenValue());
+
+        List<String> roleIdsClaim = parsed.getJWTClaimsSet().getStringListClaim("role_ids");
+        assertNotNull(roleIdsClaim);
+        assertEquals(2, roleIdsClaim.size());
+
+        List<String> expectedSortedIds =
+                List.of(roleA.getId().toString(), roleB.getId().toString()).stream()
+                        .sorted()
+                        .toList();
+        assertEquals(expectedSortedIds, roleIdsClaim);
+    }
+
+    @Test
+    @DisplayName("User token contains empty role_ids claim when no roles are assigned")
+    void testUserTokenContainsEmptyRoleIdsWhenNoRoles() throws Exception {
+        App app = createApp("user-no-roles-app-" + UUID.randomUUID());
+        Tenant tenant = createTenant(app);
+        Client client = createClient(app);
+        User user = createUser(app, tenant);
+
+        IssuedAccessToken issued =
+                accessTokenIssuer.issueForUser(user, app, tenant, client, List.of());
+        SignedJWT parsed = SignedJWT.parse(issued.tokenValue());
+
+        List<String> roleIdsClaim = parsed.getJWTClaimsSet().getStringListClaim("role_ids");
+        assertNotNull(roleIdsClaim);
+        assertTrue(roleIdsClaim.isEmpty());
     }
 }
