@@ -128,7 +128,7 @@ class PermissionSyncTest {
 
         // 1. Initial sync
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -141,7 +141,7 @@ class PermissionSyncTest {
 
         // 2. Second identical sync -> 0 changes
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -164,7 +164,7 @@ class PermissionSyncTest {
                 PermissionSyncItem.builder().name("report:export").group("reports").build();
 
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -201,7 +201,7 @@ class PermissionSyncTest {
 
         // Sync again omitting report:export -> becomes DEPRECATED
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -225,7 +225,7 @@ class PermissionSyncTest {
 
         // Sync again including report:export -> becomes ACTIVE again
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -251,7 +251,7 @@ class PermissionSyncTest {
     void testServiceIsolation() throws Exception {
         // Sync Service A
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -269,7 +269,7 @@ class PermissionSyncTest {
 
         // Sync Service B
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientBId, clientBSecret))
@@ -297,7 +297,7 @@ class PermissionSyncTest {
     void testCollisionRejection() throws Exception {
         // Register under Service A
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientAId, clientASecret))
@@ -314,7 +314,7 @@ class PermissionSyncTest {
 
         // Service B tries to register the same permission name
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", app.getSlug())
+                        put("/v1/{appSlug}/service/permissions", app.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(clientBId, clientBSecret))
@@ -363,7 +363,7 @@ class PermissionSyncTest {
                             var mvcResult =
                                     mockMvc.perform(
                                                     put(
-                                                                    "/{appSlug}/service/permissions",
+                                                                    "/v1/{appSlug}/service/permissions",
                                                                     app.getSlug())
                                                             .header(
                                                                     HttpHeaders.AUTHORIZATION,

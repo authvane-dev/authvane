@@ -59,7 +59,7 @@ class PlatformSignupTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/signup")
+                        post("/v1/platform/auth/signup")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted());
@@ -103,7 +103,7 @@ class PlatformSignupTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/signup")
+                        post("/v1/platform/auth/signup")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted());
@@ -134,7 +134,7 @@ class PlatformSignupTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/signup")
+                        post("/v1/platform/auth/signup")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
@@ -155,7 +155,7 @@ class PlatformSignupTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/signup")
+                        post("/v1/platform/auth/signup")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

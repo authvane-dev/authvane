@@ -169,7 +169,7 @@ class TenantManagerManagementTest {
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/login", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())

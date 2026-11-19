@@ -189,7 +189,7 @@ class UserManagementTest {
                 new AcceptInvitationRequest(rawToken, "Password123!", "New", "User");
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/invitation/accept", app.getSlug())
+                        post("/v1/{appSlug}/auth/invitation/accept", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptRequest)))
                 .andExpect(status().isNoContent());
@@ -204,7 +204,7 @@ class UserManagementTest {
         loginRequest.setClientId(mobileClient.getClientId());
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", app.getSlug())
+                        post("/v1/{appSlug}/auth/login", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
@@ -256,7 +256,7 @@ class UserManagementTest {
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/login", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())
@@ -284,7 +284,7 @@ class UserManagementTest {
         refreshReq.setClientId(mobileClient.getClientId());
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized());
@@ -488,7 +488,7 @@ class UserManagementTest {
                 new AcceptInvitationRequest(rawToken, "StrongPass123!", "Invited", "Person");
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + app.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())

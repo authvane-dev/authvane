@@ -92,24 +92,24 @@ describe('authInterceptor', () => {
     req.flush({});
   });
 
-  it('5. does not add header to /acme/auth/login, /acme/auth/logout, and /platform/auth/refresh regardless of scope', () => {
+  it('5. does not add header to /v1/acme/auth/login, /v1/acme/auth/logout, and /v1/platform/auth/refresh regardless of scope', () => {
     sessionStore.setPlatformSession('plat-token');
     sessionStore.setAppSession('acme', 'acme-token');
     sessionStore.setActiveScope({ kind: 'app', appSlug: 'acme' });
 
-    http.post(`${basePath}/acme/auth/login`, {}).subscribe();
-    const loginReq = httpMock.expectOne(`${basePath}/acme/auth/login`);
+    http.post(`${basePath}/v1/acme/auth/login`, {}).subscribe();
+    const loginReq = httpMock.expectOne(`${basePath}/v1/acme/auth/login`);
     expect(loginReq.request.headers.has('Authorization')).toBe(false);
     loginReq.flush({});
 
-    http.post(`${basePath}/acme/auth/logout`, {}).subscribe();
-    const logoutReq = httpMock.expectOne(`${basePath}/acme/auth/logout`);
+    http.post(`${basePath}/v1/acme/auth/logout`, {}).subscribe();
+    const logoutReq = httpMock.expectOne(`${basePath}/v1/acme/auth/logout`);
     expect(logoutReq.request.headers.has('Authorization')).toBe(false);
     logoutReq.flush({});
 
     sessionStore.setActiveScope({ kind: 'platform' });
-    http.post(`${basePath}/platform/auth/refresh`, {}).subscribe();
-    const refreshReq = httpMock.expectOne(`${basePath}/platform/auth/refresh`);
+    http.post(`${basePath}/v1/platform/auth/refresh`, {}).subscribe();
+    const refreshReq = httpMock.expectOne(`${basePath}/v1/platform/auth/refresh`);
     expect(refreshReq.request.headers.has('Authorization')).toBe(false);
     refreshReq.flush({});
   });

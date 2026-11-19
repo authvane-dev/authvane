@@ -73,4 +73,21 @@ class SlugValidatorTest {
         ApiException ex = assertThrows(ApiException.class, () -> validator.validate(slug));
         assertEquals(ErrorCode.INVALID_SLUG, ex.getErrorCode());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"v1", "v2", "v10", "V1"})
+    @DisplayName("Version-like slugs are rejected as reserved")
+    void testVersionLikeSlugsAreRejected(String slug) {
+        assertFalse(validator.isValid(slug));
+        ApiException ex = assertThrows(ApiException.class, () -> validator.validate(slug));
+        assertEquals(ErrorCode.INVALID_SLUG, ex.getErrorCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"v1app", "vone", "version"})
+    @DisplayName("Slugs starting with v that are not pure version numbers are valid")
+    void testSlugsStartingWithVAreValid(String slug) {
+        assertTrue(validator.isValid(slug));
+        assertDoesNotThrow(() -> validator.validate(slug));
+    }
 }

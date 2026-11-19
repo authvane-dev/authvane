@@ -132,7 +132,7 @@ class AppRefreshReuseDetectionTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -159,7 +159,7 @@ class AppRefreshReuseDetectionTest {
 
         MvcResult result2 =
                 mockMvc.perform(
-                                post("/" + appA.getSlug() + "/auth/refresh")
+                                post("/v1/" + appA.getSlug() + "/auth/refresh")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq1)))
                         .andExpect(status().isOk())
@@ -174,7 +174,7 @@ class AppRefreshReuseDetectionTest {
 
         // 3. Re-refresh with T1 -> 401, code = invalid_grant
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1)))
                 .andExpect(status().isUnauthorized())
@@ -188,7 +188,7 @@ class AppRefreshReuseDetectionTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq2)))
                 .andExpect(status().isUnauthorized())
@@ -238,7 +238,7 @@ class AppRefreshReuseDetectionTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReqB)))
                 .andExpect(status().isUnauthorized())
@@ -252,7 +252,7 @@ class AppRefreshReuseDetectionTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReqA)))
                 .andExpect(status().isOk())
@@ -277,7 +277,7 @@ class AppRefreshReuseDetectionTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())

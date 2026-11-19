@@ -20,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/platform/auth")
+@RequestMapping("/v1/platform/auth")
 @RequiredArgsConstructor
 @Tag(
         name = "Platform Auth",

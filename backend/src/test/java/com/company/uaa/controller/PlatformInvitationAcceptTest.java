@@ -101,7 +101,7 @@ class PlatformInvitationAcceptTest {
                         rawToken, "StrongNewPassword123!", "Activated", "Manager");
 
         mockMvc.perform(
-                        post("/platform/auth/invitation/accept")
+                        post("/v1/platform/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());
@@ -123,7 +123,7 @@ class PlatformInvitationAcceptTest {
                 new PlatformLoginRequest(managerEmail, "StrongNewPassword123!");
         String loginResponse =
                 mockMvc.perform(
-                                post("/platform/auth/login")
+                                post("/v1/platform/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginReq)))
                         .andExpect(status().isOk())
@@ -169,7 +169,7 @@ class PlatformInvitationAcceptTest {
                         rawToken, "StrongNewPassword123!", "Expired", "Invitee");
 
         mockMvc.perform(
-                        post("/platform/auth/invitation/accept")
+                        post("/v1/platform/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())
@@ -249,7 +249,7 @@ class PlatformInvitationAcceptTest {
                         rawToken, "StrongNewPassword123!", "Multi", "Activated");
 
         mockMvc.perform(
-                        post("/platform/auth/invitation/accept")
+                        post("/v1/platform/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());
@@ -313,7 +313,7 @@ class PlatformInvitationAcceptTest {
                         rawToken, "StrongNewPassword123!", "Disabled", "Manager");
 
         mockMvc.perform(
-                        post("/platform/auth/invitation/accept")
+                        post("/v1/platform/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())
@@ -373,7 +373,7 @@ class PlatformInvitationAcceptTest {
                         rawToken, "BrandNewPassword123!", "DifferentFirst", "DifferentLast");
 
         mockMvc.perform(
-                        post("/platform/auth/invitation/accept")
+                        post("/v1/platform/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());

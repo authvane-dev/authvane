@@ -222,7 +222,7 @@ class RevocationMatrixTest {
                         .build();
 
         var builder =
-                post("/{appSlug}/auth/login", app.getSlug())
+                post("/v1/{appSlug}/auth/login", app.getSlug())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req));
 
@@ -250,7 +250,7 @@ class RevocationMatrixTest {
                         .build();
 
         var builder =
-                post("/{appSlug}/auth/refresh", app.getSlug())
+                post("/v1/{appSlug}/auth/refresh", app.getSlug())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req));
 
@@ -283,7 +283,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/logout", app.getSlug())
+                        post("/v1/{appSlug}/auth/logout", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(logoutReq)))
                 .andExpect(status().isNoContent());
@@ -296,7 +296,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -331,7 +331,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -364,7 +364,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -393,7 +393,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -423,7 +423,7 @@ class RevocationMatrixTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(pubReq)))
                 .andExpect(status().isUnauthorized());
@@ -514,7 +514,7 @@ class RevocationMatrixTest {
         // Call resolve endpoint
         var res1 =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app.getSlug())
                                         .header(HttpHeaders.AUTHORIZATION, authHeader)
                                         .param("roleIds", memberRole1.getId().toString()))
                         .andExpect(status().isOk())
@@ -531,7 +531,7 @@ class RevocationMatrixTest {
 
         var res2 =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app.getSlug())
                                         .header(HttpHeaders.AUTHORIZATION, authHeader)
                                         .param("roleIds", memberRole1.getId().toString()))
                         .andExpect(status().isOk())

@@ -171,7 +171,7 @@ class UserRoleTest {
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/login", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginReq)))
                         .andExpect(status().isOk())
@@ -202,7 +202,7 @@ class UserRoleTest {
 
         MvcResult refreshResult =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/refresh", app.getSlug())
+                                post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq)))
                         .andExpect(status().isOk())
@@ -233,7 +233,7 @@ class UserRoleTest {
 
         MvcResult secondRefreshResult =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/refresh", app.getSlug())
+                                post("/v1/{appSlug}/auth/refresh", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(secondRefreshReq)))
                         .andExpect(status().isOk())

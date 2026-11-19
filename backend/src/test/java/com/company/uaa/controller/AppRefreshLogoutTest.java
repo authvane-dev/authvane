@@ -159,7 +159,7 @@ class AppRefreshLogoutTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -199,7 +199,7 @@ class AppRefreshLogoutTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/" + appA.getSlug() + "/auth/refresh")
+                                post("/v1/" + appA.getSlug() + "/auth/refresh")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq)))
                         .andExpect(status().isOk())
@@ -230,7 +230,7 @@ class AppRefreshLogoutTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())
@@ -249,7 +249,7 @@ class AppRefreshLogoutTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())
@@ -269,14 +269,14 @@ class AppRefreshLogoutTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/logout")
+                        post("/v1/" + appA.getSlug() + "/auth/logout")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(logoutReq)))
                 .andExpect(status().isNoContent());
 
         // Attempting to refresh should fail
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(logoutReq)))
                 .andExpect(status().isUnauthorized())

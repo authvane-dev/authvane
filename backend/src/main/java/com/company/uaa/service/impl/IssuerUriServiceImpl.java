@@ -2,6 +2,7 @@ package com.company.uaa.service.impl;
 
 import com.company.uaa.config.UaaProperties;
 import com.company.uaa.service.IssuerUriService;
+import com.company.uaa.service.ReservedNames;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -12,7 +13,7 @@ public class IssuerUriServiceImpl implements IssuerUriService {
     private final UaaProperties uaaProperties;
 
     public String forPlatform() {
-        return normalizeBaseUrl() + "/platform";
+        return normalizeBaseUrl() + "/" + ReservedNames.PLATFORM;
     }
 
     public String forApp(String appSlug) {

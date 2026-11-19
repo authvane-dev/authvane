@@ -152,7 +152,7 @@ class AppPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req1)))
                 .andExpect(status().isAccepted());
@@ -170,7 +170,7 @@ class AppPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isAccepted());
@@ -194,7 +194,7 @@ class AppPasswordResetTest {
 
         // Without emailLinkBaseUrl -> points to console
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -215,7 +215,7 @@ class AppPasswordResetTest {
         appRepository.save(app1);
 
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -264,7 +264,7 @@ class AppPasswordResetTest {
         // Log in user 1 and user 2 to get sessions
         MvcResult res1 =
                 mockMvc.perform(
-                                post("/" + app1.getSlug() + "/auth/login")
+                                post("/v1/" + app1.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
@@ -281,7 +281,7 @@ class AppPasswordResetTest {
 
         MvcResult res2 =
                 mockMvc.perform(
-                                post("/" + app2.getSlug() + "/auth/login")
+                                post("/v1/" + app2.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
@@ -298,7 +298,7 @@ class AppPasswordResetTest {
 
         // Forgot password in App 1
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -315,7 +315,7 @@ class AppPasswordResetTest {
 
         // Reset password in App 1
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/reset")
+                        post("/v1/" + app1.getSlug() + "/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -327,7 +327,7 @@ class AppPasswordResetTest {
 
         // App 1: Old session is revoked
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/refresh")
+                        post("/v1/" + app1.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -340,7 +340,7 @@ class AppPasswordResetTest {
 
         // App 1: New password works
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/login")
+                        post("/v1/" + app1.getSlug() + "/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -353,7 +353,7 @@ class AppPasswordResetTest {
 
         // App 2: Account unaffected! Initial password still works and old session is still valid!
         mockMvc.perform(
-                        post("/" + app2.getSlug() + "/auth/refresh")
+                        post("/v1/" + app2.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -364,7 +364,7 @@ class AppPasswordResetTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(
-                        post("/" + app2.getSlug() + "/auth/login")
+                        post("/v1/" + app2.getSlug() + "/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -386,7 +386,7 @@ class AppPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/reset")
+                        post("/v1/" + app1.getSlug() + "/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isBadRequest())
@@ -410,7 +410,7 @@ class AppPasswordResetTest {
 
         // Request password reset while ACTIVE
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/forgot")
+                        post("/v1/" + app1.getSlug() + "/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -438,7 +438,7 @@ class AppPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app1.getSlug() + "/auth/password/reset")
+                        post("/v1/" + app1.getSlug() + "/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isBadRequest())

@@ -103,7 +103,7 @@ class SetupFlowEndToEndTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/signup")
+                        post("/v1/platform/auth/signup")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(signupReq)))
                 .andExpect(status().isAccepted());
@@ -119,7 +119,7 @@ class SetupFlowEndToEndTest {
 
         // Verify email
         mockMvc.perform(
-                        post("/platform/auth/verify-email")
+                        post("/v1/platform/auth/verify-email")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -135,7 +135,7 @@ class SetupFlowEndToEndTest {
 
         MvcResult loginRes =
                 mockMvc.perform(
-                                post("/platform/auth/login")
+                                post("/v1/platform/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginReq)))
                         .andExpect(status().isOk())
@@ -235,7 +235,7 @@ class SetupFlowEndToEndTest {
                         .build();
 
         mockMvc.perform(
-                        put("/{appSlug}/service/permissions", appSlug)
+                        put("/v1/{appSlug}/service/permissions", appSlug)
                                 .header(HttpHeaders.AUTHORIZATION, basicAuth)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(syncReq)))
@@ -339,7 +339,8 @@ class SetupFlowEndToEndTest {
                 objectMapper.readValue(
                         rolesRes.getResponse().getContentAsString(),
                         new TypeReference<PagedResponse<RoleResponse>>() {});
-        assertThat(tenantRoles.getContent().stream().anyMatch(r -> r.getName().equals("EDITOR"))).isTrue();
+        assertThat(tenantRoles.getContent().stream().anyMatch(r -> r.getName().equals("EDITOR")))
+                .isTrue();
 
         // =========================================================================
         // Step 6: App Manager invites Tenant Manager; TM accepts & logs in with console client
@@ -375,7 +376,7 @@ class SetupFlowEndToEndTest {
         AcceptInvitationRequest tmAcceptReq =
                 new AcceptInvitationRequest(tmInviteToken, tmPassword, "Bob", "TM");
         mockMvc.perform(
-                        post("/{appSlug}/auth/invitation/accept", appSlug)
+                        post("/v1/{appSlug}/auth/invitation/accept", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(tmAcceptReq)))
                 .andExpect(status().isNoContent());
@@ -390,7 +391,7 @@ class SetupFlowEndToEndTest {
 
         MvcResult tmLoginRes =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/login", appSlug)
+                                post("/v1/{appSlug}/auth/login", appSlug)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(tmLoginReq)))
                         .andExpect(status().isOk())
@@ -467,7 +468,7 @@ class SetupFlowEndToEndTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appSlug)
+                        post("/v1/{appSlug}/auth/register", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(regReq)))
                 .andExpect(status().isAccepted());
@@ -482,7 +483,7 @@ class SetupFlowEndToEndTest {
 
         // User verifies email
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appSlug)
+                        post("/v1/{appSlug}/auth/verify-email", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -499,7 +500,7 @@ class SetupFlowEndToEndTest {
 
         MvcResult userLoginRes =
                 mockMvc.perform(
-                                post("/{appSlug}/auth/login", appSlug)
+                                post("/v1/{appSlug}/auth/login", appSlug)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(userLoginReq)))
                         .andExpect(status().isOk())
@@ -540,7 +541,7 @@ class SetupFlowEndToEndTest {
         // Resolve role permissions using confidential client
         MvcResult rolePermRes =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", appSlug)
+                                get("/v1/{appSlug}/service/role-permissions", appSlug)
                                         .header(HttpHeaders.AUTHORIZATION, basicAuth)
                                         .param("roleIds", contributorRole.getId().toString()))
                         .andExpect(status().isOk())
@@ -563,7 +564,7 @@ class SetupFlowEndToEndTest {
 
         // End user refresh request must now fail
         mockMvc.perform(
-                        post("/{appSlug}/auth/refresh", appSlug)
+                        post("/v1/{appSlug}/auth/refresh", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         "{\"refreshToken\":\""

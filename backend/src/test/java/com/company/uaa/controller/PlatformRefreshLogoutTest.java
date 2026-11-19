@@ -71,7 +71,7 @@ class PlatformRefreshLogoutTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/platform/auth/refresh")
+                                post("/v1/platform/auth/refresh")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -99,14 +99,14 @@ class PlatformRefreshLogoutTest {
 
         // 1. Logout
         mockMvc.perform(
-                        post("/platform/auth/logout")
+                        post("/v1/platform/auth/logout")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNoContent());
 
         // 2. Refresh fails
         mockMvc.perform(
-                        post("/platform/auth/refresh")
+                        post("/v1/platform/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized())
@@ -165,7 +165,7 @@ class PlatformRefreshLogoutTest {
                 RefreshTokenRequest.builder().refreshToken(userRefreshToken).build();
 
         mockMvc.perform(
-                        post("/platform/auth/refresh")
+                        post("/v1/platform/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized())

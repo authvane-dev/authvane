@@ -163,7 +163,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isAccepted());
@@ -203,7 +203,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isAccepted());
@@ -232,7 +232,7 @@ class AppRegistrationTest {
 
         // First registration
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isAccepted());
@@ -251,7 +251,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isAccepted());
@@ -292,7 +292,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(reqA)))
                 .andExpect(status().isAccepted());
@@ -306,7 +306,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appB.getSlug())
+                        post("/v1/{appSlug}/auth/register", appB.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(reqB)))
                 .andExpect(status().isAccepted());
@@ -331,7 +331,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isForbidden())
@@ -343,7 +343,7 @@ class AppRegistrationTest {
         tenantRepository.save(tenantA);
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isForbidden())
@@ -363,7 +363,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isAccepted());
@@ -376,7 +376,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", appA.getSlug())
+                        post("/v1/{appSlug}/auth/login", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isForbidden())
@@ -395,7 +395,7 @@ class AppRegistrationTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isBadRequest())

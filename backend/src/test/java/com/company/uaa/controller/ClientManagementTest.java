@@ -270,7 +270,7 @@ class ClientManagementTest {
 
         // Perform CORS preflight request with that origin
         mockMvc.perform(
-                        options("/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/login")
                                 .header("Origin", newOrigin)
                                 .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk());

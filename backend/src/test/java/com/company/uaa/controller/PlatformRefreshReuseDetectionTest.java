@@ -67,7 +67,7 @@ class PlatformRefreshReuseDetectionTest {
         PlatformLoginRequest request = new PlatformLoginRequest(manager.getEmail(), rawPassword);
         MvcResult result =
                 mockMvc.perform(
-                                post("/platform/auth/login")
+                                post("/v1/platform/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -89,7 +89,7 @@ class PlatformRefreshReuseDetectionTest {
 
         MvcResult result2 =
                 mockMvc.perform(
-                                post("/platform/auth/refresh")
+                                post("/v1/platform/auth/refresh")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq1)))
                         .andExpect(status().isOk())
@@ -104,7 +104,7 @@ class PlatformRefreshReuseDetectionTest {
 
         // 3. Re-refresh with T1 -> 401, code = invalid_grant
         mockMvc.perform(
-                        post("/platform/auth/refresh")
+                        post("/v1/platform/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1)))
                 .andExpect(status().isUnauthorized())
@@ -114,7 +114,7 @@ class PlatformRefreshReuseDetectionTest {
         RefreshTokenRequest refreshReq2 = RefreshTokenRequest.builder().refreshToken(t2).build();
 
         mockMvc.perform(
-                        post("/platform/auth/refresh")
+                        post("/v1/platform/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq2)))
                 .andExpect(status().isUnauthorized())

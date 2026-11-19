@@ -61,7 +61,7 @@ class PlatformLoginTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/platform/auth/login")
+                                post("/v1/platform/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginReq)))
                         .andExpect(status().isOk())
@@ -106,7 +106,7 @@ class PlatformLoginTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(unknownEmail)))
                 .andExpect(status().isUnauthorized())
@@ -127,7 +127,7 @@ class PlatformLoginTest {
                 PlatformLoginRequest.builder().email(email).password("IncorrectPass999!").build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(wrongPass)))
                 .andExpect(status().isUnauthorized())
@@ -164,7 +164,7 @@ class PlatformLoginTest {
                 PlatformLoginRequest.builder().email(email).password("WrongPass123!").build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(wrongPassReq)))
                 .andExpect(status().isUnauthorized())
@@ -175,7 +175,7 @@ class PlatformLoginTest {
                 PlatformLoginRequest.builder().email(email).password(correctPassword).build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(correctPassReq)))
                 .andExpect(status().isForbidden())

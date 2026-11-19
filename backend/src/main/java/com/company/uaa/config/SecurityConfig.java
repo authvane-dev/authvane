@@ -35,8 +35,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(
                         auth ->
                                 auth.requestMatchers(
-                                                "/platform/auth/**",
-                                                "/*/auth/**",
+                                                "/v1/platform/auth/**",
+                                                "/v1/*/auth/**",
                                                 "/platform/.well-known/**",
                                                 "/*/.well-known/**",
                                                 "/.well-known/**",
@@ -45,7 +45,7 @@ public class SecurityConfig {
                                                 "/swagger-ui/**",
                                                 "/swagger-ui.html")
                                         .permitAll()
-                                        .requestMatchers("/*/service/**")
+                                        .requestMatchers("/v1/*/service/**")
                                         .hasAuthority("ROLE_SERVICE_CLIENT")
                                         .requestMatchers("/api/v1/**")
                                         .authenticated()

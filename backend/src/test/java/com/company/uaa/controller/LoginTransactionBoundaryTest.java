@@ -90,7 +90,7 @@ class LoginTransactionBoundaryTest {
                 PlatformLoginRequest.builder().email(email).password(password).build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
@@ -162,7 +162,7 @@ class LoginTransactionBoundaryTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", slug)
+                        post("/v1/{appSlug}/auth/login", slug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
@@ -210,7 +210,7 @@ class LoginTransactionBoundaryTest {
                 PlatformLoginRequest.builder().email(email).password(password).build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isUnauthorized())
@@ -294,7 +294,7 @@ class LoginTransactionBoundaryTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", slug)
+                        post("/v1/{appSlug}/auth/login", slug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isUnauthorized())

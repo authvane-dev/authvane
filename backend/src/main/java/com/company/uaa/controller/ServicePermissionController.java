@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.WebRequest;
 
 @RestController
-@RequestMapping("/{appSlug}/service")
+@RequestMapping("/v1/{appSlug}/service")
 @RequiredArgsConstructor
 @Tag(
         name = "Service Integration",
