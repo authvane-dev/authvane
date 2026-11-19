@@ -37,14 +37,14 @@ public class MeController {
     @Operation(summary = "Get current authenticated principal")
     public ResponseEntity<MeResponse> me(Authentication authentication) {
         if (authentication == null) {
-            return ResponseEntity.status(401).build();
+            throw new ApiException(ErrorCode.UNAUTHORIZED, "Authentication required");
         }
 
         Object principal = authentication.getPrincipal();
         if (principal instanceof AppManagerPrincipal amp) {
             Optional<AppManager> managerOpt = appManagerRepository.findById(amp.appManagerId());
             if (managerOpt.isEmpty()) {
-                return ResponseEntity.status(401).build();
+                throw new ApiException(ErrorCode.UNAUTHORIZED, "App Manager account not found");
             }
             AppManager manager = managerOpt.get();
             return ResponseEntity.ok(
@@ -58,7 +58,7 @@ public class MeController {
         } else if (principal instanceof AppUserPrincipal aup) {
             Optional<User> userOpt = userRepository.findByIdWithAppAndTenant(aup.userId());
             if (userOpt.isEmpty()) {
-                return ResponseEntity.status(401).build();
+                throw new ApiException(ErrorCode.UNAUTHORIZED, "User account not found");
             }
             User user = userOpt.get();
             List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
