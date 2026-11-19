@@ -51,7 +51,7 @@ management:
         include: health,prometheus
 
 uaa:
-  # Base64-encoded 32-byte AES-256 key. Required in every profile except dev.
+  # Base64-encoded 32-byte AES-256 key. Required in every profile except local.
   key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:}
   public-base-url: ${UAA_PUBLIC_BASE_URL:http://localhost:8080}
   console-origin: ${UAA_CONSOLE_ORIGIN:http://localhost:4200}
