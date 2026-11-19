@@ -97,7 +97,7 @@ class ServiceAuthenticationTest {
     @DisplayName("09.1: Valid confidential client credentials can access service endpoints")
     void testValidConfidentialCredentials() throws Exception {
         mockMvc.perform(
-                        get("/{appSlug}/service/role-permissions", app1.getSlug())
+                        get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(confidentialClientId, confidentialClientSecret))
@@ -110,7 +110,7 @@ class ServiceAuthenticationTest {
             "09.1: Public client attempting Basic auth on service endpoint gets 401 with WWW-Authenticate header")
     void testPublicClientRejected() throws Exception {
         mockMvc.perform(
-                        get("/{appSlug}/service/role-permissions", app1.getSlug())
+                        get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(publicClientId, "any-password"))
@@ -124,7 +124,7 @@ class ServiceAuthenticationTest {
     @DisplayName("09.1: Confidential client with wrong secret gets 401")
     void testWrongSecretRejected() throws Exception {
         mockMvc.perform(
-                        get("/{appSlug}/service/role-permissions", app1.getSlug())
+                        get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(confidentialClientId, "incorrect-secret"))
@@ -137,7 +137,7 @@ class ServiceAuthenticationTest {
     @DisplayName("09.1: Client from another app gets 401")
     void testCrossAppClientRejected() throws Exception {
         mockMvc.perform(
-                        get("/{appSlug}/service/role-permissions", app2.getSlug())
+                        get("/v1/{appSlug}/service/role-permissions", app2.getSlug())
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         basicAuth(confidentialClientId, confidentialClientSecret))
@@ -152,7 +152,7 @@ class ServiceAuthenticationTest {
         var token = accessTokenIssuer.issueForAppManager(owner);
 
         mockMvc.perform(
-                        get("/{appSlug}/service/role-permissions", app1.getSlug())
+                        get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token.tokenValue())
                                 .param("roleIds", UUID.randomUUID().toString()))
                 .andExpect(status().isUnauthorized())

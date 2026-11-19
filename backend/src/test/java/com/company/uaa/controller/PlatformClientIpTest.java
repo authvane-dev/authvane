@@ -55,7 +55,7 @@ class PlatformClientIpTest {
                 PlatformLoginRequest.builder().email(email).password("WrongPassword123!").build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .header("X-Forwarded-For", "1.1.1.1, 9.9.9.9")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(wrongReq)))
@@ -92,7 +92,7 @@ class PlatformClientIpTest {
                 PlatformLoginRequest.builder().email(email).password("WrongPassword123!").build();
 
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .with(
                                         request -> {
                                             request.setRemoteAddr("8.8.8.8");

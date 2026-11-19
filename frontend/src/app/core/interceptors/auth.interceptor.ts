@@ -28,7 +28,7 @@ export const authInterceptor: HttpInterceptorFn = (
   }
 
   // Only management API calls carry a bearer token. Authentication endpoints
-  // (/platform/auth/**, /{appSlug}/auth/**) authenticate with the request body.
+  // (/v1/platform/auth/**, /v1/{appSlug}/auth/**) authenticate with the request body.
   const path = req.url.substring(basePath.length);
   const scope = path.startsWith('/api/v1/') ? sessionStore.getActiveScope() : null;
   if (!scope) {

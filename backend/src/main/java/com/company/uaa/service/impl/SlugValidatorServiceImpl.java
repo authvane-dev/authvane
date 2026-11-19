@@ -2,8 +2,8 @@ package com.company.uaa.service.impl;
 
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
+import com.company.uaa.service.ReservedNames;
 import com.company.uaa.service.SlugValidatorService;
-import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
@@ -13,16 +13,6 @@ public class SlugValidatorServiceImpl implements SlugValidatorService {
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
     private static final int MIN_LENGTH = 3;
     private static final int MAX_LENGTH = 63;
-    private static final Set<String> RESERVED_SLUGS =
-            Set.of(
-                    "platform",
-                    "admin",
-                    "api",
-                    ".well-known",
-                    "swagger-ui",
-                    "actuator",
-                    "v3",
-                    "problems");
 
     public boolean isValid(String slug) {
         if (slug == null) {
@@ -31,7 +21,7 @@ public class SlugValidatorServiceImpl implements SlugValidatorService {
         if (slug.length() < MIN_LENGTH || slug.length() > MAX_LENGTH) {
             return false;
         }
-        if (RESERVED_SLUGS.contains(slug.toLowerCase())) {
+        if (ReservedNames.isReservedAppSlug(slug)) {
             return false;
         }
         return SLUG_PATTERN.matcher(slug).matches();

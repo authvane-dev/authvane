@@ -3,6 +3,7 @@ package com.company.uaa.controller;
 import com.company.uaa.model.App;
 import com.company.uaa.model.AppStatus;
 import com.company.uaa.repository.AppRepository;
+import com.company.uaa.service.ReservedNames;
 import com.company.uaa.service.SigningKeyService;
 import com.nimbusds.jose.jwk.RSAKey;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,7 +48,7 @@ public class JwksController {
             value = "/{appSlug}/.well-known/jwks.json",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> getAppJwks(@PathVariable("appSlug") String appSlug) {
-        if ("platform".equalsIgnoreCase(appSlug)) {
+        if (ReservedNames.PLATFORM.equalsIgnoreCase(appSlug)) {
             return getPlatformJwks();
         }
 

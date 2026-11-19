@@ -182,7 +182,7 @@ class SessionIsolationTest {
     void testSessionIsolationScenarios() throws Exception {
         // 1. Password of account in A is invalid in App B
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/login")
+                        post("/v1/" + appB.getSlug() + "/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -197,7 +197,7 @@ class SessionIsolationTest {
         // Login to App A
         MvcResult resA =
                 mockMvc.perform(
-                                post("/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
@@ -215,7 +215,7 @@ class SessionIsolationTest {
         // Login to App B
         MvcResult resB =
                 mockMvc.perform(
-                                post("/" + appB.getSlug() + "/auth/login")
+                                post("/v1/" + appB.getSlug() + "/auth/login")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
@@ -240,7 +240,7 @@ class SessionIsolationTest {
 
         // 3. Refresh token issued in A cannot be used in B
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -260,7 +260,7 @@ class SessionIsolationTest {
 
         // 5. Logging out in B does not affect session in A
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/logout")
+                        post("/v1/" + appB.getSlug() + "/auth/logout")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -272,7 +272,7 @@ class SessionIsolationTest {
 
         // Refresh in A still succeeds!
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/refresh")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(

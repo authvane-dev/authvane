@@ -35,6 +35,8 @@ class CorsConfigurationTest {
 
     @Autowired private UaaProperties uaaProperties;
 
+    @Autowired private UaaCorsConfigurationSource corsConfigurationSource;
+
     private App app;
     private final String clientOrigin = "https://app.client.com";
     private final String unauthorizedOrigin = "https://malicious.example.com";
@@ -72,7 +74,8 @@ class CorsConfigurationTest {
     }
 
     @Test
-    @DisplayName("Preflight from app public client allowed origin to /{appSlug}/auth/login passes")
+    @DisplayName(
+            "Preflight from app public client allowed origin and console origin to /v1/{appSlug}/auth/login passes")
     void testAppAuthCorsPreflight() throws Exception {
         clientRepository.save(
                 Client.builder()
@@ -87,18 +90,37 @@ class CorsConfigurationTest {
 
         // Allowed client origin succeeds
         mockMvc.perform(
-                        options("/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/login")
                                 .header(HttpHeaders.ORIGIN, clientOrigin)
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, clientOrigin));
 
+        // Console origin also succeeds
+        String consoleOrigin = uaaProperties.getConsoleOrigin();
+        mockMvc.perform(
+                        options("/v1/" + app.getSlug() + "/auth/login")
+                                .header(HttpHeaders.ORIGIN, consoleOrigin)
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, consoleOrigin));
+
         // Unauthorized origin rejected
         mockMvc.perform(
-                        options("/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/login")
                                 .header(HttpHeaders.ORIGIN, unauthorizedOrigin)
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Service-to-service endpoints return null CORS config")
+    void testServiceEndpointsCorsDisabled() {
+        org.springframework.mock.web.MockHttpServletRequest request =
+                new org.springframework.mock.web.MockHttpServletRequest(
+                        "PUT", "/v1/" + app.getSlug() + "/service/permissions");
+        org.junit.jupiter.api.Assertions.assertNull(
+                corsConfigurationSource.getCorsConfiguration(request));
     }
 
     @Test
@@ -116,7 +138,7 @@ class CorsConfigurationTest {
                         .build());
 
         mockMvc.perform(
-                        options("/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/login")
                                 .header(HttpHeaders.ORIGIN, "https://inactive.client.com")
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());

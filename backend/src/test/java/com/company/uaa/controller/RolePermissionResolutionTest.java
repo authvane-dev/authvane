@@ -214,7 +214,7 @@ class RolePermissionResolutionTest {
 
         var result =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -266,7 +266,7 @@ class RolePermissionResolutionTest {
 
         var result =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -326,7 +326,7 @@ class RolePermissionResolutionTest {
         // 1. First request returns 200, ETag present, Cache-Control includes max-age=60 and private
         var firstResult =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -344,7 +344,7 @@ class RolePermissionResolutionTest {
         // 2. Same request with If-None-Match returns 304 and empty body
         var secondResult =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -357,7 +357,7 @@ class RolePermissionResolutionTest {
         // 3. Different order of role IDs produces same ETag
         var diffOrderResult =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -371,7 +371,7 @@ class RolePermissionResolutionTest {
 
         var afterChangeResult =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))
@@ -439,7 +439,7 @@ class RolePermissionResolutionTest {
 
         var result =
                 mockMvc.perform(
-                                get("/{appSlug}/service/role-permissions", app1.getSlug())
+                                get("/v1/{appSlug}/service/role-permissions", app1.getSlug())
                                         .header(
                                                 HttpHeaders.AUTHORIZATION,
                                                 basicAuth(client1Id, client1Secret))

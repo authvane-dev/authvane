@@ -139,7 +139,7 @@ class AppInvitationAcceptTest {
                         token, chosenPassword, "CompletedFirst", "CompletedLast");
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appA.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());
@@ -152,7 +152,7 @@ class AppInvitationAcceptTest {
 
         // Now user can log in
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/login")
+                        post("/v1/" + appA.getSlug() + "/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -181,7 +181,7 @@ class AppInvitationAcceptTest {
                 new AcceptInvitationRequest(token, "SecurePass123!456", "First", "Last");
 
         mockMvc.perform(
-                        post("/" + appB.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appB.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())
@@ -216,7 +216,7 @@ class AppInvitationAcceptTest {
                 new AcceptInvitationRequest(token1, "SecurePass123!456", "First", "Last");
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appA.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(oldReq)))
                 .andExpect(status().isBadRequest())
@@ -227,7 +227,7 @@ class AppInvitationAcceptTest {
                 new AcceptInvitationRequest(token2, "SecurePass123!456", "First", "Last");
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appA.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(newReq)))
                 .andExpect(status().isNoContent());
@@ -254,7 +254,7 @@ class AppInvitationAcceptTest {
                 new AcceptInvitationRequest(token, "NewPassword123!456", "Active", "User");
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appA.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isBadRequest())
@@ -280,7 +280,7 @@ class AppInvitationAcceptTest {
                 new AcceptInvitationRequest(token, "SecurePass123!456", "Audit", "User");
 
         mockMvc.perform(
-                        post("/" + appA.getSlug() + "/auth/invitation/accept")
+                        post("/v1/" + appA.getSlug() + "/auth/invitation/accept")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(acceptReq)))
                 .andExpect(status().isNoContent());

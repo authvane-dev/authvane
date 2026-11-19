@@ -7,6 +7,8 @@ import com.company.uaa.repository.AppRepository;
 import com.company.uaa.service.AllowedOriginsCacheService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.cors.CorsConfiguration;
@@ -15,6 +17,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 @Component
 @RequiredArgsConstructor
 public class UaaCorsConfigurationSource implements CorsConfigurationSource {
+
+    private static final Pattern SERVICE_PATH = Pattern.compile("^/v1/[^/]+/service/.*");
+    private static final Pattern AUTH_PATH = Pattern.compile("^/v1/([^/]+)/auth/.*");
 
     private static final List<String> STANDARD_METHODS =
             List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
@@ -34,7 +39,7 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
         }
 
         // Service-to-service endpoints: CORS explicitly disabled
-        if (path.matches("^/[^/]+/service/.*")) {
+        if (SERVICE_PATH.matcher(path).matches()) {
             return null;
         }
 
@@ -52,8 +57,9 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
         }
 
         // App-specific auth endpoints: console origin + allowed origins of public clients
-        if (path.matches("^/[^/]+/auth/.*")) {
-            String appSlug = extractFirstSegment(path);
+        Matcher authMatcher = AUTH_PATH.matcher(path);
+        if (authMatcher.matches()) {
+            String appSlug = authMatcher.group(1);
             Optional<App> app = appRepository.findBySlug(appSlug);
             Set<String> allowed = new LinkedHashSet<>();
             if (uaaProperties.getConsoleOrigin() != null
@@ -85,11 +91,5 @@ public class UaaCorsConfigurationSource implements CorsConfigurationSource {
         config.setAllowCredentials(false);
         config.setMaxAge(PREFLIGHT_MAX_AGE_SECONDS);
         return config;
-    }
-
-    private String extractFirstSegment(String path) {
-        String trimmed = path.startsWith("/") ? path.substring(1) : path;
-        int nextSlash = trimmed.indexOf('/');
-        return nextSlash > 0 ? trimmed.substring(0, nextSlash) : trimmed;
     }
 }

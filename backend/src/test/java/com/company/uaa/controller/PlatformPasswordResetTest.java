@@ -68,7 +68,7 @@ class PlatformPasswordResetTest {
         PasswordResetRequest req1 = PasswordResetRequest.builder().email(registeredEmail).build();
 
         mockMvc.perform(
-                        post("/platform/auth/password/forgot")
+                        post("/v1/platform/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req1)))
                 .andExpect(status().isAccepted());
@@ -85,7 +85,7 @@ class PlatformPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/password/forgot")
+                        post("/v1/platform/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isAccepted());
@@ -129,14 +129,14 @@ class PlatformPasswordResetTest {
 
         // 1. Reset password
         mockMvc.perform(
-                        post("/platform/auth/password/reset")
+                        post("/v1/platform/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isNoContent());
 
         // 2. Login with old password fails
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -145,7 +145,7 @@ class PlatformPasswordResetTest {
 
         // 3. Login with new password succeeds
         mockMvc.perform(
-                        post("/platform/auth/login")
+                        post("/v1/platform/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
@@ -154,7 +154,7 @@ class PlatformPasswordResetTest {
 
         // 4. Token cannot be reused
         mockMvc.perform(
-                        post("/platform/auth/password/reset")
+                        post("/v1/platform/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isBadRequest())
@@ -194,7 +194,7 @@ class PlatformPasswordResetTest {
                         .build();
 
         mockMvc.perform(
-                        post("/platform/auth/password/reset")
+                        post("/v1/platform/auth/password/reset")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(confirmRequest)))
                 .andExpect(status().isBadRequest())

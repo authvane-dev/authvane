@@ -158,7 +158,7 @@ class AppLoginTest {
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/" + app.getSlug() + "/auth/login")
+                                post("/v1/" + app.getSlug() + "/auth/login")
                                         .with(uniqueIp())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
@@ -206,7 +206,7 @@ class AppLoginTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(wrongPass)))
@@ -222,7 +222,7 @@ class AppLoginTest {
                         .build();
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(unknownEmail)))
@@ -247,7 +247,7 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -272,7 +272,7 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -303,7 +303,7 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -333,7 +333,7 @@ class AppLoginTest {
 
         // Unknown client
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -351,7 +351,7 @@ class AppLoginTest {
         clientRepository.save(client);
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -369,7 +369,7 @@ class AppLoginTest {
         clientRepository.save(client);
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Origin", "https://unauthorized-domain.com")
@@ -387,7 +387,7 @@ class AppLoginTest {
         appRepository.save(app);
 
         mockMvc.perform(
-                        post("/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/login")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(

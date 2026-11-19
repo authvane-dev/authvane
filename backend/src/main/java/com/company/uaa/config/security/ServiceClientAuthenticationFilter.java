@@ -30,7 +30,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class ServiceClientAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Pattern SERVICE_PATH_PATTERN =
-            Pattern.compile("^/([^/]+)/service(?:/.*)?$");
+            Pattern.compile("^/v1/([^/]+)/service(?:/.*)?$");
 
     private final AppResolverService appResolver;
     private final ClientAuthenticatorService clientAuthenticator;

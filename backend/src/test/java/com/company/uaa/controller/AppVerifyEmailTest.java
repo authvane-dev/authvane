@@ -133,7 +133,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(regReq)))
                 .andExpect(status().isAccepted());
@@ -145,7 +145,7 @@ class AppVerifyEmailTest {
         // Verify email
         VerifyEmailRequest verifyReq = new VerifyEmailRequest(token);
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appA.getSlug())
+                        post("/v1/{appSlug}/auth/verify-email", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(verifyReq)))
                 .andExpect(status().isNoContent());
@@ -163,7 +163,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", appA.getSlug())
+                        post("/v1/{appSlug}/auth/login", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isOk())
@@ -184,7 +184,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(regReq)))
                 .andExpect(status().isAccepted());
@@ -197,14 +197,14 @@ class AppVerifyEmailTest {
 
         // First verification succeeds
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appA.getSlug())
+                        post("/v1/{appSlug}/auth/verify-email", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(verifyReq)))
                 .andExpect(status().isNoContent());
 
         // Second verification fails with 400 invalid_token
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appA.getSlug())
+                        post("/v1/{appSlug}/auth/verify-email", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(verifyReq)))
                 .andExpect(status().isBadRequest())
@@ -224,7 +224,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(regReq)))
                 .andExpect(status().isAccepted());
@@ -237,7 +237,7 @@ class AppVerifyEmailTest {
 
         // Try to verify token on appB
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appB.getSlug())
+                        post("/v1/{appSlug}/auth/verify-email", appB.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(verifyReq)))
                 .andExpect(status().isBadRequest())
@@ -257,7 +257,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/register", appA.getSlug())
+                        post("/v1/{appSlug}/auth/register", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(regReq)))
                 .andExpect(status().isAccepted());
@@ -274,7 +274,7 @@ class AppVerifyEmailTest {
         // Verification call
         VerifyEmailRequest verifyReq = new VerifyEmailRequest(token);
         mockMvc.perform(
-                        post("/{appSlug}/auth/verify-email", appA.getSlug())
+                        post("/v1/{appSlug}/auth/verify-email", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(verifyReq)))
                 .andExpect(status().isNoContent());
@@ -292,7 +292,7 @@ class AppVerifyEmailTest {
                         .build();
 
         mockMvc.perform(
-                        post("/{appSlug}/auth/login", appA.getSlug())
+                        post("/v1/{appSlug}/auth/login", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isForbidden())

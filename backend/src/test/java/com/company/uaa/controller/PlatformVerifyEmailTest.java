@@ -56,7 +56,7 @@ class PlatformVerifyEmailTest {
         VerifyEmailRequest request = VerifyEmailRequest.builder().token(rawToken).build();
 
         mockMvc.perform(
-                        post("/platform/auth/verify-email")
+                        post("/v1/platform/auth/verify-email")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNoContent());
@@ -67,7 +67,7 @@ class PlatformVerifyEmailTest {
 
         // Consumed token cannot be reused
         mockMvc.perform(
-                        post("/platform/auth/verify-email")
+                        post("/v1/platform/auth/verify-email")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -81,7 +81,7 @@ class PlatformVerifyEmailTest {
                 VerifyEmailRequest.builder().token("non-existent-token-abc").build();
 
         mockMvc.perform(
-                        post("/platform/auth/verify-email")
+                        post("/v1/platform/auth/verify-email")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
