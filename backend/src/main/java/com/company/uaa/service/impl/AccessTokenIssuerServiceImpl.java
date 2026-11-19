@@ -6,6 +6,7 @@ import com.company.uaa.model.AppManager;
 import com.company.uaa.model.Client;
 import com.company.uaa.model.Tenant;
 import com.company.uaa.model.User;
+import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.service.AccessTokenIssuerService;
 import com.company.uaa.service.IssuedAccessToken;
 import com.company.uaa.service.IssuerUriService;
@@ -42,6 +43,7 @@ public class AccessTokenIssuerServiceImpl implements AccessTokenIssuerService {
     private final IssuerUriService issuerUris;
     private final UaaProperties uaaProperties;
     private final Clock clock;
+    private final UserRoleRepository userRoleRepository;
 
     /** Issues an access token for an end user or tenant manager within an app tenant. */
     public IssuedAccessToken issueForUser(
@@ -70,10 +72,18 @@ public class AccessTokenIssuerServiceImpl implements AccessTokenIssuerService {
                         .claim("app_id", app.getId().toString())
                         .claim("tenant_id", tenant.getId().toString())
                         .claim("roles", roleNames != null ? new ArrayList<>(roleNames) : List.of())
+                        .claim("role_ids", roleIdClaims(user.getId()))
                         .build();
 
         String token = signToken(header, claims, rsaKey);
         return new IssuedAccessToken(token, ttl.toSeconds());
+    }
+
+    private List<String> roleIdClaims(UUID userId) {
+        return userRoleRepository.findRoleIdsByUserId(userId).stream()
+                .map(UUID::toString)
+                .sorted()
+                .toList();
     }
 
     /** Issues an access token for an App Manager on the platform console. */
