@@ -15,16 +15,16 @@ uaa/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/company/uaa/
-│   │   │   │   ├── config/          # Spring Security, CORS, OpenAPI, mail configuration
-│   │   │   │   ├── controller/      # REST controllers (authentication API and management API)
-│   │   │   │   ├── service/         # Business logic; login flows live in service/auth (tenant users) and service/platform (App Managers)
+│   │   │   │   ├── config/          # Spring Security, CORS, OpenAPI, mail configuration, config/security/
+│   │   │   │   ├── controller/      # REST controllers, Access, AccessRule, AccessRuleInterceptor, ErrorCode, ApiException, GlobalExceptionHandler, ProblemDetailsFactory, PageRequests
+│   │   │   │   ├── service/         # Service interfaces and helpers (AfterCommit, PiiMasking, ReservedNames, ...); implementations in service/impl/
 │   │   │   │   ├── repository/      # Spring Data JPA repositories
 │   │   │   │   ├── mapper/          # Entity to DTO mappers
 │   │   │   │   ├── model/           # Entities (User, Tenant, App, Role, ...)
 │   │   │   │   └── dto/             # Request / response DTOs
 │   │   │   └── resources/
 │   │   │       ├── application.yml  # Application configuration
-│   │   │       └── db/migration/    # Flyway schema migration scripts
+│   │   │       └── db/migration/    # Flyway schema migration scripts (V1-V4)
 │   │   └── test/
 │   ├── pom.xml                       # springdoc-openapi and build plugins
 │   └── mvnw / mvnw.cmd               # Maven Wrapper
@@ -74,6 +74,8 @@ cd backend
 ```
 - Backend API: `http://localhost:8080`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Actuator (health, Prometheus metrics): `http://localhost:8090/actuator/health` and `http://localhost:8090/actuator/prometheus`
+- Authentication and service APIs are versioned: `/v1/platform/auth/**`, `/v1/{appSlug}/auth/**`, `/v1/{appSlug}/service/**`
 - OpenAPI Schema Verification and Generation: `./mvnw clean verify` (updates `contracts/openapi.json` while PostgreSQL is running)
 
 ### Step 3: Generate Frontend TypeScript API Clients and Start Console
