@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.service.MailDeliveryService;
 import com.company.uaa.service.MailMessage;
 import com.company.uaa.service.MailTemplateService;
+import com.company.uaa.service.PiiMasking;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,6 @@ public class SmtpMailDeliveryServiceImpl implements MailDeliveryService {
         helper.setText(htmlContent, true);
 
         javaMailSender.send(mimeMessage);
-        log.info("Email sent successfully to {}", message.to());
+        log.info("Email sent successfully to {}", PiiMasking.maskEmail(message.to()));
     }
 }

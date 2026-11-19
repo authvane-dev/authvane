@@ -40,7 +40,7 @@ public class SecurityConfig {
                                                 "/platform/.well-known/**",
                                                 "/*/.well-known/**",
                                                 "/.well-known/**",
-                                                "/actuator/health",
+                                                "/actuator/**",
                                                 "/v3/api-docs/**",
                                                 "/swagger-ui/**",
                                                 "/swagger-ui.html")

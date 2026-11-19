@@ -4,7 +4,9 @@ import com.company.uaa.model.AuditEvent;
 import com.company.uaa.model.AuditEventType;
 import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.service.ActorContextService;
+import com.company.uaa.service.AfterCommit;
 import com.company.uaa.service.AuditEventService;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class AuditEventServiceImpl implements AuditEventService {
 
     private final AuditEventRepository auditEventRepository;
     private final ActorContextService actorContext;
+    private final MeterRegistry meterRegistry;
 
     @Transactional
     public AuditEvent record(
@@ -42,7 +45,19 @@ public class AuditEventServiceImpl implements AuditEventService {
                         .details(details != null ? details : Map.of())
                         .build();
 
-        return auditEventRepository.save(event);
+        AuditEvent saved = auditEventRepository.save(event);
+        String scope = appId == null ? "platform" : "app";
+        AfterCommit.run(
+                () ->
+                        meterRegistry
+                                .counter(
+                                        "uaa.audit.events",
+                                        "type",
+                                        eventType.name(),
+                                        "scope",
+                                        scope)
+                                .increment());
+        return saved;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

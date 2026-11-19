@@ -1,6 +1,11 @@
 server:
   port: 8080
 
+logging:
+  structured:
+    format:
+      console: ecs
+
 spring:
   application:
     name: uaa-server
@@ -33,10 +38,12 @@ spring:
     protocol: smtp
 
 management:
+  server:
+    port: ${UAA_MANAGEMENT_PORT:8090}
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
 
 uaa:
   # Base64-encoded 32-byte AES-256 key. Required in every profile except dev.
@@ -54,6 +61,8 @@ uaa:
   mail:
     from: ${UAA_MAIL_FROM:no-reply@uaa.company.com}
     platform-name: ${UAA_MAIL_PLATFORM_NAME:UAA Platform}
+  audit:
+    retention: ${UAA_AUDIT_RETENTION:365d}
 
 springdoc:
   api-docs:

@@ -24,6 +24,14 @@ public class UaaProperties {
 
     private Mail mail = new Mail();
 
+    private Audit audit = new Audit();
+
+    @Getter
+    @Setter
+    public static class Audit {
+        private Duration retention = Duration.ofDays(365);
+    }
+
     @Getter
     @Setter
     public static class Tokens {

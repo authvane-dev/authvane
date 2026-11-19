@@ -23,4 +23,6 @@ public interface MailOutboxRepository extends JpaRepository<MailOutboxMessage, U
     @Query("DELETE FROM MailOutboxMessage m WHERE m.status = :status AND m.createdAt < :threshold")
     int deleteByStatusCreatedBefore(
             @Param("status") MailOutboxStatus status, @Param("threshold") Instant threshold);
+
+    long countByStatus(MailOutboxStatus status);
 }

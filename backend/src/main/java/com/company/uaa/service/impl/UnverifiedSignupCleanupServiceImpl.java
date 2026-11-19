@@ -5,6 +5,7 @@ import com.company.uaa.model.AppManager;
 import com.company.uaa.model.AppManagerStatus;
 import com.company.uaa.model.AppMembership;
 import com.company.uaa.repository.*;
+import com.company.uaa.service.PiiMasking;
 import com.company.uaa.service.ScheduledJob;
 import com.company.uaa.service.ScheduledJobLockService;
 import com.company.uaa.service.UnverifiedSignupCleanupService;
@@ -108,6 +109,9 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
                         .toList());
 
         appManagerRepository.delete(manager);
-        log.info("Deleted unverified manager id={}, email={}", manager.getId(), manager.getEmail());
+        log.info(
+                "Deleted unverified manager id={}, email={}",
+                manager.getId(),
+                PiiMasking.maskEmail(manager.getEmail()));
     }
 }
