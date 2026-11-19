@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { PlatformAppClientsComponent } from './platform-app-clients.component';
 import { AppDetailStore } from '../app-detail.store';
@@ -133,5 +133,38 @@ describe('PlatformAppClientsComponent', () => {
       name: 'Updated Name',
       allowedOrigins: [],
     });
+  });
+
+  it('renders app-error-state on list error and retries listClients on "Try again" click', () => {
+    mockAppService.listClients.mockReturnValue(
+      throwError(() => ({ status: 500, error: { message: 'Failed to load' } })),
+    );
+
+    component.loadClients('app-1');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const errorState = compiled.querySelector('app-error-state');
+    expect(errorState).not.toBeNull();
+
+    // Now mock success for retry
+    mockAppService.listClients.mockReturnValue(
+      of({
+        content: mockClients,
+        page: 0,
+        size: 20,
+        totalElements: 2,
+        totalPages: 1,
+        first: true,
+        last: true,
+      }),
+    );
+
+    const retryBtn = errorState?.querySelector('button') as HTMLButtonElement;
+    expect(retryBtn).not.toBeNull();
+    retryBtn.click();
+    fixture.detectChanges();
+
+    expect(mockAppService.listClients).toHaveBeenCalledTimes(3);
   });
 });

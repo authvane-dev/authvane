@@ -17,8 +17,14 @@ import {
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { SigningKeyResponse } from '../../../../../core/api/model/models';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-app-signing-keys',
@@ -36,6 +42,9 @@ import { ConfirmDialogComponent } from '../../../../../shared/components/confirm
     TableCellComponent,
     ConfirmDialogComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-app-signing-keys.component.html',
 })
@@ -110,7 +119,9 @@ export class PlatformAppSigningKeysComponent {
       },
       error: (err) => {
         this.rotating.set(false);
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }

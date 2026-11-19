@@ -14,32 +14,15 @@
     </button>
   </div>
 
-  <!-- Feedback Alerts -->
-  @if (errorMessage()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
-  <!-- Loading State -->
   @if (loading()) {
-    <div class="py-12 text-center text-xs text-muted-foreground">Loading roles...</div>
-  }
-
-  <!-- Empty State -->
-  @if (!loading() && roles().length === 0) {
-    <div class="py-12 text-center border rounded-lg bg-card">
-      <div class="text-sm font-medium text-foreground">No roles configured</div>
-      <p class="text-xs text-muted-foreground mt-1">
-        Create your first role to start defining access privileges.
-      </p>
-    </div>
-  }
-
-  <!-- Roles Table -->
-  @if (!loading() && roles().length > 0) {
+    <app-loading-state message="Loading roles..." />
+  } @else if (errorMessage()) {
+    <app-error-state [message]="errorMessage()!" (retry)="loadRoles()" />
+  } @else if (roles().length === 0) {
+    <app-empty-state
+      message="No roles configured. Create your first role to start defining access privileges."
+    />
+  } @else {
     <div class="border rounded-lg bg-card overflow-hidden">
       <table hlmTable>
         <thead hlmTableHeader>

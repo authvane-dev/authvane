@@ -24,6 +24,11 @@ import {
   ToastService,
   statusBadgeVariant,
 } from '../../../../../../shared/ui';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-tenants',
@@ -45,6 +50,9 @@ import {
     TableCellComponent,
     FormFieldComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-tenants.component.html',
 })

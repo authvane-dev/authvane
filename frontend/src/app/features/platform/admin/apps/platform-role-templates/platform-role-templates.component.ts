@@ -6,6 +6,11 @@ import { PermissionPickerComponent } from '../../../../../shared/components/perm
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
+import {
   ButtonDirective,
   InputDirective,
   LabelDirective,
@@ -44,6 +49,9 @@ import {
     FormFieldComponent,
     FormErrorComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-role-templates.component.html',
 })

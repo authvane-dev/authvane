@@ -19,19 +19,13 @@
     }
   </div>
 
-  @if (errorMessage()) {
-    <div
-      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
   <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-muted-foreground">Loading signing keys...</div>
+      <app-loading-state message="Loading signing keys..." />
+    } @else if (errorMessage()) {
+      <app-error-state [message]="errorMessage()!" (retry)="loadKeys()" />
     } @else if (keys().length === 0) {
-      <div class="py-8 text-center text-sm text-muted-foreground">No signing keys found.</div>
+      <app-empty-state message="No signing keys found." />
     } @else {
       <div class="overflow-x-auto">
         <table hlmTable>

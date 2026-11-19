@@ -16,10 +16,16 @@ import {
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { ClientResponse } from '../../../../../core/api/model/models';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ClientFormDialogComponent } from './client-form-dialog.component';
 import { ClientSecretDialogComponent } from './client-secret-dialog.component';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-app-clients',
@@ -38,6 +44,9 @@ import { ClientSecretDialogComponent } from './client-secret-dialog.component';
     ClientFormDialogComponent,
     ClientSecretDialogComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-app-clients.component.html',
 })
@@ -205,7 +214,9 @@ export class PlatformAppClientsComponent {
         }
       },
       error: (err) => {
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }
@@ -240,7 +251,9 @@ export class PlatformAppClientsComponent {
         this.loadClients(appId);
       },
       error: (err) => {
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }
@@ -263,7 +276,9 @@ export class PlatformAppClientsComponent {
         this.loadClients(appId);
       },
       error: (err) => {
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }

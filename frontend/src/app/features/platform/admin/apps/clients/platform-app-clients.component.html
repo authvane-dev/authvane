@@ -9,19 +9,13 @@
     <button hlmBtn size="sm" (click)="openCreateDialog()">Register Client</button>
   </div>
 
-  @if (errorMessage()) {
-    <div
-      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
   <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-muted-foreground">Loading clients...</div>
+      <app-loading-state message="Loading clients..." />
+    } @else if (errorMessage()) {
+      <app-error-state [message]="errorMessage()!" (retry)="loadClients()" />
     } @else if (clients().length === 0) {
-      <div class="py-8 text-center text-sm text-muted-foreground">No clients registered yet.</div>
+      <app-empty-state message="No clients registered yet." />
     } @else {
       <div class="overflow-x-auto">
         <table hlmTable>

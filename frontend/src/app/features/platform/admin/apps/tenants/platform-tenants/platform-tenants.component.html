@@ -11,15 +11,6 @@
     <button hlmBtn (click)="openCreateModal()">+ Create Tenant</button>
   </div>
 
-  <!-- Feedback Messages -->
-  @if (error()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ error() }}
-    </div>
-  }
-
   <!-- Search and Filter Bar -->
   <div class="flex items-center space-x-3">
     <div class="relative flex-1 max-w-sm">
@@ -35,81 +26,84 @@
 
   <!-- Tenants Table -->
   <div class="border rounded-lg bg-card overflow-hidden">
-    <table hlmTable>
-      <thead hlmTableHeader>
-        <tr hlmTableRow>
-          <th hlmTableHead>Organization Name</th>
-          <th hlmTableHead>Slug</th>
-          <th hlmTableHead>Status</th>
-          <th hlmTableHead class="text-center">Users</th>
-          <th hlmTableHead class="text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody hlmTableBody>
-        @if (tenants().length === 0 && !loading()) {
-          <tr hlmTableRow>
-            <td hlmTableCell colspan="5" class="py-8 text-center text-muted-foreground">
-              No tenants found. Click "Create Tenant" to provision a new tenant.
-            </td>
-          </tr>
-        }
-        @for (t of tenants(); track t.id) {
-          <tr hlmTableRow>
-            <td hlmTableCell class="font-semibold text-foreground">
-              <a
-                [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
-                class="hover:underline text-primary"
-              >
-                {{ t.name }}
-              </a>
-            </td>
-            <td hlmTableCell class="font-mono text-muted-foreground">
-              {{ t.slug }}
-            </td>
-            <td hlmTableCell>
-              <span hlmBadge [variant]="statusBadgeVariant(t.status)">
-                {{ t.status }}
-              </span>
-            </td>
-            <td hlmTableCell class="text-center">
-              <span hlmBadge variant="outline">
-                {{ t.userCount || 0 }}
-              </span>
-            </td>
-            <td hlmTableCell class="text-right space-x-2">
-              <a
-                [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
-                hlmBtn
-                variant="outline"
-                size="sm"
-              >
-                Manage
-              </a>
-              @if (t.status === 'ACTIVE') {
-                <button hlmBtn variant="destructive" size="sm" (click)="toggleTenantStatus(t)">
-                  Disable
-                </button>
-              }
-              @if (t.status === 'INACTIVE') {
-                <button hlmBtn variant="outline" size="sm" (click)="toggleTenantStatus(t)">
-                  Enable
-                </button>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-
-    <!-- Pagination Controls -->
-    @if (tenants().length > 0) {
-      <app-pagination
-        [page]="page()"
-        [totalPages]="totalPages()"
-        [totalElements]="totalElements()"
-        itemLabel="tenants"
-        (pageChange)="goToPage($event)"
+    @if (loading()) {
+      <app-loading-state message="Loading tenants..." />
+    } @else if (error()) {
+      <app-error-state [message]="error()!" (retry)="loadTenants()" />
+    } @else if (tenants().length === 0) {
+      <app-empty-state
+        message='No tenants found. Click "Create Tenant" to provision a new tenant.'
       />
+    } @else {
+      <table hlmTable>
+        <thead hlmTableHeader>
+          <tr hlmTableRow>
+            <th hlmTableHead>Organization Name</th>
+            <th hlmTableHead>Slug</th>
+            <th hlmTableHead>Status</th>
+            <th hlmTableHead class="text-center">Users</th>
+            <th hlmTableHead class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody hlmTableBody>
+          @for (t of tenants(); track t.id) {
+            <tr hlmTableRow>
+              <td hlmTableCell class="font-semibold text-foreground">
+                <a
+                  [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
+                  class="hover:underline text-primary"
+                >
+                  {{ t.name }}
+                </a>
+              </td>
+              <td hlmTableCell class="font-mono text-muted-foreground">
+                {{ t.slug }}
+              </td>
+              <td hlmTableCell>
+                <span hlmBadge [variant]="statusBadgeVariant(t.status)">
+                  {{ t.status }}
+                </span>
+              </td>
+              <td hlmTableCell class="text-center">
+                <span hlmBadge variant="outline">
+                  {{ t.userCount || 0 }}
+                </span>
+              </td>
+              <td hlmTableCell class="text-right space-x-2">
+                <a
+                  [routerLink]="['/admin/apps', appId(), 'tenants', t.id]"
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                >
+                  Manage
+                </a>
+                @if (t.status === 'ACTIVE') {
+                  <button hlmBtn variant="destructive" size="sm" (click)="toggleTenantStatus(t)">
+                    Disable
+                  </button>
+                }
+                @if (t.status === 'INACTIVE') {
+                  <button hlmBtn variant="outline" size="sm" (click)="toggleTenantStatus(t)">
+                    Enable
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Pagination Controls -->
+      @if (tenants().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="tenants"
+          (pageChange)="goToPage($event)"
+        />
+      }
     }
   </div>
 

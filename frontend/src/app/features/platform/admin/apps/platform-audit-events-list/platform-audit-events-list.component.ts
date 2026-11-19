@@ -24,6 +24,12 @@ import {
   PaginationComponent,
 } from '../../../../../shared/ui';
 
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
+
 @Component({
   selector: 'app-platform-audit-events-list',
   standalone: true,
@@ -43,6 +49,9 @@ import {
     TableCellComponent,
     FormFieldComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-audit-events-list.component.html',
 })

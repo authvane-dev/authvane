@@ -35,15 +35,6 @@
     </button>
   </div>
 
-  @if (errorMessage()) {
-    <div
-      class="p-3 text-xs rounded-md bg-destructive/10 text-destructive border border-destructive/20"
-      role="alert"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
   <!-- Filters Form -->
   <form
     [formGroup]="filterForm"
@@ -103,120 +94,113 @@
 
   <!-- Events Table -->
   <div class="border rounded-lg overflow-hidden bg-card">
-    <div class="overflow-x-auto">
-      <table hlmTable>
-        <thead hlmTableHeader>
-          <tr hlmTableRow>
-            <th hlmTableHead>Time</th>
-            <th hlmTableHead>Actor</th>
-            <th hlmTableHead>Event</th>
-            <th hlmTableHead>Tenant</th>
-            <th hlmTableHead>Target</th>
-            <th hlmTableHead class="text-right">Details</th>
-          </tr>
-        </thead>
-        <tbody hlmTableBody>
-          @if (loading() && events().length === 0) {
+    @if (loading() && events().length === 0) {
+      <app-loading-state message="Loading audit events..." />
+    } @else if (errorMessage()) {
+      <app-error-state [message]="errorMessage()!" (retry)="loadEvents()" />
+    } @else if (events().length === 0) {
+      <app-empty-state message="No audit events found." />
+    } @else {
+      <div class="overflow-x-auto">
+        <table hlmTable>
+          <thead hlmTableHeader>
             <tr hlmTableRow>
-              <td hlmTableCell colspan="6" class="py-8 text-center text-muted-foreground">
-                Loading audit events...
-              </td>
+              <th hlmTableHead>Time</th>
+              <th hlmTableHead>Actor</th>
+              <th hlmTableHead>Event</th>
+              <th hlmTableHead>Tenant</th>
+              <th hlmTableHead>Target</th>
+              <th hlmTableHead class="text-right">Details</th>
             </tr>
-          }
-          @if (!loading() && events().length === 0) {
-            <tr hlmTableRow>
-              <td hlmTableCell colspan="6" class="py-8 text-center text-muted-foreground">
-                No audit events found.
-              </td>
-            </tr>
-          }
-
-          @for (item of events(); track item.id) {
-            <tr
-              hlmTableRow
-              (click)="toggleExpand(item.id!)"
-              class="cursor-pointer"
-              [class.bg-muted]="isExpanded(item.id!)"
-            >
-              <td hlmTableCell class="font-mono text-[11px] text-muted-foreground">
-                {{ item.createdAt | date: 'medium' }}
-              </td>
-              <td hlmTableCell class="font-mono text-[11px] text-foreground">
-                {{ item.actor || '—' }}
-              </td>
-              <td hlmTableCell>
-                <span hlmBadge variant="outline">
-                  {{ item.eventType }}
-                </span>
-              </td>
-              <td hlmTableCell class="text-[11px] text-foreground">
-                {{ tenantLabel(item.tenantId) }}
-              </td>
-              <td hlmTableCell class="text-[11px] text-muted-foreground">
-                {{ targetLabel(item) }}
-              </td>
-              <td hlmTableCell class="text-right">
-                <button
-                  hlmBtn
-                  variant="link"
-                  size="sm"
-                  type="button"
-                  (click)="toggleExpand(item.id!); $event.stopPropagation()"
-                >
-                  {{ isExpanded(item.id!) ? 'Collapse' : 'Expand' }}
-                </button>
-              </td>
-            </tr>
-
-            <!-- Expanded Details Row -->
-            @if (isExpanded(item.id!)) {
-              <tr hlmTableRow class="bg-muted/10">
-                <td hlmTableCell colspan="6" class="px-6 py-3">
-                  <div class="space-y-2">
-                    <div class="flex items-center space-x-4 text-[11px] text-muted-foreground">
-                      <span
-                        ><strong>Event ID:</strong>
-                        <code class="font-mono">{{ item.id }}</code></span
-                      >
-                      @if (item.tenantId) {
-                        <span
-                          ><strong>Tenant ID:</strong>
-                          <code class="font-mono">{{ item.tenantId }}</code></span
-                        >
-                      }
-                      @if (item.targetId) {
-                        <span
-                          ><strong>Target ID:</strong>
-                          <code class="font-mono">{{ item.targetId }}</code></span
-                        >
-                      }
-                    </div>
-                    <div>
-                      <span class="text-[11px] font-semibold text-foreground"
-                        >Payload Details:</span
-                      >
-                      <pre
-                        class="mt-1 p-3 rounded bg-muted/60 text-foreground font-mono text-[11px] overflow-x-auto max-h-60 border"
-                        >{{ item.details | json }}</pre>
-                    </div>
-                  </div>
+          </thead>
+          <tbody hlmTableBody>
+            @for (item of events(); track item.id) {
+              <tr
+                hlmTableRow
+                (click)="toggleExpand(item.id!)"
+                class="cursor-pointer"
+                [class.bg-muted]="isExpanded(item.id!)"
+              >
+                <td hlmTableCell class="font-mono text-[11px] text-muted-foreground">
+                  {{ item.createdAt | date: 'medium' }}
+                </td>
+                <td hlmTableCell class="font-mono text-[11px] text-foreground">
+                  {{ item.actor || '—' }}
+                </td>
+                <td hlmTableCell>
+                  <span hlmBadge variant="outline">
+                    {{ item.eventType }}
+                  </span>
+                </td>
+                <td hlmTableCell class="text-[11px] text-foreground">
+                  {{ tenantLabel(item.tenantId) }}
+                </td>
+                <td hlmTableCell class="text-[11px] text-muted-foreground">
+                  {{ targetLabel(item) }}
+                </td>
+                <td hlmTableCell class="text-right">
+                  <button
+                    hlmBtn
+                    variant="link"
+                    size="sm"
+                    type="button"
+                    (click)="toggleExpand(item.id!); $event.stopPropagation()"
+                  >
+                    {{ isExpanded(item.id!) ? 'Collapse' : 'Expand' }}
+                  </button>
                 </td>
               </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
 
-    <!-- Pagination Controls -->
-    @if (events().length > 0) {
-      <app-pagination
-        [page]="currentPage()"
-        [totalPages]="totalPages()"
-        [totalElements]="totalElements()"
-        itemLabel="events"
-        (pageChange)="goToPage($event)"
-      />
+              <!-- Expanded Details Row -->
+              @if (isExpanded(item.id!)) {
+                <tr hlmTableRow class="bg-muted/10">
+                  <td hlmTableCell colspan="6" class="px-6 py-3">
+                    <div class="space-y-2">
+                      <div class="flex items-center space-x-4 text-[11px] text-muted-foreground">
+                        <span
+                          ><strong>Event ID:</strong>
+                          <code class="font-mono">{{ item.id }}</code></span
+                        >
+                        @if (item.tenantId) {
+                          <span
+                            ><strong>Tenant ID:</strong>
+                            <code class="font-mono">{{ item.tenantId }}</code></span
+                          >
+                        }
+                        @if (item.targetId) {
+                          <span
+                            ><strong>Target ID:</strong>
+                            <code class="font-mono">{{ item.targetId }}</code></span
+                          >
+                        }
+                      </div>
+                      <div>
+                        <span class="text-[11px] font-semibold text-foreground"
+                          >Payload Details:</span
+                        >
+                        <pre
+                          class="mt-1 p-3 rounded bg-muted/60 text-foreground font-mono text-[11px] overflow-x-auto max-h-60 border"
+                          >{{ item.details | json }}</pre>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      @if (events().length > 0) {
+        <app-pagination
+          [page]="currentPage()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="events"
+          (pageChange)="goToPage($event)"
+        />
+      }
     }
   </div>
 </div>

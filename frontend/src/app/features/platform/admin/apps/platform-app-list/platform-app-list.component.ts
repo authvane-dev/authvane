@@ -5,6 +5,11 @@ import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/models';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
+import {
   ButtonDirective,
   InputDirective,
   LabelDirective,
@@ -39,6 +44,9 @@ import {
     DialogComponent,
     FormFieldComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-app-list.component.html',
 })
@@ -55,6 +63,7 @@ export class PlatformAppListComponent implements OnInit {
   pageSize = 20;
 
   loading = signal(true);
+  listError = signal<string | null>(null);
   creating = signal(false);
   showModal = signal(false);
   modalError = signal<string | null>(null);
@@ -71,6 +80,7 @@ export class PlatformAppListComponent implements OnInit {
 
   loadApps(): void {
     this.loading.set(true);
+    this.listError.set(null);
     this.platformAppService.listApps({ page: this.page(), size: this.pageSize }).subscribe({
       next: (res) => {
         this.apps.set(res.content || []);
@@ -78,7 +88,8 @@ export class PlatformAppListComponent implements OnInit {
         this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
-      error: () => {
+      error: (err) => {
+        this.listError.set(problemMessage(err));
         this.loading.set(false);
       },
     });
