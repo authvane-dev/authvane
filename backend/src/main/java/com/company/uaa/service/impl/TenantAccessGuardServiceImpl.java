@@ -4,21 +4,17 @@ import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.config.security.AppUserPrincipal;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
-import com.company.uaa.model.App;
 import com.company.uaa.model.BuiltInRoles;
 import com.company.uaa.model.Tenant;
 import com.company.uaa.model.TenantStatus;
-import com.company.uaa.model.User;
 import com.company.uaa.model.UserStatus;
-import com.company.uaa.repository.AppRepository;
 import com.company.uaa.repository.TenantRepository;
 import com.company.uaa.repository.UserRepository;
-import com.company.uaa.repository.UserRoleRepository;
+import com.company.uaa.repository.projection.TenantManagerAccessInfo;
 import com.company.uaa.service.AppAccessGuardService;
 import com.company.uaa.service.ConsoleClients;
 import com.company.uaa.service.TenantAccessGuardService;
 import com.company.uaa.service.TenantAccessLevel;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -30,10 +26,8 @@ import org.springframework.stereotype.Service;
 public class TenantAccessGuardServiceImpl implements TenantAccessGuardService {
 
     private final AppAccessGuardService appAccessGuard;
-    private final AppRepository appRepository;
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
-    private final UserRoleRepository userRoleRepository;
 
     /**
      * Verifies access to /api/v1/apps/{appId}/tenants/{tenantId}/** resources and returns the
@@ -87,42 +81,36 @@ public class TenantAccessGuardServiceImpl implements TenantAccessGuardService {
     }
 
     private void verifyTenantManager(AppUserPrincipal aup, UUID appId, UUID tenantId) {
-        App app =
-                appRepository
-                        .findById(appId)
+        TenantManagerAccessInfo info =
+                userRepository
+                        .findTenantManagerAccessInfo(
+                                appId, tenantId, aup.userId(), BuiltInRoles.TENANT_MANAGER)
                         .orElseThrow(
                                 () ->
                                         new ApiException(
                                                 ErrorCode.NOT_FOUND,
                                                 "Application not found: " + appId));
 
-        String expectedClientId = ConsoleClients.forApp(app.getSlug());
+        String expectedClientId = ConsoleClients.forApp(info.appSlug());
         if (!expectedClientId.equals(aup.clientId())) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Access allowed only via console client");
         }
-
-        User user =
-                userRepository
-                        .findById(aup.userId())
-                        .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN, "User not found"));
-        if (user.getStatus() != UserStatus.ACTIVE) {
+        if (info.userId() == null) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "User not found");
+        }
+        if (info.userStatus() != UserStatus.ACTIVE) {
             throw new ApiException(ErrorCode.FORBIDDEN, "User is not active");
         }
-
-        Tenant tenant =
-                tenantRepository
-                        .findById(tenantId)
-                        .orElseThrow(
-                                () -> new ApiException(ErrorCode.FORBIDDEN, "Tenant not found"));
-        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+        if (info.tenantId() == null) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Tenant not found");
+        }
+        if (info.tenantStatus() != TenantStatus.ACTIVE) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Tenant is not active");
         }
-        if (!tenant.getApp().getId().equals(appId)) {
+        if (!appId.equals(info.tenantAppId())) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Tenant does not belong to application");
         }
-
-        List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
-        if (!roleNames.contains(BuiltInRoles.TENANT_MANAGER)) {
+        if (info.tenantManagerRoleCount() == 0) {
             throw new ApiException(ErrorCode.FORBIDDEN, "User does not have TENANT_MANAGER role");
         }
     }

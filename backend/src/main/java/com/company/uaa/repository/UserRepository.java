@@ -57,4 +57,23 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Modifying
     @Query("DELETE FROM User u WHERE u.tenant.id = :tenantId")
     void deleteByTenantId(@Param("tenantId") UUID tenantId);
+
+    @Query(
+            """
+        SELECT new com.company.uaa.repository.projection.TenantManagerAccessInfo(
+            a.slug, u.id, u.status, t.id, t.status, ta.id,
+            (SELECT COUNT(ur) FROM UserRole ur JOIN ur.role r
+                WHERE ur.id.userId = :userId AND r.name = :roleName))
+        FROM App a
+        LEFT JOIN Tenant t ON t.id = :tenantId
+        LEFT JOIN t.app ta
+        LEFT JOIN User u ON u.id = :userId
+        WHERE a.id = :appId
+    """)
+    Optional<com.company.uaa.repository.projection.TenantManagerAccessInfo>
+            findTenantManagerAccessInfo(
+                    @Param("appId") UUID appId,
+                    @Param("tenantId") UUID tenantId,
+                    @Param("userId") UUID userId,
+                    @Param("roleName") String roleName);
 }
