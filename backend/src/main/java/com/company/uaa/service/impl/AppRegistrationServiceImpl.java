@@ -21,6 +21,7 @@ import com.company.uaa.service.EmailLinkType;
 import com.company.uaa.service.MailMessage;
 import com.company.uaa.service.MailService;
 import com.company.uaa.service.PasswordService;
+import com.company.uaa.service.PiiMasking;
 import com.company.uaa.service.VerificationOwner;
 import com.company.uaa.service.VerificationTokenService;
 import java.util.Map;
@@ -150,7 +151,7 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
 
             log.info(
                     "Registration attempt with existing email={} in app={}",
-                    normalizedEmail,
+                    PiiMasking.maskEmail(normalizedEmail),
                     app.getId());
         }
     }

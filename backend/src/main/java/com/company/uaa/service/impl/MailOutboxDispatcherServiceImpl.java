@@ -7,6 +7,7 @@ import com.company.uaa.service.MailDeliveryService;
 import com.company.uaa.service.MailMessage;
 import com.company.uaa.service.MailOutboxDispatcherService;
 import com.company.uaa.service.MailOutboxPayloadService;
+import com.company.uaa.service.PiiMasking;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -78,7 +79,7 @@ public class MailOutboxDispatcherServiceImpl implements MailOutboxDispatcherServ
             log.error(
                     "Giving up on email id={} to {} after {} attempts",
                     row.getId(),
-                    row.getRecipient(),
+                    PiiMasking.maskEmail(row.getRecipient()),
                     attempts,
                     error);
         } else {
@@ -86,7 +87,7 @@ public class MailOutboxDispatcherServiceImpl implements MailOutboxDispatcherServ
             log.warn(
                     "Email id={} to {} failed on attempt {}; retrying at {}",
                     row.getId(),
-                    row.getRecipient(),
+                    PiiMasking.maskEmail(row.getRecipient()),
                     attempts,
                     row.getNextAttemptAt());
         }

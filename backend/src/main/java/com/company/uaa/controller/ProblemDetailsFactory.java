@@ -25,6 +25,10 @@ public class ProblemDetailsFactory {
         problem.setTitle(errorCode.getTitle());
         problem.setType(URI.create(problemBaseUrl() + errorCode.getCode()));
         problem.setProperty("code", errorCode.getCode());
+        String traceId = org.slf4j.MDC.get("traceId");
+        if (traceId != null && !traceId.isBlank()) {
+            problem.setProperty("traceId", traceId);
+        }
         return problem;
     }
 
@@ -46,6 +50,11 @@ public class ProblemDetailsFactory {
         body.put("status", problem.getStatus());
         body.put("detail", problem.getDetail());
         body.put("code", errorCode.getCode());
+        Object traceId =
+                problem.getProperties() != null ? problem.getProperties().get("traceId") : null;
+        if (traceId != null) {
+            body.put("traceId", traceId);
+        }
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 

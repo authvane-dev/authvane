@@ -22,6 +22,7 @@ import com.company.uaa.repository.UserRoleRepository;
 import com.company.uaa.repository.VerificationTokenRepository;
 import com.company.uaa.repository.projection.UserRoleAssignmentInfo;
 import com.company.uaa.service.AuditEventService;
+import com.company.uaa.service.PiiMasking;
 import com.company.uaa.service.TenantAccessLevel;
 import com.company.uaa.service.UserInvitationService;
 import com.company.uaa.service.UserManagementService;
@@ -235,7 +236,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         log.info(
                 "Disabled user id={} email={} in app={} tenant={}",
                 userId,
-                user.getEmail(),
+                PiiMasking.maskEmail(user.getEmail()),
                 appId,
                 tenantId);
     }
@@ -273,7 +274,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         log.info(
                 "Enabled user id={} email={} status={} in app={} tenant={}",
                 userId,
-                user.getEmail(),
+                PiiMasking.maskEmail(user.getEmail()),
                 user.getStatus(),
                 appId,
                 tenantId);
@@ -308,7 +309,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         log.info(
                 "Deleted user id={} email={} in app={} tenant={}",
                 userId,
-                user.getEmail(),
+                PiiMasking.maskEmail(user.getEmail()),
                 appId,
                 tenantId);
     }

@@ -18,6 +18,7 @@ import com.company.uaa.service.EmailLinkService;
 import com.company.uaa.service.EmailLinkType;
 import com.company.uaa.service.MailMessage;
 import com.company.uaa.service.MailService;
+import com.company.uaa.service.PiiMasking;
 import com.company.uaa.service.UserInvitationService;
 import com.company.uaa.service.VerificationOwner;
 import com.company.uaa.service.VerificationTokenService;
@@ -148,7 +149,7 @@ public class UserInvitationServiceImpl implements UserInvitationService {
         log.info(
                 "Invited new user id={} email={} to app={} tenant={}",
                 user.getId(),
-                normalizedEmail,
+                PiiMasking.maskEmail(normalizedEmail),
                 appId,
                 tenantId);
         return user;
@@ -199,7 +200,7 @@ public class UserInvitationServiceImpl implements UserInvitationService {
         log.info(
                 "Resent invitation for user id={} email={} to app={}",
                 user.getId(),
-                user.getEmail(),
+                PiiMasking.maskEmail(user.getEmail()),
                 app.getId());
     }
 }
