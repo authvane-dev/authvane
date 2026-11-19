@@ -12,20 +12,14 @@
   <!-- Apps Table -->
   <div class="border rounded-lg bg-card overflow-hidden">
     @if (loading()) {
-      <div class="p-8 text-center text-sm text-muted-foreground">Loading applications...</div>
-    }
-
-    @if (!loading() && apps().length === 0) {
-      <div class="p-12 text-center">
-        <p class="text-base font-medium text-foreground">No applications found</p>
-        <p class="text-sm text-muted-foreground mt-1">
-          Get started by creating your first application.
-        </p>
-        <button hlmBtn (click)="openCreateModal()" class="mt-4">Create Application</button>
-      </div>
-    }
-
-    @if (!loading() && apps().length > 0) {
+      <app-loading-state message="Loading applications..." />
+    } @else if (listError()) {
+      <app-error-state [message]="listError()!" (retry)="loadApps()" />
+    } @else if (apps().length === 0) {
+      <app-empty-state
+        message="No applications found. Get started by creating your first application."
+      />
+    } @else {
       <table hlmTable>
         <thead hlmTableHeader>
           <tr hlmTableRow>

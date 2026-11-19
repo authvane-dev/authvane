@@ -23,7 +23,13 @@ import {
 } from '../../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
+import { isHandledGlobally } from '../../../../../../core/interceptors/error.interceptor';
 import { TenantManagerResponse } from '../../../../../../core/api/model/models';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-tenant-managers',
@@ -46,6 +52,9 @@ import { TenantManagerResponse } from '../../../../../../core/api/model/models';
     FormFieldComponent,
     ConfirmDialogComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-tenant-managers.component.html',
 })
@@ -178,7 +187,9 @@ export class PlatformTenantManagersComponent {
       },
       error: (err) => {
         this.isRevoking.set(false);
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }

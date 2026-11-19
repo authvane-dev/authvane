@@ -7,6 +7,11 @@ import { PermissionPickerComponent } from '../../../../shared/components/permiss
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../shared/components/state';
+import {
   ButtonDirective,
   TableComponent,
   TableHeaderComponent,
@@ -37,6 +42,9 @@ import {
     TableCellComponent,
     BadgeDirective,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './tenant-roles-list.component.html',
 })

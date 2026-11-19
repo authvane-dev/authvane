@@ -19,32 +19,13 @@
     </div>
   </div>
 
-  <!-- Feedback Alerts -->
-  @if (errorMessage()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
-  <!-- Loading State -->
   @if (loading()) {
-    <div class="py-12 text-center text-xs text-muted-foreground">Loading users...</div>
-  }
-
-  <!-- Empty State -->
-  @if (!loading() && users().length === 0) {
-    <div class="py-12 text-center border rounded-lg bg-card">
-      <div class="text-sm font-medium text-foreground">No users found</div>
-      <p class="text-xs text-muted-foreground mt-1">
-        Get started by inviting a new user to this tenant.
-      </p>
-    </div>
-  }
-
-  <!-- Users Table -->
-  @if (!loading() && users().length > 0) {
+    <app-loading-state message="Loading users..." />
+  } @else if (errorMessage()) {
+    <app-error-state [message]="errorMessage()!" (retry)="loadUsers()" />
+  } @else if (users().length === 0) {
+    <app-empty-state message="No users found. Get started by inviting a new user to this tenant." />
+  } @else {
     <div class="border rounded-lg bg-card overflow-hidden">
       <table hlmTable>
         <thead hlmTableHeader>

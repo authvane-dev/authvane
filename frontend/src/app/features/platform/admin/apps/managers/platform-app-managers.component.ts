@@ -23,6 +23,11 @@ import {
 } from '../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ManagerResponse } from '../../../../../core/api/model/models';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-app-managers',
@@ -43,6 +48,9 @@ import { ManagerResponse } from '../../../../../core/api/model/models';
     FormFieldComponent,
     ConfirmDialogComponent,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './platform-app-managers.component.html',
 })

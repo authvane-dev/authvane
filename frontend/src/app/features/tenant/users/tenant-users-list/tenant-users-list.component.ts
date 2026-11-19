@@ -24,6 +24,12 @@ import {
   statusBadgeVariant,
 } from '../../../../shared/ui';
 
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../shared/components/state';
+
 @Component({
   selector: 'app-tenant-users-list',
   standalone: true,
@@ -45,6 +51,9 @@ import {
     TableCellComponent,
     BadgeDirective,
     PaginationComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './tenant-users-list.component.html',
 })

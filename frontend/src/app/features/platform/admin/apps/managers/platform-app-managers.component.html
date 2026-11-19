@@ -15,41 +15,27 @@
     </div>
   </div>
 
-  @if (error()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ error() }}
-    </div>
-  }
-
   <!-- Managers Table -->
   <div class="rounded-md border bg-card overflow-hidden">
-    <div class="overflow-x-auto">
-      <table hlmTable>
-        <thead hlmTableHeader>
-          <tr hlmTableRow>
-            <th hlmTableHead>Name</th>
-            <th hlmTableHead>Email</th>
-            <th hlmTableHead>Role</th>
-            <th hlmTableHead>Status</th>
-            <th hlmTableHead class="text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody hlmTableBody>
-          @if (loading()) {
+    @if (loading()) {
+      <app-loading-state message="Loading managers..." />
+    } @else if (error()) {
+      <app-error-state [message]="error()!" (retry)="loadManagers()" />
+    } @else if (managers().length === 0) {
+      <app-empty-state message="No managers found." />
+    } @else {
+      <div class="overflow-x-auto">
+        <table hlmTable>
+          <thead hlmTableHeader>
             <tr hlmTableRow>
-              <td hlmTableCell colspan="5" class="py-8 text-center text-muted-foreground text-xs">
-                Loading managers...
-              </td>
+              <th hlmTableHead>Name</th>
+              <th hlmTableHead>Email</th>
+              <th hlmTableHead>Role</th>
+              <th hlmTableHead>Status</th>
+              <th hlmTableHead class="text-right">Actions</th>
             </tr>
-          } @else if (managers().length === 0) {
-            <tr hlmTableRow>
-              <td hlmTableCell colspan="5" class="py-8 text-center text-muted-foreground text-xs">
-                No managers found.
-              </td>
-            </tr>
-          } @else {
+          </thead>
+          <tbody hlmTableBody>
             @for (m of managers(); track m.appManagerId) {
               <tr hlmTableRow>
                 <td hlmTableCell class="font-medium text-foreground">
@@ -100,20 +86,20 @@
                 </td>
               </tr>
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
 
-      @if (managers().length > 0) {
-        <app-pagination
-          [page]="page()"
-          [totalPages]="totalPages()"
-          [totalElements]="totalElements()"
-          itemLabel="managers"
-          (pageChange)="goToPage($event)"
-        />
-      }
-    </div>
+        @if (managers().length > 0) {
+          <app-pagination
+            [page]="page()"
+            [totalPages]="totalPages()"
+            [totalElements]="totalElements()"
+            itemLabel="managers"
+            (pageChange)="goToPage($event)"
+          />
+        }
+      </div>
+    }
   </div>
 </div>
 

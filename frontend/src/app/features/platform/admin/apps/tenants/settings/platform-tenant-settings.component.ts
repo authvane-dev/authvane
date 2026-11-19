@@ -13,6 +13,7 @@ import {
 } from '../../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
+import { isHandledGlobally } from '../../../../../../core/interceptors/error.interceptor';
 import { RoleResponse } from '../../../../../../core/api/model/models';
 
 @Component({
@@ -112,7 +113,9 @@ export class PlatformTenantSettingsComponent {
       },
       error: (err) => {
         this.isActionLoading.set(false);
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }
@@ -132,7 +135,9 @@ export class PlatformTenantSettingsComponent {
       },
       error: (err) => {
         this.isActionLoading.set(false);
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }
@@ -152,7 +157,9 @@ export class PlatformTenantSettingsComponent {
       },
       error: (err) => {
         this.isActionLoading.set(false);
-        this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        if (!isHandledGlobally(err)) {
+          this.toast.show({ variant: 'destructive', description: problemMessage(err) });
+        }
       },
     });
   }

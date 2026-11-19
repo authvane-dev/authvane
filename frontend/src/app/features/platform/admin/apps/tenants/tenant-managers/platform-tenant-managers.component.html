@@ -7,21 +7,13 @@
     <button hlmBtn size="sm" (click)="openInviteModal()">Add Tenant Manager</button>
   </div>
 
-  @if (errorMessage()) {
-    <div
-      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
   <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-muted-foreground">Loading managers...</div>
+      <app-loading-state message="Loading managers..." />
+    } @else if (errorMessage()) {
+      <app-error-state [message]="errorMessage()!" (retry)="loadManagers()" />
     } @else if (managers().length === 0) {
-      <div class="py-8 text-center text-sm text-muted-foreground">
-        No managers assigned to this tenant yet.
-      </div>
+      <app-empty-state message="No managers assigned to this tenant yet." />
     } @else {
       <div class="overflow-x-auto">
         <table hlmTable>

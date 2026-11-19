@@ -9,14 +9,6 @@
     <button hlmBtn size="sm" (click)="openCreateDialog()">Create Permission</button>
   </div>
 
-  @if (errorMessage()) {
-    <div
-      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
-  }
-
   <!-- Filters -->
   <div class="flex flex-wrap items-center gap-3">
     <div class="w-64">
@@ -52,11 +44,11 @@
 
   <section hlmCard>
     @if (loading()) {
-      <div class="py-8 text-center text-sm text-muted-foreground">Loading permissions...</div>
+      <app-loading-state message="Loading permissions..." />
+    } @else if (errorMessage()) {
+      <app-error-state [message]="errorMessage()!" (retry)="loadPermissions()" />
     } @else if (filteredGroups().length === 0) {
-      <div class="py-8 text-center text-sm text-muted-foreground">
-        No permissions match the current criteria.
-      </div>
+      <app-empty-state message="No permissions match the current criteria." />
     } @else {
       <div class="space-y-6">
         @for (group of filteredGroups(); track group.groupName) {

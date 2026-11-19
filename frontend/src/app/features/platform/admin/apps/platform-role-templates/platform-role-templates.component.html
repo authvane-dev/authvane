@@ -11,64 +11,58 @@
     <button hlmBtn (click)="openCreateModal()">+ Create Role Template</button>
   </div>
 
-  <!-- Feedback Messages -->
-  @if (error()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ error() }}
-    </div>
-  }
-
   <!-- Templates Table -->
   <div class="border rounded-lg bg-card overflow-hidden">
-    <table hlmTable>
-      <thead hlmTableHeader>
-        <tr hlmTableRow>
-          <th hlmTableHead>Template Name</th>
-          <th hlmTableHead>Description</th>
-          <th hlmTableHead class="text-center">Permissions</th>
-          <th hlmTableHead class="text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody hlmTableBody>
-        @if (templates().length === 0 && !loading()) {
-          <tr hlmTableRow>
-            <td hlmTableCell colspan="4" class="py-8 text-center text-muted-foreground">
-              No role templates defined yet. Click "Create Role Template" to add one.
-            </td>
-          </tr>
-        }
-        @for (t of templates(); track t.id) {
-          <tr hlmTableRow>
-            <td hlmTableCell class="font-semibold text-foreground">
-              {{ t.name }}
-            </td>
-            <td hlmTableCell class="text-muted-foreground max-w-xs truncate">
-              {{ t.description || '—' }}
-            </td>
-            <td hlmTableCell class="text-center">
-              <span hlmBadge variant="outline"> {{ t.permissionCount || 0 }} permissions </span>
-            </td>
-            <td hlmTableCell class="text-right space-x-2">
-              <button hlmBtn variant="outline" size="sm" (click)="openEditModal(t)">Edit</button>
-              <button hlmBtn variant="destructive" size="sm" (click)="openDeleteModal(t)">
-                Delete
-              </button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-
-    @if (templates().length > 0) {
-      <app-pagination
-        [page]="page()"
-        [totalPages]="totalPages()"
-        [totalElements]="totalElements()"
-        itemLabel="templates"
-        (pageChange)="goToPage($event)"
+    @if (loading()) {
+      <app-loading-state message="Loading role templates..." />
+    } @else if (error()) {
+      <app-error-state [message]="error()!" (retry)="loadTemplates()" />
+    } @else if (templates().length === 0) {
+      <app-empty-state
+        message='No role templates defined yet. Click "Create Role Template" to add one.'
       />
+    } @else {
+      <table hlmTable>
+        <thead hlmTableHeader>
+          <tr hlmTableRow>
+            <th hlmTableHead>Template Name</th>
+            <th hlmTableHead>Description</th>
+            <th hlmTableHead class="text-center">Permissions</th>
+            <th hlmTableHead class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody hlmTableBody>
+          @for (t of templates(); track t.id) {
+            <tr hlmTableRow>
+              <td hlmTableCell class="font-semibold text-foreground">
+                {{ t.name }}
+              </td>
+              <td hlmTableCell class="text-muted-foreground max-w-xs truncate">
+                {{ t.description || '—' }}
+              </td>
+              <td hlmTableCell class="text-center">
+                <span hlmBadge variant="outline"> {{ t.permissionCount || 0 }} permissions </span>
+              </td>
+              <td hlmTableCell class="text-right space-x-2">
+                <button hlmBtn variant="outline" size="sm" (click)="openEditModal(t)">Edit</button>
+                <button hlmBtn variant="destructive" size="sm" (click)="openDeleteModal(t)">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (templates().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="templates"
+          (pageChange)="goToPage($event)"
+        />
+      }
     }
   </div>
 
