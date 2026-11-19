@@ -97,32 +97,13 @@
       </table>
 
       <!-- Pagination -->
-      <div
-        class="px-4 py-3 border-t bg-muted/20 flex items-center justify-between text-xs text-muted-foreground"
-      >
-        <div>Showing {{ users().length }} of {{ totalElements() }} users</div>
-        <div class="flex items-center space-x-2">
-          <button
-            hlmBtn
-            variant="outline"
-            size="sm"
-            (click)="goToPage(currentPage() - 1)"
-            [disabled]="currentPage() === 0"
-          >
-            Previous
-          </button>
-          <span>Page {{ currentPage() + 1 }} of {{ totalPages() || 1 }}</span>
-          <button
-            hlmBtn
-            variant="outline"
-            size="sm"
-            (click)="goToPage(currentPage() + 1)"
-            [disabled]="currentPage() >= totalPages() - 1"
-          >
-            Next
-          </button>
-        </div>
-      </div>
+      <app-pagination
+        [page]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="users"
+        (pageChange)="goToPage($event)"
+      />
     </div>
   }
 

@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -15,6 +17,8 @@ public interface SigningKeyRepository extends JpaRepository<SigningKey, UUID> {
     Optional<SigningKey> findByAppIdAndStatus(UUID appId, SigningKeyStatus status);
 
     List<SigningKey> findByAppId(UUID appId);
+
+    Page<SigningKey> findByAppId(UUID appId, Pageable pageable);
 
     List<SigningKey> findByAppIdOrderByCreatedAtDesc(UUID appId);
 

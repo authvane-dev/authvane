@@ -120,6 +120,16 @@
             </div>
           </div>
         }
+
+        @if (permissions().length > 0) {
+          <app-pagination
+            [page]="page()"
+            [totalPages]="totalPages()"
+            [totalElements]="totalElements()"
+            itemLabel="permissions"
+            (pageChange)="goToPage($event)"
+          />
+        }
       </div>
     }
   </section>

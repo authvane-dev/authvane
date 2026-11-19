@@ -32,7 +32,7 @@ describe('TenantUsersListComponent', () => {
   };
 
   let mockRoleService: {
-    listRoles: ReturnType<typeof vi.fn>;
+    listAllRoles: ReturnType<typeof vi.fn>;
   };
 
   let mockMeService: {
@@ -135,7 +135,7 @@ describe('TenantUsersListComponent', () => {
     };
 
     mockRoleService = {
-      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
+      listAllRoles: vi.fn().mockReturnValue(of(mockRoles)),
     };
 
     await TestBed.configureTestingModule({
@@ -159,7 +159,7 @@ describe('TenantUsersListComponent', () => {
 
     expect(mockUserService.getMe).not.toHaveBeenCalled();
     expect(component.isAppManager()).toBe(true);
-    expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-1', 't-1');
+    expect(mockRoleService.listAllRoles).toHaveBeenCalledWith('app-1', 't-1');
     expect(mockUserService.listUsers).toHaveBeenCalled();
   });
 

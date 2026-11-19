@@ -9,12 +9,14 @@ import {
   CreateTenantRequest,
   InviteTenantManagerRequest,
   Pageable,
+  PagedResponseTenantManagerResponse,
   PagedResponseTenantSummaryResponse,
   RoleResponse,
   TenantManagerResponse,
   TenantResponse,
   UpdateTenantRequest,
 } from '../../core/api/model/models';
+import { fetchAllPages } from '../fetch-all-pages';
 
 @Injectable({
   providedIn: 'root',
@@ -62,8 +64,12 @@ export class PlatformTenantService {
   }
 
   // Tenant Managers
-  listTenantManagers(appId: string, tenantId: string): Observable<TenantManagerResponse[]> {
-    return this.tenantManagerApi.listTenantManagers(appId, tenantId);
+  listTenantManagers(
+    appId: string,
+    tenantId: string,
+    pageable: Pageable,
+  ): Observable<PagedResponseTenantManagerResponse> {
+    return this.tenantManagerApi.listTenantManagers(appId, tenantId, pageable);
   }
 
   assignOrInviteTenantManager(
@@ -78,8 +84,8 @@ export class PlatformTenantService {
     return this.tenantManagerApi.revokeTenantManager(appId, tenantId, userId);
   }
 
-  // Roles in tenant context for platform view
-  listRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
-    return this.roleApi.listRoles(appId, tenantId);
+  // Roles in tenant context for platform view (using fetchAllPages)
+  listAllRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
+    return fetchAllPages((page, size) => this.roleApi.listRoles(appId, tenantId, { page, size }));
   }
 }

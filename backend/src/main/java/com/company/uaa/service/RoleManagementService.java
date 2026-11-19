@@ -1,13 +1,14 @@
 package com.company.uaa.service;
 
 import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.RoleResponse;
 import com.company.uaa.dto.UpdateRoleRequest;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface RoleManagementService {
-    public List<RoleResponse> listRoles(UUID appId, UUID tenantId);
+    public PagedResponse<RoleResponse> listRoles(UUID appId, UUID tenantId, Pageable pageable);
 
     public RoleResponse getRole(UUID appId, UUID tenantId, UUID roleId);
 

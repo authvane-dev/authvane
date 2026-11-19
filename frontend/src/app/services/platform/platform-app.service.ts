@@ -9,7 +9,6 @@ import {
 } from '../../core/api/api/api';
 import {
   AppResponse,
-  AppSummaryResponse,
   ClientCreatedResponse,
   ClientResponse,
   ClientSecretResponse,
@@ -18,6 +17,12 @@ import {
   CreatePermissionRequest,
   InviteManagerRequest,
   ManagerResponse,
+  Pageable,
+  PagedResponseAppSummaryResponse,
+  PagedResponseClientResponse,
+  PagedResponseManagerResponse,
+  PagedResponsePermissionResponse,
+  PagedResponseSigningKeyResponse,
   PermissionResponse,
   SigningKeyResponse,
   UpdateAppRequest,
@@ -36,8 +41,8 @@ export class PlatformAppService {
   private permissionApi = inject(PermissionCatalogManagementService);
 
   // App CRUD
-  listApps(): Observable<AppSummaryResponse[]> {
-    return this.appApi.listApps();
+  listApps(pageable: Pageable): Observable<PagedResponseAppSummaryResponse> {
+    return this.appApi.listApps(pageable);
   }
 
   getApp(appId: string): Observable<AppResponse> {
@@ -61,8 +66,8 @@ export class PlatformAppService {
   }
 
   // Signing Keys
-  listSigningKeys(appId: string): Observable<SigningKeyResponse[]> {
-    return this.signingKeysApi.listKeys(appId);
+  listSigningKeys(appId: string, pageable: Pageable): Observable<PagedResponseSigningKeyResponse> {
+    return this.signingKeysApi.listKeys(appId, pageable);
   }
 
   rotateSigningKey(appId: string): Observable<SigningKeyResponse> {
@@ -70,8 +75,8 @@ export class PlatformAppService {
   }
 
   // App Managers
-  listManagers(appId: string): Observable<ManagerResponse[]> {
-    return this.appManagerApi.listManagers(appId);
+  listManagers(appId: string, pageable: Pageable): Observable<PagedResponseManagerResponse> {
+    return this.appManagerApi.listManagers(appId, pageable);
   }
 
   inviteManager(appId: string, request: InviteManagerRequest): Observable<ManagerResponse> {
@@ -87,8 +92,8 @@ export class PlatformAppService {
   }
 
   // Clients
-  listClients(appId: string): Observable<ClientResponse[]> {
-    return this.clientApi.listClients(appId);
+  listClients(appId: string, pageable: Pageable): Observable<PagedResponseClientResponse> {
+    return this.clientApi.listClients(appId, pageable);
   }
 
   createClient(appId: string, request: CreateClientRequest): Observable<ClientCreatedResponse> {
@@ -120,8 +125,14 @@ export class PlatformAppService {
   }
 
   // Permissions Catalog
-  listPermissions(appId: string): Observable<PermissionResponse[]> {
-    return this.permissionApi.listPermissions(appId);
+  listPermissions(
+    appId: string,
+    pageable: Pageable,
+    group?: string,
+    status?: 'ACTIVE' | 'DEPRECATED',
+    source?: 'CODE' | 'MANUAL',
+  ): Observable<PagedResponsePermissionResponse> {
+    return this.permissionApi.listPermissions(appId, pageable, group, status, source);
   }
 
   createPermission(

@@ -6,11 +6,14 @@ import {
 } from '../../core/api/api/api';
 import {
   CreateRoleTemplateRequest,
+  Pageable,
+  PagedResponseRoleTemplateResponse,
   PermissionResponse,
   RoleTemplateResponse,
   SetPermissionsRequest,
   UpdateRoleTemplateRequest,
 } from '../../core/api/model/models';
+import { fetchAllPages } from '../fetch-all-pages';
 
 @Injectable({
   providedIn: 'root',
@@ -19,8 +22,11 @@ export class PlatformRoleTemplateService {
   private roleTemplateApi = inject(RoleTemplatesManagementService);
   private permissionApi = inject(PermissionCatalogManagementService);
 
-  listRoleTemplates(appId: string): Observable<RoleTemplateResponse[]> {
-    return this.roleTemplateApi.listRoleTemplates(appId);
+  listRoleTemplates(
+    appId: string,
+    pageable: Pageable,
+  ): Observable<PagedResponseRoleTemplateResponse> {
+    return this.roleTemplateApi.listRoleTemplates(appId, pageable);
   }
 
   getRoleTemplate(appId: string, templateId: string): Observable<RoleTemplateResponse> {
@@ -54,7 +60,7 @@ export class PlatformRoleTemplateService {
     return this.roleTemplateApi.deleteRoleTemplate(appId, templateId);
   }
 
-  listPermissions(appId: string): Observable<PermissionResponse[]> {
-    return this.permissionApi.listPermissions(appId);
+  listAllPermissions(appId: string): Observable<PermissionResponse[]> {
+    return fetchAllPages((page, size) => this.permissionApi.listPermissions(appId, { page, size }));
   }
 }

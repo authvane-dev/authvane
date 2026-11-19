@@ -107,10 +107,10 @@ class AppManagementTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + tokenManager1.tokenValue()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value(app1.getId().toString()))
-                .andExpect(jsonPath("$[0].slug").value(app1.getSlug()))
-                .andExpect(jsonPath("$[0].primaryOwner").value(true));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(app1.getId().toString()))
+                .andExpect(jsonPath("$.content[0].slug").value(app1.getSlug()))
+                .andExpect(jsonPath("$.content[0].primaryOwner").value(true));
     }
 
     @Test

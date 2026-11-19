@@ -1,5 +1,6 @@
 package com.company.uaa.controller;
 
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.SigningKeyResponse;
 import com.company.uaa.model.SigningKey;
 import com.company.uaa.repository.SigningKeyRepository;
@@ -9,6 +10,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,17 +25,22 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for viewing and rotating App signing keys")
 public class SigningKeyController {
 
+    private static final Sort SIGNING_KEYS_SORT = Sort.by("activatedAt").descending();
+
     private final SigningKeyRepository signingKeyRepository;
     private final SigningKeyService signingKeyService;
 
     @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List signing keys for an app")
-    public ResponseEntity<List<SigningKeyResponse>> listKeys(@PathVariable UUID appId) {
-        List<SigningKey> keys = signingKeyRepository.findByAppId(appId);
-        List<SigningKeyResponse> response = keys.stream().map(this::toResponse).toList();
+    public ResponseEntity<PagedResponse<SigningKeyResponse>> listKeys(
+            @PathVariable UUID appId, @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, SIGNING_KEYS_SORT);
+        Page<SigningKey> page = signingKeyRepository.findByAppId(appId, validatedPageable);
+        List<SigningKeyResponse> response =
+                page.getContent().stream().map(this::toResponse).toList();
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(PagedResponse.of(page, response));
     }
 
     @Access(AccessRule.APP_PRIMARY_OWNER)

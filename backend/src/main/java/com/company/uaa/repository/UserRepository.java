@@ -33,17 +33,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     long countByTenantId(UUID tenantId);
 
+    Page<User> findByTenantId(UUID tenantId, Pageable pageable);
+
     @Query(
             """
         SELECT u FROM User u
         WHERE u.tenant.id = :tenantId
-          AND (:query IS NULL OR :query = '' OR
-               LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR
-               LOWER(u.firstName) LIKE LOWER(CONCAT('%', :query, '%')) OR
-               LOWER(u.lastName) LIKE LOWER(CONCAT('%', :query, '%')))
+          AND (LOWER(u.email) LIKE :pattern ESCAPE '\\'
+               OR LOWER(u.firstName) LIKE :pattern ESCAPE '\\'
+               OR LOWER(u.lastName) LIKE :pattern ESCAPE '\\')
     """)
-    Page<User> findUsersByTenantWithSearch(
-            @Param("tenantId") UUID tenantId, @Param("query") String query, Pageable pageable);
+    Page<User> searchByTenantId(
+            @Param("tenantId") UUID tenantId, @Param("pattern") String pattern, Pageable pageable);
 
     @Query(
             """

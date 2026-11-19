@@ -67,7 +67,7 @@ export class TenantDetailStore {
     const tid = this.tenantId();
     if (!aid || !tid) return;
 
-    this.tenantService.listRoles(aid, tid).subscribe({
+    this.tenantService.listAllRoles(aid, tid).subscribe({
       next: (roles) => this.roles.set(roles || []),
       error: (err) => console.error('Failed to load tenant roles', err),
     });

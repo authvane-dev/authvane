@@ -7,6 +7,7 @@ import {
   TenantResponse,
   UpdateTenantSettingsRequest,
 } from '../../core/api/model/models';
+import { fetchAllPages } from '../fetch-all-pages';
 
 @Injectable({
   providedIn: 'root',
@@ -32,7 +33,7 @@ export class TenantSettingsService {
     return this.meApi.me();
   }
 
-  listRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
-    return this.roleApi.listRoles(appId, tenantId);
+  listAllRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
+    return fetchAllPages((page, size) => this.roleApi.listRoles(appId, tenantId, { page, size }));
   }
 }

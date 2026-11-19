@@ -18,10 +18,7 @@ describe('PlatformRoleTemplatesComponent', () => {
     updateRoleTemplate: ReturnType<typeof vi.fn>;
     deleteRoleTemplate: ReturnType<typeof vi.fn>;
     setPermissions: ReturnType<typeof vi.fn>;
-  };
-
-  let mockPermissionService: {
-    listPermissions: ReturnType<typeof vi.fn>;
+    listAllPermissions: ReturnType<typeof vi.fn>;
   };
 
   const mockTemplates = [
@@ -56,15 +53,22 @@ describe('PlatformRoleTemplatesComponent', () => {
 
   beforeEach(async () => {
     mockRoleTemplatesService = {
-      listRoleTemplates: vi.fn().mockReturnValue(of(mockTemplates)),
+      listRoleTemplates: vi.fn().mockReturnValue(
+        of({
+          content: mockTemplates,
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       createRoleTemplate: vi.fn(),
       updateRoleTemplate: vi.fn(),
       deleteRoleTemplate: vi.fn(),
       setPermissions: vi.fn(),
-    };
-
-    mockPermissionService = {
-      listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
+      listAllPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
     };
 
     await TestBed.configureTestingModule({
@@ -72,7 +76,7 @@ describe('PlatformRoleTemplatesComponent', () => {
       providers: [
         {
           provide: PlatformRoleTemplateService,
-          useValue: { ...mockRoleTemplatesService, ...mockPermissionService },
+          useValue: mockRoleTemplatesService,
         },
       ],
     }).compileComponents();
@@ -84,8 +88,11 @@ describe('PlatformRoleTemplatesComponent', () => {
   });
 
   it('should initialize and load role templates and permissions', () => {
-    expect(mockRoleTemplatesService.listRoleTemplates).toHaveBeenCalledWith('app-1');
-    expect(mockPermissionService.listPermissions).toHaveBeenCalledWith('app-1');
+    expect(mockRoleTemplatesService.listRoleTemplates).toHaveBeenCalledWith('app-1', {
+      page: 0,
+      size: 20,
+    });
+    expect(mockRoleTemplatesService.listAllPermissions).toHaveBeenCalledWith('app-1');
     expect(component.templates().length).toBe(1);
     expect(component.templates()[0].name).toBe('Sales Manager');
     expect(component.permissions().length).toBe(2);

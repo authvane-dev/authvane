@@ -64,6 +64,16 @@
             }
           </tbody>
         </table>
+
+        @if (managers().length > 0) {
+          <app-pagination
+            [page]="page()"
+            [totalPages]="totalPages()"
+            [totalElements]="totalElements()"
+            itemLabel="tenant managers"
+            (pageChange)="goToPage($event)"
+          />
+        }
       </div>
     }
   </section>

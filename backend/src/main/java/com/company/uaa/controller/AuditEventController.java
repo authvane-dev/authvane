@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "bearerAuth")
 public class AuditEventController {
 
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("createdAt");
+
     private final AuditEventQueryService auditEventQueryService;
     private final AppAccessGuardService appAccessGuard;
 
@@ -49,9 +52,10 @@ public class AuditEventController {
             @PageableDefault(size = 50) Pageable pageable) {
 
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        Pageable validatedPageable = PageRequests.allowedSort(pageable, ALLOWED_SORT_PROPERTIES);
 
         return ResponseEntity.ok(
                 auditEventQueryService.queryAuditEvents(
-                        appId, managerId, tenantId, eventType, actor, from, to, pageable));
+                        appId, managerId, tenantId, eventType, actor, from, to, validatedPageable));
     }
 }

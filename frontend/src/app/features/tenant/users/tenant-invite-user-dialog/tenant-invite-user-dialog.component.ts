@@ -80,7 +80,10 @@ export class TenantInviteUserDialogComponent implements OnInit {
       email: this.form.value.email.trim(),
       firstName: this.form.value.firstName?.trim() || undefined,
       lastName: this.form.value.lastName?.trim() || undefined,
-      roleIds: this.selectedRoleIds().length > 0 ? (this.selectedRoleIds() as unknown as Set<string>) : undefined,
+      roleIds:
+        this.selectedRoleIds().length > 0
+          ? (this.selectedRoleIds() as unknown as Set<string>)
+          : undefined,
     };
 
     this.tenantUserService.inviteUser(this.appId, this.tenantId, req).subscribe({

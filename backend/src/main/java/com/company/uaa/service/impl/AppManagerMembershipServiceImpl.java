@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
 import com.company.uaa.dto.ManagerResponse;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.model.AppManager;
 import com.company.uaa.model.AppMembership;
 import com.company.uaa.model.AuditEventType;
@@ -15,6 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +30,11 @@ public class AppManagerMembershipServiceImpl implements AppManagerMembershipServ
     private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
-    public List<ManagerResponse> listManagers(UUID appId) {
-        List<AppMembership> memberships =
-                appMembershipRepository.findByAppIdWithManagerOrderByCreatedAtAsc(appId);
-        return memberships.stream().map(this::mapToResponse).toList();
+    public PagedResponse<ManagerResponse> listManagers(UUID appId, Pageable pageable) {
+        Page<AppMembership> memberships =
+                appMembershipRepository.findByAppIdWithManager(appId, pageable);
+        List<ManagerResponse> content = memberships.stream().map(this::mapToResponse).toList();
+        return PagedResponse.of(memberships, content);
     }
 
     @Transactional

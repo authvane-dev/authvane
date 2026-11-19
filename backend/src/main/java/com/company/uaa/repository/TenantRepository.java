@@ -20,12 +20,14 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
     boolean existsByAppIdAndSlug(UUID appId, String slug);
 
+    Page<Tenant> findByAppId(UUID appId, Pageable pageable);
+
     @Query(
             """
         SELECT t FROM Tenant t
         WHERE t.app.id = :appId
-          AND (:query IS NULL OR :query = '' OR LOWER(t.name) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(t.slug) LIKE LOWER(CONCAT('%', :query, '%')))
+          AND (LOWER(t.name) LIKE :pattern ESCAPE '\\' OR LOWER(t.slug) LIKE :pattern ESCAPE '\\')
     """)
-    Page<Tenant> searchTenants(
-            @Param("appId") UUID appId, @Param("query") String query, Pageable pageable);
+    Page<Tenant> searchByAppId(
+            @Param("appId") UUID appId, @Param("pattern") String pattern, Pageable pageable);
 }

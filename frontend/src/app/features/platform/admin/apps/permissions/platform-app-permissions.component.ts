@@ -14,6 +14,7 @@ import {
   TableRowComponent,
   TableHeadComponent,
   TableCellComponent,
+  PaginationComponent,
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -43,6 +44,7 @@ export interface GroupedPermissionList {
     TableCellComponent,
     ConfirmDialogComponent,
     PermissionFormDialogComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-app-permissions.component.html',
 })
@@ -53,6 +55,11 @@ export class PlatformAppPermissionsComponent {
   protected readonly statusBadgeVariant = statusBadgeVariant;
 
   permissions = signal<PermissionResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -113,12 +120,17 @@ export class PlatformAppPermissionsComponent {
     });
   }
 
-  loadPermissions(appId: string): void {
+  loadPermissions(appId?: string): void {
+    const aid = appId || this.store.app()?.id;
+    if (!aid) return;
+
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.appService.listPermissions(appId).subscribe({
-      next: (data) => {
-        this.permissions.set(data || []);
+    this.appService.listPermissions(aid, { page: this.page(), size: this.pageSize }).subscribe({
+      next: (res) => {
+        this.permissions.set(res.content || []);
+        this.totalElements.set(res.totalElements || 0);
+        this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: (err) => {
@@ -126,6 +138,11 @@ export class PlatformAppPermissionsComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadPermissions();
   }
 
   openCreateDialog(): void {

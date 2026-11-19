@@ -1,17 +1,19 @@
 package com.company.uaa.service;
 
 import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.RoleTemplateResponse;
 import com.company.uaa.dto.SetPermissionsRequest;
 import com.company.uaa.dto.UpdateRoleTemplateRequest;
 import com.company.uaa.model.BuiltInRoles;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface RoleTemplateService {
     public static final String RESERVED_ROLE_TENANT_MANAGER = BuiltInRoles.TENANT_MANAGER;
 
-    public List<RoleTemplateResponse> listRoleTemplates(UUID appId, UUID managerId);
+    public PagedResponse<RoleTemplateResponse> listRoleTemplates(
+            UUID appId, UUID managerId, Pageable pageable);
 
     public RoleTemplateResponse getRoleTemplate(UUID appId, UUID managerId, UUID templateId);
 

@@ -8,10 +8,13 @@ import {
 import {
   CreateRoleRequest,
   MeResponse,
+  Pageable,
+  PagedResponseRoleResponse,
   PermissionResponse,
   RoleResponse,
   UpdateRoleRequest,
 } from '../../core/api/model/models';
+import { fetchAllPages } from '../fetch-all-pages';
 
 @Injectable({
   providedIn: 'root',
@@ -25,8 +28,16 @@ export class TenantRoleService {
     return this.meApi.me();
   }
 
-  listRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
-    return this.roleApi.listRoles(appId, tenantId);
+  listRoles(
+    appId: string,
+    tenantId: string,
+    pageable: Pageable,
+  ): Observable<PagedResponseRoleResponse> {
+    return this.roleApi.listRoles(appId, tenantId, pageable);
+  }
+
+  listAllRoles(appId: string, tenantId: string): Observable<RoleResponse[]> {
+    return fetchAllPages((page, size) => this.roleApi.listRoles(appId, tenantId, { page, size }));
   }
 
   getRole(appId: string, tenantId: string, roleId: string): Observable<RoleResponse> {
@@ -72,7 +83,7 @@ export class TenantRoleService {
     return this.roleApi.revokePermission(appId, tenantId, roleId, permissionId);
   }
 
-  listAppPermissions(appId: string): Observable<PermissionResponse[]> {
-    return this.permissionApi.listPermissions(appId);
+  listAllAppPermissions(appId: string): Observable<PermissionResponse[]> {
+    return fetchAllPages((page, size) => this.permissionApi.listPermissions(appId, { page, size }));
   }
 }

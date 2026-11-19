@@ -13,6 +13,7 @@ import {
   TableRowComponent,
   TableHeadComponent,
   TableCellComponent,
+  PaginationComponent,
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -34,6 +35,7 @@ import { ConfirmDialogComponent } from '../../../../../shared/components/confirm
     TableHeadComponent,
     TableCellComponent,
     ConfirmDialogComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-app-signing-keys.component.html',
 })
@@ -44,6 +46,11 @@ export class PlatformAppSigningKeysComponent {
   private toast = inject(ToastService);
 
   keys = signal<SigningKeyResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
   rotating = signal<boolean>(false);
@@ -59,12 +66,17 @@ export class PlatformAppSigningKeysComponent {
     });
   }
 
-  loadKeys(appId: string): void {
+  loadKeys(appId?: string): void {
+    const aid = appId || this.store.app()?.id;
+    if (!aid) return;
+
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.appService.listSigningKeys(appId).subscribe({
-      next: (data) => {
-        this.keys.set(data || []);
+    this.appService.listSigningKeys(aid, { page: this.page(), size: this.pageSize }).subscribe({
+      next: (res) => {
+        this.keys.set(res.content || []);
+        this.totalElements.set(res.totalElements || 0);
+        this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: (err) => {
@@ -72,6 +84,11 @@ export class PlatformAppSigningKeysComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadKeys();
   }
 
   confirmRotate(): void {

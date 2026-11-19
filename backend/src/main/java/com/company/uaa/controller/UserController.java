@@ -12,6 +12,7 @@ import com.company.uaa.service.UserRoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,9 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for managing tenant users and role assignments")
 public class UserController {
 
+    private static final Set<String> ALLOWED_SORT_PROPERTIES =
+            Set.of("email", "firstName", "lastName", "status", "createdAt");
+
     private final TenantAccessGuardService tenantAccessGuard;
     private final UserManagementService userManagementService;
     private final UserRoleService userRoleService;
@@ -42,8 +46,9 @@ public class UserController {
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
+        Pageable validatedPageable = PageRequests.allowedSort(pageable, ALLOWED_SORT_PROPERTIES);
         PagedResponse<UserListItem> response =
-                userManagementService.listUsers(appId, tenantId, query, pageable);
+                userManagementService.listUsers(appId, tenantId, query, validatedPageable);
         return ResponseEntity.ok(response);
     }
 

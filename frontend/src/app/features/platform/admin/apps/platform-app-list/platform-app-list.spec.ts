@@ -36,7 +36,17 @@ describe('PlatformAppListComponent', () => {
 
   beforeEach(async () => {
     mockAppService = {
-      listApps: vi.fn().mockReturnValue(of(mockApps)),
+      listApps: vi.fn().mockReturnValue(
+        of({
+          content: mockApps,
+          page: 0,
+          size: 20,
+          totalElements: 2,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       createApp: vi.fn(),
     };
 

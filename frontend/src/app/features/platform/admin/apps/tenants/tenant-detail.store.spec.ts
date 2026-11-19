@@ -10,7 +10,7 @@ describe('TenantDetailStore', () => {
   let appService: { getApp: ReturnType<typeof vi.fn> };
   let tenantService: {
     getTenant: ReturnType<typeof vi.fn>;
-    listRoles: ReturnType<typeof vi.fn>;
+    listAllRoles: ReturnType<typeof vi.fn>;
   };
 
   const mockApp: AppResponse = {
@@ -35,7 +35,7 @@ describe('TenantDetailStore', () => {
     };
     tenantService = {
       getTenant: vi.fn().mockReturnValue(of(mockTenant)),
-      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
+      listAllRoles: vi.fn().mockReturnValue(of(mockRoles)),
     };
 
     TestBed.configureTestingModule({
@@ -54,7 +54,7 @@ describe('TenantDetailStore', () => {
 
     expect(appService.getApp).toHaveBeenCalledTimes(1);
     expect(tenantService.getTenant).toHaveBeenCalledTimes(1);
-    expect(tenantService.listRoles).toHaveBeenCalledTimes(1);
+    expect(tenantService.listAllRoles).toHaveBeenCalledTimes(1);
 
     expect(store.app()).toEqual(mockApp);
     expect(store.tenant()).toEqual(mockTenant);
@@ -64,7 +64,7 @@ describe('TenantDetailStore', () => {
     store.load('a1', 't1');
     expect(appService.getApp).toHaveBeenCalledTimes(1);
     expect(tenantService.getTenant).toHaveBeenCalledTimes(1);
-    expect(tenantService.listRoles).toHaveBeenCalledTimes(1);
+    expect(tenantService.listAllRoles).toHaveBeenCalledTimes(1);
   });
 
   it('2. reloadTenant only queries getTenant', () => {
@@ -73,6 +73,6 @@ describe('TenantDetailStore', () => {
 
     expect(tenantService.getTenant).toHaveBeenCalledTimes(2);
     expect(appService.getApp).toHaveBeenCalledTimes(1);
-    expect(tenantService.listRoles).toHaveBeenCalledTimes(1);
+    expect(tenantService.listAllRoles).toHaveBeenCalledTimes(1);
   });
 });

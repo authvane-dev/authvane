@@ -150,9 +150,9 @@ class RoleTemplateTest {
                         get("/api/v1/apps/{appId}/role-templates", app1.getId())
                                 .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Order Manager"))
-                .andExpect(jsonPath("$[0].permissionCount").value(2));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name").value("Order Manager"))
+                .andExpect(jsonPath("$.content[0].permissionCount").value(2));
     }
 
     @Test
@@ -355,6 +355,6 @@ class RoleTemplateTest {
                         get("/api/v1/apps/{appId}/role-templates", app1.getId())
                                 .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)));
+                .andExpect(jsonPath("$.content", hasSize(3)));
     }
 }

@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
 import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.TenantManagerResponse;
 import com.company.uaa.model.App;
 import com.company.uaa.model.AuditEventType;
@@ -24,13 +25,14 @@ import com.company.uaa.service.MailService;
 import com.company.uaa.service.TenantManagerService;
 import com.company.uaa.service.UserInvitationService;
 import java.time.Clock;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,23 +53,26 @@ public class TenantManagerServiceImpl implements TenantManagerService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public List<TenantManagerResponse> listTenantManagers(UUID appId, UUID tenantId) {
+    public PagedResponse<TenantManagerResponse> listTenantManagers(
+            UUID appId, UUID tenantId, Pageable pageable) {
         verifyTenantBelongsToApp(appId, tenantId);
-        List<UserRole> userRoles =
-                userRoleRepository.findByTenantIdAndRoleName(tenantId, BuiltInRoles.TENANT_MANAGER);
-        return userRoles.stream()
-                .map(
-                        ur ->
-                                TenantManagerResponse.builder()
-                                        .userId(ur.getUser().getId())
-                                        .email(ur.getUser().getEmail())
-                                        .firstName(ur.getUser().getFirstName())
-                                        .lastName(ur.getUser().getLastName())
-                                        .status(ur.getUser().getStatus())
-                                        .assignedAt(ur.getCreatedAt())
-                                        .build())
-                .sorted(Comparator.comparing(TenantManagerResponse::getAssignedAt).reversed())
-                .toList();
+        Page<UserRole> userRoles =
+                userRoleRepository.findByTenantIdAndRoleName(
+                        tenantId, BuiltInRoles.TENANT_MANAGER, pageable);
+        List<TenantManagerResponse> content =
+                userRoles.getContent().stream()
+                        .map(
+                                ur ->
+                                        TenantManagerResponse.builder()
+                                                .userId(ur.getUser().getId())
+                                                .email(ur.getUser().getEmail())
+                                                .firstName(ur.getUser().getFirstName())
+                                                .lastName(ur.getUser().getLastName())
+                                                .status(ur.getUser().getStatus())
+                                                .assignedAt(ur.getCreatedAt())
+                                                .build())
+                        .toList();
+        return PagedResponse.of(userRoles, content);
     }
 
     @Transactional

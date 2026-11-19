@@ -101,11 +101,11 @@ class SigningKeyApiTest {
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + primaryOwnerToken.tokenValue()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].kid", not(emptyString())))
-                .andExpect(jsonPath("$[0].publicKey", not(emptyString())))
-                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
-                .andExpect(jsonPath("$[0].privateKey").doesNotExist())
-                .andExpect(jsonPath("$[0].privateKeyEncrypted").doesNotExist());
+                .andExpect(jsonPath("$.content[0].kid", not(emptyString())))
+                .andExpect(jsonPath("$.content[0].publicKey", not(emptyString())))
+                .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.content[0].privateKey").doesNotExist())
+                .andExpect(jsonPath("$.content[0].privateKeyEncrypted").doesNotExist());
     }
 
     @Test

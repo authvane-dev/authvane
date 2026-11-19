@@ -102,33 +102,15 @@
     </table>
 
     <!-- Pagination Controls -->
-    <div
-      class="px-4 py-3 border-t bg-muted/20 flex items-center justify-between text-xs text-muted-foreground"
-    >
-      <span>
-        Total {{ totalElements() }} tenants (Page {{ page() + 1 }} of {{ totalPages() || 1 }})
-      </span>
-      <div class="flex space-x-2">
-        <button
-          hlmBtn
-          variant="outline"
-          size="sm"
-          (click)="previousPage()"
-          [disabled]="page() === 0"
-        >
-          Previous
-        </button>
-        <button
-          hlmBtn
-          variant="outline"
-          size="sm"
-          (click)="nextPage()"
-          [disabled]="page() >= totalPages() - 1"
-        >
-          Next
-        </button>
-      </div>
-    </div>
+    @if (tenants().length > 0) {
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="tenants"
+        (pageChange)="goToPage($event)"
+      />
+    }
   </div>
 
   <!-- Create Tenant Modal -->

@@ -26,6 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,8 +46,10 @@ public class ClientManagementServiceImpl implements ClientManagementService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public List<ClientResponse> listClients(UUID appId) {
-        return clientRepository.findByAppId(appId).stream().map(this::mapToResponse).toList();
+    public PagedResponse<ClientResponse> listClients(UUID appId, Pageable pageable) {
+        Page<Client> page = clientRepository.findByAppId(appId, pageable);
+        List<ClientResponse> content = page.getContent().stream().map(this::mapToResponse).toList();
+        return PagedResponse.of(page, content);
     }
 
     @Transactional(readOnly = true)

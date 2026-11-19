@@ -58,7 +58,10 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Transactional(readOnly = true)
     public PagedResponse<UserListItem> listUsers(
             UUID appId, UUID tenantId, String query, Pageable pageable) {
-        Page<User> page = userRepository.findUsersByTenantWithSearch(tenantId, query, pageable);
+        Page<User> page =
+                (query == null || query.isBlank())
+                        ? userRepository.findByTenantId(tenantId, pageable)
+                        : userRepository.searchByTenantId(tenantId, likePattern(query), pageable);
 
         if (page.isEmpty()) {
             return PagedResponse.of(page, List.of());
@@ -331,5 +334,15 @@ public class UserManagementServiceImpl implements UserManagementService {
                     ErrorCode.NOT_FOUND, "User not found in specified application and tenant");
         }
         return user;
+    }
+
+    private static String likePattern(String query) {
+        String escaped =
+                query.trim()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 }

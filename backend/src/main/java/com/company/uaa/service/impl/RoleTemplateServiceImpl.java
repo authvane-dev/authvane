@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
 import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.RoleTemplateResponse;
 import com.company.uaa.dto.SetPermissionsRequest;
 import com.company.uaa.dto.UpdateRoleTemplateRequest;
@@ -25,6 +26,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,17 +46,19 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
     private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
-    public List<RoleTemplateResponse> listRoleTemplates(UUID appId, UUID managerId) {
+    public PagedResponse<RoleTemplateResponse> listRoleTemplates(
+            UUID appId, UUID managerId, Pageable pageable) {
         appAccessGuard.requireMember(appId, managerId);
 
-        // Query 1: Find all role templates for this app
-        List<RoleTemplate> templates = roleTemplateRepository.findByAppId(appId);
-        if (templates.isEmpty()) {
-            return Collections.emptyList();
+        // Query 1: Find role templates page for this app
+        Page<RoleTemplate> page = roleTemplateRepository.findByAppId(appId, pageable);
+        if (page.isEmpty()) {
+            return PagedResponse.of(page, Collections.emptyList());
         }
 
-        // Query 2: Find all role template permissions for all template IDs in a single query
-        List<UUID> templateIds = templates.stream().map(RoleTemplate::getId).toList();
+        // Query 2: Find all role template permissions for all template IDs in page in a single
+        // query
+        List<UUID> templateIds = page.getContent().stream().map(RoleTemplate::getId).toList();
         List<RoleTemplatePermission> rtpList =
                 roleTemplatePermissionRepository.findByIdRoleTemplateIdIn(templateIds);
 
@@ -66,24 +71,27 @@ public class RoleTemplateServiceImpl implements RoleTemplateService {
                                                 rtp -> rtp.getId().getPermissionId(),
                                                 Collectors.toList())));
 
-        return templates.stream()
-                .map(
-                        t -> {
-                            List<UUID> perms =
-                                    permissionsByTemplate.getOrDefault(
-                                            t.getId(), Collections.emptyList());
-                            return RoleTemplateResponse.builder()
-                                    .id(t.getId())
-                                    .appId(appId)
-                                    .name(t.getName())
-                                    .description(t.getDescription())
-                                    .permissionIds(perms)
-                                    .permissionCount(perms.size())
-                                    .createdAt(t.getCreatedAt())
-                                    .updatedAt(t.getUpdatedAt())
-                                    .build();
-                        })
-                .toList();
+        List<RoleTemplateResponse> content =
+                page.getContent().stream()
+                        .map(
+                                t -> {
+                                    List<UUID> perms =
+                                            permissionsByTemplate.getOrDefault(
+                                                    t.getId(), Collections.emptyList());
+                                    return RoleTemplateResponse.builder()
+                                            .id(t.getId())
+                                            .appId(appId)
+                                            .name(t.getName())
+                                            .description(t.getDescription())
+                                            .permissionIds(perms)
+                                            .permissionCount(perms.size())
+                                            .createdAt(t.getCreatedAt())
+                                            .updatedAt(t.getUpdatedAt())
+                                            .build();
+                                })
+                        .toList();
+
+        return PagedResponse.of(page, content);
     }
 
     @Transactional(readOnly = true)

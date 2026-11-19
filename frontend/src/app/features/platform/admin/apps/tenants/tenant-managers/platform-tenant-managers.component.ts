@@ -18,6 +18,7 @@ import {
   TableHeadComponent,
   TableCellComponent,
   FormFieldComponent,
+  PaginationComponent,
   statusBadgeVariant,
 } from '../../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -44,6 +45,7 @@ import { TenantManagerResponse } from '../../../../../../core/api/model/models';
     TableCellComponent,
     FormFieldComponent,
     ConfirmDialogComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-tenant-managers.component.html',
 })
@@ -55,6 +57,11 @@ export class PlatformTenantManagersComponent {
   private fb = inject(FormBuilder);
 
   managers = signal<TenantManagerResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -82,20 +89,33 @@ export class PlatformTenantManagersComponent {
     });
   }
 
-  loadManagers(appId: string, tenantId: string): void {
+  loadManagers(appId?: string, tenantId?: string): void {
+    const aid = appId || this.store.appId();
+    const tid = tenantId || this.store.tenantId();
+    if (!aid || !tid) return;
+
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.tenantService.listTenantManagers(appId, tenantId).subscribe({
-      next: (data) => {
-        this.managers.set(data || []);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.errorMessage.set(problemMessage(err, 'Failed to load tenant managers.'));
-        this.loading.set(false);
-      },
-    });
+    this.tenantService
+      .listTenantManagers(aid, tid, { page: this.page(), size: this.pageSize })
+      .subscribe({
+        next: (data) => {
+          this.managers.set(data.content || []);
+          this.totalElements.set(data.totalElements || 0);
+          this.totalPages.set(data.totalPages || 0);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.errorMessage.set(problemMessage(err, 'Failed to load tenant managers.'));
+          this.loading.set(false);
+        },
+      });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadManagers();
   }
 
   openInviteModal(): void {

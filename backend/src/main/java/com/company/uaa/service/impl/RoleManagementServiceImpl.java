@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
 import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.PermissionResponse;
 import com.company.uaa.dto.RoleResponse;
 import com.company.uaa.dto.UpdateRoleRequest;
@@ -33,6 +34,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,13 +54,13 @@ public class RoleManagementServiceImpl implements RoleManagementService {
     private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
-    public List<RoleResponse> listRoles(UUID appId, UUID tenantId) {
-        List<Role> roles = roleRepository.findByTenantId(tenantId);
-        if (roles.isEmpty()) {
-            return List.of();
+    public PagedResponse<RoleResponse> listRoles(UUID appId, UUID tenantId, Pageable pageable) {
+        Page<Role> page = roleRepository.findByTenantId(tenantId, pageable);
+        if (page.isEmpty()) {
+            return PagedResponse.of(page, List.of());
         }
 
-        List<UUID> roleIds = roles.stream().map(Role::getId).toList();
+        List<UUID> roleIds = page.getContent().stream().map(Role::getId).toList();
 
         Map<UUID, Long> permCounts = new HashMap<>();
         List<Object[]> permCountRows = rolePermissionRepository.countPermissionsByRoleIds(roleIds);
@@ -71,15 +74,18 @@ public class RoleManagementServiceImpl implements RoleManagementService {
             userCounts.put((UUID) row[0], ((Number) row[1]).longValue());
         }
 
-        return roles.stream()
-                .map(
-                        role ->
-                                toRoleResponse(
-                                        role,
-                                        null,
-                                        permCounts.getOrDefault(role.getId(), 0L),
-                                        userCounts.getOrDefault(role.getId(), 0L)))
-                .toList();
+        List<RoleResponse> content =
+                page.getContent().stream()
+                        .map(
+                                role ->
+                                        toRoleResponse(
+                                                role,
+                                                null,
+                                                permCounts.getOrDefault(role.getId(), 0L),
+                                                userCounts.getOrDefault(role.getId(), 0L)))
+                        .toList();
+
+        return PagedResponse.of(page, content);
     }
 
     @Transactional(readOnly = true)

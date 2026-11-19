@@ -19,6 +19,7 @@ import {
   TableHeadComponent,
   TableCellComponent,
   FormFieldComponent,
+  PaginationComponent,
 } from '../../../../../shared/ui';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ManagerResponse } from '../../../../../core/api/model/models';
@@ -41,6 +42,7 @@ import { ManagerResponse } from '../../../../../core/api/model/models';
     TableCellComponent,
     FormFieldComponent,
     ConfirmDialogComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-app-managers.component.html',
 })
@@ -53,6 +55,11 @@ export class PlatformAppManagersComponent {
   protected readonly statusBadgeVariant = statusBadgeVariant;
 
   managers = signal<ManagerResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -98,9 +105,11 @@ export class PlatformAppManagersComponent {
 
     this.loading.set(true);
     this.error.set(null);
-    this.appService.listManagers(id).subscribe({
-      next: (list) => {
-        this.managers.set(list);
+    this.appService.listManagers(id, { page: this.page(), size: this.pageSize }).subscribe({
+      next: (res) => {
+        this.managers.set(res.content || []);
+        this.totalElements.set(res.totalElements || 0);
+        this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: (err) => {
@@ -108,6 +117,11 @@ export class PlatformAppManagersComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadManagers();
   }
 
   openInviteModal(): void {

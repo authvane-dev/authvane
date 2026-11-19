@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -19,6 +21,8 @@ public interface PermissionRepository
     List<Permission> findByAppId(UUID appId);
 
     List<Permission> findByAppIdAndStatus(UUID appId, PermissionStatus status);
+
+    Page<Permission> findByAppIdAndStatus(UUID appId, PermissionStatus status, Pageable pageable);
 
     List<Permission> findByAppIdAndNameIn(UUID appId, Collection<String> names);
 
