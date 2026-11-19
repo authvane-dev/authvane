@@ -1,15 +1,18 @@
 package com.company.uaa.controller;
 
 import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.TenantManagerResponse;
 import com.company.uaa.service.TenantManagerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,14 +34,20 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("isAuthenticated()")
 public class TenantManagerController {
 
+    private static final Sort TENANT_MANAGERS_SORT = Sort.by("createdAt").descending();
+
     private final TenantManagerService tenantManagerService;
 
     @Access(AccessRule.TENANT_APP_MANAGER)
     @GetMapping
     @Operation(summary = "List tenant managers for a tenant", operationId = "listTenantManagers")
-    public ResponseEntity<List<TenantManagerResponse>> listTenantManagers(
-            @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        return ResponseEntity.ok(tenantManagerService.listTenantManagers(appId, tenantId));
+    public ResponseEntity<PagedResponse<TenantManagerResponse>> listTenantManagers(
+            @PathVariable UUID appId,
+            @PathVariable UUID tenantId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, TENANT_MANAGERS_SORT);
+        return ResponseEntity.ok(
+                tenantManagerService.listTenantManagers(appId, tenantId, validatedPageable));
     }
 
     @Access(AccessRule.TENANT_APP_MANAGER)

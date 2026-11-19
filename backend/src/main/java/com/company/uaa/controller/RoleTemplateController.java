@@ -1,6 +1,7 @@
 package com.company.uaa.controller;
 
 import com.company.uaa.dto.CreateRoleTemplateRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.RoleTemplateResponse;
 import com.company.uaa.dto.SetPermissionsRequest;
 import com.company.uaa.dto.UpdateRoleTemplateRequest;
@@ -9,9 +10,11 @@ import com.company.uaa.service.RoleTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,16 +27,20 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for managing application role templates and assigned permissions")
 public class RoleTemplateController {
 
+    private static final Sort ROLE_TEMPLATES_SORT = Sort.by("name").ascending();
+
     private final RoleTemplateService roleTemplateService;
     private final AppAccessGuardService appAccessGuard;
 
     @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List all role templates with permission IDs for an application")
-    public ResponseEntity<List<RoleTemplateResponse>> listRoleTemplates(@PathVariable UUID appId) {
+    public ResponseEntity<PagedResponse<RoleTemplateResponse>> listRoleTemplates(
+            @PathVariable UUID appId, @PageableDefault(size = 20) Pageable pageable) {
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
-        List<RoleTemplateResponse> templates =
-                roleTemplateService.listRoleTemplates(appId, managerId);
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, ROLE_TEMPLATES_SORT);
+        PagedResponse<RoleTemplateResponse> templates =
+                roleTemplateService.listRoleTemplates(appId, managerId, validatedPageable);
         return ResponseEntity.ok(templates);
     }
 

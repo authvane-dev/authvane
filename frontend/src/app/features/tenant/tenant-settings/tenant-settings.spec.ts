@@ -23,7 +23,7 @@ describe('TenantSettingsComponent', () => {
   };
 
   let mockRoleService: {
-    listRoles: ReturnType<typeof vi.fn>;
+    listAllRoles: ReturnType<typeof vi.fn>;
   };
 
   let mockMeService: {
@@ -75,7 +75,7 @@ describe('TenantSettingsComponent', () => {
     };
 
     mockRoleService = {
-      listRoles: vi.fn().mockReturnValue(of(mockRoles)),
+      listAllRoles: vi.fn().mockReturnValue(of(mockRoles)),
     };
 
     mockMeService = {
@@ -107,7 +107,7 @@ describe('TenantSettingsComponent', () => {
           useValue: {
             getTenant: mockTenantService.getTenant,
             updateSettings: mockTenantService.updateTenantSettings,
-            listRoles: mockRoleService.listRoles,
+            listAllRoles: mockRoleService.listAllRoles,
             getMe: mockMeService.me,
           },
         },
@@ -123,7 +123,7 @@ describe('TenantSettingsComponent', () => {
 
   it('should initialize and load tenant settings and selectable roles excluding TENANT_MANAGER', () => {
     expect(mockTenantService.getTenant).toHaveBeenCalledWith('app-456', 'tenant-123');
-    expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-456', 'tenant-123');
+    expect(mockRoleService.listAllRoles).toHaveBeenCalledWith('app-456', 'tenant-123');
 
     expect(component.tenant()?.name).toBe('Acme Corp');
     expect(component.form.get('selfRegistrationEnabled')?.value).toBe(true);

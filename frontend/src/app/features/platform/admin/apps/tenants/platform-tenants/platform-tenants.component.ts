@@ -20,6 +20,7 @@ import {
   TableHeadComponent,
   TableCellComponent,
   FormFieldComponent,
+  PaginationComponent,
   ToastService,
   statusBadgeVariant,
 } from '../../../../../../shared/ui';
@@ -43,6 +44,7 @@ import {
     TableHeadComponent,
     TableCellComponent,
     FormFieldComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-tenants.component.html',
 })
@@ -108,18 +110,9 @@ export class PlatformTenantsComponent {
     this.loadTenants();
   }
 
-  previousPage(): void {
-    if (this.page() > 0) {
-      this.page.set(this.page() - 1);
-      this.loadTenants();
-    }
-  }
-
-  nextPage(): void {
-    if (this.page() < this.totalPages() - 1) {
-      this.page.set(this.page() + 1);
-      this.loadTenants();
-    }
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadTenants();
   }
 
   openCreateModal(): void {

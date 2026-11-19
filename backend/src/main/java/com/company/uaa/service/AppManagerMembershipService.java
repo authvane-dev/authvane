@@ -1,11 +1,12 @@
 package com.company.uaa.service;
 
 import com.company.uaa.dto.ManagerResponse;
-import java.util.List;
+import com.company.uaa.dto.PagedResponse;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface AppManagerMembershipService {
-    public List<ManagerResponse> listManagers(UUID appId);
+    public PagedResponse<ManagerResponse> listManagers(UUID appId, Pageable pageable);
 
     public void removeManager(UUID appId, UUID callerManagerId, UUID targetManagerId);
 }

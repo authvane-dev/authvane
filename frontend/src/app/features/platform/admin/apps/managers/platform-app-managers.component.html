@@ -103,6 +103,16 @@
           }
         </tbody>
       </table>
+
+      @if (managers().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="managers"
+          (pageChange)="goToPage($event)"
+        />
+      }
     </div>
   </div>
 </div>

@@ -7,9 +7,11 @@ import com.company.uaa.service.ClientManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,14 +24,19 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for managing confidential and public clients of an application")
 public class ClientController {
 
+    private static final Sort CLIENTS_SORT = Sort.by("createdAt").ascending();
+
     private final AppAccessGuardService appAccessGuard;
     private final ClientManagementService clientManagementService;
 
     @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List all clients of an application")
-    public ResponseEntity<List<ClientResponse>> listClients(@PathVariable("appId") UUID appId) {
-        List<ClientResponse> clients = clientManagementService.listClients(appId);
+    public ResponseEntity<PagedResponse<ClientResponse>> listClients(
+            @PathVariable("appId") UUID appId, @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, CLIENTS_SORT);
+        PagedResponse<ClientResponse> clients =
+                clientManagementService.listClients(appId, validatedPageable);
         return ResponseEntity.ok(clients);
     }
 

@@ -7,6 +7,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -42,6 +44,25 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
     """)
     List<UserRole> findByTenantIdAndRoleName(
             @Param("tenantId") UUID tenantId, @Param("roleName") String roleName);
+
+    @Query(
+            value =
+                    """
+        SELECT ur FROM UserRole ur
+        JOIN FETCH ur.user u
+        JOIN ur.role r
+        WHERE ur.tenant.id = :tenantId AND r.name = :roleName
+    """,
+            countQuery =
+                    """
+        SELECT COUNT(ur) FROM UserRole ur
+        JOIN ur.role r
+        WHERE ur.tenant.id = :tenantId AND r.name = :roleName
+    """)
+    Page<UserRole> findByTenantIdAndRoleName(
+            @Param("tenantId") UUID tenantId,
+            @Param("roleName") String roleName,
+            Pageable pageable);
 
     @Query(
             """

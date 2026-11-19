@@ -15,6 +15,7 @@ import com.company.uaa.dto.CreateRoleRequest;
 import com.company.uaa.dto.CreateRoleTemplateRequest;
 import com.company.uaa.dto.CreateTenantRequest;
 import com.company.uaa.dto.InviteTenantManagerRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.PermissionResponse;
 import com.company.uaa.dto.PermissionSyncItem;
 import com.company.uaa.dto.PermissionSyncRequest;
@@ -155,7 +156,8 @@ class SetupFlowEndToEndTest {
                                                 "Bearer " + managerToken))
                         .andExpect(status().isOk())
                         .andReturn();
-        JsonNode appsList = objectMapper.readTree(appsRes.getResponse().getContentAsString());
+        JsonNode appsList =
+                objectMapper.readTree(appsRes.getResponse().getContentAsString()).get("content");
         assertThat(appsList.isArray()).isTrue();
         UUID appId = UUID.fromString(appsList.get(0).get("id").asText());
 
@@ -249,17 +251,17 @@ class SetupFlowEndToEndTest {
                         .andExpect(status().isOk())
                         .andReturn();
 
-        List<PermissionResponse> perms =
+        PagedResponse<PermissionResponse> perms =
                 objectMapper.readValue(
                         permsRes.getResponse().getContentAsString(),
-                        new TypeReference<List<PermissionResponse>>() {});
+                        new TypeReference<PagedResponse<PermissionResponse>>() {});
         PermissionResponse docReadPerm =
-                perms.stream()
+                perms.getContent().stream()
                         .filter(p -> p.getName().equals("documents:read"))
                         .findFirst()
                         .orElseThrow();
         PermissionResponse docWritePerm =
-                perms.stream()
+                perms.getContent().stream()
                         .filter(p -> p.getName().equals("documents:write"))
                         .findFirst()
                         .orElseThrow();
@@ -333,11 +335,11 @@ class SetupFlowEndToEndTest {
                         .andExpect(status().isOk())
                         .andReturn();
 
-        List<RoleResponse> tenantRoles =
+        PagedResponse<RoleResponse> tenantRoles =
                 objectMapper.readValue(
                         rolesRes.getResponse().getContentAsString(),
-                        new TypeReference<List<RoleResponse>>() {});
-        assertThat(tenantRoles.stream().anyMatch(r -> r.getName().equals("EDITOR"))).isTrue();
+                        new TypeReference<PagedResponse<RoleResponse>>() {});
+        assertThat(tenantRoles.getContent().stream().anyMatch(r -> r.getName().equals("EDITOR"))).isTrue();
 
         // =========================================================================
         // Step 6: App Manager invites Tenant Manager; TM accepts & logs in with console client

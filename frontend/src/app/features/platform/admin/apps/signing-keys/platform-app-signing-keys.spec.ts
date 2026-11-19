@@ -42,7 +42,17 @@ describe('PlatformAppSigningKeysComponent', () => {
 
   beforeEach(async () => {
     mockAppService = {
-      listSigningKeys: vi.fn().mockReturnValue(of(mockKeys)),
+      listSigningKeys: vi.fn().mockReturnValue(
+        of({
+          content: mockKeys,
+          page: 0,
+          size: 20,
+          totalElements: 2,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       rotateSigningKey: vi.fn(),
     };
 
@@ -74,7 +84,7 @@ describe('PlatformAppSigningKeysComponent', () => {
 
   it('should load and render signing keys', () => {
     expect(component).toBeTruthy();
-    expect(mockAppService.listSigningKeys).toHaveBeenCalledWith('app-1');
+    expect(mockAppService.listSigningKeys).toHaveBeenCalledWith('app-1', { page: 0, size: 20 });
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('key-2026-01');
     expect(compiled.textContent).toContain('key-2025-12');

@@ -35,7 +35,17 @@ describe('PlatformTenantManagersComponent', () => {
 
   beforeEach(async () => {
     mockTenantService = {
-      listTenantManagers: vi.fn().mockReturnValue(of(mockManagers)),
+      listTenantManagers: vi.fn().mockReturnValue(
+        of({
+          content: mockManagers,
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       assignOrInviteTenantManager: vi.fn(),
       revokeTenantManager: vi.fn(),
     };

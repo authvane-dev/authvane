@@ -21,6 +21,7 @@ import {
   TableHeadComponent,
   TableCellComponent,
   FormFieldComponent,
+  PaginationComponent,
 } from '../../../../../shared/ui';
 
 @Component({
@@ -41,6 +42,7 @@ import {
     TableHeadComponent,
     TableCellComponent,
     FormFieldComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-audit-events-list.component.html',
 })

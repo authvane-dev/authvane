@@ -1,6 +1,7 @@
 package com.company.uaa.controller;
 
 import com.company.uaa.dto.CreateRoleRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.RoleResponse;
 import com.company.uaa.dto.UpdateRoleRequest;
 import com.company.uaa.service.RoleManagementService;
@@ -8,9 +9,11 @@ import com.company.uaa.service.RolePermissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,15 +24,21 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Role Management", description = "Endpoints for managing tenant roles and permissions")
 public class RoleController {
 
+    private static final Sort ROLES_SORT = Sort.by("name").ascending();
+
     private final RoleManagementService roleManagementService;
     private final RolePermissionService rolePermissionService;
 
     @Access(AccessRule.TENANT_ACCESS)
     @GetMapping
     @Operation(summary = "List tenant roles with permission and user counts")
-    public ResponseEntity<List<RoleResponse>> listRoles(
-            @PathVariable UUID appId, @PathVariable UUID tenantId) {
-        List<RoleResponse> roles = roleManagementService.listRoles(appId, tenantId);
+    public ResponseEntity<PagedResponse<RoleResponse>> listRoles(
+            @PathVariable UUID appId,
+            @PathVariable UUID tenantId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, ROLES_SORT);
+        PagedResponse<RoleResponse> roles =
+                roleManagementService.listRoles(appId, tenantId, validatedPageable);
         return ResponseEntity.ok(roles);
     }
 

@@ -139,7 +139,7 @@ class PlatformInvitationAcceptTest {
                         get("/api/v1/apps")
                                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + app.getId() + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.content[?(@.id == '" + app.getId() + "')]").isNotEmpty());
     }
 
     @Test

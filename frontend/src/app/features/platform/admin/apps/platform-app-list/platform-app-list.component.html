@@ -65,6 +65,16 @@
           }
         </tbody>
       </table>
+
+      @if (apps().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="apps"
+          (pageChange)="goToPage($event)"
+        />
+      }
     }
   </div>
 

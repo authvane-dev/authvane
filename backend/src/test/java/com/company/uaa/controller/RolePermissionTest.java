@@ -262,8 +262,8 @@ class RolePermissionTest {
                         get("/api/v1/apps/{appId}/permissions", app.getId())
                                 .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].name").value("documents:edit"));
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("documents:edit"));
 
         // TM tries to create permission -> 403
         CreatePermissionRequest createReq =

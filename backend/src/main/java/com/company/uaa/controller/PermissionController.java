@@ -2,6 +2,7 @@ package com.company.uaa.controller;
 
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.PermissionResponse;
 import com.company.uaa.dto.UpdatePermissionRequest;
 import com.company.uaa.model.PermissionSource;
@@ -11,9 +12,11 @@ import com.company.uaa.service.PermissionManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -28,24 +31,30 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for viewing and managing application permissions")
 public class PermissionController {
 
+    private static final Sort PERMISSIONS_SORT =
+            Sort.by("groupName").ascending().and(Sort.by("name").ascending());
+
     private final PermissionManagementService permissionManagementService;
     private final AppAccessGuardService appAccessGuard;
 
     @Access(AccessRule.APP_MEMBER_OR_TENANT_MANAGER)
     @GetMapping
     @Operation(summary = "List application permission catalog with optional filtering")
-    public ResponseEntity<List<PermissionResponse>> listPermissions(
+    public ResponseEntity<PagedResponse<PermissionResponse>> listPermissions(
             @PathVariable UUID appId,
             @RequestParam(required = false) String group,
             @RequestParam(required = false) PermissionStatus status,
-            @RequestParam(required = false) PermissionSource source) {
+            @RequestParam(required = false) PermissionSource source,
+            @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, PERMISSIONS_SORT);
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AppManagerPrincipal amp) {
             return ResponseEntity.ok(
                     permissionManagementService.listPermissions(
-                            appId, amp.appManagerId(), group, status, source));
+                            appId, amp.appManagerId(), group, status, source, validatedPageable));
         }
-        return ResponseEntity.ok(permissionManagementService.listActivePermissions(appId));
+        return ResponseEntity.ok(
+                permissionManagementService.listActivePermissions(appId, validatedPageable));
     }
 
     @Access(AccessRule.APP_MEMBER)

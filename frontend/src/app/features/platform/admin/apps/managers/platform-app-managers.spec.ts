@@ -44,7 +44,17 @@ describe('PlatformAppManagersComponent', () => {
 
   beforeEach(async () => {
     appService = {
-      listManagers: vi.fn().mockReturnValue(of(mockManagers)),
+      listManagers: vi.fn().mockReturnValue(
+        of({
+          content: mockManagers,
+          page: 0,
+          size: 20,
+          totalElements: 2,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       inviteManager: vi.fn().mockReturnValue(of({})),
       removeManager: vi.fn().mockReturnValue(of(void 0)),
       transferOwnership: vi.fn().mockReturnValue(of(void 0)),

@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.*;
 @SecurityRequirement(name = "bearerAuth")
 public class TenantController {
 
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("name", "slug", "createdAt");
+
     private final TenantManagementService tenantManagementService;
     private final AppAccessGuardService appAccessGuard;
 
@@ -40,8 +43,9 @@ public class TenantController {
             @RequestParam(required = false) String query,
             @PageableDefault(size = 20) Pageable pageable) {
         UUID managerId = appAccessGuard.getCurrentAppManagerPrincipal().appManagerId();
+        Pageable validatedPageable = PageRequests.allowedSort(pageable, ALLOWED_SORT_PROPERTIES);
         return ResponseEntity.ok(
-                tenantManagementService.listTenants(appId, managerId, query, pageable));
+                tenantManagementService.listTenants(appId, managerId, query, validatedPageable));
     }
 
     @Access(AccessRule.APP_MEMBER)

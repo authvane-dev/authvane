@@ -3,14 +3,17 @@ package com.company.uaa.controller;
 import com.company.uaa.dto.AppResponse;
 import com.company.uaa.dto.AppSummaryResponse;
 import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.UpdateAppRequest;
 import com.company.uaa.service.AppManagementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,13 +26,17 @@ import org.springframework.web.bind.annotation.*;
         description = "Endpoints for managing Apps by authenticated App Managers")
 public class AppController {
 
+    private static final Sort APPS_SORT = Sort.by("app.name").ascending();
+
     private final AppManagementService appManagementService;
 
     @Access(AccessRule.APP_MANAGER)
     @GetMapping
     @Operation(summary = "List apps for currently authenticated App Manager")
-    public ResponseEntity<List<AppSummaryResponse>> listApps() {
-        return ResponseEntity.ok(appManagementService.listAppsForCurrentManager());
+    public ResponseEntity<PagedResponse<AppSummaryResponse>> listApps(
+            @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, APPS_SORT);
+        return ResponseEntity.ok(appManagementService.listAppsForCurrentManager(validatedPageable));
     }
 
     @Access(AccessRule.APP_MANAGER)

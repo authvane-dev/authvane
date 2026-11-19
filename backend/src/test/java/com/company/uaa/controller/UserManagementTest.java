@@ -578,4 +578,118 @@ class UserManagementTest {
         User reloaded = userRepository.findById(secondTm.getId()).orElseThrow();
         assertThat(reloaded.getStatus()).isEqualTo(UserStatus.ACTIVE);
     }
+
+    @Test
+    @DisplayName("04.2: Wildcard characters % and _ are escaped in query")
+    void testWildcardCharactersEscapedInQuery() throws Exception {
+        userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email("pct-" + UUID.randomUUID() + "@example.com")
+                        .firstName("50%_off")
+                        .lastName("User")
+                        .passwordHash(passwordService.hash("Password123!"))
+                        .status(UserStatus.ACTIVE)
+                        .emailVerifiedAt(Instant.now())
+                        .build());
+
+        userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email("ff-" + UUID.randomUUID() + "@example.com")
+                        .firstName("5000ff")
+                        .lastName("User")
+                        .passwordHash(passwordService.hash("Password123!"))
+                        .status(UserStatus.ACTIVE)
+                        .emailVerifiedAt(Instant.now())
+                        .build());
+
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("query", "%")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].firstName").value("50%_off"));
+
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("query", "_")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].firstName").value("50%_off"));
+    }
+
+    @Test
+    @DisplayName("04.2: Case-insensitive search finds user")
+    void testCaseInsensitiveSearch() throws Exception {
+        userRepository.save(
+                User.builder()
+                        .app(app)
+                        .tenant(tenant)
+                        .email("kaan@test.local")
+                        .firstName("Kaan")
+                        .lastName("User")
+                        .passwordHash(passwordService.hash("Password123!"))
+                        .status(UserStatus.ACTIVE)
+                        .emailVerifiedAt(Instant.now())
+                        .build());
+
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("query", "KAAN")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].email").value("kaan@test.local"));
+    }
+
+    @Test
+    @DisplayName("04.4: sort=passwordHash,asc fails with 400 validation_failed")
+    void testInvalidSortFailsWithValidationFailed() throws Exception {
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("sort", "passwordHash,asc")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"));
+    }
+
+    @Test
+    @DisplayName("04.4: sort=email,asc succeeds and sorts by email")
+    void testValidSortSucceeds() throws Exception {
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/users",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("sort", "email,asc")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("04.4: sort=status,asc on tenants returns 400 validation_failed")
+    void testTenantInvalidSortFails() throws Exception {
+        mockMvc.perform(
+                        get("/api/v1/apps/{appId}/tenants", app.getId())
+                                .param("sort", "status,asc")
+                                .header(HttpHeaders.AUTHORIZATION, appManagerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"));
+    }
 }

@@ -95,7 +95,7 @@ class AppManagerMembershipTest {
                         get("/api/v1/apps/{appId}/managers", app.getId())
                                 .header(HttpHeaders.AUTHORIZATION, ownerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$.content", hasSize(2)));
 
         // Owner removes the member
         mockMvc.perform(

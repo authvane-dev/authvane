@@ -48,7 +48,17 @@ describe('PlatformAppPermissionsComponent', () => {
 
   beforeEach(async () => {
     mockAppService = {
-      listPermissions: vi.fn().mockReturnValue(of(mockPermissions)),
+      listPermissions: vi.fn().mockReturnValue(
+        of({
+          content: mockPermissions,
+          page: 0,
+          size: 20,
+          totalElements: 3,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       createPermission: vi.fn(),
       updatePermission: vi.fn(),
       deletePermission: vi.fn(),
@@ -80,7 +90,7 @@ describe('PlatformAppPermissionsComponent', () => {
 
   it('should load and display permissions grouped by groupName', () => {
     expect(component).toBeTruthy();
-    expect(mockAppService.listPermissions).toHaveBeenCalledWith('app-1');
+    expect(mockAppService.listPermissions).toHaveBeenCalledWith('app-1', { page: 0, size: 20 });
     expect(component.filteredGroups().length).toBe(2);
   });
 

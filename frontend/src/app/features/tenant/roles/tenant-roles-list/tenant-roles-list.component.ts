@@ -16,6 +16,7 @@ import {
   TableCellComponent,
   BadgeDirective,
   DialogComponent,
+  PaginationComponent,
   ToastService,
 } from '../../../../shared/ui';
 
@@ -35,6 +36,7 @@ import {
     TableHeadComponent,
     TableCellComponent,
     BadgeDirective,
+    PaginationComponent,
   ],
   templateUrl: './tenant-roles-list.component.html',
 })
@@ -49,6 +51,11 @@ export class TenantRolesListComponent implements OnInit {
   resolvedTenantId = signal<string>('');
 
   roles = signal<RoleResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   catalogPermissions = signal<PermissionResponse[]>([]);
 
   loading = signal<boolean>(true);
@@ -92,16 +99,28 @@ export class TenantRolesListComponent implements OnInit {
     if (!this.resolvedAppId() || !this.resolvedTenantId()) return;
 
     this.loading.set(true);
-    this.tenantRoleService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
-      next: (data) => {
-        this.roles.set(data);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.errorMessage.set(problemMessage(err, 'Failed to load roles.'));
-      },
-    });
+    this.tenantRoleService
+      .listRoles(this.resolvedAppId(), this.resolvedTenantId(), {
+        page: this.page(),
+        size: this.pageSize,
+      })
+      .subscribe({
+        next: (res) => {
+          this.roles.set(res.content || []);
+          this.totalElements.set(res.totalElements || 0);
+          this.totalPages.set(res.totalPages || 0);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.errorMessage.set(problemMessage(err, 'Failed to load roles.'));
+        },
+      });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadRoles();
   }
 
   openCreateModal(): void {
@@ -137,7 +156,7 @@ export class TenantRolesListComponent implements OnInit {
           this.selectedPermissionIds.set(currentIds);
 
           // Fetch application catalog permissions
-          this.tenantRoleService.listAppPermissions(this.resolvedAppId()).subscribe({
+          this.tenantRoleService.listAllAppPermissions(this.resolvedAppId()).subscribe({
             next: (perms) => {
               // Only active permissions
               this.catalogPermissions.set(perms.filter((p) => p.status === 'ACTIVE'));

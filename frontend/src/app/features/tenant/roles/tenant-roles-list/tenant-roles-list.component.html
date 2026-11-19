@@ -94,6 +94,16 @@
           }
         </tbody>
       </table>
+
+      @if (roles().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="roles"
+          (pageChange)="goToPage($event)"
+        />
+      }
     </div>
   }
 

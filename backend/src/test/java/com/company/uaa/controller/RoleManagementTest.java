@@ -270,4 +270,68 @@ class RoleManagementTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("conflict"));
     }
+
+    @Test
+    @DisplayName("Paging 25 roles with size=10&page=2 returns 5 roles and last=true")
+    void testRolesPagination25Roles() throws Exception {
+        // tenant already has 2 default roles (USER, TENANT_MANAGER created during provisioning)
+        // Let's add roles until we have 25 total roles for this tenant
+        long existingCount =
+                roleRepository
+                        .findByTenantId(
+                                tenant.getId(), org.springframework.data.domain.Pageable.unpaged())
+                        .getTotalElements();
+        for (int i = (int) existingCount; i < 25; i++) {
+            roleRepository.save(
+                    Role.builder()
+                            .app(app)
+                            .tenant(tenant)
+                            .name("EXTRA_ROLE_" + String.format("%02d", i))
+                            .description("Extra test role")
+                            .builtIn(false)
+                            .build());
+        }
+
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/roles",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("page", "2")
+                                .param("size", "10")
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(5))
+                .andExpect(jsonPath("$.totalElements").value(25))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.last").value(true));
+    }
+
+    @Test
+    @DisplayName("Roles list with sort parameter returns 400 validation_failed")
+    void testRolesListWithSortRejected() throws Exception {
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/roles",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("sort", "name,desc")
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation_failed"));
+    }
+
+    @Test
+    @DisplayName("Roles list with size=500 is capped at 100")
+    void testRolesListSizeCappedAt100() throws Exception {
+        mockMvc.perform(
+                        get(
+                                        "/api/v1/apps/{appId}/tenants/{tenantId}/roles",
+                                        app.getId(),
+                                        tenant.getId())
+                                .param("size", "500")
+                                .header(HttpHeaders.AUTHORIZATION, tenantManagerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+    }
 }

@@ -3,6 +3,7 @@ package com.company.uaa.service.impl;
 import com.company.uaa.controller.ApiException;
 import com.company.uaa.controller.ErrorCode;
 import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.PermissionResponse;
 import com.company.uaa.dto.UpdatePermissionRequest;
 import com.company.uaa.mapper.PermissionMapper;
@@ -26,7 +27,8 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,12 +47,13 @@ public class PermissionManagementServiceImpl implements PermissionManagementServ
     private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
-    public List<PermissionResponse> listPermissions(
+    public PagedResponse<PermissionResponse> listPermissions(
             UUID appId,
             UUID managerId,
             String group,
             PermissionStatus status,
-            PermissionSource source) {
+            PermissionSource source,
+            Pageable pageable) {
 
         appAccessGuard.requireMember(appId, managerId);
 
@@ -72,26 +75,19 @@ public class PermissionManagementServiceImpl implements PermissionManagementServ
                     return cb.and(predicates.toArray(new Predicate[0]));
                 };
 
-        return permissionRepository
-                .findAll(spec, Sort.by("groupName").ascending().and(Sort.by("name").ascending()))
-                .stream()
-                .map(permissionMapper::toResponse)
-                .toList();
+        Page<Permission> page = permissionRepository.findAll(spec, pageable);
+        List<PermissionResponse> content =
+                page.getContent().stream().map(permissionMapper::toResponse).toList();
+        return PagedResponse.of(page, content);
     }
 
     @Transactional(readOnly = true)
-    public List<PermissionResponse> listActivePermissions(UUID appId) {
-        return permissionRepository.findByAppIdAndStatus(appId, PermissionStatus.ACTIVE).stream()
-                .sorted(
-                        (a, b) -> {
-                            String gA = a.getGroupName() != null ? a.getGroupName() : "";
-                            String gB = b.getGroupName() != null ? b.getGroupName() : "";
-                            int c = gA.compareToIgnoreCase(gB);
-                            if (c != 0) return c;
-                            return a.getName().compareToIgnoreCase(b.getName());
-                        })
-                .map(permissionMapper::toResponse)
-                .toList();
+    public PagedResponse<PermissionResponse> listActivePermissions(UUID appId, Pageable pageable) {
+        Page<Permission> page =
+                permissionRepository.findByAppIdAndStatus(appId, PermissionStatus.ACTIVE, pageable);
+        List<PermissionResponse> content =
+                page.getContent().stream().map(permissionMapper::toResponse).toList();
+        return PagedResponse.of(page, content);
     }
 
     @Transactional

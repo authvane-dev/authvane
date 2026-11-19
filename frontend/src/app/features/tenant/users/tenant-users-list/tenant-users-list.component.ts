@@ -19,6 +19,7 @@ import {
   TableCellComponent,
   BadgeDirective,
   DialogComponent,
+  PaginationComponent,
   ToastService,
   statusBadgeVariant,
 } from '../../../../shared/ui';
@@ -43,6 +44,7 @@ import {
     TableHeadComponent,
     TableCellComponent,
     BadgeDirective,
+    PaginationComponent,
   ],
   templateUrl: './tenant-users-list.component.html',
 })
@@ -112,7 +114,7 @@ export class TenantUsersListComponent implements OnInit {
   loadRoles(): void {
     if (!this.resolvedAppId() || !this.resolvedTenantId()) return;
 
-    this.tenantRoleService.listRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
+    this.tenantRoleService.listAllRoles(this.resolvedAppId(), this.resolvedTenantId()).subscribe({
       next: (roles) => {
         this.tenantRoles.set(roles);
         this.assignableRoles.set(roles.filter((r) => r.name !== 'TENANT_MANAGER'));

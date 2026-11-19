@@ -53,7 +53,10 @@ public class TenantManagementServiceImpl implements TenantManagementService {
             UUID appId, UUID managerId, String query, Pageable pageable) {
         appAccessGuard.requireMember(appId, managerId);
 
-        Page<Tenant> page = tenantRepository.searchTenants(appId, query, pageable);
+        Page<Tenant> page =
+                (query == null || query.isBlank())
+                        ? tenantRepository.findByAppId(appId, pageable)
+                        : tenantRepository.searchByAppId(appId, likePattern(query), pageable);
         if (page.isEmpty()) {
             return PagedResponse.<TenantSummaryResponse>builder()
                     .content(Collections.emptyList())
@@ -367,5 +370,15 @@ public class TenantManagementServiceImpl implements TenantManagementService {
                 .createdBy(tenant.getCreatedBy())
                 .updatedBy(tenant.getUpdatedBy())
                 .build();
+    }
+
+    private static String likePattern(String query) {
+        String escaped =
+                query.trim()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 }

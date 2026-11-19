@@ -1,22 +1,24 @@
 package com.company.uaa.service;
 
 import com.company.uaa.dto.CreatePermissionRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.PermissionResponse;
 import com.company.uaa.dto.UpdatePermissionRequest;
 import com.company.uaa.model.PermissionSource;
 import com.company.uaa.model.PermissionStatus;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface PermissionManagementService {
-    public List<PermissionResponse> listPermissions(
+    public PagedResponse<PermissionResponse> listPermissions(
             UUID appId,
             UUID managerId,
             String group,
             PermissionStatus status,
-            PermissionSource source);
+            PermissionSource source,
+            Pageable pageable);
 
-    public List<PermissionResponse> listActivePermissions(UUID appId);
+    public PagedResponse<PermissionResponse> listActivePermissions(UUID appId, Pageable pageable);
 
     public PermissionResponse createPermission(
             UUID appId, UUID managerId, CreatePermissionRequest request);

@@ -37,6 +37,11 @@ spring:
     port: ${SPRING_MAIL_PORT:1025}
     protocol: smtp
 
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
 management:
   server:
     port: ${UAA_MANAGEMENT_PORT:8090}

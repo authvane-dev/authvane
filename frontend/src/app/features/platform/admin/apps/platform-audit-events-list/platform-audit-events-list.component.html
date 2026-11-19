@@ -209,34 +209,14 @@
     </div>
 
     <!-- Pagination Controls -->
-    @if (totalPages() > 1) {
-      <div class="flex items-center justify-between px-4 py-3 border-t bg-card text-xs">
-        <span class="text-muted-foreground">
-          Page {{ currentPage() + 1 }} of {{ totalPages() }} ({{ totalElements() }} events)
-        </span>
-        <div class="flex items-center space-x-2">
-          <button
-            hlmBtn
-            variant="outline"
-            size="sm"
-            type="button"
-            (click)="goToPage(currentPage() - 1)"
-            [disabled]="currentPage() === 0"
-          >
-            Previous
-          </button>
-          <button
-            hlmBtn
-            variant="outline"
-            size="sm"
-            type="button"
-            (click)="goToPage(currentPage() + 1)"
-            [disabled]="currentPage() >= totalPages() - 1"
-          >
-            Next
-          </button>
-        </div>
-      </div>
+    @if (events().length > 0) {
+      <app-pagination
+        [page]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="events"
+        (pageChange)="goToPage($event)"
+      />
     }
   </div>
 </div>

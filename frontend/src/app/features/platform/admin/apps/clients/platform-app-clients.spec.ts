@@ -51,7 +51,17 @@ describe('PlatformAppClientsComponent', () => {
 
   beforeEach(async () => {
     mockAppService = {
-      listClients: vi.fn().mockReturnValue(of(mockClients)),
+      listClients: vi.fn().mockReturnValue(
+        of({
+          content: mockClients,
+          page: 0,
+          size: 20,
+          totalElements: 2,
+          totalPages: 1,
+          first: true,
+          last: true,
+        }),
+      ),
       createClient: vi.fn(),
       updateClient: vi.fn(),
       rotateClientSecret: vi.fn(),
@@ -86,7 +96,7 @@ describe('PlatformAppClientsComponent', () => {
 
   it('should create and load clients on init', () => {
     expect(component).toBeTruthy();
-    expect(mockAppService.listClients).toHaveBeenCalledWith('app-1');
+    expect(mockAppService.listClients).toHaveBeenCalledWith('app-1', { page: 0, size: 20 });
     expect(component.clients().length).toBe(2);
   });
 

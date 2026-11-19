@@ -12,6 +12,7 @@ import {
   TableRowComponent,
   TableHeadComponent,
   TableCellComponent,
+  PaginationComponent,
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -36,6 +37,7 @@ import { ClientSecretDialogComponent } from './client-secret-dialog.component';
     ConfirmDialogComponent,
     ClientFormDialogComponent,
     ClientSecretDialogComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-app-clients.component.html',
 })
@@ -46,6 +48,11 @@ export class PlatformAppClientsComponent {
   protected readonly statusBadgeVariant = statusBadgeVariant;
 
   clients = signal<ClientResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
@@ -75,12 +82,17 @@ export class PlatformAppClientsComponent {
     });
   }
 
-  loadClients(appId: string): void {
+  loadClients(appId?: string): void {
+    const aid = appId || this.store.app()?.id;
+    if (!aid) return;
+
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.appService.listClients(appId).subscribe({
-      next: (data) => {
-        this.clients.set(data);
+    this.appService.listClients(aid, { page: this.page(), size: this.pageSize }).subscribe({
+      next: (res) => {
+        this.clients.set(res.content || []);
+        this.totalElements.set(res.totalElements || 0);
+        this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: (err) => {
@@ -88,6 +100,11 @@ export class PlatformAppClientsComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadClients();
   }
 
   openCreateDialog(): void {

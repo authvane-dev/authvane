@@ -87,7 +87,7 @@ export class TenantSettingsComponent implements OnInit {
           defaultRoleId: t.defaultRoleId || '',
         });
 
-        this.tenantSettingsService.listRoles(this.appId(), this.tenantId()).subscribe({
+        this.tenantSettingsService.listAllRoles(this.appId(), this.tenantId()).subscribe({
           next: (roles) => {
             // Exclude TENANT_MANAGER role from default role choices
             this.assignableRoles.set(roles.filter((r) => r.name !== 'TENANT_MANAGER'));

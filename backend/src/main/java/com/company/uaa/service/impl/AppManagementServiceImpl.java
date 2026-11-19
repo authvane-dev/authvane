@@ -4,6 +4,7 @@ import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.AppResponse;
 import com.company.uaa.dto.AppSummaryResponse;
 import com.company.uaa.dto.CreateAppRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.UpdateAppRequest;
 import com.company.uaa.model.App;
 import com.company.uaa.model.AppMembership;
@@ -28,6 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,22 +50,26 @@ public class AppManagementServiceImpl implements AppManagementService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public List<AppSummaryResponse> listAppsForCurrentManager() {
+    public PagedResponse<AppSummaryResponse> listAppsForCurrentManager(Pageable pageable) {
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
-        List<AppMembership> memberships =
-                appMembershipRepository.findActiveWithAppByAppManagerId(principal.appManagerId());
+        Page<AppMembership> memberships =
+                appMembershipRepository.findActiveWithAppByAppManagerId(
+                        principal.appManagerId(), pageable);
 
-        return memberships.stream()
-                .map(
-                        m ->
-                                AppSummaryResponse.builder()
-                                        .id(m.getApp().getId())
-                                        .slug(m.getApp().getSlug())
-                                        .name(m.getApp().getName())
-                                        .status(m.getApp().getStatus())
-                                        .primaryOwner(m.isPrimaryOwner())
-                                        .build())
-                .toList();
+        List<AppSummaryResponse> content =
+                memberships.getContent().stream()
+                        .map(
+                                m ->
+                                        AppSummaryResponse.builder()
+                                                .id(m.getApp().getId())
+                                                .slug(m.getApp().getSlug())
+                                                .name(m.getApp().getName())
+                                                .status(m.getApp().getStatus())
+                                                .primaryOwner(m.isPrimaryOwner())
+                                                .build())
+                        .toList();
+
+        return PagedResponse.of(memberships, content);
     }
 
     @Transactional(readOnly = true)

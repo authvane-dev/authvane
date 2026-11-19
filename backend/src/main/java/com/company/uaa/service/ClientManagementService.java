@@ -4,12 +4,13 @@ import com.company.uaa.dto.ClientCreatedResponse;
 import com.company.uaa.dto.ClientResponse;
 import com.company.uaa.dto.ClientSecretResponse;
 import com.company.uaa.dto.CreateClientRequest;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.dto.UpdateClientRequest;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface ClientManagementService {
-    public List<ClientResponse> listClients(UUID appId);
+    public PagedResponse<ClientResponse> listClients(UUID appId, Pageable pageable);
 
     public ClientResponse getClient(UUID appId, String idOrClientId);
 

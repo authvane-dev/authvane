@@ -17,6 +17,7 @@ import {
   BadgeDirective,
   DialogComponent,
   FormFieldComponent,
+  PaginationComponent,
   statusBadgeVariant,
 } from '../../../../../shared/ui';
 
@@ -37,6 +38,7 @@ import {
     BadgeDirective,
     DialogComponent,
     FormFieldComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-app-list.component.html',
 })
@@ -47,6 +49,11 @@ export class PlatformAppListComponent implements OnInit {
   private fb = inject(FormBuilder);
 
   apps = signal<AppSummaryResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   loading = signal(true);
   creating = signal(false);
   showModal = signal(false);
@@ -64,15 +71,22 @@ export class PlatformAppListComponent implements OnInit {
 
   loadApps(): void {
     this.loading.set(true);
-    this.platformAppService.listApps().subscribe({
-      next: (apps) => {
-        this.apps.set(apps || []);
+    this.platformAppService.listApps({ page: this.page(), size: this.pageSize }).subscribe({
+      next: (res) => {
+        this.apps.set(res.content || []);
+        this.totalElements.set(res.totalElements || 0);
+        this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: () => {
         this.loading.set(false);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadApps();
   }
 
   goToDetail(appId: string): void {

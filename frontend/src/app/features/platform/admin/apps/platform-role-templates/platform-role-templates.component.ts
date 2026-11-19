@@ -19,6 +19,7 @@ import {
   TableCellComponent,
   FormFieldComponent,
   FormErrorComponent,
+  PaginationComponent,
   ToastService,
 } from '../../../../../shared/ui';
 
@@ -42,6 +43,7 @@ import {
     TableCellComponent,
     FormFieldComponent,
     FormErrorComponent,
+    PaginationComponent,
   ],
   templateUrl: './platform-role-templates.component.html',
 })
@@ -53,6 +55,11 @@ export class PlatformRoleTemplatesComponent {
   private fb = inject(FormBuilder);
 
   templates = signal<RoleTemplateResponse[]>([]);
+  totalElements = signal<number>(0);
+  totalPages = signal<number>(0);
+  page = signal<number>(0);
+  pageSize = 20;
+
   permissions = signal<PermissionResponse[]>([]);
   loading = signal<boolean>(false);
   error = signal<string | null>(null);
@@ -99,20 +106,29 @@ export class PlatformRoleTemplatesComponent {
 
   loadTemplates(): void {
     this.loading.set(true);
-    this.platformRoleTemplateService.listRoleTemplates(this.appId()).subscribe({
-      next: (data) => {
-        this.templates.set(data);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.error.set(problemMessage(err, 'Failed to load role templates.'));
-        this.loading.set(false);
-      },
-    });
+    this.platformRoleTemplateService
+      .listRoleTemplates(this.appId(), { page: this.page(), size: this.pageSize })
+      .subscribe({
+        next: (data) => {
+          this.templates.set(data.content || []);
+          this.totalElements.set(data.totalElements || 0);
+          this.totalPages.set(data.totalPages || 0);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.error.set(problemMessage(err, 'Failed to load role templates.'));
+          this.loading.set(false);
+        },
+      });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadTemplates();
   }
 
   loadPermissions(): void {
-    this.platformRoleTemplateService.listPermissions(this.appId()).subscribe({
+    this.platformRoleTemplateService.listAllPermissions(this.appId()).subscribe({
       next: (data) => {
         this.permissions.set(data);
       },

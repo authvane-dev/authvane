@@ -3,6 +3,7 @@ package com.company.uaa.controller;
 import com.company.uaa.config.security.AppManagerPrincipal;
 import com.company.uaa.dto.InviteManagerRequest;
 import com.company.uaa.dto.ManagerResponse;
+import com.company.uaa.dto.PagedResponse;
 import com.company.uaa.service.AppAccessGuardService;
 import com.company.uaa.service.AppManagerInvitationService;
 import com.company.uaa.service.AppManagerMembershipService;
@@ -10,9 +11,11 @@ import com.company.uaa.service.OwnershipTransferService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +29,8 @@ import org.springframework.web.bind.annotation.*;
                 "Endpoints for inviting, listing, removing app managers, and transferring ownership")
 public class AppManagerController {
 
+    private static final Sort MANAGERS_SORT = Sort.by("createdAt").ascending();
+
     private final AppAccessGuardService appAccessGuard;
     private final AppManagerInvitationService appManagerInvitationService;
     private final AppManagerMembershipService appManagerMembershipService;
@@ -34,8 +39,11 @@ public class AppManagerController {
     @Access(AccessRule.APP_MEMBER)
     @GetMapping
     @Operation(summary = "List all managers of an application")
-    public ResponseEntity<List<ManagerResponse>> listManagers(@PathVariable("appId") UUID appId) {
-        List<ManagerResponse> managers = appManagerMembershipService.listManagers(appId);
+    public ResponseEntity<PagedResponse<ManagerResponse>> listManagers(
+            @PathVariable("appId") UUID appId, @PageableDefault(size = 20) Pageable pageable) {
+        Pageable validatedPageable = PageRequests.fixedSort(pageable, MANAGERS_SORT);
+        PagedResponse<ManagerResponse> managers =
+                appManagerMembershipService.listManagers(appId, validatedPageable);
         return ResponseEntity.ok(managers);
     }
 
