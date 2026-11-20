@@ -87,4 +87,72 @@ class ClientIpResolverTest {
         String ip = resolver.resolveClientIp(request);
         assertEquals("8.8.8.8", ip);
     }
+
+    @Test
+    @DisplayName(
+            "IPv6 full vs compact notation matches when trusted proxy is ::1 and remoteAddr is 0:0:0:0:0:0:0:1")
+    void ipv6FullVsCompactTrustedMatches() {
+        ClientIpResolver resolver = new ClientIpResolver(List.of("::1"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("0:0:0:0:0:0:0:1");
+        request.addHeader("X-Forwarded-For", "203.0.113.7");
+
+        String ip = resolver.resolveClientIp(request);
+        assertEquals("203.0.113.7", ip);
+    }
+
+    @Test
+    @DisplayName(
+            "IPv6 compact vs full notation matches when trusted proxy is 0:0:0:0:0:0:0:1 and remoteAddr is ::1")
+    void ipv6CompactVsFullTrustedMatches() {
+        ClientIpResolver resolver = new ClientIpResolver(List.of("0:0:0:0:0:0:0:1"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("::1");
+        request.addHeader("X-Forwarded-For", "203.0.113.7");
+
+        String ip = resolver.resolveClientIp(request);
+        assertEquals("203.0.113.7", ip);
+    }
+
+    @Test
+    @DisplayName("Hostnames in trusted-proxies are ignored without DNS resolution")
+    void hostnameInTrustedProxiesIsIgnored() {
+        ClientIpResolver resolver = new ClientIpResolver(List.of("localhost"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Forwarded-For", "203.0.113.7");
+
+        String ip = resolver.resolveClientIp(request);
+        assertEquals("127.0.0.1", ip);
+    }
+
+    @Test
+    @DisplayName(
+            "Non-IP literal entries like 'unknown' in X-Forwarded-For are treated as untrusted")
+    void unknownInXForwardedForIsReturnedAsUntrusted() {
+        ClientIpResolver resolver = new ClientIpResolver(List.of("127.0.0.1"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Forwarded-For", "unknown, 127.0.0.1");
+
+        String ip = resolver.resolveClientIp(request);
+        assertEquals("unknown", ip);
+    }
+
+    @Test
+    @DisplayName("IPv6 arbitrary zero-padded representation matches canonical representation")
+    void ipv6ZeroPaddedMatches() {
+        ClientIpResolver resolver = new ClientIpResolver(List.of("2001:db8::1"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("2001:0db8:0000:0000:0000:0000:0000:0001");
+        request.addHeader("X-Forwarded-For", "198.51.100.25");
+
+        String ip = resolver.resolveClientIp(request);
+        assertEquals("198.51.100.25", ip);
+    }
 }

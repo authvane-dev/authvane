@@ -1,9 +1,10 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
 import { problemMessage } from '../../../../../core/errors/problem-message';
+import { UpdateAppRequest } from '../../../../../core/api';
 import {
   ButtonDirective,
   InputDirective,
@@ -15,18 +16,25 @@ import { ConfirmDialogComponent } from '../../../../../shared/components/confirm
 function validHttpUrl(control: { value: string | null }) {
   if (!control.value) return null;
   const val = control.value.trim();
-  if (!val.startsWith('http://') && !val.startsWith('https://')) {
-    return { invalidUrl: true };
-  }
+  if (!val) return null;
   if (val.includes('?') || val.includes('#')) {
     return { noQueryOrFragment: true };
   }
+  let url: URL;
   try {
-    new URL(val);
-    return null;
+    url = new URL(val);
   } catch {
     return { invalidUrl: true };
   }
+  if (url.protocol === 'https:') {
+    return url.hostname ? null : { invalidUrl: true };
+  }
+  if (url.protocol === 'http:') {
+    return url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+      ? null
+      : { httpsRequired: true };
+  }
+  return { invalidUrl: true };
 }
 
 @Component({
@@ -61,17 +69,7 @@ export class PlatformAppSettingsComponent {
   settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: ['', [Validators.maxLength(255)]],
-    verifyEmailUrl: ['', [Validators.required, validHttpUrl]],
-    resetPasswordUrl: ['', [Validators.required, validHttpUrl]],
-    acceptInvitationUrl: ['', [Validators.required, validHttpUrl]],
-  });
-
-  readonly forgotPasswordUrl = computed(() => {
-    const raw = this.settingsForm.get('resetPasswordUrl')?.value?.trim() || '';
-    if (raw.endsWith('/reset-password')) {
-      return raw.slice(0, -'/reset-password'.length) + '/forgot-password';
-    }
-    return raw ? `${raw}/forgot-password` : '';
+    emailLinkBaseUrl: ['', [validHttpUrl, Validators.maxLength(500)]],
   });
 
   constructor() {
@@ -81,12 +79,20 @@ export class PlatformAppSettingsComponent {
         this.settingsForm.patchValue({
           name: app.name || '',
           description: app.description || '',
-          verifyEmailUrl: app.verifyEmailUrl || '',
-          resetPasswordUrl: app.resetPasswordUrl || '',
-          acceptInvitationUrl: app.acceptInvitationUrl || '',
+          emailLinkBaseUrl: app.emailLinkBaseUrl || '',
         });
       }
     });
+  }
+
+  linkPreview(path: string): string {
+    const base = (this.settingsForm.controls.emailLinkBaseUrl.value ?? '')
+      .trim()
+      .replace(/\/+$/, '');
+    if (base) {
+      return `${base}/${path}`;
+    }
+    return `${window.location.origin}/${this.store.app()?.slug ?? ''}/${path}`;
   }
 
   onSaveSettings(): void {
@@ -97,13 +103,11 @@ export class PlatformAppSettingsComponent {
     this.savingSettings.set(true);
     this.settingsError.set(null);
 
-    const val = this.settingsForm.value;
-    const req = {
-      name: val.name!,
-      description: val.description || undefined,
-      verifyEmailUrl: val.verifyEmailUrl!,
-      resetPasswordUrl: val.resetPasswordUrl!,
-      acceptInvitationUrl: val.acceptInvitationUrl!,
+    const val = this.settingsForm.getRawValue();
+    const req: UpdateAppRequest = {
+      name: (val.name ?? '').trim(),
+      description: (val.description ?? '').trim(),
+      emailLinkBaseUrl: (val.emailLinkBaseUrl ?? '').trim(),
     };
 
     this.appService.updateApp(this.store.appId(), req).subscribe({

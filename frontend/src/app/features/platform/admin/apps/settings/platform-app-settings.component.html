@@ -49,41 +49,20 @@
       <div class="pt-4 border-t">
         <h3 class="text-sm font-semibold text-foreground mb-1">Email Link Routing</h3>
         <p class="text-xs text-muted-foreground mb-4">
-          Base URLs used to construct verification, invitation, and password reset links sent via
-          email.
+          Base URL of your application. Verification, invitation and password reset links in emails
+          are built under this address. Leave it empty to use the UAA console pages.
         </p>
 
-        <div class="space-y-3">
-          <div hlmFormField>
-            <label hlmLabel for="verify-email-url">Email Verification URL</label>
-            <input
-              hlmInput
-              id="verify-email-url"
-              type="url"
-              formControlName="verifyEmailUrl"
-              class="w-full"
-            />
-          </div>
-          <div hlmFormField>
-            <label hlmLabel for="reset-password-url">Password Reset URL</label>
-            <input
-              hlmInput
-              id="reset-password-url"
-              type="url"
-              formControlName="resetPasswordUrl"
-              class="w-full"
-            />
-          </div>
-          <div hlmFormField>
-            <label hlmLabel for="accept-invitation-url">Accept Invitation URL</label>
-            <input
-              hlmInput
-              id="accept-invitation-url"
-              type="url"
-              formControlName="acceptInvitationUrl"
-              class="w-full"
-            />
-          </div>
+        <div hlmFormField>
+          <label hlmLabel for="email-link-base-url">Email Link Base URL</label>
+          <input
+            hlmInput
+            id="email-link-base-url"
+            type="url"
+            formControlName="emailLinkBaseUrl"
+            placeholder="https://app.example.com"
+            class="w-full"
+          />
         </div>
       </div>
 
@@ -110,12 +89,12 @@
       <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <div>
           <span class="font-medium text-foreground">Email Verification</span>
-          <p class="text-muted-foreground">Calls POST /{{ store.app()?.slug }}/auth/verify-email</p>
+          <p class="text-muted-foreground">
+            Calls POST /v1/{{ store.app()?.slug }}/auth/verify-email
+          </p>
         </div>
         <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{
-            settingsForm.get('verifyEmailUrl')?.value || '&lt;verifyEmailUrl&gt;'
-          }}#token=&lt;token&gt;
+          {{ linkPreview('verify-email') }}#token=&lt;token&gt;
         </code>
       </div>
 
@@ -123,13 +102,11 @@
         <div>
           <span class="font-medium text-foreground">Password Reset</span>
           <p class="text-muted-foreground">
-            Calls POST /{{ store.app()?.slug }}/auth/password/reset
+            Calls POST /v1/{{ store.app()?.slug }}/auth/password/reset
           </p>
         </div>
         <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{
-            settingsForm.get('resetPasswordUrl')?.value || '&lt;resetPasswordUrl&gt;'
-          }}#token=&lt;token&gt;
+          {{ linkPreview('reset-password') }}#token=&lt;token&gt;
         </code>
       </div>
 
@@ -137,13 +114,11 @@
         <div>
           <span class="font-medium text-foreground">Accept Invitation</span>
           <p class="text-muted-foreground">
-            Calls POST /{{ store.app()?.slug }}/auth/invitation/accept
+            Calls POST /v1/{{ store.app()?.slug }}/auth/invitation/accept
           </p>
         </div>
         <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{
-            settingsForm.get('acceptInvitationUrl')?.value || '&lt;acceptInvitationUrl&gt;'
-          }}#token=&lt;token&gt;
+          {{ linkPreview('accept-invitation') }}#token=&lt;token&gt;
         </code>
       </div>
 
@@ -151,11 +126,11 @@
         <div>
           <span class="font-medium text-foreground">Forgot Password</span>
           <p class="text-muted-foreground">
-            Calls POST /{{ store.app()?.slug }}/auth/password/forgot
+            Calls POST /v1/{{ store.app()?.slug }}/auth/password/forgot
           </p>
         </div>
         <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{ forgotPasswordUrl() || '&lt;forgotPasswordUrl&gt;' }}
+          {{ linkPreview('forgot-password') }}
         </code>
       </div>
     </div>
