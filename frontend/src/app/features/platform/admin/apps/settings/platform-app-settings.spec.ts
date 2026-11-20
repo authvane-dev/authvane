@@ -24,6 +24,7 @@ describe('PlatformAppSettingsComponent', () => {
     slug: 'test-app',
     status: 'ACTIVE' as any,
     primaryOwner: true,
+    emailLinkBaseUrl: 'https://app.example.com',
     verifyEmailUrl: 'https://app.example.com/verify-email',
     resetPasswordUrl: 'https://app.example.com/reset-password',
     acceptInvitationUrl: 'https://app.example.com/accept-invitation',
@@ -57,7 +58,7 @@ describe('PlatformAppSettingsComponent', () => {
   });
 
   it('1. invalid email link URLs (ftp://, query string, hash fragment) make form invalid', () => {
-    const control = component.settingsForm.controls.verifyEmailUrl;
+    const control = component.settingsForm.controls.emailLinkBaseUrl;
 
     control.setValue('ftp://example.com/verify');
     expect(control.valid).toBe(false);
@@ -83,14 +84,55 @@ describe('PlatformAppSettingsComponent', () => {
     expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
   });
 
-  it('3. forgot password url replaces trailing /reset-password with /forgot-password without hash fragment', () => {
-    component.settingsForm.controls.resetPasswordUrl.setValue(
-      'https://app.example.com/reset-password',
-    );
-    expect(component.forgotPasswordUrl()).toBe('https://app.example.com/forgot-password');
+  it('3. preview returns configured url with trailing slash stripped', () => {
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('https://app.example.com/');
+    expect(component.linkPreview('verify-email')).toBe('https://app.example.com/verify-email');
   });
 
-  it('4. non-primary owner user does not see disable application section', () => {
+  it('4. preview falls back to console origin when emailLinkBaseUrl is empty', () => {
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('');
+    expect(component.linkPreview('verify-email')).toBe(
+      `${window.location.origin}/test-app/verify-email`,
+    );
+  });
+
+  it('5. http localhost is valid but http external domain requires https', () => {
+    const control = component.settingsForm.controls.emailLinkBaseUrl;
+
+    control.setValue('http://localhost:3000');
+    expect(control.valid).toBe(true);
+
+    control.setValue('http://example.com');
+    expect(control.valid).toBe(false);
+    expect(control.errors).toEqual({ httpsRequired: true });
+  });
+
+  it('6. save sends typed UpdateAppRequest without deprecated url fields', () => {
+    component.settingsForm.controls.name.setValue('Test App');
+    component.settingsForm.controls.description.setValue('');
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('https://new.example.com');
+
+    component.onSaveSettings();
+
+    expect(appService.updateApp).toHaveBeenCalledWith('app-1', {
+      name: 'Test App',
+      description: '',
+      emailLinkBaseUrl: 'https://new.example.com',
+    });
+  });
+
+  it('7. clearing emailLinkBaseUrl sends empty string', () => {
+    component.settingsForm.controls.emailLinkBaseUrl.setValue('');
+
+    component.onSaveSettings();
+
+    expect(appService.updateApp).toHaveBeenCalledWith(
+      'app-1',
+      expect.objectContaining({ emailLinkBaseUrl: '' }),
+    );
+  });
+
+  it('8. non-primary owner user does not see disable application section', () => {
     store.setApp({ ...initialApp, primaryOwner: false });
     fixture.detectChanges();
 

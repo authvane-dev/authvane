@@ -2,6 +2,7 @@ package com.company.uaa.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,9 +10,12 @@ import com.company.uaa.dto.CreateClientRequest;
 import com.company.uaa.model.App;
 import com.company.uaa.model.AppManager;
 import com.company.uaa.model.AppManagerStatus;
+import com.company.uaa.model.AuditEvent;
+import com.company.uaa.model.AuditEventType;
 import com.company.uaa.model.Client;
 import com.company.uaa.model.ClientType;
 import com.company.uaa.repository.AppManagerRepository;
+import com.company.uaa.repository.AuditEventRepository;
 import com.company.uaa.repository.ClientRepository;
 import com.company.uaa.service.AccessTokenIssuerService;
 import com.company.uaa.service.AppProvisioningService;
@@ -21,6 +25,7 @@ import com.company.uaa.support.IntegrationTest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,6 +46,8 @@ class ClientSecretRotationTest {
     @Autowired private AppManagerRepository appManagerRepository;
 
     @Autowired private ClientRepository clientRepository;
+
+    @Autowired private AuditEventRepository auditEventRepository;
 
     @Autowired private AppProvisioningService appProvisioningService;
 
@@ -167,5 +174,117 @@ class ClientSecretRotationTest {
                                         publicClient.getClientId())
                                 .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName(
+            "CLI-04: HTTP-level secret rotation validates old secret fails service API with 401 invalid_client, new secret succeeds, and audit event is recorded")
+    void testRotateSecretHttpLevelVerification() throws Exception {
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-httprot-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("HttpRotate")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Http Rotate App",
+                        "httprot-" + UUID.randomUUID().toString().substring(0, 8));
+        String token = issuePlatformToken(owner);
+
+        // 1. Create confidential client
+        CreateClientRequest request =
+                new CreateClientRequest("Service Client", ClientType.CONFIDENTIAL, null);
+        String createRes =
+                mockMvc.perform(
+                                post("/api/v1/apps/{appId}/clients", app.getId())
+                                        .header(HttpHeaders.AUTHORIZATION, token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(request)))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        String oldSecret = objectMapper.readTree(createRes).get("clientSecret").asText();
+        String clientId = objectMapper.readTree(createRes).get("clientId").asText();
+        UUID clientDbId = UUID.fromString(objectMapper.readTree(createRes).get("id").asText());
+
+        String permissionsPayload =
+                """
+                [
+                  {
+                    "name": "invoice:read",
+                    "group": "Invoices"
+                  }
+                ]
+                """;
+
+        // 2. Initial sync with old secret succeeds (200 OK)
+        mockMvc.perform(
+                        put("/v1/{slug}/service/permissions", app.getSlug())
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        basicAuthHeader(clientId, oldSecret))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(permissionsPayload))
+                .andExpect(status().isOk());
+
+        // 3. Rotate secret
+        String rotateRes =
+                mockMvc.perform(
+                                post(
+                                                "/api/v1/apps/{appId}/clients/{clientId}/rotate-secret",
+                                                app.getId(),
+                                                clientId)
+                                        .header(HttpHeaders.AUTHORIZATION, token))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.clientSecret").isNotEmpty())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        String newSecret = objectMapper.readTree(rotateRes).get("clientSecret").asText();
+        assertNotEquals(oldSecret, newSecret);
+
+        // 4. Same sync request with old secret returns 401 and invalid_client code
+        mockMvc.perform(
+                        put("/v1/{slug}/service/permissions", app.getSlug())
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        basicAuthHeader(clientId, oldSecret))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(permissionsPayload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_client"));
+
+        // 5. Same sync request with new secret succeeds (200 OK)
+        mockMvc.perform(
+                        put("/v1/{slug}/service/permissions", app.getSlug())
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        basicAuthHeader(clientId, newSecret))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(permissionsPayload))
+                .andExpect(status().isOk());
+
+        // 6. Audit event CLIENT_SECRET_ROTATED with targetId equal to client id exists
+        List<AuditEvent> auditEvents =
+                auditEventRepository.findByAppIdOrderByCreatedAtDesc(app.getId());
+        boolean auditFound =
+                auditEvents.stream()
+                        .anyMatch(
+                                e ->
+                                        AuditEventType.CLIENT_SECRET_ROTATED
+                                                        .name()
+                                                        .equals(e.getEventType())
+                                                && clientDbId.equals(e.getTargetId()));
+        assertTrue(
+                auditFound,
+                "Expected CLIENT_SECRET_ROTATED audit event for client id " + clientDbId);
     }
 }
