@@ -1,12 +1,11 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { LucideAngularModule, RotateCw } from 'lucide-angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
   ToastService,
-  BadgeDirective,
   ButtonDirective,
-  CardComponent,
   TableComponent,
   TableHeaderComponent,
   TableBodyComponent,
@@ -14,8 +13,9 @@ import {
   TableHeadComponent,
   TableCellComponent,
   PaginationComponent,
-  statusBadgeVariant,
+  StatusBadgeComponent,
 } from '../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../shared/layout';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { SigningKeyResponse } from '../../../../../core/api/model/models';
@@ -31,9 +31,7 @@ import {
   standalone: true,
   imports: [
     DatePipe,
-    CardComponent,
     ButtonDirective,
-    BadgeDirective,
     TableComponent,
     TableHeaderComponent,
     TableBodyComponent,
@@ -45,14 +43,18 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    StatusBadgeComponent,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-app-signing-keys.component.html',
 })
 export class PlatformAppSigningKeysComponent {
   readonly store = inject(AppDetailStore);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
   private appService = inject(PlatformAppService);
   private toast = inject(ToastService);
+
+  protected readonly RotateCw = RotateCw;
 
   keys = signal<SigningKeyResponse[]>([]);
   totalElements = signal<number>(0);
@@ -89,7 +91,7 @@ export class PlatformAppSigningKeysComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(problemMessage(err));
+        this.errorMessage.set(problemMessage(err, "Couldn't load signing keys."));
         this.loading.set(false);
       },
     });

@@ -4,11 +4,13 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -17,11 +19,13 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './platform-login.component.html',
 })

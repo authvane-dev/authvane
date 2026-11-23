@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PlatformAppPermissionsComponent } from './platform-app-permissions.component';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
@@ -94,9 +94,16 @@ describe('PlatformAppPermissionsComponent', () => {
     expect(component.filteredGroups().length).toBe(2);
   });
 
-  it('should not display Edit/Delete buttons on CODE source permissions', () => {
+  it('should not display Edit/Delete buttons on CODE source permissions and have [aria-label="Managed by code"]', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Code-managed');
+    const codeManaged = compiled.querySelector('[aria-label="Managed by code"]');
+    expect(codeManaged).not.toBeNull();
+
+    // Check that CODE item row has no app-row-actions
+    const p1Row = Array.from(compiled.querySelectorAll('tbody tr')).find((tr) =>
+      tr.textContent?.includes('users:read'),
+    );
+    expect(p1Row?.querySelector('app-row-actions')).toBeNull();
   });
 
   it('should hide deprecated permissions when hideDeprecated filter is active', () => {

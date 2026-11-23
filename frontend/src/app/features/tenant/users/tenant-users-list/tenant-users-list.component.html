@@ -1,74 +1,130 @@
 <div class="space-y-6">
-  <!-- Header & Action bar -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div class="flex-1 max-w-sm" hlmFormField>
-      <input
-        hlmInput
-        type="text"
-        [value]="searchQuery()"
-        (input)="onSearchInput($event)"
-        placeholder="Search by name or email..."
-      />
-    </div>
+  <!-- Header: App Manager vs Tenant Console -->
+  @if (isAppManagerContext()) {
+    <app-section-header title="Users" description="People who can sign in to this tenant.">
+      <div sectionActions>
+        <button hlmBtn size="sm" (click)="showInviteModal.set(true)">
+          <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+          Invite user
+        </button>
+      </div>
+    </app-section-header>
+  } @else {
+    <app-page-header
+      title="Users & members"
+      description="Invite people to this tenant and manage their roles."
+    >
+      <div headerActions>
+        <button hlmBtn size="sm" (click)="showInviteModal.set(true)">
+          <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+          Invite user
+        </button>
+      </div>
+    </app-page-header>
+  }
 
-    <div class="flex items-center space-x-2">
-      <button hlmBtn (click)="showInviteModal.set(true)">
-        <span>+</span>
-        <span>Invite User</span>
-      </button>
+  <!-- Search Filter -->
+  <div class="max-w-sm">
+    <div hlmFormField>
+      <label hlmLabel for="user-search">Search users</label>
+      <div class="relative">
+        <input
+          hlmInput
+          id="user-search"
+          type="text"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          placeholder="Name or email"
+          class="w-full pr-8"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            aria-label="Clear search"
+          >
+            <lucide-icon [img]="X" class="h-4 w-4" />
+          </button>
+        }
+      </div>
     </div>
   </div>
 
   @if (loading()) {
-    <app-loading-state message="Loading users..." />
+    <app-loading-state message="Loading users" [rows]="3" />
   } @else if (errorMessage()) {
-    <app-error-state [message]="errorMessage()!" (retry)="loadUsers()" />
-  } @else if (users().length === 0) {
-    <app-empty-state message="No users found. Get started by inviting a new user to this tenant." />
+    <app-error-state
+      title="Couldn't load users"
+      [message]="errorMessage()!"
+      (retry)="loadUsers()"
+    />
+  } @else if (users().length === 0 && !searchQuery()) {
+    <app-empty-state
+      message="No users yet"
+      hint="Invite people to give them access to this tenant."
+    />
+  } @else if (users().length === 0 && searchQuery()) {
+    <app-empty-state
+      [message]="'No users match “' + searchQuery() + '”'"
+      hint="Try a different name or email."
+    >
+      <button hlmBtn variant="outline" size="sm" (click)="clearSearch()">Clear search</button>
+    </app-empty-state>
   } @else {
-    <div class="border rounded-lg bg-card overflow-hidden">
+    <!-- Desktop Table (md+) -->
+    <div class="hidden md:block overflow-x-auto rounded-xl border bg-card">
       <table hlmTable>
         <thead hlmTableHeader>
           <tr hlmTableRow>
-            <th hlmTableHead>User</th>
-            <th hlmTableHead>Status</th>
+            <th hlmTableHead>Name</th>
+            <th hlmTableHead>Email</th>
             <th hlmTableHead>Roles</th>
-            <th hlmTableHead>Created</th>
-            <th hlmTableHead class="text-right">Actions</th>
+            <th hlmTableHead>Status</th>
+            <th hlmTableHead class="w-20 text-right">Actions</th>
           </tr>
         </thead>
         <tbody hlmTableBody>
           @for (user of users(); track user.id) {
             <tr hlmTableRow>
               <td hlmTableCell>
-                <div class="font-medium text-foreground">{{ getDisplayName(user) }}</div>
-                <div class="text-muted-foreground text-[11px] font-mono">{{ user.email }}</div>
+                <div class="flex items-center gap-3">
+                  <app-avatar
+                    [firstName]="user.firstName"
+                    [lastName]="user.lastName"
+                    [email]="user.email"
+                  />
+                  <span class="font-medium text-foreground">
+                    {{ getDisplayName(user) }}
+                  </span>
+                </div>
               </td>
-              <td hlmTableCell>
-                <span hlmBadge [variant]="statusBadgeVariant(user.status)">
-                  {{ user.status }}
-                </span>
+              <td hlmTableCell class="font-mono text-xs text-muted-foreground">
+                {{ user.email }}
               </td>
               <td hlmTableCell>
                 <div class="flex flex-wrap gap-1">
                   @for (role of user.roles; track role.id) {
-                    <span
-                      hlmBadge
-                      [variant]="role.name === 'TENANT_MANAGER' ? 'default' : 'outline'"
-                    >
+                    <span hlmBadge variant="outline">
                       {{ role.name }}
                     </span>
                   }
                   @if (!user.roles || user.roles.length === 0) {
-                    <span class="text-muted-foreground/60 text-[11px] italic"> None </span>
+                    <span class="text-xs text-muted-foreground">No roles</span>
                   }
                 </div>
               </td>
-              <td hlmTableCell class="text-muted-foreground">
-                {{ user.createdAt | date: 'mediumDate' }}
+              <td hlmTableCell>
+                <app-status-badge kind="user" [status]="user.status" />
               </td>
               <td hlmTableCell class="text-right">
-                <button hlmBtn variant="ghost" size="sm" (click)="openDetailModal(user.id!)">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  [attr.aria-label]="'Manage ' + getDisplayName(user)"
+                  (click)="openDetailModal(user.id!)"
+                >
                   Manage
                 </button>
               </td>
@@ -76,16 +132,63 @@
           }
         </tbody>
       </table>
-
-      <!-- Pagination -->
-      <app-pagination
-        [page]="currentPage()"
-        [totalPages]="totalPages()"
-        [totalElements]="totalElements()"
-        itemLabel="users"
-        (pageChange)="goToPage($event)"
-      />
     </div>
+
+    <!-- Mobile Card List (<md) -->
+    <div class="grid gap-3 md:hidden">
+      @for (user of users(); track user.id) {
+        <div class="rounded-xl border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <app-avatar
+                [firstName]="user.firstName"
+                [lastName]="user.lastName"
+                [email]="user.email"
+              />
+              <div>
+                <p class="font-medium text-foreground">{{ getDisplayName(user) }}</p>
+                <p class="font-mono text-xs text-muted-foreground">{{ user.email }}</p>
+              </div>
+            </div>
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              [attr.aria-label]="'Manage ' + getDisplayName(user)"
+              (click)="openDetailModal(user.id!)"
+            >
+              Manage
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t">
+            <div class="flex flex-wrap gap-1">
+              @for (role of user.roles; track role.id) {
+                <span hlmBadge variant="outline">
+                  {{ role.name }}
+                </span>
+              }
+              @if (!user.roles || user.roles.length === 0) {
+                <span class="text-xs text-muted-foreground">No roles</span>
+              }
+            </div>
+            <div>
+              <app-status-badge kind="user" [status]="user.status" />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Pagination -->
+    <app-pagination
+      [page]="currentPage()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      itemLabel="users"
+      itemLabelSingular="user"
+      (pageChange)="goToPage($event)"
+    />
   }
 
   <!-- Invite User Dialog Modal -->
@@ -99,96 +202,26 @@
     />
   }
 
-  <!-- User Detail & Edit Modal -->
-  <app-dialog [isOpen]="!!selectedUser()" (isOpenChange)="closeDetailModal()">
-    <div class="space-y-6">
-      <div class="border-b pb-3">
-        <h2 class="text-base font-semibold text-foreground">User Management</h2>
-        <p class="text-xs text-muted-foreground font-mono">{{ selectedUser()?.email }}</p>
-      </div>
-
-      <div class="space-y-6 max-h-[70vh] overflow-y-auto">
-        <!-- Edit Profile Form -->
-        <form [formGroup]="editForm" (ngSubmit)="onSaveProfile()" class="space-y-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Profile Information
-          </h3>
-          <div class="grid grid-cols-2 gap-3">
-            <div hlmFormField>
-              <label hlmLabel for="editFirstName">First Name</label>
-              <input id="editFirstName" hlmInput type="text" formControlName="firstName" />
-            </div>
-            <div hlmFormField>
-              <label hlmLabel for="editLastName">Last Name</label>
-              <input id="editLastName" hlmInput type="text" formControlName="lastName" />
-            </div>
-          </div>
-          <div class="flex justify-end">
-            <button hlmBtn size="sm" type="submit" [disabled]="editForm.invalid || actionLoading()">
-              Save Profile
-            </button>
-          </div>
-        </form>
-
-        <hr class="border-border" />
-
-        <!-- Role Assignments Section -->
-        <div class="space-y-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Role Assignments
-          </h3>
-          <div class="space-y-1.5 max-h-48 overflow-y-auto border rounded-md p-2 bg-muted/20">
-            @for (role of assignableRoles(); track role.id) {
-              <div
-                class="flex items-center justify-between p-1.5 rounded hover:bg-muted/40 transition-colors text-xs"
-              >
-                <div>
-                  <span class="font-medium text-foreground">{{ role.name }}</span>
-                  @if (role.description) {
-                    <span class="text-muted-foreground text-[11px] block">{{
-                      role.description
-                    }}</span>
-                  }
-                </div>
-                @if (!isUserAssignedRole(role.id!)) {
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    size="sm"
-                    type="button"
-                    (click)="onAssignRole(role.id!)"
-                    [disabled]="actionLoading()"
-                  >
-                    Assign
-                  </button>
-                }
-                @if (isUserAssignedRole(role.id!)) {
-                  <button
-                    hlmBtn
-                    variant="destructive"
-                    size="sm"
-                    type="button"
-                    (click)="onRevokeRole(role.id!)"
-                    [disabled]="actionLoading()"
-                  >
-                    Revoke
-                  </button>
-                }
-              </div>
-            }
-          </div>
+  <!-- Manage User Dialog Modal -->
+  <app-dialog
+    [isOpen]="!!selectedUser()"
+    (isOpenChange)="closeDetailModal()"
+    title="Manage user"
+    [description]="selectedUser() ? getDisplayName(selectedUser()!) : ''"
+    size="md"
+  >
+    @if (selectedUser()) {
+      <div class="space-y-6">
+        <!-- Status Badge -->
+        <div>
+          <app-status-badge kind="user" [status]="selectedUser()!.status" />
         </div>
 
-        <hr class="border-border" />
-
-        <!-- Account Actions -->
-        <div class="space-y-3">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Account Actions
-          </h3>
-          <div class="flex flex-wrap gap-2">
-            <!-- Resend Invitation (for INVITED) -->
-            @if (selectedUser()?.status === 'INVITED') {
+        <!-- Invited State Banner -->
+        @if (selectedUser()?.status === 'INVITED') {
+          <app-alert tone="info" title="Invitation not accepted yet">
+            The invitation was sent to {{ selectedUser()?.email }}.
+            <div alertActions class="mt-2">
               <button
                 hlmBtn
                 variant="outline"
@@ -196,69 +229,167 @@
                 (click)="onResendInvitation()"
                 [disabled]="actionLoading()"
               >
-                Resend Invitation Email
+                <lucide-icon [img]="Send" class="mr-1.5 h-3.5 w-3.5" />
+                Resend invitation
               </button>
-            }
+            </div>
+          </app-alert>
+        }
 
-            <!-- Disable User -->
-            @if (canModifyStatus() && selectedUser()?.status !== 'DISABLED') {
-              <button
-                hlmBtn
-                variant="destructive"
-                size="sm"
-                (click)="onDisableUser()"
-                [disabled]="actionLoading()"
+        <!-- Profile Section -->
+        <form [formGroup]="editForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
+          <h3 class="text-sm font-semibold text-foreground">Profile</h3>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div hlmFormField>
+              <label hlmLabel for="editFirstName">First name</label>
+              <input
+                id="editFirstName"
+                hlmInput
+                type="text"
+                formControlName="firstName"
+                class="w-full"
+              />
+            </div>
+            <div hlmFormField>
+              <label hlmLabel for="editLastName">Last name</label>
+              <input
+                id="editLastName"
+                hlmInput
+                type="text"
+                formControlName="lastName"
+                class="w-full"
+              />
+            </div>
+          </div>
+
+          <div hlmFormField>
+            <label hlmLabel for="editEmail">Email</label>
+            <input
+              id="editEmail"
+              hlmInput
+              type="email"
+              [value]="selectedUser()?.email"
+              readonly
+              class="w-full bg-muted/50 cursor-not-allowed"
+            />
+            <p hlmFormHint>Email can't be changed.</p>
+          </div>
+        </form>
+
+        <!-- Roles Section -->
+        <div class="space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold text-foreground">Roles</h3>
+            <p class="text-xs text-muted-foreground">Role changes apply immediately.</p>
+          </div>
+          <div class="space-y-2 border rounded-xl p-3 bg-muted/20 max-h-48 overflow-y-auto">
+            @for (role of assignableRoles(); track role.id) {
+              <label
+                class="flex items-start gap-2.5 cursor-pointer p-1 rounded hover:bg-muted/40 transition-colors"
               >
-                Disable Account
-              </button>
+                <input
+                  hlmCheckbox
+                  type="checkbox"
+                  [checked]="isUserAssignedRole(role.id!)"
+                  (change)="
+                    $event.target &&
+                      ($any($event.target).checked
+                        ? onAssignRole(role.id!)
+                        : onRevokeRole(role.id!))
+                  "
+                  [disabled]="actionLoading()"
+                  class="mt-0.5"
+                />
+                <div class="grid gap-0.5">
+                  <span class="text-sm font-medium text-foreground">{{ role.name }}</span>
+                  @if (role.description) {
+                    <span class="text-xs text-muted-foreground">{{ role.description }}</span>
+                  }
+                </div>
+              </label>
             }
+          </div>
+        </div>
 
-            <!-- Enable User -->
-            @if (canModifyStatus() && selectedUser()?.status === 'DISABLED') {
-              <button
-                hlmBtn
-                variant="outline"
-                size="sm"
-                (click)="onEnableUser()"
-                [disabled]="actionLoading()"
+        <!-- Danger Zone or Managed Info -->
+        @if (canModifyStatus()) {
+          <app-danger-zone title="Danger zone">
+            @if (selectedUser()?.status !== 'DISABLED') {
+              <app-danger-zone-item
+                title="Disable user"
+                description="They can't sign in until you enable them again."
               >
-                Enable Account
-              </button>
+                <button
+                  hlmBtn
+                  variant="danger-outline"
+                  size="sm"
+                  (click)="onDisableUser()"
+                  [disabled]="actionLoading()"
+                >
+                  Disable user
+                </button>
+              </app-danger-zone-item>
+            } @else {
+              <app-danger-zone-item title="Enable user" description="They can sign in again.">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  (click)="onEnableUser()"
+                  [disabled]="actionLoading()"
+                >
+                  Enable user
+                </button>
+              </app-danger-zone-item>
             }
 
-            <!-- Delete User -->
-            @if (canModifyStatus()) {
+            <app-danger-zone-item
+              title="Delete user"
+              description="Removes the user and their role assignments for good."
+            >
               <button
                 hlmBtn
-                variant="destructive"
+                variant="danger-outline"
                 size="sm"
                 (click)="onDeleteUser()"
                 [disabled]="actionLoading()"
               >
-                Delete Account
+                Delete user
               </button>
-            }
-          </div>
+            </app-danger-zone-item>
+          </app-danger-zone>
+        } @else {
+          <app-alert tone="info" title="Managed by the application owner">
+            Tenant manager accounts can only be disabled or deleted by the application owner.
+          </app-alert>
+        }
 
-          @if (!canModifyStatus()) {
-            <p class="text-[11px] text-muted-foreground italic">
-              Tenant Manager accounts can only be disabled or deleted by the Application Owner.
-            </p>
-          }
+        <!-- Footer -->
+        <div class="flex justify-end gap-2 pt-4 border-t">
+          <button type="button" hlmBtn variant="outline" (click)="closeDetailModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            (click)="onSaveProfile()"
+            [disabled]="editForm.invalid || actionLoading()"
+          >
+            {{ actionLoading() ? 'Saving…' : 'Save changes' }}
+          </button>
         </div>
       </div>
-    </div>
+    }
   </app-dialog>
 
   <app-confirm-dialog
-    [open]="confirmDeleteOpen()"
-    (openChange)="confirmDeleteOpen.set($event)"
+    [(open)]="confirmDeleteOpen"
     title="Delete user"
     [description]="
       (selectedUser()?.email || 'This user') +
       ' and all of their sessions will be permanently deleted.'
     "
-    confirmLabel="Delete"
+    confirmLabel="Delete user"
     variant="destructive"
     [confirmationText]="selectedUser()?.email || null"
     (confirmed)="onConfirmDelete()"

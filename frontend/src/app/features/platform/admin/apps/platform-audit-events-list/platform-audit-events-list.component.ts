@@ -1,6 +1,8 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ChevronDown, LucideAngularModule, RefreshCw, SlidersHorizontal } from 'lucide-angular';
 import { PlatformAuditService, PlatformTenantService } from '../../../../../services/platform';
 import {
   AuditEventResponse,
@@ -22,8 +24,11 @@ import {
   TableCellComponent,
   FormFieldComponent,
   PaginationComponent,
+  SelectComponent,
+  DialogComponent,
+  CopyButtonComponent,
 } from '../../../../../shared/ui';
-
+import { SectionHeaderComponent } from '../../../../../shared/layout';
 import {
   LoadingStateComponent,
   EmptyStateComponent,
@@ -52,6 +57,11 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    SelectComponent,
+    DialogComponent,
+    CopyButtonComponent,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-audit-events-list.component.html',
 })
@@ -61,6 +71,10 @@ export class PlatformAuditEventsListComponent {
   private readonly fb = inject(FormBuilder);
   private readonly platformAuditService = inject(PlatformAuditService);
   private readonly platformTenantService = inject(PlatformTenantService);
+
+  protected readonly RefreshCw = RefreshCw;
+  protected readonly SlidersHorizontal = SlidersHorizontal;
+  protected readonly ChevronDown = ChevronDown;
 
   readonly eventTypes = AUDIT_EVENT_TYPES;
   readonly tenants = signal<TenantSummaryResponse[]>([]);
@@ -81,6 +95,31 @@ export class PlatformAuditEventsListComponent {
     from: [''],
     to: [''],
   });
+
+  private readonly filterValues = toSignal(this.filterForm.valueChanges, {
+    initialValue: this.filterForm.value,
+  });
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeFilters = computed(() => {
+    const value = this.filterValues();
+    const chips: string[] = [];
+    if (value.eventType) chips.push(`Event: ${value.eventType}`);
+    if (value.actor) chips.push(`Actor: ${value.actor}`);
+    if (value.tenantId) chips.push(`Tenant: ${this.tenantLabel(value.tenantId)}`);
+    if (value.from) chips.push(`From: ${value.from.replace('T', ' ')}`);
+    if (value.to) chips.push(`To: ${value.to.replace('T', ' ')}`);
+    return chips;
+  });
+
+  protected actorLabel(actor: string | null | undefined): string {
+    if (!actor) return '—';
+    return actor === 'SYSTEM' ? 'System' : actor;
+  }
+
+  protected applyFiltersFromSheet(): void {
+    this.filtersOpen.set(false);
+    this.applyFilters();
+  }
 
   constructor() {
     effect(() => {
@@ -126,7 +165,7 @@ export class PlatformAuditEventsListComponent {
         },
         error: (err) => {
           this.events.set([]);
-          this.errorMessage.set(problemMessage(err, 'Failed to load audit events.'));
+          this.errorMessage.set(problemMessage(err, "Couldn't load audit events."));
           this.loading.set(false);
         },
       });

@@ -52,7 +52,7 @@ describe('TenantVerifyEmailComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(
-      'Operation completed. You may now return to your application.',
+      'Your email address has been verified. You can now return to your application.',
     );
   });
 });

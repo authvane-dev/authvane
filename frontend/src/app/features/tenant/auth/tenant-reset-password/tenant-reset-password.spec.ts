@@ -72,7 +72,7 @@ describe('TenantResetPasswordComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(
-      'Operation completed. You may now return to your application.',
+      'Your password has been reset. You can now sign in with your new password.',
     );
   });
 });

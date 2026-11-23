@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PlatformAppSigningKeysComponent } from './platform-app-signing-keys.component';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
@@ -90,17 +90,17 @@ describe('PlatformAppSigningKeysComponent', () => {
     expect(compiled.textContent).toContain('key-2025-12');
   });
 
-  it('should not show Rotate Key button if not primary owner', () => {
+  it('should not show Rotate key button if not primary owner', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).not.toContain('Rotate Key');
+    expect(compiled.textContent).not.toContain('Rotate key');
   });
 
-  it('should show Rotate Key button if primary owner and call rotateSigningKey on confirmation', () => {
+  it('should show Rotate key button if primary owner and call rotateSigningKey on confirmation', () => {
     isPrimaryOwnerSignal.set(true);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Rotate Key');
+    expect(compiled.textContent).toContain('Rotate key');
 
     mockAppService.rotateSigningKey.mockReturnValue(of(mockKeys[0]));
     component.onRotateConfirmed();

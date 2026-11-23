@@ -224,4 +224,12 @@ describe('TenantRolesListComponent', () => {
 
     expect(mockRoleService.listRoles).toHaveBeenCalledWith('app-1', 't-1', { page: 1, size: 20 });
   });
+
+  it('7. built-in role should not have delete action', () => {
+    const builtInActions = component.roleActions(mockRoles[1]);
+    expect(builtInActions.some((a) => a.id === 'delete')).toBe(false);
+
+    const customActions = component.roleActions(mockRoles[0]);
+    expect(customActions.some((a) => a.id === 'delete')).toBe(true);
+  });
 });

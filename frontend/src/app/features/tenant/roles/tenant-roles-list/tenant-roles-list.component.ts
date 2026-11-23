@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit, inject, input, signal, computed } from '@angular/core';
+import { LucideAngularModule, Plus, ShieldCheck, Pencil, Trash2 } from 'lucide-angular';
 import { TenantRoleService } from '../../../../services/tenant';
 import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
@@ -23,12 +23,17 @@ import {
   DialogComponent,
   PaginationComponent,
   ToastService,
+  RowActionsComponent,
+  RowAction,
+  AlertComponent,
 } from '../../../../shared/ui';
+import { PageHeaderComponent, SectionHeaderComponent } from '../../../../shared/layout';
 
 @Component({
   selector: 'app-tenant-roles-list',
   standalone: true,
   imports: [
+    LucideAngularModule,
     TenantRoleDialogComponent,
     PermissionPickerComponent,
     ConfirmDialogComponent,
@@ -45,15 +50,25 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
+    SectionHeaderComponent,
+    RowActionsComponent,
+    AlertComponent,
   ],
   templateUrl: './tenant-roles-list.component.html',
 })
 export class TenantRolesListComponent implements OnInit {
   private tenantRoleService = inject(TenantRoleService);
   private toast = inject(ToastService);
+  protected readonly Plus = Plus;
+  protected readonly ShieldCheck = ShieldCheck;
+  protected readonly Pencil = Pencil;
+  protected readonly Trash2 = Trash2;
 
   readonly appId = input<string | undefined>(undefined);
   readonly tenantId = input<string | undefined>(undefined);
+
+  protected readonly isAppManagerContext = computed(() => !!this.appId() && !!this.tenantId());
 
   resolvedAppId = signal<string>('');
   resolvedTenantId = signal<string>('');
@@ -79,6 +94,47 @@ export class TenantRolesListComponent implements OnInit {
 
   confirmDeleteOpen = signal<boolean>(false);
   roleToDelete = signal<RoleResponse | null>(null);
+
+  roleActions(role: RoleResponse): RowAction[] {
+    const actions: RowAction[] = [
+      {
+        id: 'permissions',
+        label: 'Edit permissions',
+        icon: this.ShieldCheck,
+      },
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: this.Pencil,
+      },
+    ];
+
+    if (!role.builtIn) {
+      actions.push({
+        id: 'delete',
+        label: 'Delete',
+        icon: this.Trash2,
+        danger: true,
+        separatorBefore: true,
+      });
+    }
+
+    return actions;
+  }
+
+  onRoleAction(actionId: string, role: RoleResponse): void {
+    switch (actionId) {
+      case 'permissions':
+        this.openPermissionsModal(role);
+        break;
+      case 'edit':
+        this.openEditModal(role);
+        break;
+      case 'delete':
+        this.onDeleteRole(role);
+        break;
+    }
+  }
 
   ngOnInit(): void {
     this.resolveContext();

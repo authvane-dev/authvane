@@ -1,12 +1,12 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { LucideAngularModule, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
   ToastService,
   BadgeDirective,
   ButtonDirective,
-  CardComponent,
   InputDirective,
   TableComponent,
   TableHeaderComponent,
@@ -15,8 +15,13 @@ import {
   TableHeadComponent,
   TableCellComponent,
   PaginationComponent,
-  statusBadgeVariant,
+  StatusBadgeComponent,
+  RowAction,
+  RowActionsComponent,
+  SelectComponent,
+  SwitchComponent,
 } from '../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../shared/layout';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { PermissionResponse } from '../../../../../core/api/model/models';
@@ -38,7 +43,6 @@ export interface GroupedPermissionList {
   standalone: true,
   imports: [
     FormsModule,
-    CardComponent,
     ButtonDirective,
     BadgeDirective,
     InputDirective,
@@ -54,6 +58,12 @@ export interface GroupedPermissionList {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    StatusBadgeComponent,
+    RowActionsComponent,
+    SelectComponent,
+    SwitchComponent,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-app-permissions.component.html',
 })
@@ -61,7 +71,10 @@ export class PlatformAppPermissionsComponent {
   readonly store = inject(AppDetailStore);
   private appService = inject(PlatformAppService);
   private toast = inject(ToastService);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+
+  protected readonly Plus = Plus;
+  protected readonly Lock = Lock;
+  protected readonly Search = Search;
 
   permissions = signal<PermissionResponse[]>([]);
   totalElements = signal<number>(0);
@@ -143,7 +156,7 @@ export class PlatformAppPermissionsComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(problemMessage(err));
+        this.errorMessage.set(problemMessage(err, "Couldn't load permissions."));
         this.loading.set(false);
       },
     });
@@ -152,6 +165,31 @@ export class PlatformAppPermissionsComponent {
   goToPage(page: number): void {
     this.page.set(page);
     this.loadPermissions();
+  }
+
+  protected permissionActions(p: PermissionResponse): RowAction[] {
+    return [
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: Pencil,
+      },
+      {
+        id: 'delete',
+        label: 'Delete',
+        icon: Trash2,
+        danger: true,
+        separatorBefore: true,
+      },
+    ];
+  }
+
+  protected onPermissionAction(p: PermissionResponse, actionId: string): void {
+    if (actionId === 'edit') {
+      this.openEditDialog(p);
+    } else if (actionId === 'delete') {
+      this.confirmDelete(p);
+    }
   }
 
   openCreateDialog(): void {

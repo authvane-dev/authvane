@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PlatformAppClientsComponent } from './platform-app-clients.component';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
@@ -107,12 +107,13 @@ describe('PlatformAppClientsComponent', () => {
     expect(compiled.textContent).toContain('Built-in');
   });
 
-  it('should not show actions for builtIn clients', () => {
+  it('should not show actions for builtIn clients and show managed by uaa label', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Managed');
+    const managedEl = compiled.querySelector('[aria-label="Managed by UAA"]');
+    expect(managedEl).not.toBeNull();
   });
 
-  it('should open create dialog when Register Client is clicked', () => {
+  it('should open create dialog when Register client is clicked', () => {
     component.openCreateDialog();
     expect(component.formOpen()).toBe(true);
     expect(component.formMode()).toBe('create');
@@ -147,7 +148,6 @@ describe('PlatformAppClientsComponent', () => {
     const errorState = compiled.querySelector('app-error-state');
     expect(errorState).not.toBeNull();
 
-    // Now mock success for retry
     mockAppService.listClients.mockReturnValue(
       of({
         content: mockClients,
@@ -166,5 +166,19 @@ describe('PlatformAppClientsComponent', () => {
     fixture.detectChanges();
 
     expect(mockAppService.listClients).toHaveBeenCalledTimes(3);
+  });
+
+  it('CONFIDENTIAL client actions include "Rotate secret", PUBLIC client actions do not', () => {
+    const confActions = (component as any).clientActions(mockClients[1]);
+    expect(confActions.some((a: any) => a.id === 'rotate')).toBe(true);
+
+    const pubActions = (component as any).clientActions(mockClients[0]);
+    expect(pubActions.some((a: any) => a.id === 'rotate')).toBe(false);
+  });
+
+  it('delete action opens confirmation dialog with title "Delete client"', () => {
+    (component as any).onClientAction(mockClients[1], 'delete');
+    expect(component.confirmOpen()).toBe(true);
+    expect(component.confirmTitle()).toBe('Delete client');
   });
 });

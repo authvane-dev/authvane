@@ -5,12 +5,15 @@ import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
   FormErrorComponent,
+  FormHintComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,12 +22,15 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
     FormErrorComponent,
+    FormHintComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './tenant-accept-invitation.component.html',
 })
@@ -53,17 +59,21 @@ export class TenantAcceptInvitationComponent implements OnInit {
       validators: (group) => {
         const p = group.get('password')?.value;
         const c = group.get('confirmPassword')?.value;
-        return p === c ? null : { mismatch: true };
+        return p && c && p !== c ? { passwordMismatch: true } : null;
       },
     },
   );
 
   ngOnInit(): void {
-    const slug =
-      this.route.snapshot.paramMap.get('appSlug') ||
-      this.route.parent?.snapshot.paramMap.get('appSlug') ||
-      '';
-    this.appSlug.set(slug);
+    let currentRoute: ActivatedRoute | null = this.route;
+    let slug = currentRoute.snapshot.paramMap.get('appSlug');
+    while (!slug && currentRoute.parent) {
+      currentRoute = currentRoute.parent;
+      slug = currentRoute.snapshot.paramMap.get('appSlug');
+    }
+    if (slug) {
+      this.appSlug.set(slug);
+    }
 
     this.token = this.extractTokenFromFragment();
     if (!this.token) {
@@ -76,46 +86,44 @@ export class TenantAcceptInvitationComponent implements OnInit {
     }
   }
 
-  private extractTokenFromFragment(): string | null {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-    const hash = window.location.hash;
-    if (!hash) {
-      return null;
-    }
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
-  }
-
   onSubmit(): void {
-    if (this.form.invalid || !this.token) {
+    if (this.form.invalid || !this.token || this.loading()) {
       return;
     }
 
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    const { firstName, lastName, password } = this.form.value;
+    const val = this.form.value;
+    const request = {
+      token: this.token,
+      firstName: val.firstName!,
+      lastName: val.lastName!,
+      password: val.password!,
+    };
 
-    this.tenantAuthService
-      .acceptInvitation(this.appSlug(), {
-        token: this.token,
-        firstName: firstName!,
-        lastName: lastName!,
-        password: password!,
-      })
-      .subscribe({
-        next: () => {
-          this.loading.set(false);
-          this.success.set(true);
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.errorMessage.set(
-            problemMessage(err, 'Failed to accept invitation. The link may have expired.'),
-          );
-        },
-      });
+    this.tenantAuthService.acceptInvitation(this.appSlug(), request).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.success.set(true);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(
+          problemMessage(err, 'Failed to accept invitation. Link may be expired or already used.'),
+        );
+      },
+    });
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#token=')) {
+      return null;
+    }
+    return hash.substring('#token='.length);
   }
 }

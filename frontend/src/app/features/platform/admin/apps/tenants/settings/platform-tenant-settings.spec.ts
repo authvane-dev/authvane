@@ -84,20 +84,30 @@ describe('PlatformTenantSettingsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('1. should not display Delete Tenant button when tenant is ACTIVE', () => {
+  it('1. should disable Delete tenant button when tenant is ACTIVE', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Disable Tenant');
-    expect(compiled.textContent).not.toContain('Delete Tenant');
+    expect(compiled.textContent).toContain('Disable tenant');
+    expect(compiled.textContent).toContain('Delete tenant');
     expect(compiled.textContent).toContain('Disable the tenant before deleting it.');
+
+    const deleteBtn = Array.from(compiled.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Delete tenant'),
+    );
+    expect(deleteBtn?.disabled).toBe(true);
   });
 
-  it('2. should display Delete Tenant button when tenant is INACTIVE and allow delete', () => {
+  it('2. should enable Delete tenant button when tenant is INACTIVE and allow delete', () => {
     tenantSignal.set({ ...initialTenant, status: 'INACTIVE' as any });
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Delete Tenant');
-    expect(compiled.textContent).toContain('Enable Tenant');
+    expect(compiled.textContent).toContain('Delete tenant');
+    expect(compiled.textContent).toContain('Enable tenant');
+
+    const deleteBtn = Array.from(compiled.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Delete tenant'),
+    );
+    expect(deleteBtn?.disabled).toBe(false);
 
     mockTenantService.deleteTenant.mockReturnValue(of(void 0));
     component.onDelete();

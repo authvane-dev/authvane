@@ -1,0 +1,61 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Edit, Trash2 } from 'lucide-angular';
+import { RowActionsComponent, RowAction } from './row-actions.component';
+
+describe('RowActionsComponent', () => {
+  let fixture: ComponentFixture<RowActionsComponent>;
+  let component: RowActionsComponent;
+
+  const mockActions: RowAction[] = [
+    { id: 'edit', label: 'Edit client', icon: Edit },
+    { id: 'delete', label: 'Delete client', icon: Trash2, danger: true, disabled: true },
+  ];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [RowActionsComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(RowActionsComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('label', 'Actions for Acme Client');
+    fixture.componentRef.setInput('sheetTitle', 'Acme Client');
+    fixture.componentRef.setInput('actions', mockActions);
+    fixture.detectChanges();
+  });
+
+  it('should have trigger button with aria-label set to given label', () => {
+    const trigger = fixture.nativeElement.querySelector('button');
+    expect(trigger?.getAttribute('aria-label')).toBe('Actions for Acme Client');
+  });
+
+  it('should emit selected action id when menu item is triggered', () => {
+    let selectedId: string | undefined;
+    component.selected.subscribe((id) => (selectedId = id));
+
+    const trigger = fixture.nativeElement.querySelector('button');
+    trigger.click();
+    fixture.detectChanges();
+
+    const menuItems = document.querySelectorAll('[cdkmenuitem]');
+    expect(menuItems.length).toBe(2);
+
+    (menuItems[0] as HTMLButtonElement).click();
+    expect(selectedId).toBe('edit');
+  });
+
+  it('should not emit selected when disabled action is triggered', () => {
+    let selectedId: string | undefined;
+    component.selected.subscribe((id) => (selectedId = id));
+
+    const trigger = fixture.nativeElement.querySelector('button');
+    trigger.click();
+    fixture.detectChanges();
+
+    const menuItems = document.querySelectorAll('[cdkmenuitem]');
+    (menuItems[1] as HTMLButtonElement).click();
+
+    expect(selectedId).toBeUndefined();
+  });
+});

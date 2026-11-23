@@ -1,29 +1,21 @@
 <div class="space-y-6">
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <h2 class="text-base font-semibold text-foreground">Managers</h2>
-      <p class="text-sm text-muted-foreground">Team members who can manage this application.</p>
-    </div>
+  <app-section-header title="Managers" description="People who can manage this application.">
+    <button hlmBtn type="button" (click)="openInviteModal()">
+      <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+      Invite manager
+    </button>
+  </app-section-header>
 
-    <div class="flex items-center gap-2">
-      @if (!store.isPrimaryOwner()) {
-        <button hlmBtn variant="destructive" type="button" (click)="showLeaveModal.set(true)">
-          Leave Application
-        </button>
-      }
-      <button hlmBtn type="button" (click)="openInviteModal()">Invite Manager</button>
-    </div>
-  </div>
-
-  <!-- Managers Table -->
-  <div class="rounded-md border bg-card overflow-hidden">
-    @if (loading()) {
-      <app-loading-state message="Loading managers..." />
-    } @else if (error()) {
-      <app-error-state [message]="error()!" (retry)="loadManagers()" />
-    } @else if (managers().length === 0) {
-      <app-empty-state message="No managers found." />
-    } @else {
+  <!-- Managers Content -->
+  @if (loading()) {
+    <app-loading-state message="Loading managers" />
+  } @else if (error()) {
+    <app-error-state title="Couldn't load managers" [message]="error()!" (retry)="loadManagers()" />
+  } @else if (managers().length === 0) {
+    <app-empty-state message="No managers yet" />
+  } @else {
+    <!-- Desktop Table -->
+    <div class="hidden md:block rounded-md border bg-card overflow-hidden">
       <div class="overflow-x-auto">
         <table hlmTable>
           <thead hlmTableHeader>
@@ -38,48 +30,42 @@
           <tbody hlmTableBody>
             @for (m of managers(); track m.appManagerId) {
               <tr hlmTableRow>
-                <td hlmTableCell class="font-medium text-foreground">
-                  {{ m.firstName }} {{ m.lastName }}
+                <td hlmTableCell>
+                  <div class="flex items-center gap-3">
+                    <app-avatar
+                      [firstName]="m.firstName"
+                      [lastName]="m.lastName"
+                      [email]="m.email"
+                    />
+                    <span class="font-medium text-foreground"
+                      >{{ m.firstName }} {{ m.lastName }}</span
+                    >
+                  </div>
                 </td>
-                <td hlmTableCell class="text-muted-foreground font-mono text-xs">
+                <td hlmTableCell class="text-muted-foreground font-mono text-[13px]">
                   {{ m.email }}
                 </td>
-                <td hlmTableCell class="text-xs">
-                  @if (m.primaryOwner) {
-                    <span hlmBadge variant="outline">Primary Owner</span>
-                  } @else {
-                    <span hlmBadge variant="secondary">Member</span>
-                  }
-                </td>
-                <td hlmTableCell class="text-xs">
-                  <span hlmBadge [variant]="statusBadgeVariant(m.status)">
-                    {{ m.status }}
+                <td hlmTableCell>
+                  <span hlmBadge variant="outline">
+                    {{ m.primaryOwner ? 'Primary owner' : 'Manager' }}
                   </span>
                 </td>
-                <td hlmTableCell class="text-right text-xs">
+                <td hlmTableCell>
+                  <app-status-badge kind="membership" [status]="m.status" />
+                </td>
+                <td hlmTableCell class="text-right">
                   @if (store.isPrimaryOwner() && !m.primaryOwner) {
-                    <div class="flex items-center justify-end gap-2">
-                      @if (m.status === 'ACTIVE') {
-                        <button
-                          hlmBtn
-                          variant="ghost"
-                          size="sm"
-                          type="button"
-                          (click)="openTransferModal(m)"
-                        >
-                          Transfer Ownership
-                        </button>
-                      }
-                      <button
-                        hlmBtn
-                        variant="destructive"
-                        size="sm"
-                        type="button"
-                        (click)="openRemoveModal(m)"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <app-row-actions
+                      [actions]="managerActions(m)"
+                      [label]="
+                        'Actions for ' + (m.firstName ? m.firstName + ' ' + m.lastName : m.email)
+                      "
+                      [sheetTitle]="
+                        (m.firstName ? m.firstName + ' ' + m.lastName : m.email) || 'Manager'
+                      "
+                      [sheetSubtitle]="m.email || ''"
+                      (selected)="onManagerAction(m, $event)"
+                    />
                   } @else {
                     <span class="text-muted-foreground">—</span>
                   }
@@ -88,42 +74,98 @@
             }
           </tbody>
         </table>
-
-        @if (managers().length > 0) {
-          <app-pagination
-            [page]="page()"
-            [totalPages]="totalPages()"
-            [totalElements]="totalElements()"
-            itemLabel="managers"
-            (pageChange)="goToPage($event)"
-          />
-        }
       </div>
-    }
-  </div>
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="managers"
+        itemLabelSingular="manager"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+
+    <!-- Mobile Card List -->
+    <div class="md:hidden space-y-3">
+      @for (m of managers(); track m.appManagerId) {
+        <div class="rounded-lg border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <app-avatar [firstName]="m.firstName" [lastName]="m.lastName" [email]="m.email" />
+              <div class="min-w-0">
+                <div class="font-medium text-foreground truncate">
+                  {{ m.firstName }} {{ m.lastName }}
+                </div>
+                <div class="text-[13px] text-muted-foreground font-mono truncate">
+                  {{ m.email }}
+                </div>
+              </div>
+            </div>
+            @if (store.isPrimaryOwner() && !m.primaryOwner) {
+              <app-row-actions
+                [actions]="managerActions(m)"
+                [label]="'Actions for ' + (m.firstName ? m.firstName + ' ' + m.lastName : m.email)"
+                [sheetTitle]="(m.firstName ? m.firstName + ' ' + m.lastName : m.email) || 'Manager'"
+                [sheetSubtitle]="m.email || ''"
+                (selected)="onManagerAction(m, $event)"
+              />
+            }
+          </div>
+          <div class="flex items-center gap-2 pt-1 border-t border-border/50">
+            <span hlmBadge variant="outline">
+              {{ m.primaryOwner ? 'Primary owner' : 'Manager' }}
+            </span>
+            <app-status-badge kind="membership" [status]="m.status" />
+          </div>
+        </div>
+      }
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="managers"
+        itemLabelSingular="manager"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+  }
+
+  <!-- Danger Zone for non-primary owners -->
+  @if (!store.isPrimaryOwner()) {
+    <app-danger-zone
+      title="Danger zone"
+      description="These actions affect your access to this application."
+    >
+      <app-danger-zone-item
+        title="Leave application"
+        description="You'll lose access to this application until another manager invites you again."
+      >
+        <button hlmBtn variant="danger-outline" type="button" (click)="showLeaveModal.set(true)">
+          Leave application
+        </button>
+      </app-danger-zone-item>
+    </app-danger-zone>
+  }
 </div>
 
 <!-- Invite Dialog -->
-<app-dialog [isOpen]="showInviteModal()" (isOpenChange)="showInviteModal.set($event)">
+<app-dialog
+  [isOpen]="showInviteModal()"
+  (isOpenChange)="showInviteModal.set($event)"
+  title="Invite manager"
+  description="They'll get an email with a link to join this application."
+>
   <div class="space-y-4">
-    <div>
-      <h2 class="text-lg font-semibold text-foreground">Invite Manager</h2>
-      <p class="text-xs text-muted-foreground">Send an invitation link to a new manager.</p>
-    </div>
-
     @if (inviteError()) {
-      <p class="text-xs text-destructive">{{ inviteError() }}</p>
+      <app-alert tone="error" title="Couldn't send the invitation">{{ inviteError() }}</app-alert>
     }
 
-    <form [formGroup]="inviteForm" (ngSubmit)="onInviteSubmit()" class="space-y-3">
-      <div hlmFormField>
-        <label hlmLabel for="mgr-email">Email Address</label>
-        <input hlmInput id="mgr-email" type="email" formControlName="email" class="w-full" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
+    <form [formGroup]="inviteForm" (ngSubmit)="onInviteSubmit()" class="space-y-4">
+      <div class="grid gap-4 md:grid-cols-2">
         <div hlmFormField>
-          <label hlmLabel for="mgr-first-name">First Name</label>
+          <label hlmLabel for="mgr-first-name">First name</label>
           <input
             hlmInput
             id="mgr-first-name"
@@ -133,7 +175,7 @@
           />
         </div>
         <div hlmFormField>
-          <label hlmLabel for="mgr-last-name">Last Name</label>
+          <label hlmLabel for="mgr-last-name">Last name</label>
           <input
             hlmInput
             id="mgr-last-name"
@@ -142,6 +184,11 @@
             class="w-full"
           />
         </div>
+      </div>
+
+      <div hlmFormField>
+        <label hlmLabel for="mgr-email">Email</label>
+        <input hlmInput id="mgr-email" type="email" formControlName="email" class="w-full" />
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
@@ -155,7 +202,7 @@
           Cancel
         </button>
         <button hlmBtn type="submit" [disabled]="inviteForm.invalid || inviting()">
-          {{ inviting() ? 'Sending...' : 'Send Invitation' }}
+          {{ inviting() ? 'Sending…' : 'Send invitation' }}
         </button>
       </div>
     </form>
@@ -166,8 +213,8 @@
 <app-confirm-dialog
   [(open)]="showLeaveModal"
   title="Leave application"
-  description="You will lose access to this application immediately."
-  confirmLabel="Leave"
+  description="You'll lose access to this application until another manager invites you again."
+  confirmLabel="Leave application"
   variant="destructive"
   [busy]="leaving()"
   [errorMessage]="leaveError()"
@@ -181,7 +228,7 @@
   [description]="
     (targetManager()?.email || 'This manager') + ' will lose access to this application.'
   "
-  confirmLabel="Remove"
+  confirmLabel="Remove manager"
   variant="destructive"
   [busy]="removing()"
   [errorMessage]="removeError()"
@@ -196,7 +243,7 @@
     (targetManager()?.email || 'This manager') +
     ' will become the primary owner. You will remain a member without owner privileges.'
   "
-  confirmLabel="Transfer"
+  confirmLabel="Transfer ownership"
   variant="destructive"
   [confirmationText]="store.app()?.slug || ''"
   [busy]="transferring()"

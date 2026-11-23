@@ -1,134 +1,200 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-foreground">Applications</h1>
-      <p class="text-sm text-muted-foreground mt-1">
-        Manage your registered applications and their identity configurations.
-      </p>
-    </div>
-    <button hlmBtn (click)="openCreateModal()">+ New Application</button>
-  </div>
+  <app-page-header
+    title="Applications"
+    description="Manage your registered applications and their identity configuration."
+  >
+    <button hlmBtn type="button" pageActions (click)="openCreateModal()">
+      <lucide-icon [img]="icons.Plus" [size]="16" aria-hidden="true" />
+      New application
+    </button>
+  </app-page-header>
 
   <!-- Apps Table -->
-  <div class="border rounded-lg bg-card overflow-hidden">
+  <div class="overflow-hidden rounded-xl border bg-card">
     @if (loading()) {
-      <app-loading-state message="Loading applications..." />
+      <app-loading-state message="Loading applications" />
     } @else if (listError()) {
-      <app-error-state [message]="listError()!" (retry)="loadApps()" />
+      <app-error-state
+        title="Couldn't load applications"
+        [message]="listError()!"
+        (retry)="loadApps()"
+      />
     } @else if (apps().length === 0) {
       <app-empty-state
-        message="No applications found. Get started by creating your first application."
-      />
+        message="No applications yet"
+        hint="Create your first application to start managing identities."
+      >
+        <button hlmBtn type="button" class="mt-2" (click)="openCreateModal()">
+          <lucide-icon [img]="icons.Plus" [size]="16" aria-hidden="true" />
+          New application
+        </button>
+      </app-empty-state>
     } @else {
-      <table hlmTable>
+      <table hlmTable class="max-md:hidden">
         <thead hlmTableHeader>
           <tr hlmTableRow>
             <th hlmTableHead>Name</th>
             <th hlmTableHead>Slug</th>
             <th hlmTableHead>Status</th>
-            <th hlmTableHead>Role</th>
-            <th hlmTableHead class="text-right">Actions</th>
+            <th hlmTableHead>Your role</th>
+            <th hlmTableHead class="w-12"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody hlmTableBody>
           @for (app of apps(); track app.id) {
-            <tr hlmTableRow (click)="goToDetail(app.id!)" class="cursor-pointer">
-              <td hlmTableCell class="font-medium text-foreground">{{ app.name }}</td>
-              <td hlmTableCell class="font-mono text-xs text-muted-foreground">{{ app.slug }}</td>
+            <tr hlmTableRow>
               <td hlmTableCell>
-                <span hlmBadge [variant]="statusBadgeVariant(app.status)">
-                  {{ app.status }}
-                </span>
+                <a
+                  [routerLink]="['/admin/apps', app.id]"
+                  class="font-medium text-foreground hover:underline"
+                >
+                  {{ app.name }}
+                </a>
+              </td>
+              <td hlmTableCell class="font-mono text-[13px] text-muted-foreground">
+                {{ app.slug }}
               </td>
               <td hlmTableCell>
-                <span hlmBadge [variant]="app.primaryOwner ? 'outline' : 'secondary'">
-                  {{ app.primaryOwner ? 'Primary Owner' : 'Member' }}
+                <app-status-badge kind="app" [status]="app.status" />
+              </td>
+              <td hlmTableCell>
+                <span hlmBadge variant="outline">
+                  {{ app.primaryOwner ? 'Primary owner' : 'Manager' }}
                 </span>
               </td>
               <td hlmTableCell class="text-right">
-                <button
+                <a
                   hlmBtn
-                  variant="link"
+                  variant="ghost"
                   size="sm"
-                  (click)="goToDetail(app.id!); $event.stopPropagation()"
+                  [routerLink]="['/admin/apps', app.id]"
+                  [attr.aria-label]="'Manage ' + app.name"
                 >
-                  Manage →
-                </button>
+                  Manage
+                  <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true" />
+                </a>
               </td>
             </tr>
           }
         </tbody>
       </table>
 
-      @if (apps().length > 0) {
-        <app-pagination
-          [page]="page()"
-          [totalPages]="totalPages()"
-          [totalElements]="totalElements()"
-          itemLabel="apps"
-          (pageChange)="goToPage($event)"
-        />
-      }
+      <!-- Mobile card list -->
+      <ul class="divide-y md:hidden" aria-label="Applications">
+        @for (app of apps(); track app.id) {
+          <li class="grid gap-3 p-4">
+            <div class="flex items-start justify-between gap-2">
+              <a
+                [routerLink]="['/admin/apps', app.id]"
+                class="font-medium text-foreground hover:underline"
+              >
+                {{ app.name }}
+              </a>
+              <a
+                hlmBtn
+                variant="ghost"
+                size="icon-sm"
+                [routerLink]="['/admin/apps', app.id]"
+                [attr.aria-label]="'Manage ' + app.name"
+              >
+                <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true" />
+              </a>
+            </div>
+            <div class="font-mono text-[13px] text-muted-foreground">{{ app.slug }}</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <app-status-badge kind="app" [status]="app.status" />
+              <span hlmBadge variant="outline">
+                {{ app.primaryOwner ? 'Primary owner' : 'Manager' }}
+              </span>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="applications"
+        itemLabelSingular="application"
+        (pageChange)="goToPage($event)"
+      />
     }
   </div>
 
-  <!-- Create App Modal -->
-  <app-dialog [isOpen]="showModal()" (isOpenChange)="showModal.set($event)">
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-foreground">Create Application</h2>
-        <button hlmBtn variant="outline" size="sm" (click)="closeCreateModal()">✕</button>
+  <!-- Create Application Dialog -->
+  <app-dialog
+    [isOpen]="showModal()"
+    (isOpenChange)="showModal.set($event)"
+    title="New application"
+    description="Register a new application to manage its clients, tenants and permissions."
+    size="md"
+  >
+    @if (modalError()) {
+      <div class="mb-4">
+        <app-alert tone="error" title="Couldn't create the application">
+          {{ modalError() }}
+        </app-alert>
+      </div>
+    }
+
+    <form
+      id="create-app-form"
+      [formGroup]="createForm"
+      (ngSubmit)="onCreateSubmit()"
+      class="grid gap-4"
+    >
+      <div hlmFormField>
+        <label hlmLabel for="app-name">Application name</label>
+        <input
+          hlmInput
+          id="app-name"
+          formControlName="name"
+          placeholder="Enterprise Portal"
+          (input)="onNameChange()"
+        />
       </div>
 
-      @if (modalError()) {
-        <div
-          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-        >
-          {{ modalError() }}
-        </div>
-      }
-
-      <form [formGroup]="createForm" (ngSubmit)="onCreateSubmit()" class="space-y-4">
-        <div hlmFormField>
-          <label hlmLabel for="createName">Application Name</label>
+      <div hlmFormField>
+        <label hlmLabel for="app-slug">Application slug</label>
+        <div class="flex">
+          <span
+            class="inline-flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground"
+            aria-hidden="true"
+            >/</span
+          >
           <input
             hlmInput
-            id="createName"
-            type="text"
-            formControlName="name"
-            (input)="onNameChange()"
-            placeholder="Enterprise Portal"
-          />
-        </div>
-
-        <div hlmFormField>
-          <label hlmLabel for="createSlug">Application Slug</label>
-          <input
-            hlmInput
-            id="createSlug"
-            type="text"
+            id="app-slug"
+            class="rounded-l-none"
             formControlName="slug"
-            (input)="isSlugManuallyEdited = true"
             placeholder="enterprise-portal"
+            (input)="isSlugManuallyEdited = true"
+            aria-describedby="app-slug-hint"
           />
-          <p class="text-[11px] text-muted-foreground mt-1">
-            Lower-case alphanumeric with hyphens (e.g. enterprise-portal).
-          </p>
         </div>
+        <p hlmFormHint id="app-slug-hint">
+          Lowercase letters, numbers and hyphens. Can't be changed later.
+        </p>
+      </div>
+    </form>
 
-        <div class="flex justify-end space-x-2 pt-2">
-          <button hlmBtn variant="outline" type="button" (click)="closeCreateModal()">
-            Cancel
-          </button>
-          <button hlmBtn type="submit" [disabled]="createForm.invalid || creating()">
-            @if (creating()) {
-              <span>Creating...</span>
-            } @else {
-              <span>Create</span>
-            }
-          </button>
-        </div>
-      </form>
+    <div dialogFooter class="contents">
+      <button hlmBtn variant="outline" type="button" (click)="closeCreateModal()">Cancel</button>
+      <button
+        hlmBtn
+        type="submit"
+        form="create-app-form"
+        [disabled]="createForm.invalid || creating()"
+        [attr.aria-busy]="creating()"
+      >
+        @if (creating()) {
+          <app-spinner />
+          Creating…
+        } @else {
+          Create application
+        }
+      </button>
     </div>
   </app-dialog>
 </div>

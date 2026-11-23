@@ -57,7 +57,15 @@ describe('PlatformLoginComponent Navigation Integration', () => {
     component.onSubmit();
     await fixture.whenStable();
 
-    console.log('Current Router URL:', router.url);
     expect(router.url).toBe('/admin/apps');
+  });
+
+  it('should display error message inside role="alert" element when errorMessage is set', () => {
+    component.errorMessage.set('Invalid credentials provided');
+    fixture.detectChanges();
+
+    const alertEl = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(alertEl).toBeTruthy();
+    expect(alertEl.textContent).toContain('Invalid credentials provided');
   });
 });

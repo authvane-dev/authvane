@@ -1,5 +1,6 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideAngularModule, Pencil, Plus, Trash2 } from 'lucide-angular';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { PermissionResponse, RoleTemplateResponse } from '../../../../../core/api/model/models';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
@@ -26,7 +27,10 @@ import {
   FormErrorComponent,
   PaginationComponent,
   ToastService,
+  RowAction,
+  RowActionsComponent,
 } from '../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../shared/layout';
 
 @Component({
   selector: 'app-platform-role-templates',
@@ -52,6 +56,9 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    RowActionsComponent,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-role-templates.component.html',
 })
@@ -61,6 +68,8 @@ export class PlatformRoleTemplatesComponent {
   private platformRoleTemplateService = inject(PlatformRoleTemplateService);
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
+
+  protected readonly Plus = Plus;
 
   templates = signal<RoleTemplateResponse[]>([]);
   totalElements = signal<number>(0);
@@ -124,7 +133,7 @@ export class PlatformRoleTemplatesComponent {
           this.loading.set(false);
         },
         error: (err) => {
-          this.error.set(problemMessage(err, 'Failed to load role templates.'));
+          this.error.set(problemMessage(err, "Couldn't load role templates."));
           this.loading.set(false);
         },
       });
@@ -144,6 +153,31 @@ export class PlatformRoleTemplatesComponent {
         console.error('Failed to load catalog permissions', err);
       },
     });
+  }
+
+  protected templateActions(t: RoleTemplateResponse): RowAction[] {
+    return [
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: Pencil,
+      },
+      {
+        id: 'delete',
+        label: 'Delete',
+        icon: Trash2,
+        danger: true,
+        separatorBefore: true,
+      },
+    ];
+  }
+
+  protected onTemplateAction(t: RoleTemplateResponse, actionId: string): void {
+    if (actionId === 'edit') {
+      this.openEditModal(t);
+    } else if (actionId === 'delete') {
+      this.openDeleteModal(t);
+    }
   }
 
   openCreateModal(): void {
@@ -218,12 +252,10 @@ export class PlatformRoleTemplatesComponent {
       description: formValue.description?.trim() || undefined,
     };
 
-    // First update role template name/description
     this.platformRoleTemplateService
       .updateRoleTemplate(this.appId(), template.id!, updateRequest)
       .subscribe({
         next: () => {
-          // Then update permissions via PUT
           this.platformRoleTemplateService
             .setPermissions(this.appId(), template.id!, {
               permissionIds: this.selectedPermissionIds(),

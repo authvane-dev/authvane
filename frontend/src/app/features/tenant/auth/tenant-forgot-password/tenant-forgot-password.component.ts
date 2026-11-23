@@ -6,11 +6,12 @@ import { TenantAuthService } from '../../../../services/tenant';
 import { consoleClientId } from '../../../../core/auth/console-client';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,11 +20,12 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
+    SpinnerComponent,
   ],
   templateUrl: './tenant-forgot-password.component.html',
 })
@@ -49,25 +51,24 @@ export class TenantForgotPasswordComponent {
 
     this.loading.set(true);
     this.errorMessage.set(null);
-
-    const email = this.form.value.email!.trim();
+    const email = this.form.value.email!.trim().toLowerCase();
     const slug = this.appSlug();
     const clientId = consoleClientId(slug);
 
-    this.authService.forgotPassword(slug, { clientId, email }).subscribe({
+    this.authService.forgotPassword(slug, { email, clientId }).subscribe({
       next: () => {
         this.loading.set(false);
         this.submittedEmail.set(email);
         this.submitted.set(true);
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         this.loading.set(false);
-        if (err instanceof HttpErrorResponse && err.status === 429) {
-          this.errorMessage.set(problemMessage(err));
-        } else {
-          // Generic success message prevents user enumeration
+        // If 404 or enumeration-safe backend response, treat as generic success
+        if (err.status === 404) {
           this.submittedEmail.set(email);
           this.submitted.set(true);
+        } else {
+          this.errorMessage.set(problemMessage(err, 'Failed to process password reset request.'));
         }
       },
     });

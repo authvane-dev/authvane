@@ -1,47 +1,62 @@
 <div class="space-y-6">
-  <!-- Header & Action bar -->
-  <div class="flex items-center justify-between">
-    <div>
-      <h2 class="text-sm font-semibold text-foreground">Tenant Roles</h2>
-      <p class="text-xs text-muted-foreground mt-0.5">
-        Define access roles and assign permissions from the application catalog.
-      </p>
-    </div>
-
-    <button hlmBtn (click)="openCreateModal()">
-      <span>+</span>
-      <span>Create Role</span>
-    </button>
-  </div>
+  <!-- Header based on context -->
+  @if (isAppManagerContext()) {
+    <app-section-header
+      title="Roles"
+      description="Roles bundle permissions. Assign them to users in the Users section."
+    >
+      <div sectionActions>
+        <button hlmBtn size="sm" (click)="openCreateModal()">
+          <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+          Create role
+        </button>
+      </div>
+    </app-section-header>
+  } @else {
+    <app-page-header
+      title="Roles & permissions"
+      description="Roles bundle permissions. Assign roles to users in Users & members."
+    >
+      <div headerActions>
+        <button hlmBtn size="sm" (click)="openCreateModal()">
+          <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+          Create role
+        </button>
+      </div>
+    </app-page-header>
+  }
 
   @if (loading()) {
-    <app-loading-state message="Loading roles..." />
+    <app-loading-state message="Loading roles" [rows]="3" />
   } @else if (errorMessage()) {
-    <app-error-state [message]="errorMessage()!" (retry)="loadRoles()" />
-  } @else if (roles().length === 0) {
-    <app-empty-state
-      message="No roles configured. Create your first role to start defining access privileges."
+    <app-error-state
+      title="Couldn't load roles"
+      [message]="errorMessage()!"
+      (retry)="loadRoles()"
     />
+  } @else if (roles().length === 0) {
+    <app-empty-state message="No roles yet" hint="Create a role to start defining access." />
   } @else {
-    <div class="border rounded-lg bg-card overflow-hidden">
+    <!-- Desktop Table (md+) -->
+    <div class="hidden md:block overflow-x-auto rounded-xl border bg-card">
       <table hlmTable>
         <thead hlmTableHeader>
           <tr hlmTableRow>
-            <th hlmTableHead>Role Name</th>
+            <th hlmTableHead>Name</th>
             <th hlmTableHead>Description</th>
-            <th hlmTableHead class="text-center">Permissions</th>
             <th hlmTableHead class="text-center">Users</th>
-            <th hlmTableHead class="text-right">Actions</th>
+            <th hlmTableHead class="text-center">Permissions</th>
+            <th hlmTableHead class="w-12 text-right">Actions</th>
           </tr>
         </thead>
         <tbody hlmTableBody>
           @for (role of roles(); track role.id) {
             <tr hlmTableRow>
               <td hlmTableCell>
-                <div class="flex items-center space-x-2">
-                  <span class="font-mono font-semibold text-foreground">{{ role.name }}</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-medium text-foreground">{{ role.name }}</span>
                   @if (role.builtIn) {
-                    <span hlmBadge variant="default"> Built-in </span>
+                    <span hlmBadge variant="outline">Built-in</span>
                   }
                 </div>
               </td>
@@ -49,45 +64,76 @@
                 {{ role.description || '—' }}
               </td>
               <td hlmTableCell class="text-center">
-                <span hlmBadge variant="outline">
-                  {{ role.permissionCount || 0 }}
-                </span>
-              </td>
-              <td hlmTableCell class="text-center">
-                <span hlmBadge variant="outline">
+                <span class="text-sm text-foreground">
                   {{ role.userCount || 0 }}
                 </span>
               </td>
+              <td hlmTableCell class="text-center">
+                <span class="text-sm text-foreground">
+                  {{ role.permissionCount || 0 }}
+                </span>
+              </td>
               <td hlmTableCell class="text-right">
-                <div class="flex items-center justify-end space-x-2">
-                  <button hlmBtn variant="ghost" size="sm" (click)="openPermissionsModal(role)">
-                    Permissions
-                  </button>
-                  <button hlmBtn variant="ghost" size="sm" (click)="openEditModal(role)">
-                    Edit
-                  </button>
-                  @if (!role.builtIn) {
-                    <button hlmBtn variant="destructive" size="sm" (click)="onDeleteRole(role)">
-                      Delete
-                    </button>
-                  }
-                </div>
+                <app-row-actions
+                  label="Actions"
+                  sheetTitle="Role actions"
+                  [actions]="roleActions(role)"
+                  (selected)="onRoleAction($event, role)"
+                />
               </td>
             </tr>
           }
         </tbody>
       </table>
+    </div>
 
-      @if (roles().length > 0) {
-        <app-pagination
-          [page]="page()"
-          [totalPages]="totalPages()"
-          [totalElements]="totalElements()"
-          itemLabel="roles"
-          (pageChange)="goToPage($event)"
-        />
+    <!-- Mobile Card List (<md) -->
+    <div class="grid gap-3 md:hidden">
+      @for (role of roles(); track role.id) {
+        <div class="rounded-xl border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-medium text-foreground">{{ role.name }}</span>
+                @if (role.builtIn) {
+                  <span hlmBadge variant="outline">Built-in</span>
+                }
+              </div>
+              @if (role.description) {
+                <p class="text-xs text-muted-foreground">{{ role.description }}</p>
+              }
+            </div>
+            <app-row-actions
+              label="Actions"
+              sheetTitle="Role actions"
+              [actions]="roleActions(role)"
+              (selected)="onRoleAction($event, role)"
+            />
+          </div>
+
+          <div class="flex items-center gap-4 pt-2 border-t text-xs text-muted-foreground">
+            <span
+              >Users: <strong class="text-foreground">{{ role.userCount || 0 }}</strong></span
+            >
+            <span
+              >Permissions:
+              <strong class="text-foreground">{{ role.permissionCount || 0 }}</strong></span
+            >
+          </div>
+        </div>
       }
     </div>
+
+    @if (roles().length > 0) {
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="roles"
+        itemLabelSingular="role"
+        (pageChange)="goToPage($event)"
+      />
+    }
   }
 
   <!-- Create / Edit Dialog Modal -->
@@ -102,43 +148,33 @@
   }
 
   <!-- Role Permissions Detail Modal -->
-  <app-dialog [isOpen]="!!managingRole()" (isOpenChange)="closePermissionsModal()">
+  <app-dialog
+    [isOpen]="!!managingRole()"
+    (isOpenChange)="closePermissionsModal()"
+    title="Edit permissions"
+    [description]="'Role: ' + (managingRole()?.name || '')"
+    size="lg"
+  >
     <div class="space-y-4">
-      <div class="border-b pb-3">
-        <div class="flex items-center space-x-2">
-          <h2 class="text-base font-semibold text-foreground">Manage Permissions</h2>
-          <span class="font-mono text-xs px-2 py-0.5 rounded bg-muted text-foreground font-medium">
-            {{ managingRole()?.name }}
-          </span>
-        </div>
-        <p class="text-xs text-muted-foreground mt-0.5">
-          Toggle catalog permissions to grant or revoke them from this role.
-        </p>
-      </div>
+      <p class="text-[13px] text-muted-foreground">Changes apply immediately.</p>
 
-      <div class="max-h-[65vh] overflow-y-auto space-y-4">
-        @if (permissionActionError()) {
-          <div
-            class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-          >
-            {{ permissionActionError() }}
-          </div>
-        }
+      @if (permissionActionError()) {
+        <app-alert tone="error" title="Couldn't update permissions">
+          {{ permissionActionError() }}
+        </app-alert>
+      }
 
-        @if (catalogLoading()) {
-          <div class="py-8 text-center text-xs text-muted-foreground">
-            Loading permissions catalog...
-          </div>
-        }
-
-        @if (!catalogLoading()) {
+      @if (catalogLoading()) {
+        <app-loading-state message="Loading permissions" [rows]="3" />
+      } @else {
+        <div class="max-h-[60vh] overflow-y-auto">
           <app-permission-picker
             [permissions]="catalogPermissions()"
             [selectedPermissionIds]="selectedPermissionIds()"
             (selectedPermissionIdsChange)="onPermissionSelectionChanged($event)"
           />
-        }
-      </div>
+        </div>
+      }
 
       <div class="pt-3 border-t flex justify-end">
         <button hlmBtn (click)="closePermissionsModal()">Done</button>
@@ -147,11 +183,10 @@
   </app-dialog>
 
   <app-confirm-dialog
-    [open]="confirmDeleteOpen()"
-    (openChange)="confirmDeleteOpen.set($event)"
+    [(open)]="confirmDeleteOpen"
     title="Delete role"
     description="Users with this role will lose its permissions."
-    confirmLabel="Delete"
+    confirmLabel="Delete role"
     variant="destructive"
     (confirmed)="onConfirmDelete()"
   />

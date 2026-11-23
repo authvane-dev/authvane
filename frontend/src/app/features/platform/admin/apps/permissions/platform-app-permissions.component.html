@@ -1,130 +1,205 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
+  <app-section-header
+    title="Permissions"
+    description="Permission keys your clients and roles can grant, grouped by group name."
+  >
+    <button hlmBtn size="sm" (click)="openCreateDialog()">
+      <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+      Create permission
+    </button>
+  </app-section-header>
+
+  <!-- Filter Card -->
+  <div class="rounded-xl border bg-card p-4 grid gap-4 md:grid-cols-[1fr_200px_auto] md:items-end">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Permissions</h2>
-      <p class="text-sm text-muted-foreground">
-        Catalog of permissions defined for this application.
-      </p>
-    </div>
-    <button hlmBtn size="sm" (click)="openCreateDialog()">Create Permission</button>
-  </div>
-
-  <!-- Filters -->
-  <div class="flex flex-wrap items-center gap-3">
-    <div class="w-64">
-      <input
-        hlmInput
-        type="search"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-        placeholder="Search permissions..."
-        class="text-sm"
-      />
-    </div>
-    <select
-      hlmInput
-      [ngModel]="sourceFilter()"
-      (ngModelChange)="sourceFilter.set($event)"
-      class="w-40"
-    >
-      <option value="ALL">All Sources</option>
-      <option value="MANUAL">Manual</option>
-      <option value="CODE">Code</option>
-    </select>
-    <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-      <input
-        type="checkbox"
-        [ngModel]="hideDeprecated()"
-        (ngModelChange)="hideDeprecated.set($event)"
-        class="h-4 w-4 accent-primary"
-      />
-      Hide deprecated
-    </label>
-  </div>
-
-  <section hlmCard>
-    @if (loading()) {
-      <app-loading-state message="Loading permissions..." />
-    } @else if (errorMessage()) {
-      <app-error-state [message]="errorMessage()!" (retry)="loadPermissions()" />
-    } @else if (filteredGroups().length === 0) {
-      <app-empty-state message="No permissions match the current criteria." />
-    } @else {
-      <div class="space-y-6">
-        @for (group of filteredGroups(); track group.groupName) {
-          <div>
-            <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {{ group.groupName }} ({{ group.items.length }})
-            </h3>
-            <div class="overflow-x-auto rounded-md border">
-              <table hlmTable>
-                <thead hlmTableHeader>
-                  <tr hlmTableRow>
-                    <th hlmTableHead>Name</th>
-                    <th hlmTableHead>Description</th>
-                    <th hlmTableHead>Source</th>
-                    <th hlmTableHead>Status</th>
-                    <th hlmTableHead class="text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody hlmTableBody>
-                  @for (p of group.items; track p.id) {
-                    <tr hlmTableRow [class.opacity-60]="p.status === 'DEPRECATED'">
-                      <td hlmTableCell class="font-mono text-xs font-medium text-foreground">
-                        {{ p.name }}
-                      </td>
-                      <td hlmTableCell class="text-xs text-muted-foreground">
-                        {{ p.description || '—' }}
-                      </td>
-                      <td hlmTableCell>
-                        <span hlmBadge variant="outline">
-                          {{ p.source }}
-                        </span>
-                      </td>
-                      <td hlmTableCell>
-                        <span hlmBadge [variant]="statusBadgeVariant(p.status)">
-                          {{ p.status }}
-                        </span>
-                      </td>
-                      <td hlmTableCell class="text-right">
-                        @if (p.source !== 'CODE') {
-                          <div class="flex items-center justify-end gap-2">
-                            <button hlmBtn variant="outline" size="sm" (click)="openEditDialog(p)">
-                              Edit
-                            </button>
-                            <button
-                              hlmBtn
-                              variant="destructive"
-                              size="sm"
-                              (click)="confirmDelete(p)"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        } @else {
-                          <span class="text-xs text-muted-foreground italic">Code-managed</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-
-        @if (permissions().length > 0) {
-          <app-pagination
-            [page]="page()"
-            [totalPages]="totalPages()"
-            [totalElements]="totalElements()"
-            itemLabel="permissions"
-            (pageChange)="goToPage($event)"
-          />
-        }
+      <label class="mb-1.5 block text-[13px] font-medium text-foreground">Search</label>
+      <div class="relative">
+        <lucide-icon
+          [img]="Search"
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+        />
+        <input
+          hlmInput
+          type="search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Search permissions"
+          class="pl-9 w-full"
+        />
       </div>
-    }
-  </section>
+    </div>
+
+    <div>
+      <label class="mb-1.5 block text-[13px] font-medium text-foreground">Source</label>
+      <app-select>
+        <select
+          hlmInput
+          [ngModel]="sourceFilter()"
+          (ngModelChange)="sourceFilter.set($event)"
+          class="w-full"
+        >
+          <option value="ALL">All sources</option>
+          <option value="MANUAL">Manual</option>
+          <option value="CODE">Code</option>
+        </select>
+      </app-select>
+    </div>
+
+    <div class="flex items-center pb-2">
+      <app-switch
+        label="Hide deprecated"
+        [checked]="hideDeprecated()"
+        (checkedChange)="hideDeprecated.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-loading-state message="Loading permissions" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Couldn't load permissions"
+      [message]="errorMessage()!"
+      (retry)="loadPermissions()"
+    />
+  } @else if (permissions().length === 0) {
+    <app-empty-state message="No permissions yet" />
+  } @else if (filteredGroups().length === 0) {
+    <app-empty-state
+      message="No permissions match your filters"
+      hint="Try a different search or source."
+    />
+  } @else {
+    <div class="space-y-6">
+      @for (group of filteredGroups(); track group.groupName) {
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-[15px] font-semibold text-foreground">
+              {{ group.groupName }}
+            </h3>
+            <span hlmBadge variant="outline">{{ group.items.length }}</span>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block overflow-x-auto rounded-md border bg-card">
+            <table hlmTable>
+              <thead hlmTableHeader>
+                <tr hlmTableRow>
+                  <th hlmTableHead>Key</th>
+                  <th hlmTableHead>Description</th>
+                  <th hlmTableHead>Source</th>
+                  <th hlmTableHead>Status</th>
+                  <th hlmTableHead class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody hlmTableBody>
+                @for (p of group.items; track p.id) {
+                  <tr hlmTableRow [class.opacity-60]="p.status === 'DEPRECATED'">
+                    <td hlmTableCell class="font-mono text-[13px] font-medium text-foreground">
+                      {{ p.name }}
+                    </td>
+                    <td hlmTableCell class="text-[13px] text-muted-foreground">
+                      {{ p.description || '—' }}
+                    </td>
+                    <td hlmTableCell>
+                      <span hlmBadge variant="outline">
+                        {{ p.source === 'CODE' ? 'Code' : 'Manual' }}
+                      </span>
+                    </td>
+                    <td hlmTableCell>
+                      @if (p.status === 'DEPRECATED') {
+                        <app-status-badge kind="permission" status="DEPRECATED" />
+                      } @else {
+                        <span class="text-muted-foreground" aria-label="Active">—</span>
+                      }
+                    </td>
+                    <td hlmTableCell class="text-right">
+                      @if (p.source === 'CODE') {
+                        <span
+                          class="inline-flex items-center text-muted-foreground"
+                          role="img"
+                          aria-label="Managed by code"
+                          title="Managed by code"
+                        >
+                          <lucide-icon [img]="Lock" class="h-4 w-4" />
+                        </span>
+                      } @else {
+                        <app-row-actions
+                          [actions]="permissionActions(p)"
+                          [label]="'Actions for ' + p.name"
+                          [sheetTitle]="p.name || 'Permission'"
+                          [sheetSubtitle]="p.groupName || ''"
+                          (selected)="onPermissionAction(p, $event)"
+                        />
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Cards -->
+          <div class="md:hidden space-y-3">
+            @for (p of group.items; track p.id) {
+              <div
+                class="rounded-lg border bg-card p-4 space-y-2"
+                [class.opacity-60]="p.status === 'DEPRECATED'"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-mono text-[13px] font-semibold text-foreground truncate">
+                    {{ p.name }}
+                  </div>
+                  @if (p.source === 'CODE') {
+                    <div
+                      class="inline-flex items-center gap-1 text-[13px] text-muted-foreground shrink-0"
+                      role="img"
+                      aria-label="Managed by code"
+                    >
+                      <lucide-icon [img]="Lock" class="h-3.5 w-3.5" />
+                      <span>Code-managed</span>
+                    </div>
+                  } @else {
+                    <app-row-actions
+                      [actions]="permissionActions(p)"
+                      [label]="'Actions for ' + p.name"
+                      [sheetTitle]="p.name || 'Permission'"
+                      [sheetSubtitle]="p.groupName || ''"
+                      (selected)="onPermissionAction(p, $event)"
+                    />
+                  }
+                </div>
+
+                @if (p.description) {
+                  <p class="text-[13px] text-muted-foreground">{{ p.description }}</p>
+                }
+
+                <div class="flex items-center gap-2 pt-1 border-t border-border/50">
+                  <span hlmBadge variant="outline">
+                    {{ p.source === 'CODE' ? 'Code' : 'Manual' }}
+                  </span>
+                  @if (p.status === 'DEPRECATED') {
+                    <app-status-badge kind="permission" status="DEPRECATED" />
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (permissions().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="permissions"
+          itemLabelSingular="permission"
+          (pageChange)="goToPage($event)"
+        />
+      }
+    </div>
+  }
 
   <app-permission-form-dialog
     [open]="formOpen()"
@@ -137,8 +212,7 @@
   />
 
   <app-confirm-dialog
-    [open]="confirmOpen()"
-    (openChange)="confirmOpen.set($event)"
+    [(open)]="confirmOpen"
     title="Delete permission"
     description="This permission will be removed from the catalog."
     confirmLabel="Delete"

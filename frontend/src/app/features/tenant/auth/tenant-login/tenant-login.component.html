@@ -1,21 +1,23 @@
-<section hlmCard class="p-6">
-  <div class="mb-6 text-center">
-    <h1 class="text-2xl font-bold tracking-tight text-foreground">{{ appSlug() }}</h1>
-    <p class="text-sm text-muted-foreground mt-1">Tenant Management Console</p>
+<section class="w-full max-w-[400px] md:rounded-xl md:border md:bg-card md:p-8">
+  <div class="mb-6 grid gap-1">
+    <h1 class="text-2xl leading-8 font-semibold tracking-tight">Sign in</h1>
+    <p class="text-sm text-muted-foreground">
+      Tenant manager sign-in for
+      <span class="font-mono text-[13px] text-foreground">{{ appSlug() }}</span>
+    </p>
   </div>
 
-  <!-- Error / Forbidden message -->
   @if (errorMessage()) {
-    <div
-      class="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ errorMessage() }}
+    <div class="mb-4">
+      <app-alert tone="error" title="Couldn't sign you in">
+        {{ errorMessage() }}
+      </app-alert>
     </div>
   }
 
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="grid gap-4">
     <div hlmFormField>
-      <label hlmLabel for="email">Work Email</label>
+      <label hlmLabel for="email">Email</label>
       <input
         hlmInput
         id="email"
@@ -26,29 +28,41 @@
     </div>
 
     <div hlmFormField>
-      <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center justify-between">
         <label hlmLabel for="password">Password</label>
         <a
           [routerLink]="['/' + appSlug(), 'forgot-password']"
-          class="text-xs text-primary hover:underline"
+          class="text-[13px] text-primary hover:underline"
         >
           Forgot password?
         </a>
       </div>
-      <input
-        hlmInput
-        id="password"
-        type="password"
-        formControlName="password"
-        placeholder="••••••••••••"
-      />
+      <div class="relative">
+        <input
+          #passwordInput
+          hlmInput
+          id="password"
+          type="password"
+          class="pr-11"
+          formControlName="password"
+          placeholder="••••••••••••"
+        />
+        <app-password-toggle [target]="passwordInput" />
+      </div>
     </div>
 
-    <button hlmBtn type="submit" [disabled]="form.invalid || loading()" class="w-full">
+    <button
+      hlmBtn
+      type="submit"
+      class="w-full"
+      [disabled]="form.invalid || loading()"
+      [attr.aria-busy]="loading()"
+    >
       @if (loading()) {
-        <span>Signing in...</span>
+        <app-spinner />
+        Signing in…
       } @else {
-        <span>Sign In to Console</span>
+        Sign in
       }
     </button>
   </form>

@@ -1,73 +1,78 @@
-<section hlmCard class="w-full max-w-md mx-auto p-6">
-  <div class="mb-6 text-center">
-    <h1 class="text-2xl font-bold tracking-tight text-foreground">Sign In</h1>
-    <p class="text-sm text-muted-foreground mt-1">UAA Platform Management Console</p>
+<section class="w-full max-w-[400px] md:rounded-xl md:border md:bg-card md:p-8">
+  <div class="mb-6 grid gap-1">
+    <h1 class="text-2xl leading-8 font-semibold tracking-tight">Sign in</h1>
+    <p class="text-sm text-muted-foreground">Sign in to manage your applications.</p>
   </div>
 
   @if (notVerifiedWarning()) {
-    <div
-      class="p-4 mb-4 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs"
-    >
-      <h2 class="font-semibold text-sm">Account Not Verified</h2>
-      <p class="mt-1">
+    <div class="mb-4">
+      <app-alert tone="warning" title="Account not verified">
         Your account has not been verified yet. Please check your inbox for the activation link
         before signing in.
-      </p>
+      </app-alert>
     </div>
   }
 
   @if (errorMessage()) {
-    <div
-      class="p-3 mb-4 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
-      {{ errorMessage() }}
+    <div class="mb-4">
+      <app-alert tone="error" title="Couldn't sign you in">
+        {{ errorMessage() }}
+      </app-alert>
     </div>
   }
 
-  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-4">
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="grid gap-4">
     <div hlmFormField>
-      <label hlmLabel for="email">Email Address</label>
+      <label hlmLabel for="email">Email</label>
       <input
         hlmInput
         id="email"
         type="email"
         formControlName="email"
-        placeholder="admin@example.com"
+        placeholder="you@company.com"
       />
     </div>
 
     <div hlmFormField>
-      <div class="flex justify-between items-center mb-1">
+      <div class="flex items-center justify-between">
         <label hlmLabel for="password">Password</label>
-        <a routerLink="/platform/forgot-password" class="text-xs text-primary hover:underline">
+        <a routerLink="/platform/forgot-password" class="text-[13px] text-primary hover:underline">
           Forgot password?
         </a>
       </div>
-      <input
-        hlmInput
-        id="password"
-        type="password"
-        formControlName="password"
-        placeholder="••••••••••••"
-      />
+      <div class="relative">
+        <input
+          #passwordInput
+          hlmInput
+          id="password"
+          type="password"
+          class="pr-11"
+          formControlName="password"
+        />
+        <app-password-toggle [target]="passwordInput" />
+      </div>
     </div>
 
-    <button hlmBtn type="submit" [disabled]="loginForm.invalid || loading()" class="w-full">
+    <button
+      hlmBtn
+      type="submit"
+      class="w-full"
+      [disabled]="loginForm.invalid || loading()"
+      [attr.aria-busy]="loading()"
+    >
       @if (loading()) {
-        <span>Signing in...</span>
+        <app-spinner />
+        Signing in…
       } @else {
-        <span>Sign In</span>
+        Sign in
       }
     </button>
   </form>
 
-  <div class="mt-6 text-center text-xs text-muted-foreground">
-    Don't have a platform account?
-    <a
-      routerLink="/platform/signup"
-      class="font-semibold text-primary underline underline-offset-4 ml-1"
-    >
-      Register
+  <p class="mt-6 text-center text-[13px] text-muted-foreground">
+    No account yet?
+    <a routerLink="/platform/signup" class="font-medium text-primary underline underline-offset-4">
+      Create one
     </a>
-  </div>
+  </p>
 </section>

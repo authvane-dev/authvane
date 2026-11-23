@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Clipboard } from '@angular/cdk/clipboard';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { PlatformAppSettingsComponent } from './platform-app-settings.component';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
@@ -17,6 +18,7 @@ describe('PlatformAppSettingsComponent', () => {
     enableApp: ReturnType<typeof vi.fn>;
   };
   let toast: { show: ReturnType<typeof vi.fn> };
+  let clipboardSpy: { copy: ReturnType<typeof vi.fn> };
 
   const initialApp: AppResponse = {
     id: 'app-1',
@@ -37,6 +39,7 @@ describe('PlatformAppSettingsComponent', () => {
       enableApp: vi.fn().mockReturnValue(of(void 0)),
     };
     toast = { show: vi.fn() };
+    clipboardSpy = { copy: vi.fn().mockReturnValue(true) };
 
     await TestBed.configureTestingModule({
       imports: [PlatformAppSettingsComponent],
@@ -44,6 +47,7 @@ describe('PlatformAppSettingsComponent', () => {
         AppDetailStore,
         { provide: PlatformAppService, useValue: appService },
         { provide: ToastService, useValue: toast },
+        { provide: Clipboard, useValue: clipboardSpy },
       ],
     }).compileComponents();
 
@@ -138,5 +142,15 @@ describe('PlatformAppSettingsComponent', () => {
 
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).not.toContain('Disable application');
+  });
+
+  it('9. copy button for verify email copies preview without #token suffix', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const copyBtn = compiled.querySelector(
+      'button[aria-label="Copy verification URL"]',
+    ) as HTMLButtonElement;
+    expect(copyBtn).not.toBeNull();
+    copyBtn.click();
+    expect(clipboardSpy.copy).toHaveBeenCalledWith('https://app.example.com/verify-email');
   });
 });

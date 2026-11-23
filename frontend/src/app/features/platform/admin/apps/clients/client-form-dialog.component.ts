@@ -1,12 +1,15 @@
 import { Component, effect, input, model, output } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  AlertComponent,
   ButtonDirective,
   DialogComponent,
-  InputDirective,
-  LabelDirective,
   FormFieldComponent,
   FormErrorComponent,
+  FormHintComponent,
+  InputDirective,
+  LabelDirective,
+  SelectComponent,
 } from '../../../../../shared/ui';
 import { ClientResponse } from '../../../../../core/api/model/models';
 
@@ -23,6 +26,9 @@ const ORIGIN_REGEX = /^https?:\/\/[a-zA-Z0-9.-]+(:\d{1,5})?$/;
     LabelDirective,
     FormFieldComponent,
     FormErrorComponent,
+    FormHintComponent,
+    SelectComponent,
+    AlertComponent,
   ],
   templateUrl: './client-form-dialog.component.html',
 })
@@ -63,7 +69,9 @@ export class ClientFormDialogComponent {
             clientType: (c.clientType as 'CONFIDENTIAL' | 'PUBLIC') || 'CONFIDENTIAL',
             allowedOrigins: (c.allowedOrigins || []).join('\n'),
           });
+          this.form.get('clientType')?.disable();
         } else if (m === 'create') {
+          this.form.get('clientType')?.enable();
           this.form.reset({
             name: '',
             clientType: 'CONFIDENTIAL',
@@ -77,7 +85,7 @@ export class ClientFormDialogComponent {
   onSubmit(): void {
     if (this.form.invalid) return;
 
-    const val = this.form.value;
+    const val = this.form.getRawValue();
     const isPublic = val.clientType === 'PUBLIC';
 
     let origins: string[] = [];
@@ -98,13 +106,9 @@ export class ClientFormDialogComponent {
 
     this.originError = null;
     this.submitted.emit({
-      name: val.name!.trim(),
-      clientType: val.clientType!,
+      name: val.name!,
+      clientType: val.clientType as 'CONFIDENTIAL' | 'PUBLIC',
       allowedOrigins: origins,
     });
-  }
-
-  onCancel(): void {
-    this.open.set(false);
   }
 }

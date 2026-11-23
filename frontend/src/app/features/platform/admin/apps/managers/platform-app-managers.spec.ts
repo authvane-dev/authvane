@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Router } from '@angular/router';
 import { PlatformAppManagersComponent } from './platform-app-managers.component';
 import { AppDetailStore } from '../app-detail.store';
@@ -83,15 +83,19 @@ describe('PlatformAppManagersComponent', () => {
     await fixture.whenStable();
   });
 
-  it('1. non-primary owner sees "Leave Application" button and not Remove/Transfer buttons', () => {
+  it('1. non-primary owner sees "Leave application" button in danger zone, primary owner does not', () => {
+    // Primary owner check
+    let dangerZone = fixture.nativeElement.querySelector('app-danger-zone');
+    expect(dangerZone).toBeNull();
+
+    // Non-primary owner check
     store.setApp({ id: 'app-1', name: 'Test App', slug: 'test-app', primaryOwner: false });
     store.me.set({ id: 'u2', email: 'member@test.com' });
     fixture.detectChanges();
 
-    const element: HTMLElement = fixture.nativeElement;
-    expect(element.textContent).toContain('Leave Application');
-    expect(element.textContent).not.toContain('Transfer Ownership');
-    expect(element.textContent).not.toContain('Remove');
+    dangerZone = fixture.nativeElement.querySelector('app-danger-zone');
+    expect(dangerZone).not.toBeNull();
+    expect(dangerZone?.textContent).toContain('Leave application');
   });
 
   it('2. confirming leave application calls removeManager(appId, me.id) and navigates to /admin/apps', () => {
@@ -117,5 +121,13 @@ describe('PlatformAppManagersComponent', () => {
 
     component.onInviteSubmit();
     expect(appService.inviteManager).not.toHaveBeenCalled();
+  });
+
+  it('4. primary owner sees row actions menu for non-primary managers', () => {
+    const tableActionButtons = fixture.nativeElement.querySelectorAll(
+      'table button[aria-label^="Actions for"]',
+    );
+    expect(tableActionButtons.length).toBe(1);
+    expect(tableActionButtons[0].getAttribute('aria-label')).toBe('Actions for Bob Member');
   });
 });

@@ -1,55 +1,29 @@
-<div class="space-y-6">
-  <!-- Breadcrumb -->
-  <nav class="flex items-center text-sm text-muted-foreground">
-    <a routerLink="/admin/apps" class="hover:text-foreground"> Applications </a>
-    <span class="mx-2 text-muted-foreground">/</span>
-    <span class="font-medium text-foreground">
-      {{ store.app()?.name || 'Application Details' }}
-    </span>
-  </nav>
-
-  <!-- Header -->
-  <div>
-    <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-bold tracking-tight text-foreground">
-        {{ store.app()?.name || 'Loading...' }}
+<div class="grid gap-6">
+  <div class="grid gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="text-[22px] leading-7 font-semibold tracking-tight md:text-2xl md:leading-8">
+        {{ store.app()?.name || 'Loading…' }}
       </h1>
-      @if (store.app()) {
-        <span hlmBadge [variant]="statusBadgeVariant(store.app()?.status)">
-          {{ store.app()?.status }}
-        </span>
+      @if (store.app(); as app) {
+        <app-status-badge kind="app" [status]="app.status" />
         @if (store.isPrimaryOwner()) {
-          <span hlmBadge variant="outline">Primary Owner</span>
+          <span hlmBadge variant="outline">Primary owner</span>
         }
       }
     </div>
-    @if (store.error()) {
-      <div class="mt-2 text-sm text-destructive">
-        {{ store.error() }}
+    @if (store.app(); as app) {
+      <div class="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <span>Slug</span>
+        <span class="font-mono text-foreground">{{ app.slug }}</span>
+        <app-copy-button [value]="app.slug!" label="Copy slug" />
       </div>
+    }
+    @if (store.error()) {
+      <app-alert tone="error" title="Couldn't load the application">{{ store.error() }}</app-alert>
     }
   </div>
 
-  <!-- Layout: Sidebar Menu + Router Outlet -->
-  <div class="flex flex-col gap-8 md:flex-row">
-    <!-- Sidebar Navigation -->
-    <aside class="w-full shrink-0 md:w-56">
-      <nav class="flex flex-row flex-wrap gap-1 md:flex-col">
-        @for (section of sections; track section.path) {
-          <a
-            [routerLink]="section.path"
-            routerLinkActive="bg-accent text-accent-foreground font-semibold"
-            class="flex items-center rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-          >
-            {{ section.label }}
-          </a>
-        }
-      </nav>
-    </aside>
+  <app-route-tabs [tabs]="sections()" ariaLabel="Application sections" />
 
-    <!-- Main Content Area -->
-    <main class="min-w-0 flex-1">
-      <router-outlet></router-outlet>
-    </main>
-  </div>
+  <router-outlet></router-outlet>
 </div>

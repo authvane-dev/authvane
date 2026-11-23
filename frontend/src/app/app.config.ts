@@ -4,7 +4,12 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
+import {
+  TitleStrategy,
+  provideRouter,
+  withComponentInputBinding,
+  withRouterConfig,
+} from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
 import { routes } from './app.routes';
@@ -14,6 +19,7 @@ import { retryInterceptor } from './core/interceptors/retry.interceptor';
 import { BASE_PATH } from './core/api';
 import { environment } from '../environments/environment';
 import { ThemeService } from './core/theme/theme.service';
+import { UaaTitleStrategy } from './core/title/uaa-title.strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,6 +31,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor, retryInterceptor])),
     { provide: BASE_PATH, useValue: environment.apiUrl },
+    { provide: TitleStrategy, useClass: UaaTitleStrategy },
     provideAppInitializer(() => inject(ThemeService).init()),
   ],
 };

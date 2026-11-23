@@ -1,11 +1,24 @@
 import { Component, computed, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, DialogComponent, InputDirective, LabelDirective } from '../../ui';
+import {
+  ButtonDirective,
+  DialogComponent,
+  InputDirective,
+  LabelDirective,
+  SpinnerComponent,
+} from '../../ui';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [FormsModule, DialogComponent, ButtonDirective, InputDirective, LabelDirective],
+  imports: [
+    FormsModule,
+    DialogComponent,
+    ButtonDirective,
+    InputDirective,
+    LabelDirective,
+    SpinnerComponent,
+  ],
   templateUrl: './confirm-dialog.component.html',
 })
 export class ConfirmDialogComponent {
@@ -17,6 +30,7 @@ export class ConfirmDialogComponent {
   readonly variant = input<'default' | 'destructive'>('default');
   readonly confirmationText = input<string | null>(null);
   readonly busy = input<boolean>(false);
+  readonly busyLabel = input<string>('Working…');
   readonly errorMessage = input<string | null>(null);
 
   readonly confirmed = output<void>();

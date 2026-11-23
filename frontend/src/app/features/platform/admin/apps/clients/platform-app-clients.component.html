@@ -1,22 +1,30 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h2 class="text-lg font-semibold text-foreground">Clients</h2>
-      <p class="text-sm text-muted-foreground">
-        Manage client applications and API credentials for this app.
-      </p>
-    </div>
-    <button hlmBtn size="sm" (click)="openCreateDialog()">Register Client</button>
-  </div>
+  <app-section-header
+    title="Clients"
+    description="Client applications and API credentials for this application."
+  >
+    <button hlmBtn size="sm" (click)="openCreateDialog()">
+      <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+      Register client
+    </button>
+  </app-section-header>
 
-  <section hlmCard>
-    @if (loading()) {
-      <app-loading-state message="Loading clients..." />
-    } @else if (errorMessage()) {
-      <app-error-state [message]="errorMessage()!" (retry)="loadClients()" />
-    } @else if (clients().length === 0) {
-      <app-empty-state message="No clients registered yet." />
-    } @else {
+  @if (loading()) {
+    <app-loading-state message="Loading clients" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Couldn't load clients"
+      [message]="errorMessage()!"
+      (retry)="loadClients()"
+    />
+  } @else if (clients().length === 0) {
+    <app-empty-state
+      message="No clients registered yet."
+      hint="Register a client to start issuing tokens."
+    />
+  } @else {
+    <!-- Desktop Table -->
+    <div class="hidden md:block rounded-md border bg-card overflow-hidden">
       <div class="overflow-x-auto">
         <table hlmTable>
           <thead hlmTableHeader>
@@ -32,94 +40,135 @@
             @for (c of clients(); track c.id) {
               <tr hlmTableRow>
                 <td hlmTableCell>
-                  <div class="font-medium text-foreground">
-                    {{ c.name }}
+                  <div class="font-medium text-foreground flex items-center gap-1.5">
+                    <span>{{ c.name }}</span>
                     @if (c.builtIn) {
-                      <span hlmBadge variant="outline" class="ml-1.5">Built-in</span>
+                      <span hlmBadge variant="outline">Built-in</span>
                     }
                   </div>
                   @if (
                     c.clientType === 'PUBLIC' && c.allowedOrigins && c.allowedOrigins.length > 0
                   ) {
-                    <div class="mt-0.5 text-xs text-muted-foreground">
-                      Origins: {{ c.allowedOrigins.join(', ') }}
+                    <div class="mt-0.5 text-[13px] text-muted-foreground">
+                      Origin: {{ c.allowedOrigins[0]
+                      }}{{
+                        c.allowedOrigins.length > 1 ? ' +' + (c.allowedOrigins.length - 1) : ''
+                      }}
                     </div>
                   }
                 </td>
-                <td hlmTableCell class="font-mono text-xs text-muted-foreground">
-                  {{ c.clientId }}
+                <td hlmTableCell>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-[13px] text-foreground">{{ c.clientId }}</span>
+                    <app-copy-button [value]="c.clientId!" label="Copy client ID" />
+                  </div>
                 </td>
                 <td hlmTableCell>
                   <span hlmBadge variant="outline">
-                    {{ c.clientType }}
+                    {{ c.clientType === 'PUBLIC' ? 'Public' : 'Confidential' }}
                   </span>
                 </td>
                 <td hlmTableCell>
-                  <span hlmBadge [variant]="statusBadgeVariant(c.status)">
-                    {{ c.status === 'ACTIVE' ? 'Enabled' : 'Disabled' }}
-                  </span>
+                  <app-status-badge kind="client" [status]="c.status" />
                 </td>
                 <td hlmTableCell class="text-right">
-                  @if (!c.builtIn) {
-                    <div class="flex items-center justify-end gap-2">
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        size="sm"
-                        (click)="openEditDialog(c)"
-                        title="Edit client"
-                      >
-                        Edit
-                      </button>
-                      @if (c.clientType === 'CONFIDENTIAL') {
-                        <button
-                          hlmBtn
-                          variant="destructive"
-                          size="sm"
-                          (click)="confirmRotateSecret(c)"
-                          title="Rotate secret"
-                        >
-                          Rotate
-                        </button>
-                      }
-                      <button
-                        hlmBtn
-                        [variant]="c.status === 'ACTIVE' ? 'destructive' : 'outline'"
-                        size="sm"
-                        (click)="confirmToggleStatus(c)"
-                      >
-                        {{ c.status === 'ACTIVE' ? 'Disable' : 'Enable' }}
-                      </button>
-                      <button
-                        hlmBtn
-                        variant="destructive"
-                        size="sm"
-                        (click)="confirmDeleteClient(c)"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                  @if (c.builtIn) {
+                    <span
+                      class="inline-flex items-center text-muted-foreground"
+                      aria-label="Managed by UAA"
+                      title="Managed by UAA"
+                    >
+                      <lucide-icon [img]="Lock" class="h-4 w-4" />
+                    </span>
                   } @else {
-                    <span class="text-xs text-muted-foreground italic">Managed</span>
+                    <app-row-actions
+                      [actions]="clientActions(c)"
+                      [label]="'Actions for ' + c.name"
+                      [sheetTitle]="c.name || 'Client'"
+                      [sheetSubtitle]="c.clientId || ''"
+                      (selected)="onClientAction(c, $event)"
+                    />
                   }
                 </td>
               </tr>
             }
           </tbody>
         </table>
-
-        @if (clients().length > 0) {
-          <app-pagination
-            [page]="page()"
-            [totalPages]="totalPages()"
-            [totalElements]="totalElements()"
-            itemLabel="clients"
-            (pageChange)="goToPage($event)"
-          />
-        }
       </div>
-    }
-  </section>
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="clients"
+        itemLabelSingular="client"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+
+    <!-- Mobile Card List -->
+    <div class="md:hidden space-y-3">
+      @for (c of clients(); track c.id) {
+        <div class="rounded-lg border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-medium text-foreground flex items-center gap-1.5">
+                <span>{{ c.name }}</span>
+                @if (c.builtIn) {
+                  <span hlmBadge variant="outline">Built-in</span>
+                }
+              </div>
+              @if (c.clientType === 'PUBLIC' && c.allowedOrigins && c.allowedOrigins.length > 0) {
+                <div class="mt-0.5 text-[13px] text-muted-foreground">
+                  Origin: {{ c.allowedOrigins[0]
+                  }}{{ c.allowedOrigins.length > 1 ? ' +' + (c.allowedOrigins.length - 1) : '' }}
+                </div>
+              }
+            </div>
+
+            @if (c.builtIn) {
+              <div
+                class="inline-flex items-center gap-1 text-[13px] text-muted-foreground"
+                aria-label="Managed by UAA"
+              >
+                <lucide-icon [img]="Lock" class="h-3.5 w-3.5" />
+                <span>Managed</span>
+              </div>
+            } @else {
+              <app-row-actions
+                [actions]="clientActions(c)"
+                [label]="'Actions for ' + c.name"
+                [sheetTitle]="c.name || 'Client'"
+                [sheetSubtitle]="c.clientId || ''"
+                (selected)="onClientAction(c, $event)"
+              />
+            }
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span hlmBadge variant="outline">
+              {{ c.clientType === 'PUBLIC' ? 'Public' : 'Confidential' }}
+            </span>
+            <app-status-badge kind="client" [status]="c.status" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 rounded-md bg-muted/50 p-2">
+            <span class="font-mono text-[13px] text-foreground truncate">{{ c.clientId }}</span>
+            <app-copy-button [value]="c.clientId!" label="Copy client ID" />
+          </div>
+        </div>
+      }
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="clients"
+        itemLabelSingular="client"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+  }
 
   <app-client-form-dialog
     [open]="formOpen()"
@@ -140,8 +189,7 @@
   />
 
   <app-confirm-dialog
-    [open]="confirmOpen()"
-    (openChange)="confirmOpen.set($event)"
+    [(open)]="confirmOpen"
     [title]="confirmTitle()"
     [description]="confirmDescription()"
     [variant]="confirmVariant()"

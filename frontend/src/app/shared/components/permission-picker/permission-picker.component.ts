@@ -1,6 +1,6 @@
 import { Component, computed, input, model } from '@angular/core';
 import { PermissionResponse } from '../../../core/api/model/models';
-import { CardComponent, BadgeDirective } from '../../ui';
+import { BadgeDirective, CheckboxDirective, StatusBadgeComponent } from '../../ui';
 
 export interface PermissionGroup {
   name: string;
@@ -10,7 +10,7 @@ export interface PermissionGroup {
 @Component({
   selector: 'app-permission-picker',
   standalone: true,
-  imports: [CardComponent, BadgeDirective],
+  imports: [BadgeDirective, CheckboxDirective, StatusBadgeComponent],
   templateUrl: './permission-picker.component.html',
 })
 export class PermissionPickerComponent {
@@ -48,47 +48,44 @@ export class PermissionPickerComponent {
   }
 
   private getSelectablePermissionsInGroup(group: PermissionGroup): PermissionResponse[] {
-    return group.permissions.filter((p) => p.status === 'ACTIVE' && p.id);
-  }
-
-  getSelectableCountInGroup(group: PermissionGroup): number {
-    return this.getSelectablePermissionsInGroup(group).length;
-  }
-
-  getSelectedCountInGroup(group: PermissionGroup): number {
-    const selectableIds = new Set(this.getSelectablePermissionsInGroup(group).map((p) => p.id!));
-    return this.selectedPermissionIds().filter((id) => selectableIds.has(id)).length;
+    return group.permissions.filter((p) => p.status !== 'DEPRECATED');
   }
 
   isGroupFullySelected(group: PermissionGroup): boolean {
     const selectable = this.getSelectablePermissionsInGroup(group);
     if (selectable.length === 0) return false;
-    const selected = this.selectedPermissionIds();
-    return selectable.every((p) => selected.includes(p.id!));
+    return selectable.every((p) => this.isPermissionSelected(p.id!));
   }
 
   isGroupPartiallySelected(group: PermissionGroup): boolean {
     const selectable = this.getSelectablePermissionsInGroup(group);
     if (selectable.length === 0) return false;
-    const count = this.getSelectedCountInGroup(group);
+    const count = selectable.filter((p) => this.isPermissionSelected(p.id!)).length;
     return count > 0 && count < selectable.length;
   }
 
   toggleGroup(group: PermissionGroup): void {
     const selectable = this.getSelectablePermissionsInGroup(group);
-    if (selectable.length === 0) return;
-
-    const selectableIds = selectable.map((p) => p.id!);
-    const current = this.selectedPermissionIds();
-    const allSelected = selectable.every((p) => current.includes(p.id!));
+    const allSelected = this.isGroupFullySelected(group);
+    const current = new Set(this.selectedPermissionIds());
 
     if (allSelected) {
-      // Deselect all selectable in this group
-      this.selectedPermissionIds.set(current.filter((id) => !selectableIds.includes(id)));
+      for (const p of selectable) {
+        current.delete(p.id!);
+      }
     } else {
-      // Select all selectable in this group
-      const next = new Set([...current, ...selectableIds]);
-      this.selectedPermissionIds.set(Array.from(next));
+      for (const p of selectable) {
+        current.add(p.id!);
+      }
     }
+    this.selectedPermissionIds.set(Array.from(current));
+  }
+
+  getSelectedCountInGroup(group: PermissionGroup): number {
+    return group.permissions.filter((p) => this.isPermissionSelected(p.id!)).length;
+  }
+
+  getSelectableCountInGroup(group: PermissionGroup): number {
+    return this.getSelectablePermissionsInGroup(group).length;
   }
 }

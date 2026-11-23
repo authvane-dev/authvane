@@ -1,59 +1,50 @@
-<app-dialog [isOpen]="true" (isOpenChange)="onCancel()">
-  <div class="space-y-4">
-    <div class="border-b pb-3">
-      <h2 class="text-base font-semibold text-foreground">
-        {{ role ? 'Edit Role' : 'Create Role' }}
-      </h2>
+<app-dialog
+  [isOpen]="true"
+  (isOpenChange)="onCancel()"
+  [title]="role ? 'Edit role' : 'Create role'"
+  size="md"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+    @if (errorMessage()) {
+      <app-alert tone="error" [title]="role ? 'Couldn\'t update role' : 'Couldn\'t create role'">
+        {{ errorMessage() }}
+      </app-alert>
+    }
+
+    <div hlmFormField>
+      <label hlmLabel for="roleName">Role name</label>
+      <input
+        id="roleName"
+        hlmInput
+        type="text"
+        formControlName="name"
+        placeholder="e.g. EDITOR"
+        class="w-full uppercase font-mono disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
+      />
+      @if (role?.builtIn) {
+        <p hlmFormHint>Built-in role names cannot be renamed.</p>
+      }
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
-      @if (errorMessage()) {
-        <div
-          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-        >
-          {{ errorMessage() }}
-        </div>
-      }
+    <div hlmFormField>
+      <label hlmLabel for="roleDesc">Description</label>
+      <textarea
+        id="roleDesc"
+        hlmInput
+        formControlName="description"
+        rows="3"
+        placeholder="Brief description of the responsibilities and access level…"
+        class="w-full"
+      ></textarea>
+    </div>
 
-      <div hlmFormField>
-        <label hlmLabel for="roleName"> Role Name <span class="text-destructive">*</span> </label>
-        <input
-          id="roleName"
-          hlmInput
-          type="text"
-          formControlName="name"
-          placeholder="e.g. EDITOR"
-          class="uppercase font-mono disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
-        />
-        @if (role?.builtIn) {
-          <p class="text-[11px] text-muted-foreground mt-1">
-            Built-in role names cannot be renamed.
-          </p>
-        }
-        @if (form.get('name')?.touched && form.get('name')?.invalid) {
-          <p hlmFormError>Valid role name is required (max 100 characters).</p>
-        }
-      </div>
-
-      <div hlmFormField>
-        <label hlmLabel for="roleDesc"> Description </label>
-        <textarea
-          id="roleDesc"
-          hlmInput
-          formControlName="description"
-          rows="3"
-          placeholder="Brief description of the responsibilities and access level..."
-        ></textarea>
-      </div>
-
-      <div class="pt-2 flex justify-end space-x-2">
-        <button hlmBtn variant="outline" type="button" (click)="onCancel()" [disabled]="loading()">
-          Cancel
-        </button>
-        <button hlmBtn type="submit" [disabled]="form.invalid || loading()">
-          {{ loading() ? 'Saving...' : role ? 'Update Role' : 'Create Role' }}
-        </button>
-      </div>
-    </form>
-  </div>
+    <div class="flex justify-end gap-2 pt-2 border-t">
+      <button hlmBtn variant="outline" type="button" (click)="onCancel()" [disabled]="loading()">
+        Cancel
+      </button>
+      <button hlmBtn type="submit" [disabled]="form.invalid || loading()">
+        {{ loading() ? 'Saving…' : role ? 'Save changes' : 'Create role' }}
+      </button>
+    </div>
+  </form>
 </app-dialog>
