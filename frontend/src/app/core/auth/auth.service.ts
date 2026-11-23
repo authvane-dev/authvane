@@ -17,8 +17,8 @@ import { consoleClientId } from './console-client';
 
 export type { TokenResponse };
 
-const PLATFORM_REFRESH_LOCK = 'uaa-refresh-platform';
-const APP_REFRESH_LOCK_PREFIX = 'uaa-refresh-app:';
+const PLATFORM_REFRESH_LOCK = 'brehon-refresh-platform';
+const APP_REFRESH_LOCK_PREFIX = 'brehon-refresh-app:';
 
 @Injectable({
   providedIn: 'root',

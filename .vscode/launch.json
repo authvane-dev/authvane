@@ -40,8 +40,8 @@
       "name": "Backend: Debug (Java)",
       "type": "java",
       "request": "launch",
-      "mainClass": "com.company.uaa.UaaApplication",
-      "projectName": "uaa",
+      "mainClass": "com.company.brehon.BrehonApplication",
+      "projectName": "brehon",
       "args": "--spring.profiles.active=local",
       "cwd": "${workspaceFolder}/backend"
     },

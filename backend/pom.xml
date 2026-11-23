@@ -9,10 +9,10 @@
 		<relativePath/>
 	</parent>
 	<groupId>com.company</groupId>
-	<artifactId>uaa</artifactId>
+	<artifactId>brehon</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>uaa</name>
-	<description>User Account and Authentication Service</description>
+	<name>brehon</name>
+	<description>Brehon Identity &amp; Access Management Service</description>
 
 	<properties>
 		<java.version>21</java.version>

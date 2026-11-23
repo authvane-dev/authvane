@@ -26,7 +26,7 @@ describe('PlatformAppClientsComponent', () => {
     {
       id: 'c1',
       clientId: 'console-client',
-      name: 'UAA Console',
+      name: 'Brehon Console',
       clientType: 'PUBLIC' as any,
       allowedOrigins: ['https://console.example.com'],
       status: 'ACTIVE' as any,
@@ -102,14 +102,14 @@ describe('PlatformAppClientsComponent', () => {
 
   it('should render clients in table', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('UAA Console');
+    expect(compiled.textContent).toContain('Brehon Console');
     expect(compiled.textContent).toContain('Backend Worker');
     expect(compiled.textContent).toContain('Built-in');
   });
 
-  it('should not show actions for builtIn clients and show managed by uaa label', () => {
+  it('should not show actions for builtIn clients and show managed by brehon label', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const managedEl = compiled.querySelector('[aria-label="Managed by UAA"]');
+    const managedEl = compiled.querySelector('[aria-label="Managed by Brehon"]');
     expect(managedEl).not.toBeNull();
   });
 

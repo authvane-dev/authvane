@@ -13,7 +13,7 @@ import { LucideAngularModule, Shield } from 'lucide-angular';
       <lucide-icon [img]="icons.Shield" [size]="16" />
     </span>
     @if (showName()) {
-      <span class="text-[15px] font-semibold tracking-tight text-foreground">UAA Console</span>
+      <span class="text-[15px] font-semibold tracking-tight text-foreground">Brehon Console</span>
     }
   `,
   host: { class: 'flex items-center gap-2' },
