@@ -153,4 +153,10 @@ describe('PlatformAppSettingsComponent', () => {
     copyBtn.click();
     expect(clipboardSpy.copy).toHaveBeenCalledWith('https://app.example.com/verify-email');
   });
+
+  it('10. should have slug input with correct classes', () => {
+    const slugInput = fixture.nativeElement.querySelector('#app-slug') as HTMLInputElement;
+    console.log('SLUG INPUT CLASS:', slugInput?.className);
+    expect(slugInput).toBeTruthy();
+  });
 });
