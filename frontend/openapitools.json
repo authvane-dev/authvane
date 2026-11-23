@@ -4,7 +4,7 @@
   "generator-cli": {
     "version": "7.10.0",
     "generators": {
-      "uaa-api": {
+      "brehon-api": {
         "generatorName": "typescript-angular",
         "inputSpec": "../contracts/openapi.json",
         "output": "#{cwd}/src/app/core/api",

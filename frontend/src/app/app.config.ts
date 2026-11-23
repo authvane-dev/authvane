@@ -19,7 +19,7 @@ import { retryInterceptor } from './core/interceptors/retry.interceptor';
 import { BASE_PATH } from './core/api';
 import { environment } from '../environments/environment';
 import { ThemeService } from './core/theme/theme.service';
-import { UaaTitleStrategy } from './core/title/uaa-title.strategy';
+import { BrehonTitleStrategy } from './core/title/brehon-title.strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,7 +31,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor, retryInterceptor])),
     { provide: BASE_PATH, useValue: environment.apiUrl },
-    { provide: TitleStrategy, useClass: UaaTitleStrategy },
+    { provide: TitleStrategy, useClass: BrehonTitleStrategy },
     provideAppInitializer(() => inject(ThemeService).init()),
   ],
 };

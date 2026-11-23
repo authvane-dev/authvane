@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${title}">UAA Notification</title>
+    <title th:text="${title}">Brehon Notification</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f7; color: #333333; margin: 0; padding: 20px; }
         .container { max-width: 580px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; padding: 32px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
@@ -15,7 +15,7 @@
 </head>
 <body>
     <div class="container">
-        <div class="header" th:text="${appName ?: 'UAA'}">UAA</div>
+        <div class="header" th:text="${appName ?: 'Brehon'}">Brehon</div>
         <div class="content">
             <div th:fragment="content">
                 <p th:text="${message}">Message text</p>

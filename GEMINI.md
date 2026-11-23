@@ -1,4 +1,4 @@
-# UAA (User Account and Authentication) - Project Guidelines
+# Brehon (Brehon Identity & Access Management) - Project Guidelines
 
 ## Overview
 
@@ -35,7 +35,7 @@ Backend and frontend communicate via a **code-first contract cycle**:
 
 ## Core Infrastructure
 
-- **Database**: PostgreSQL 16+ on `localhost:5432` (database: `uaa`, user: `uaa`, password: `uaa`). `citext` and `pgcrypto` extensions are required.
+- **Database**: PostgreSQL 16+ on `localhost:5432` (database: `brehon`, user: `brehon`, password: `brehon`). `citext` and `pgcrypto` extensions are required.
 - **Mail Testing**: Mailpit on `localhost:1025` (SMTP) and `http://localhost:8025` (Web UI).
 - **Backend API**: `http://localhost:8080` (Swagger UI at `/swagger-ui.html`).
 - **Frontend Console**: `http://localhost:4200`.
@@ -44,7 +44,7 @@ Backend and frontend communicate via a **code-first contract cycle**:
 
 ## Security & Architecture Principles
 
-- **Headless Architecture**: UAA does not serve server-rendered HTML login pages or hold server-side session cookies. All clients interact via stateless REST APIs.
+- **Headless Architecture**: Brehon does not serve server-rendered HTML login pages or hold server-side session cookies. All clients interact via stateless REST APIs.
 - **JWT & Keys**: Access tokens are short-lived JWTs. Each App property has dedicated asymmetric signing key pairs (RS256).
 - **Token Rotation**: Refresh tokens are single-use with automatic reuse detection and revocation.
 - **Password Security**: Argon2id hashing via Spring Security's `DelegatingPasswordEncoder`.

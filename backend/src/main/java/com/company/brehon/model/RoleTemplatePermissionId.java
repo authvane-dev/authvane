@@ -1,0 +1,22 @@
+package com.company.brehon.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Embeddable
+public class RoleTemplatePermissionId implements Serializable {
+
+    @Column(name = "role_template_id", nullable = false)
+    private UUID roleTemplateId;
+
+    @Column(name = "permission_id", nullable = false)
+    private UUID permissionId;
+}
