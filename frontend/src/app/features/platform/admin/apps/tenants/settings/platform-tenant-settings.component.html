@@ -1,24 +1,15 @@
-<div class="space-y-6">
-  <div>
-    <h2 class="text-lg font-semibold text-foreground">Tenant Settings</h2>
-    <p class="text-sm text-muted-foreground">
-      Configure tenant details, default roles, and tenant status.
-    </p>
-  </div>
-
+<div class="grid max-w-3xl gap-6">
   @if (errorMessage()) {
-    <div
-      class="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
-    >
-      {{ errorMessage() }}
-    </div>
+    <app-alert tone="error" title="Couldn't save settings">{{ errorMessage() }}</app-alert>
   }
 
   <!-- General Settings Form -->
-  <section hlmCard class="p-6">
+  <div class="rounded-xl border bg-card p-6 space-y-6">
+    <app-section-header title="Settings" description="Name, default role and self-registration." />
+
     <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="space-y-4">
       <div hlmFormField>
-        <label hlmLabel for="tenant-name">Tenant Name</label>
+        <label hlmLabel for="tenant-name">Tenant name</label>
         <input
           hlmInput
           id="tenant-name"
@@ -30,131 +21,126 @@
       </div>
 
       <div hlmFormField>
-        <label hlmLabel for="default-role">Default Role for New Users</label>
-        <select hlmInput id="default-role" formControlName="defaultRoleId" class="w-full">
-          <option [ngValue]="null">No default role</option>
-          @for (role of selectableRoles; track role.id) {
-            <option [value]="role.id">{{ role.name }}</option>
-          }
-        </select>
-        <p class="text-xs text-muted-foreground">
+        <label hlmLabel for="default-role">Default role for new users</label>
+        <app-select>
+          <select hlmInput id="default-role" formControlName="defaultRoleId" class="w-full">
+            <option [ngValue]="null">No default role</option>
+            @for (role of selectableRoles; track role.id) {
+              <option [value]="role.id">{{ role.name }}</option>
+            }
+          </select>
+        </app-select>
+        <p hlmFormHint>
           Assigned automatically to users who register via self-registration or invitation.
         </p>
       </div>
 
-      <div class="flex items-center gap-2 pt-2">
-        <input
-          type="checkbox"
-          id="self-registration"
-          formControlName="selfRegistrationEnabled"
-          class="h-4 w-4 accent-primary"
-        />
-        <label hlmLabel for="self-registration" class="cursor-pointer">
-          Allow users to self-register into this tenant
+      <div class="space-y-1 pt-1">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            hlmCheckbox
+            id="self-registration"
+            type="checkbox"
+            formControlName="selfRegistrationEnabled"
+          />
+          <span class="text-sm font-medium text-foreground"> Allow self-registration </span>
         </label>
-      </div>
-
-      <div class="flex justify-end pt-4">
-        <button type="submit" hlmBtn [disabled]="isSaving() || settingsForm.invalid">
-          {{ isSaving() ? 'Saving...' : 'Save Settings' }}
-        </button>
-      </div>
-    </form>
-  </section>
-
-  <!-- Tenant Status Section -->
-  <section hlmCard class="p-6">
-    <div class="space-y-4">
-      <div>
-        <h3 class="text-base font-semibold text-foreground">Tenant Status</h3>
-        <p class="text-sm text-muted-foreground">
-          Manage lifecycle and operational status of this tenant.
+        <p class="text-xs text-muted-foreground pl-6">
+          Users can create their own account in this tenant.
         </p>
       </div>
 
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div class="font-medium text-foreground">
-            Current Status: {{ store.tenant()?.status }}
-          </div>
-          @if (store.tenant()?.status === 'ACTIVE') {
-            <p class="text-xs text-muted-foreground">
-              Users can sign in and access the application. Disable the tenant before deleting it.
-            </p>
-          } @else {
-            <p class="text-xs text-muted-foreground">
-              Tenant is inactive. Users cannot sign in. You can re-enable or permanently delete it.
-            </p>
-          }
-        </div>
-
-        <div class="flex items-center gap-2">
-          @if (store.tenant()?.status === 'ACTIVE') {
-            <button
-              type="button"
-              hlmBtn
-              variant="destructive"
-              size="sm"
-              [disabled]="isActionLoading()"
-              (click)="confirmDisableOpen.set(true)"
-            >
-              Disable Tenant
-            </button>
-          } @else {
-            <button
-              type="button"
-              hlmBtn
-              size="sm"
-              [disabled]="isActionLoading()"
-              (click)="confirmEnableOpen.set(true)"
-            >
-              Enable Tenant
-            </button>
-            <button
-              type="button"
-              hlmBtn
-              variant="destructive"
-              size="sm"
-              [disabled]="isActionLoading()"
-              (click)="confirmDeleteOpen.set(true)"
-            >
-              Delete Tenant
-            </button>
-          }
-        </div>
+      <div class="flex justify-end pt-4 border-t">
+        <button type="submit" hlmBtn [disabled]="isSaving() || settingsForm.invalid">
+          {{ isSaving() ? 'Saving…' : 'Save changes' }}
+        </button>
       </div>
-    </div>
-  </section>
+    </form>
+  </div>
+
+  <!-- Danger Zone Section -->
+  <app-danger-zone
+    title="Danger zone"
+    description="These actions affect every user in this tenant."
+  >
+    @if (store.tenant()?.status === 'ACTIVE') {
+      <app-danger-zone-item
+        title="Disable tenant"
+        description="Users can't sign in until you enable the tenant again."
+      >
+        <button
+          type="button"
+          hlmBtn
+          variant="danger-outline"
+          [disabled]="isActionLoading()"
+          (click)="confirmDisableOpen.set(true)"
+        >
+          Disable tenant
+        </button>
+      </app-danger-zone-item>
+    } @else {
+      <app-danger-zone-item title="Enable tenant" description="Users can sign in again.">
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          [disabled]="isActionLoading()"
+          (click)="confirmEnableOpen.set(true)"
+        >
+          Enable tenant
+        </button>
+      </app-danger-zone-item>
+    }
+
+    <app-danger-zone-item
+      title="Delete tenant"
+      description="Permanently removes the tenant, its users and roles. Disable the tenant first."
+    >
+      <div class="flex flex-col items-end gap-1">
+        <button
+          type="button"
+          hlmBtn
+          variant="danger-outline"
+          [disabled]="isActionLoading() || store.tenant()?.status === 'ACTIVE'"
+          (click)="confirmDeleteOpen.set(true)"
+        >
+          Delete tenant
+        </button>
+        @if (store.tenant()?.status === 'ACTIVE') {
+          <span class="text-[13px] text-muted-foreground">
+            Disable the tenant before deleting it.
+          </span>
+        }
+      </div>
+    </app-danger-zone-item>
+  </app-danger-zone>
 
   <!-- Confirm Dialogs -->
   <app-confirm-dialog
-    [open]="confirmDisableOpen()"
-    (openChange)="confirmDisableOpen.set($event)"
+    [(open)]="confirmDisableOpen"
     title="Disable tenant"
     description="All sessions of this tenant's users will be revoked and they will not be able to sign in."
-    confirmLabel="Disable"
+    confirmLabel="Disable tenant"
     variant="destructive"
     (confirmed)="onDisable()"
   />
 
   <app-confirm-dialog
-    [open]="confirmEnableOpen()"
-    (openChange)="confirmEnableOpen.set($event)"
+    [(open)]="confirmEnableOpen"
     title="Enable tenant"
     description="Users of this tenant will be able to sign in again."
-    confirmLabel="Enable"
+    confirmLabel="Enable tenant"
     variant="default"
     (confirmed)="onEnable()"
   />
 
   <app-confirm-dialog
-    [open]="confirmDeleteOpen()"
-    (openChange)="confirmDeleteOpen.set($event)"
+    [(open)]="confirmDeleteOpen"
     title="Delete tenant"
     description="All users, roles and sessions of this tenant will be permanently deleted."
-    confirmLabel="Delete"
+    confirmLabel="Delete tenant"
     variant="destructive"
-    [confirmationText]="store.tenant()?.slug || null"
+    [confirmationText]="store.tenant()?.slug || ''"
     (confirmed)="onDelete()"
   />
 </div>

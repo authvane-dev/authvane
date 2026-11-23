@@ -20,7 +20,7 @@ export class CardComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn('rounded-xl border bg-card text-card-foreground shadow-sm block', this._userClass()),
+    cn('block rounded-xl border bg-card text-card-foreground', this._userClass()),
   );
 }
 

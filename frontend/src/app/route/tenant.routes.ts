@@ -20,6 +20,7 @@ export const TENANT_ROUTES: Routes = [
     children: [
       {
         path: 'login',
+        title: 'Sign in',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-login/tenant-login.component').then(
             (m) => m.TenantLoginComponent,
@@ -27,6 +28,7 @@ export const TENANT_ROUTES: Routes = [
       },
       {
         path: 'forgot-password',
+        title: 'Forgot password',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-forgot-password/tenant-forgot-password.component').then(
             (m) => m.TenantForgotPasswordComponent,
@@ -34,6 +36,7 @@ export const TENANT_ROUTES: Routes = [
       },
       {
         path: 'reset-password',
+        title: 'Reset password',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-reset-password/tenant-reset-password.component').then(
             (m) => m.TenantResetPasswordComponent,
@@ -41,6 +44,7 @@ export const TENANT_ROUTES: Routes = [
       },
       {
         path: 'accept-invitation',
+        title: 'Accept invitation',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-accept-invitation/tenant-accept-invitation.component').then(
             (m) => m.TenantAcceptInvitationComponent,
@@ -48,6 +52,7 @@ export const TENANT_ROUTES: Routes = [
       },
       {
         path: 'verify-email',
+        title: 'Verify email',
         loadComponent: () =>
           import('../features/tenant/auth/tenant-verify-email/tenant-verify-email.component').then(
             (m) => m.TenantVerifyEmailComponent,
@@ -69,18 +74,22 @@ export const TENANT_ROUTES: Routes = [
       },
       {
         path: 'overview',
+        title: 'Overview',
         component: TenantOverviewComponent,
       },
       {
         path: 'users',
+        title: 'Users & members',
         component: TenantUsersListComponent,
       },
       {
         path: 'roles',
+        title: 'Roles & permissions',
         component: TenantRolesListComponent,
       },
       {
         path: 'settings',
+        title: 'Settings',
         component: TenantSettingsComponent,
       },
     ],

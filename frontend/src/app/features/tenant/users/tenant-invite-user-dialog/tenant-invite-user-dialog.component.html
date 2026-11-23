@@ -1,96 +1,90 @@
-<app-dialog [isOpen]="true" (isOpenChange)="onCancel()">
-  <div class="space-y-4">
-    <div class="border-b pb-3">
-      <h2 class="text-base font-semibold text-foreground">Invite User</h2>
+<app-dialog
+  [isOpen]="true"
+  (isOpenChange)="onCancel()"
+  title="Invite user"
+  description="They'll get an email with a link to set up their account."
+  size="md"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+    @if (errorMessage()) {
+      <app-alert tone="error" title="Couldn't send the invitation">
+        {{ errorMessage() }}
+      </app-alert>
+    }
+
+    <div class="grid gap-4 md:grid-cols-2">
+      <div hlmFormField>
+        <label hlmLabel for="inviteFirstName">First name</label>
+        <input
+          id="inviteFirstName"
+          hlmInput
+          type="text"
+          formControlName="firstName"
+          placeholder="Jane"
+          class="w-full"
+        />
+      </div>
+      <div hlmFormField>
+        <label hlmLabel for="inviteLastName">Last name</label>
+        <input
+          id="inviteLastName"
+          hlmInput
+          type="text"
+          formControlName="lastName"
+          placeholder="Doe"
+          class="w-full"
+        />
+      </div>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
-      @if (errorMessage()) {
-        <div
-          class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-        >
-          {{ errorMessage() }}
+    <div hlmFormField>
+      <label hlmLabel for="inviteEmail">Email</label>
+      <input
+        id="inviteEmail"
+        hlmInput
+        type="email"
+        formControlName="email"
+        placeholder="user@example.com"
+        class="w-full"
+      />
+    </div>
+
+    <div class="space-y-2 pt-1">
+      <label hlmLabel>Roles</label>
+      @if (selectableRoles().length === 0) {
+        <p class="text-xs text-muted-foreground italic">No roles available for assignment.</p>
+      } @else {
+        <div class="space-y-2 border rounded-xl p-3 bg-muted/20 max-h-48 overflow-y-auto">
+          @for (role of selectableRoles(); track role.id) {
+            <label
+              class="flex items-start gap-2.5 cursor-pointer p-1 rounded hover:bg-muted/40 transition-colors"
+            >
+              <input
+                hlmCheckbox
+                type="checkbox"
+                [checked]="isRoleSelected(role.id!)"
+                (change)="toggleRole(role.id!)"
+                class="mt-0.5"
+              />
+              <div class="grid gap-0.5">
+                <span class="text-sm font-medium text-foreground">{{ role.name }}</span>
+                @if (role.description) {
+                  <span class="text-xs text-muted-foreground">{{ role.description }}</span>
+                }
+              </div>
+            </label>
+          }
         </div>
       }
+    </div>
 
-      <div hlmFormField>
-        <label hlmLabel for="inviteEmail">
-          Email Address <span class="text-destructive">*</span>
-        </label>
-        <input
-          id="inviteEmail"
-          hlmInput
-          type="email"
-          formControlName="email"
-          placeholder="user@example.com"
-        />
-        @if (form.get('email')?.touched && form.get('email')?.invalid) {
-          <p hlmFormError>Valid email is required.</p>
-        }
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div hlmFormField>
-          <label hlmLabel for="inviteFirstName">First Name</label>
-          <input
-            id="inviteFirstName"
-            hlmInput
-            type="text"
-            formControlName="firstName"
-            placeholder="Jane"
-          />
-        </div>
-        <div hlmFormField>
-          <label hlmLabel for="inviteLastName">Last Name</label>
-          <input
-            id="inviteLastName"
-            hlmInput
-            type="text"
-            formControlName="lastName"
-            placeholder="Doe"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label hlmLabel>Assign Roles</label>
-        @if (selectableRoles().length === 0) {
-          <div class="text-xs text-muted-foreground italic mt-1">
-            No roles available for assignment.
-          </div>
-        }
-        @if (selectableRoles().length > 0) {
-          <div class="space-y-1.5 max-h-40 overflow-y-auto border rounded-md p-2 bg-muted/20 mt-1">
-            @for (role of selectableRoles(); track role.id) {
-              <label
-                class="flex items-center space-x-2 text-xs text-foreground cursor-pointer hover:bg-muted/40 p-1 rounded"
-              >
-                <input
-                  type="checkbox"
-                  [checked]="isRoleSelected(role.id!)"
-                  (change)="toggleRole(role.id!)"
-                  class="h-4 w-4 accent-primary"
-                />
-                <span class="font-medium">{{ role.name }}</span>
-                @if (role.description) {
-                  <span class="text-muted-foreground truncate text-[11px]"
-                    >({{ role.description }})</span
-                  >
-                }
-              </label>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="pt-2 flex justify-end space-x-2">
-        <button hlmBtn variant="outline" type="button" (click)="onCancel()" [disabled]="loading()">
-          Cancel
-        </button>
-        <button hlmBtn type="submit" [disabled]="form.invalid || loading()">
-          {{ loading() ? 'Sending Invitation...' : 'Send Invitation' }}
-        </button>
-      </div>
-    </form>
-  </div>
+    <div class="flex justify-end gap-2 pt-2 border-t">
+      <button type="button" hlmBtn variant="outline" (click)="onCancel()" [disabled]="loading()">
+        Cancel
+      </button>
+      <button type="submit" hlmBtn [disabled]="loading() || form.invalid">
+        {{ loading() ? 'Sending…' : 'Send invitation' }}
+      </button>
+    </div>
+  </form>
 </app-dialog>

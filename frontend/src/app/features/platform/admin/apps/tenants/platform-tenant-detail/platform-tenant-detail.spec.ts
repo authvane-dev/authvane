@@ -5,6 +5,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
 import { TenantDetailStore } from '../tenant-detail.store';
 import { AppResponse, TenantResponse } from '../../../../../../core/api/model/models';
+import { BreadcrumbService } from '../../../../../../shared/layout';
 
 describe('PlatformTenantDetailComponent', () => {
   let component: PlatformTenantDetailComponent;
@@ -25,6 +26,10 @@ describe('PlatformTenantDetailComponent', () => {
     load: ReturnType<typeof vi.fn>;
   };
 
+  let mockBreadcrumbs: {
+    set: ReturnType<typeof vi.fn>;
+  };
+
   beforeEach(async () => {
     mockStore = {
       app: signal(mockApp),
@@ -32,10 +37,17 @@ describe('PlatformTenantDetailComponent', () => {
       error: signal(null),
       load: vi.fn(),
     };
+    mockBreadcrumbs = {
+      set: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [PlatformTenantDetailComponent],
-      providers: [provideRouter([]), { provide: TenantDetailStore, useValue: mockStore }],
+      providers: [
+        provideRouter([]),
+        { provide: TenantDetailStore, useValue: mockStore },
+        { provide: BreadcrumbService, useValue: mockBreadcrumbs },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PlatformTenantDetailComponent);
@@ -49,12 +61,12 @@ describe('PlatformTenantDetailComponent', () => {
     expect(mockStore.load).toHaveBeenCalledWith('app-1', 't-1');
   });
 
-  it('2. should render 4 navigation items in order', () => {
+  it('2. should render 4 navigation items in order in nav[aria-label="Tenant sections"]', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const links = compiled.querySelectorAll('aside nav a');
+    const links = compiled.querySelectorAll('nav[aria-label="Tenant sections"] a');
     expect(links.length).toBe(4);
 
     const labels = Array.from(links).map((l) => l.textContent?.trim());
-    expect(labels).toEqual(['Settings', 'Tenant Managers', 'Users', 'Roles']);
+    expect(labels).toEqual(['Settings', 'Tenant managers', 'Users', 'Roles']);
   });
 });

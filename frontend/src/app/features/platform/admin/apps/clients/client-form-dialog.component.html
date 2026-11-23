@@ -1,29 +1,17 @@
-<app-dialog [isOpen]="open()" (isOpenChange)="open.set($event)">
+<app-dialog
+  [isOpen]="open()"
+  (isOpenChange)="open.set($event)"
+  [title]="mode() === 'create' ? 'Register client' : 'Edit client'"
+  [description]="mode() === 'create' ? 'Register a new client for API access.' : ''"
+>
   <div class="space-y-4">
-    <div class="space-y-1">
-      <h2 class="text-lg font-semibold text-foreground">
-        {{ mode() === 'create' ? 'Create Client' : 'Edit Client' }}
-      </h2>
-      <p class="text-sm text-muted-foreground">
-        {{
-          mode() === 'create'
-            ? 'Register a new application client for API access.'
-            : 'Update client details.'
-        }}
-      </p>
-    </div>
-
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
       @if (errorMessage()) {
-        <div
-          class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          {{ errorMessage() }}
-        </div>
+        <app-alert tone="error" title="Couldn't save client">{{ errorMessage() }}</app-alert>
       }
 
       <div hlmFormField>
-        <label hlmLabel for="client-name">Client Name</label>
+        <label hlmLabel for="client-name">Client name</label>
         <input
           hlmInput
           id="client-name"
@@ -34,44 +22,51 @@
         />
       </div>
 
-      @if (mode() === 'create') {
-        <div hlmFormField>
-          <label hlmLabel for="client-type">Client Type</label>
-          <select hlmInput id="client-type" formControlName="clientType" class="w-full">
-            <option value="CONFIDENTIAL">Confidential (Backend server / daemon)</option>
-            <option value="PUBLIC">Public (SPA / Native Mobile)</option>
-          </select>
-          <p class="text-xs text-muted-foreground">Client type cannot be changed once created.</p>
-        </div>
-      } @else {
-        <div hlmFormField>
-          <label hlmLabel>Client Type</label>
-          <div class="text-sm font-medium text-foreground">
-            {{ client()?.clientType }}
+      <div hlmFormField>
+        <label hlmLabel for="client-type">Client type</label>
+        @if (mode() === 'create') {
+          <app-select>
+            <select hlmInput id="client-type" formControlName="clientType" class="w-full">
+              <option value="CONFIDENTIAL">Confidential — backend server or daemon</option>
+              <option value="PUBLIC">Public — browser or mobile app</option>
+            </select>
+          </app-select>
+          <p hlmFormHint>You can't change the client type later.</p>
+        } @else {
+          <div class="text-sm font-medium text-foreground py-1">
+            {{
+              client()?.clientType === 'PUBLIC'
+                ? 'Public — browser or mobile app'
+                : 'Confidential — backend server or daemon'
+            }}
           </div>
-        </div>
-      }
+        }
+      </div>
 
       @if (form.get('clientType')?.value === 'PUBLIC') {
         <div hlmFormField>
-          <label hlmLabel for="allowed-origins">Allowed Origins (One per line)</label>
+          <label hlmLabel for="allowed-origins">Allowed origins</label>
           <textarea
             hlmInput
             id="allowed-origins"
             formControlName="allowedOrigins"
             rows="3"
             placeholder="https://app.example.com&#10;https://localhost:4200"
-            class="w-full font-mono text-xs"
+            class="h-auto min-h-20 py-2 w-full font-mono text-[13px]"
           ></textarea>
           @if (originError) {
             <p hlmFormError>
               {{ originError }}
             </p>
           }
-          <p class="text-xs text-muted-foreground">
-            Must be valid origins (scheme://host:port) without paths or trailing slashes.
-          </p>
+          <p hlmFormHint>One origin per line, for example https://app.example.com.</p>
         </div>
+      }
+
+      @if (mode() === 'create' && form.get('clientType')?.value === 'CONFIDENTIAL') {
+        <app-alert tone="info" title="Confidential clients get a secret">
+          It's shown once after you register the client. Store it somewhere safe.
+        </app-alert>
       }
 
       <div class="flex justify-end gap-2 pt-2">
@@ -85,7 +80,7 @@
           Cancel
         </button>
         <button type="submit" hlmBtn [disabled]="busy() || form.invalid">
-          {{ busy() ? 'Saving...' : mode() === 'create' ? 'Create Client' : 'Save Changes' }}
+          {{ busy() ? 'Saving…' : mode() === 'create' ? 'Register client' : 'Save changes' }}
         </button>
       </div>
     </form>

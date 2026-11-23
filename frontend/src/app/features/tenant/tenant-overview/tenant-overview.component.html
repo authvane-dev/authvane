@@ -1,97 +1,96 @@
 <div class="space-y-6 max-w-4xl">
   <div>
-    <h1 class="text-2xl font-bold tracking-tight text-foreground">
-      {{ tenant()?.name || me()?.tenantName || 'Tenant Overview' }}
-    </h1>
+    <app-page-header title="Overview" />
     <p class="text-xs text-muted-foreground mt-1">
-      Tenant configuration and identity management overview.
+      {{ tenant()?.name || me()?.tenantName || 'Tenant' }} in
+      <span class="font-mono">{{ me()?.appSlug }}</span>
     </p>
   </div>
 
   @if (loading()) {
-    <div class="py-12 text-center text-xs text-muted-foreground">Loading tenant details...</div>
+    <app-loading-state message="Loading tenant details" [rows]="3" />
   }
 
   @if (errorMessage()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
+    <app-alert tone="error" title="Couldn't load the tenant">
       {{ errorMessage() }}
-    </div>
+    </app-alert>
   }
 
   @if (!loading() && tenant()) {
     <div class="space-y-6">
-      <!-- Stats cards -->
+      <!-- 3 Stats cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <section hlmCard class="p-4">
-          <div class="text-xs text-muted-foreground font-medium">Tenant Status</div>
-          <div class="mt-2 flex items-center space-x-2">
-            <span hlmBadge [variant]="statusBadgeVariant(tenant()?.status)">
-              {{ tenant()?.status }}
-            </span>
+        <!-- Status card -->
+        <div class="rounded-xl border bg-card p-4 space-y-2">
+          <div class="text-xs text-muted-foreground font-medium">Status</div>
+          <div class="flex items-center gap-2">
+            <app-status-badge kind="tenant" [status]="tenant()?.status" />
           </div>
-        </section>
+          <p class="text-xs text-muted-foreground pt-1">
+            {{ tenant()?.status === 'ACTIVE' ? 'Users can sign in.' : "Users can't sign in." }}
+          </p>
+        </div>
 
-        <section hlmCard class="p-4">
-          <div class="text-xs text-muted-foreground font-medium">Total Registered Users</div>
-          <div class="mt-2 text-2xl font-bold text-foreground">
-            {{ tenant()?.userCount || 0 }}
+        <!-- Users card -->
+        <div class="rounded-xl border bg-card p-4 space-y-2">
+          <div class="text-xs text-muted-foreground font-medium">Users</div>
+          <div class="text-2xl font-semibold text-foreground">
+            {{ tenant()?.userCount ?? 0 }}
           </div>
-        </section>
+        </div>
 
-        <section hlmCard class="p-4">
-          <div class="text-xs text-muted-foreground font-medium">Self-Registration</div>
-          <div class="mt-2 text-sm font-semibold text-foreground">
-            @if (tenant()?.selfRegistrationEnabled) {
-              <span class="text-green-600 dark:text-green-400">Enabled</span>
-            } @else {
-              <span class="text-muted-foreground">Disabled</span>
-            }
+        <!-- Self-registration card -->
+        <div class="rounded-xl border bg-card p-4 space-y-2">
+          <div class="text-xs text-muted-foreground font-medium">Self-registration</div>
+          <div class="text-2xl font-semibold text-foreground">
+            {{ tenant()?.selfRegistrationEnabled ? 'On' : 'Off' }}
           </div>
-        </section>
+          <p class="text-xs text-muted-foreground pt-1">
+            {{
+              tenant()?.selfRegistrationEnabled
+                ? 'Anyone with the sign-in link can join.'
+                : 'Only invited users can join.'
+            }}
+          </p>
+        </div>
       </div>
 
       <!-- Tenant Details Card -->
-      <section hlmCard class="p-6 space-y-4">
-        <h2 class="text-sm font-semibold text-foreground">Tenant Information</h2>
+      <div class="rounded-xl border bg-card p-6 space-y-4">
+        <h2 class="text-base font-semibold text-foreground">Tenant details</h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <span class="text-muted-foreground block mb-0.5">Tenant Name</span>
-            <span class="font-medium text-foreground">{{ tenant()?.name }}</span>
+            <dt class="text-muted-foreground mb-0.5">Name</dt>
+            <dd class="font-medium text-foreground">{{ tenant()?.name }}</dd>
           </div>
 
           <div>
-            <span class="text-muted-foreground block mb-0.5">Tenant Slug</span>
-            <span class="font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">{{
-              tenant()?.slug
-            }}</span>
+            <dt class="text-muted-foreground mb-0.5">Slug</dt>
+            <dd class="font-mono bg-muted/60 px-1.5 py-0.5 rounded text-foreground inline-block">
+              {{ tenant()?.slug }}
+            </dd>
           </div>
 
           <div>
-            <span class="text-muted-foreground block mb-0.5">Application</span>
-            <span class="font-medium text-foreground">{{ me()?.appSlug }}</span>
+            <dt class="text-muted-foreground mb-0.5">Application</dt>
+            <dd class="font-mono text-foreground">{{ me()?.appSlug }}</dd>
           </div>
 
           <div>
-            <span class="text-muted-foreground block mb-0.5">Tenant ID</span>
-            <span class="font-mono text-muted-foreground">{{ tenant()?.id }}</span>
-          </div>
-
-          <div>
-            <span class="text-muted-foreground block mb-0.5">Default Role</span>
-            <span class="font-medium text-foreground">
+            <dt class="text-muted-foreground mb-0.5">Default role</dt>
+            <dd class="font-medium text-foreground">
               {{ tenant()?.defaultRoleId ? 'Assigned' : 'None' }}
-            </span>
+            </dd>
           </div>
 
           <div>
-            <span class="text-muted-foreground block mb-0.5">Created At</span>
-            <span class="text-foreground">{{ tenant()?.createdAt | date: 'medium' }}</span>
+            <dt class="text-muted-foreground mb-0.5">Created</dt>
+            <dd class="text-foreground">{{ tenant()?.createdAt | date: 'mediumDate' }}</dd>
           </div>
-        </div>
-      </section>
+        </dl>
+      </div>
     </div>
   }
 </div>

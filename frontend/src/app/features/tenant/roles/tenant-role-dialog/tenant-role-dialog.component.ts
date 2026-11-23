@@ -6,10 +6,10 @@ import { problemMessage } from '../../../../core/errors/problem-message';
 import {
   ButtonDirective,
   FormFieldComponent,
-  FormErrorComponent,
   InputDirective,
   LabelDirective,
   DialogComponent,
+  AlertComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -20,9 +20,9 @@ import {
     DialogComponent,
     ButtonDirective,
     FormFieldComponent,
-    FormErrorComponent,
     InputDirective,
     LabelDirective,
+    AlertComponent,
   ],
   templateUrl: './tenant-role-dialog.component.html',
 })
@@ -55,6 +55,10 @@ export class TenantRoleDialogComponent implements OnInit {
         this.form.get('name')?.disable();
       }
     }
+  }
+
+  onCancel(): void {
+    this.cancelled.emit();
   }
 
   onSubmit(): void {
@@ -106,9 +110,5 @@ export class TenantRoleDialogComponent implements OnInit {
         },
       });
     }
-  }
-
-  onCancel(): void {
-    this.cancelled.emit();
   }
 }

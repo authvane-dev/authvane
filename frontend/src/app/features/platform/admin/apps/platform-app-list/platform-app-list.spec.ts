@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformAppListComponent } from './platform-app-list.component';
 import { PlatformAppService } from '../../../../../services/platform';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import {
   AppSummaryResponse,
   AppSummaryResponseStatusEnum,
@@ -52,7 +52,10 @@ describe('PlatformAppListComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [PlatformAppListComponent],
-      providers: [provideRouter([]), { provide: PlatformAppService, useValue: mockAppService }],
+      providers: [
+        provideRouter([{ path: 'admin/apps/:appId', children: [] }]),
+        { provide: PlatformAppService, useValue: mockAppService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PlatformAppListComponent);
@@ -101,5 +104,14 @@ describe('PlatformAppListComponent', () => {
     });
     expect(component.showModal()).toBe(false);
     expect(component.creating()).toBe(false);
+  });
+
+  it('should render a Manage link with aria-label="Manage {name}" navigating to /admin/apps/{id} for each row', () => {
+    const manageLinks = fixture.nativeElement.querySelectorAll('table a[aria-label^="Manage "]');
+    expect(manageLinks.length).toBe(2);
+    expect(manageLinks[0].getAttribute('aria-label')).toBe('Manage Alpha App');
+    expect(manageLinks[0].getAttribute('href')).toBe('/admin/apps/app-1');
+    expect(manageLinks[1].getAttribute('aria-label')).toBe('Manage Beta App');
+    expect(manageLinks[1].getAttribute('href')).toBe('/admin/apps/app-2');
   });
 });

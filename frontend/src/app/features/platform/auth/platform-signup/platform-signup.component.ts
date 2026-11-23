@@ -5,11 +5,14 @@ import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
+  FormHintComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -18,11 +21,14 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
+    FormHintComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './platform-signup.component.html',
 })

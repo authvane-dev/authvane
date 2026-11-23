@@ -1,16 +1,15 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideAngularModule, UserPlus, Trash2 } from 'lucide-angular';
 import { TenantDetailStore } from '../tenant-detail.store';
 import { PlatformTenantService } from '../../../../../../services/platform';
 import {
   ToastService,
   ButtonDirective,
-  CardComponent,
   InputDirective,
   LabelDirective,
   DialogComponent,
-  BadgeDirective,
   TableComponent,
   TableHeaderComponent,
   TableBodyComponent,
@@ -19,8 +18,13 @@ import {
   TableCellComponent,
   FormFieldComponent,
   PaginationComponent,
-  statusBadgeVariant,
+  StatusBadgeComponent,
+  AvatarComponent,
+  RowActionsComponent,
+  RowAction,
+  AlertComponent,
 } from '../../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../../shared/layout';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../../core/interceptors/error.interceptor';
@@ -37,12 +41,11 @@ import {
   imports: [
     DatePipe,
     ReactiveFormsModule,
-    CardComponent,
+    LucideAngularModule,
     ButtonDirective,
     InputDirective,
     LabelDirective,
     DialogComponent,
-    BadgeDirective,
     TableComponent,
     TableHeaderComponent,
     TableBodyComponent,
@@ -55,12 +58,18 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    SectionHeaderComponent,
+    StatusBadgeComponent,
+    AvatarComponent,
+    RowActionsComponent,
+    AlertComponent,
   ],
   templateUrl: './platform-tenant-managers.component.html',
 })
 export class PlatformTenantManagersComponent {
   readonly store = inject(TenantDetailStore);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+  protected readonly UserPlus = UserPlus;
+  protected readonly Trash2 = Trash2;
   private tenantService = inject(PlatformTenantService);
   private toast = inject(ToastService);
   private fb = inject(FormBuilder);
@@ -96,6 +105,28 @@ export class PlatformTenantManagersComponent {
         this.loadManagers(appId, tenantId);
       }
     });
+  }
+
+  tenantManagerActions(manager: TenantManagerResponse): RowAction[] {
+    return [
+      {
+        id: 'revoke',
+        label: 'Revoke access',
+        icon: this.Trash2,
+        danger: true,
+      },
+    ];
+  }
+
+  onTenantManagerAction(actionId: string, manager: TenantManagerResponse): void {
+    if (actionId === 'revoke') {
+      this.openRevokeModal(manager);
+    }
+  }
+
+  getDisplayName(manager: TenantManagerResponse): string {
+    const full = `${manager.firstName || ''} ${manager.lastName || ''}`.trim();
+    return full || manager.email || '';
   }
 
   loadManagers(appId?: string, tenantId?: string): void {

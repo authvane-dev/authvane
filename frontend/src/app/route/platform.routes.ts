@@ -15,6 +15,7 @@ export const PLATFORM_ROUTES: Routes = [
     children: [
       {
         path: 'login',
+        title: 'Sign in',
         loadComponent: () =>
           import('../features/platform/auth/platform-login/platform-login.component').then(
             (m) => m.PlatformLoginComponent,
@@ -22,6 +23,7 @@ export const PLATFORM_ROUTES: Routes = [
       },
       {
         path: 'signup',
+        title: 'Create account',
         loadComponent: () =>
           import('../features/platform/auth/platform-signup/platform-signup.component').then(
             (m) => m.PlatformSignupComponent,
@@ -29,6 +31,7 @@ export const PLATFORM_ROUTES: Routes = [
       },
       {
         path: 'verify-email',
+        title: 'Verify email',
         loadComponent: () =>
           import('../features/platform/auth/platform-verify-email/platform-verify-email.component').then(
             (m) => m.PlatformVerifyEmailComponent,
@@ -36,6 +39,7 @@ export const PLATFORM_ROUTES: Routes = [
       },
       {
         path: 'forgot-password',
+        title: 'Forgot password',
         loadComponent: () =>
           import('../features/platform/auth/platform-forgot-password/platform-forgot-password.component').then(
             (m) => m.PlatformForgotPasswordComponent,
@@ -43,6 +47,7 @@ export const PLATFORM_ROUTES: Routes = [
       },
       {
         path: 'reset-password',
+        title: 'Reset password',
         loadComponent: () =>
           import('../features/platform/auth/platform-reset-password/platform-reset-password.component').then(
             (m) => m.PlatformResetPasswordComponent,
@@ -50,6 +55,7 @@ export const PLATFORM_ROUTES: Routes = [
       },
       {
         path: 'accept-invitation',
+        title: 'Accept invitation',
         loadComponent: () =>
           import('../features/platform/auth/platform-accept-invitation/platform-accept-invitation.component').then(
             (m) => m.PlatformAcceptInvitationComponent,
@@ -75,6 +81,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     children: [
       {
         path: 'apps',
+        title: 'Applications',
         loadComponent: () =>
           import('../features/platform/admin/apps/platform-app-list/platform-app-list.component').then(
             (m) => m.PlatformAppListComponent,
@@ -91,6 +98,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'settings', pathMatch: 'full' },
           {
             path: 'settings',
+            title: 'Tenant settings',
             loadComponent: () =>
               import('../features/platform/admin/apps/tenants/settings/platform-tenant-settings.component').then(
                 (m) => m.PlatformTenantSettingsComponent,
@@ -98,6 +106,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'tenant-managers',
+            title: 'Tenant managers',
             loadComponent: () =>
               import('../features/platform/admin/apps/tenants/tenant-managers/platform-tenant-managers.component').then(
                 (m) => m.PlatformTenantManagersComponent,
@@ -105,6 +114,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'users',
+            title: 'Users',
             loadComponent: () =>
               import('../features/tenant/users/tenant-users-list/tenant-users-list.component').then(
                 (m) => m.TenantUsersListComponent,
@@ -112,6 +122,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'roles',
+            title: 'Roles',
             loadComponent: () =>
               import('../features/tenant/roles/tenant-roles-list/tenant-roles-list.component').then(
                 (m) => m.TenantRolesListComponent,
@@ -130,6 +141,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           { path: '', redirectTo: 'managers', pathMatch: 'full' },
           {
             path: 'managers',
+            title: 'Managers',
             loadComponent: () =>
               import('../features/platform/admin/apps/managers/platform-app-managers.component').then(
                 (m) => m.PlatformAppManagersComponent,
@@ -137,6 +149,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'clients',
+            title: 'Clients',
             loadComponent: () =>
               import('../features/platform/admin/apps/clients/platform-app-clients.component').then(
                 (m) => m.PlatformAppClientsComponent,
@@ -144,6 +157,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'permissions',
+            title: 'Permissions',
             loadComponent: () =>
               import('../features/platform/admin/apps/permissions/platform-app-permissions.component').then(
                 (m) => m.PlatformAppPermissionsComponent,
@@ -151,6 +165,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'role-templates',
+            title: 'Role templates',
             loadComponent: () =>
               import('../features/platform/admin/apps/platform-role-templates/platform-role-templates.component').then(
                 (m) => m.PlatformRoleTemplatesComponent,
@@ -158,6 +173,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'tenants',
+            title: 'Tenants',
             loadComponent: () =>
               import('../features/platform/admin/apps/tenants/platform-tenants/platform-tenants.component').then(
                 (m) => m.PlatformTenantsComponent,
@@ -165,6 +181,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'signing-keys',
+            title: 'Signing keys',
             loadComponent: () =>
               import('../features/platform/admin/apps/signing-keys/platform-app-signing-keys.component').then(
                 (m) => m.PlatformAppSigningKeysComponent,
@@ -172,6 +189,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'audit-events',
+            title: 'Audit events',
             loadComponent: () =>
               import('../features/platform/admin/apps/platform-audit-events-list/platform-audit-events-list.component').then(
                 (m) => m.PlatformAuditEventsListComponent,
@@ -179,6 +197,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           },
           {
             path: 'settings',
+            title: 'Settings',
             loadComponent: () =>
               import('../features/platform/admin/apps/settings/platform-app-settings.component').then(
                 (m) => m.PlatformAppSettingsComponent,

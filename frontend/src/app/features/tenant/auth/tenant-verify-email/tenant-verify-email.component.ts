@@ -2,12 +2,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
-import { CardComponent } from '../../../../shared/ui';
+import { AlertComponent, SpinnerComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-tenant-verify-email',
   standalone: true,
-  imports: [CardComponent],
+  imports: [AlertComponent, SpinnerComponent],
   templateUrl: './tenant-verify-email.component.html',
 })
 export class TenantVerifyEmailComponent implements OnInit {
@@ -57,13 +57,10 @@ export class TenantVerifyEmailComponent implements OnInit {
     if (typeof window === 'undefined') {
       return null;
     }
-
     const hash = window.location.hash;
-    if (!hash) {
+    if (!hash || !hash.startsWith('#token=')) {
       return null;
     }
-
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
+    return hash.substring('#token='.length);
   }
 }

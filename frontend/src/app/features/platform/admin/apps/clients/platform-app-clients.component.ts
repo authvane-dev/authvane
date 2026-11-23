@@ -1,11 +1,11 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { LucideAngularModule, Lock, Pencil, Plus, Power, RotateCw, Trash2 } from 'lucide-angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
   ToastService,
   BadgeDirective,
   ButtonDirective,
-  CardComponent,
   TableComponent,
   TableHeaderComponent,
   TableBodyComponent,
@@ -13,25 +13,28 @@ import {
   TableHeadComponent,
   TableCellComponent,
   PaginationComponent,
-  statusBadgeVariant,
+  StatusBadgeComponent,
+  CopyButtonComponent,
+  RowAction,
+  RowActionsComponent,
 } from '../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../shared/layout';
+import {
+  LoadingStateComponent,
+  EmptyStateComponent,
+  ErrorStateComponent,
+} from '../../../../../shared/components/state';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { ClientResponse } from '../../../../../core/api/model/models';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ClientFormDialogComponent } from './client-form-dialog.component';
 import { ClientSecretDialogComponent } from './client-secret-dialog.component';
-import {
-  LoadingStateComponent,
-  EmptyStateComponent,
-  ErrorStateComponent,
-} from '../../../../../shared/components/state';
 
 @Component({
   selector: 'app-platform-app-clients',
   standalone: true,
   imports: [
-    CardComponent,
     ButtonDirective,
     BadgeDirective,
     TableComponent,
@@ -47,6 +50,11 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    StatusBadgeComponent,
+    CopyButtonComponent,
+    RowActionsComponent,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-app-clients.component.html',
 })
@@ -54,7 +62,9 @@ export class PlatformAppClientsComponent {
   readonly store = inject(AppDetailStore);
   private appService = inject(PlatformAppService);
   private toast = inject(ToastService);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+
+  protected readonly Plus = Plus;
+  protected readonly Lock = Lock;
 
   clients = signal<ClientResponse[]>([]);
   totalElements = signal<number>(0);
@@ -105,7 +115,7 @@ export class PlatformAppClientsComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(problemMessage(err));
+        this.errorMessage.set(problemMessage(err, "Couldn't load clients."));
         this.loading.set(false);
       },
     });
@@ -114,6 +124,57 @@ export class PlatformAppClientsComponent {
   goToPage(page: number): void {
     this.page.set(page);
     this.loadClients();
+  }
+
+  protected clientActions(c: ClientResponse): RowAction[] {
+    const actions: RowAction[] = [
+      {
+        id: 'edit',
+        label: 'Edit',
+        icon: Pencil,
+      },
+    ];
+
+    if (c.clientType === 'CONFIDENTIAL') {
+      actions.push({
+        id: 'rotate',
+        label: 'Rotate secret',
+        icon: RotateCw,
+      });
+    }
+
+    actions.push({
+      id: 'toggle',
+      label: c.status === 'ACTIVE' ? 'Disable' : 'Enable',
+      icon: Power,
+    });
+
+    actions.push({
+      id: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      danger: true,
+      separatorBefore: true,
+    });
+
+    return actions;
+  }
+
+  protected onClientAction(c: ClientResponse, actionId: string): void {
+    switch (actionId) {
+      case 'edit':
+        this.openEditDialog(c);
+        break;
+      case 'rotate':
+        this.confirmRotateSecret(c);
+        break;
+      case 'toggle':
+        this.confirmToggleStatus(c);
+        break;
+      case 'delete':
+        this.confirmDeleteClient(c);
+        break;
+    }
   }
 
   openCreateDialog(): void {

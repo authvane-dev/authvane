@@ -1,10 +1,13 @@
-<div class="min-h-screen flex flex-col bg-muted/40">
-  <div class="flex justify-end p-4">
+<div class="flex min-h-screen flex-col bg-sidebar">
+  <header class="flex h-16 items-center justify-between px-4 md:px-8">
+    <app-logo />
     <app-theme-toggle />
-  </div>
-  <div class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div class="w-full max-w-md space-y-6">
-      <router-outlet></router-outlet>
-    </div>
-  </div>
+  </header>
+  <main
+    id="main-content"
+    class="flex flex-1 items-start justify-center px-4 pb-8 md:items-center md:px-6"
+  >
+    <router-outlet></router-outlet>
+  </main>
+  <footer class="py-6 text-center text-[13px] text-muted-foreground">Secured by UAA</footer>
 </div>

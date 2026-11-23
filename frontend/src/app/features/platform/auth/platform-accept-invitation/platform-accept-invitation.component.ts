@@ -5,12 +5,15 @@ import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
   FormErrorComponent,
+  FormHintComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,12 +22,15 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
     FormErrorComponent,
+    FormHintComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './platform-accept-invitation.component.html',
 })
@@ -51,13 +57,14 @@ export class PlatformAcceptInvitationComponent implements OnInit {
       validators: (group) => {
         const p = group.get('password')?.value;
         const c = group.get('confirmPassword')?.value;
-        return p === c ? null : { mismatch: true };
+        return p && c && p !== c ? { passwordMismatch: true } : null;
       },
     },
   );
 
   ngOnInit(): void {
     this.token = this.extractTokenFromFragment();
+
     if (!this.token) {
       this.noTokenError.set(true);
       return;
@@ -66,18 +73,6 @@ export class PlatformAcceptInvitationComponent implements OnInit {
     if (typeof window !== 'undefined' && window.history) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-  }
-
-  private extractTokenFromFragment(): string | null {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-    const hash = window.location.hash;
-    if (!hash) {
-      return null;
-    }
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
   }
 
   onSubmit(): void {
@@ -91,9 +86,9 @@ export class PlatformAcceptInvitationComponent implements OnInit {
     const val = this.form.value;
     const request = {
       token: this.token,
-      password: val.password!,
       firstName: val.firstName!,
       lastName: val.lastName!,
+      password: val.password!,
     };
 
     this.authService.acceptInvitation(request).subscribe({
@@ -103,8 +98,19 @@ export class PlatformAcceptInvitationComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(problemMessage(err, 'Invitation is invalid or has expired.'));
+        this.errorMessage.set(problemMessage(err, 'Failed to accept invitation.'));
       },
     });
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#token=')) {
+      return null;
+    }
+    return hash.substring('#token='.length);
   }
 }

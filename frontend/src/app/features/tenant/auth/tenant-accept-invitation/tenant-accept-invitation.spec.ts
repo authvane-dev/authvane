@@ -76,7 +76,7 @@ describe('TenantAcceptInvitationComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain(
-      'Operation completed. You may now return to your application.',
+      'Your invitation has been accepted. You can now sign in to the console.',
     );
   });
 });

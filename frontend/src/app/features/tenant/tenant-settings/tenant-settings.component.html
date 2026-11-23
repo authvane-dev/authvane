@@ -1,102 +1,87 @@
-<div class="max-w-4xl space-y-6">
-  <div>
-    <h2 class="text-sm font-semibold text-foreground">Tenant Settings</h2>
-    <p class="text-xs text-muted-foreground mt-0.5">
-      Manage self-registration options and default roles for end users joining this tenant.
-    </p>
-  </div>
+<div class="grid max-w-3xl gap-6">
+  <app-page-header
+    title="Settings"
+    description="Registration rules and the values your app needs to integrate."
+  />
 
-  <!-- Feedback Alerts -->
   @if (errorMessage()) {
-    <div
-      class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-    >
+    <app-alert tone="error" title="Couldn't save settings">
       {{ errorMessage() }}
-    </div>
+    </app-alert>
   }
 
-  <!-- Loading State -->
   @if (loading()) {
     <div class="py-12 text-center text-xs text-muted-foreground">Loading tenant settings...</div>
-  }
+  } @else {
+    <!-- Access and Registration Card -->
+    <div class="rounded-xl border bg-card p-6 space-y-6">
+      <h2 class="text-base font-semibold text-foreground">Access and registration</h2>
 
-  @if (!loading()) {
-    <div class="space-y-6">
-      <!-- Client Integration Info Card -->
-      <section hlmCard class="p-5 space-y-3">
-        <h3 class="text-xs font-semibold text-foreground uppercase tracking-wider">
-          Client Integration
-        </h3>
-        <p class="text-xs text-muted-foreground">
-          Client applications use this Tenant Slug in the
-          <code class="font-mono text-primary bg-muted px-1 py-0.5 rounded text-[11px]"
-            >POST /{{ appSlug() }}/auth/register</code
-          >
-          request payload.
-        </p>
-        <div hlmFormField>
-          <label hlmLabel for="tenantSlugInput">Tenant Slug</label>
-          <div class="flex items-center space-x-2">
-            <input
-              id="tenantSlugInput"
-              hlmInput
-              type="text"
-              readonly
-              [value]="tenant()?.slug || ''"
-              class="font-mono bg-muted w-full max-w-sm cursor-text select-all"
-            />
-          </div>
-        </div>
-      </section>
-
-      <!-- Registration & Role Settings Form -->
-      <form [formGroup]="form" (ngSubmit)="onSubmit()" hlmCard class="p-5 space-y-5">
-        <h3 class="text-xs font-semibold text-foreground uppercase tracking-wider">
-          Access & Registration
-        </h3>
-
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
         <!-- Self Registration Toggle -->
-        <div class="flex items-start space-x-3 pt-1">
-          <input
-            id="selfRegToggle"
-            type="checkbox"
-            formControlName="selfRegistrationEnabled"
-            class="h-4 w-4 accent-primary"
-          />
-          <div>
-            <label hlmLabel for="selfRegToggle" class="cursor-pointer">
-              Enable Self-Registration
-            </label>
-            <p class="text-[11px] text-muted-foreground mt-0.5">
-              When enabled, end users can register themselves directly into this tenant via client
-              applications.
-            </p>
-          </div>
+        <div class="space-y-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              id="selfRegToggle"
+              hlmCheckbox
+              type="checkbox"
+              formControlName="selfRegistrationEnabled"
+            />
+            <span class="text-sm font-medium text-foreground"> Allow self-registration </span>
+          </label>
+          <p class="text-xs text-muted-foreground pl-6">
+            Users can create their own account in this tenant.
+          </p>
         </div>
 
         <!-- Default Role Selection -->
-        <div hlmFormField class="pt-2">
-          <label hlmLabel for="defaultRole">Default End User Role</label>
-          <p class="text-[11px] text-muted-foreground mb-2">
-            Automatically assigned to users who register through self-registration.
+        <div hlmFormField>
+          <label hlmLabel for="defaultRole">Default role for new users</label>
+          <app-select>
+            <select id="defaultRole" hlmInput formControlName="defaultRoleId" class="w-full">
+              <option [ngValue]="null">No default role</option>
+              @for (role of assignableRoles(); track role.id) {
+                <option [value]="role.id">
+                  {{ role.name }}
+                </option>
+              }
+            </select>
+          </app-select>
+          <p hlmFormHint>
+            Assigned automatically to users who register via self-registration or invitation.
           </p>
-          <select id="defaultRole" hlmInput formControlName="defaultRoleId" class="w-full max-w-sm">
-            <option value="">No Default Role (None)</option>
-            @for (role of assignableRoles(); track role.id) {
-              <option [value]="role.id">
-                {{ role.name }} {{ role.description ? '- ' + role.description : '' }}
-              </option>
-            }
-          </select>
         </div>
 
-        <!-- Submit Button -->
-        <div class="pt-4 border-t flex justify-end">
-          <button hlmBtn type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving...' : 'Save Settings' }}
-          </button>
-        </div>
+        <!-- Client Integration Card inside form or below -->
       </form>
+    </div>
+
+    <!-- Client Integration Card -->
+    <div class="rounded-xl border bg-card p-6 space-y-4">
+      <h2 class="text-base font-semibold text-foreground">Client integration</h2>
+
+      <div hlmFormField>
+        <label hlmLabel for="tenantSlugInput">Tenant slug</label>
+        <div class="flex items-center gap-2">
+          <input
+            id="tenantSlugInput"
+            hlmInput
+            type="text"
+            readonly
+            [value]="tenant()?.slug || ''"
+            class="font-mono bg-muted/50 w-full cursor-not-allowed"
+          />
+          <app-copy-button [value]="tenant()?.slug ?? ''" label="Copy tenant slug" />
+        </div>
+        <p hlmFormHint>Send this value as tenantSlug when your app calls the register endpoint.</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end">
+      <button hlmBtn (click)="onSubmit()" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
     </div>
   }
 </div>

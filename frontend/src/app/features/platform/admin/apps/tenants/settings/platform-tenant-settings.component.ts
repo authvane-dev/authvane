@@ -6,11 +6,19 @@ import { PlatformTenantService } from '../../../../../../services/platform';
 import {
   ToastService,
   ButtonDirective,
-  CardComponent,
   InputDirective,
   LabelDirective,
   FormFieldComponent,
+  FormHintComponent,
+  CheckboxDirective,
+  SelectComponent,
+  AlertComponent,
 } from '../../../../../../shared/ui';
+import {
+  DangerZoneComponent,
+  DangerZoneItemComponent,
+  SectionHeaderComponent,
+} from '../../../../../../shared/layout';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { problemMessage } from '../../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../../core/interceptors/error.interceptor';
@@ -21,11 +29,17 @@ import { RoleResponse } from '../../../../../../core/api/model/models';
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    CardComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
     FormFieldComponent,
+    FormHintComponent,
+    CheckboxDirective,
+    SelectComponent,
+    AlertComponent,
+    DangerZoneComponent,
+    DangerZoneItemComponent,
+    SectionHeaderComponent,
     ConfirmDialogComponent,
   ],
   templateUrl: './platform-tenant-settings.component.html',

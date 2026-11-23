@@ -1,33 +1,43 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { LucideAngularModule, Trash2, UserPlus, Users } from 'lucide-angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
 import { problemMessage } from '../../../../../core/errors/problem-message';
-import { statusBadgeVariant } from '../../../../../shared/ui';
 import {
-  ButtonDirective,
+  AlertComponent,
+  AvatarComponent,
   BadgeDirective,
+  ButtonDirective,
   DialogComponent,
+  FormFieldComponent,
   InputDirective,
   LabelDirective,
-  TableComponent,
-  TableHeaderComponent,
-  TableBodyComponent,
-  TableRowComponent,
-  TableHeadComponent,
-  TableCellComponent,
-  FormFieldComponent,
   PaginationComponent,
+  RowAction,
+  RowActionsComponent,
+  StatusBadgeComponent,
+  TableBodyComponent,
+  TableCellComponent,
+  TableComponent,
+  TableHeadComponent,
+  TableHeaderComponent,
+  TableRowComponent,
 } from '../../../../../shared/ui';
-import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { ManagerResponse } from '../../../../../core/api/model/models';
 import {
-  LoadingStateComponent,
   EmptyStateComponent,
   ErrorStateComponent,
+  LoadingStateComponent,
 } from '../../../../../shared/components/state';
+import {
+  DangerZoneComponent,
+  DangerZoneItemComponent,
+  SectionHeaderComponent,
+} from '../../../../../shared/layout';
+import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ManagerResponse } from '../../../../../core/api/model/models';
 
 @Component({
   selector: 'app-platform-app-managers',
@@ -51,6 +61,14 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    AvatarComponent,
+    StatusBadgeComponent,
+    RowActionsComponent,
+    SectionHeaderComponent,
+    DangerZoneComponent,
+    DangerZoneItemComponent,
+    AlertComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-app-managers.component.html',
 })
@@ -60,7 +78,8 @@ export class PlatformAppManagersComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+
+  protected readonly UserPlus = UserPlus;
 
   managers = signal<ManagerResponse[]>([]);
   totalElements = signal<number>(0);
@@ -121,7 +140,7 @@ export class PlatformAppManagersComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(problemMessage(err, 'Failed to load managers.'));
+        this.error.set(problemMessage(err, "Couldn't load managers."));
         this.loading.set(false);
       },
     });
@@ -130,6 +149,33 @@ export class PlatformAppManagersComponent {
   goToPage(page: number): void {
     this.page.set(page);
     this.loadManagers();
+  }
+
+  protected managerActions(m: ManagerResponse): RowAction[] {
+    const actions: RowAction[] = [];
+    if (m.status === 'ACTIVE') {
+      actions.push({
+        id: 'transfer',
+        label: 'Transfer ownership',
+        icon: Users,
+      });
+    }
+    actions.push({
+      id: 'remove',
+      label: 'Remove manager',
+      icon: Trash2,
+      danger: true,
+      separatorBefore: true,
+    });
+    return actions;
+  }
+
+  protected onManagerAction(m: ManagerResponse, actionId: string): void {
+    if (actionId === 'transfer') {
+      this.openTransferModal(m);
+    } else if (actionId === 'remove') {
+      this.openRemoveModal(m);
+    }
   }
 
   openInviteModal(): void {

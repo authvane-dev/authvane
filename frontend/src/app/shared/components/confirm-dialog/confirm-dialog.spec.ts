@@ -27,9 +27,11 @@ describe('ConfirmDialogComponent', () => {
     await fixture.whenStable();
 
     const buttons = fixture.debugElement.queryAll(By.css('button'));
-    // buttons: [0] = cancel, [1] = confirm
-    const confirmButton = buttons[1].nativeElement as HTMLButtonElement;
+    // buttons: [0] = close button in header, [1] = cancel, [2] = confirm
+    const confirmButton = buttons.find((b) => b.nativeElement.textContent.trim() === 'Confirm')
+      ?.nativeElement as HTMLButtonElement;
 
+    expect(confirmButton).toBeTruthy();
     expect(confirmButton.disabled).toBe(false);
     confirmButton.click();
     fixture.detectChanges();
@@ -44,8 +46,10 @@ describe('ConfirmDialogComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const buttons = fixture.debugElement.queryAll(By.css('button'));
-    const confirmButton = buttons[1].nativeElement as HTMLButtonElement;
+    const confirmButton = fixture.debugElement
+      .queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === 'Confirm')
+      ?.nativeElement as HTMLButtonElement;
 
     expect(confirmButton.disabled).toBe(true);
 
@@ -65,7 +69,7 @@ describe('ConfirmDialogComponent', () => {
     expect(confirmButton.disabled).toBe(false);
   });
 
-  it('should disable confirm button and display "Working..." when busy is true', async () => {
+  it('should disable confirm button and display "Working…" when busy is true, and hide close button', async () => {
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('title', 'Delete App');
     fixture.componentRef.setInput('busy', true);
@@ -73,10 +77,14 @@ describe('ConfirmDialogComponent', () => {
     await fixture.whenStable();
 
     const buttons = fixture.debugElement.queryAll(By.css('button'));
-    const confirmButton = buttons[1].nativeElement as HTMLButtonElement;
+    const confirmButton = buttons.find((b) => b.nativeElement.textContent.includes('Working…'))
+      ?.nativeElement as HTMLButtonElement;
 
+    expect(confirmButton).toBeTruthy();
     expect(confirmButton.disabled).toBe(true);
-    expect(confirmButton.textContent?.trim()).toBe('Working...');
+
+    const closeBtn = fixture.nativeElement.querySelector('button[aria-label="Close"]');
+    expect(closeBtn).toBeNull();
   });
 
   it('should set open to false when cancel button is clicked', async () => {
@@ -87,8 +95,10 @@ describe('ConfirmDialogComponent', () => {
 
     expect(component.open()).toBe(true);
 
-    const buttons = fixture.debugElement.queryAll(By.css('button'));
-    const cancelButton = buttons[0].nativeElement as HTMLButtonElement;
+    const cancelButton = fixture.debugElement
+      .queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === 'Cancel')
+      ?.nativeElement as HTMLButtonElement;
 
     cancelButton.click();
     fixture.detectChanges();

@@ -5,12 +5,15 @@ import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
   FormErrorComponent,
+  FormHintComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,12 +22,15 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
     FormErrorComponent,
+    FormHintComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './platform-reset-password.component.html',
 })
@@ -49,34 +55,23 @@ export class PlatformResetPasswordComponent implements OnInit {
       validators: (group) => {
         const p = group.get('newPassword')?.value;
         const c = group.get('confirmPassword')?.value;
-        return p === c ? null : { mismatch: true };
+        return p && c && p !== c ? { passwordMismatch: true } : null;
       },
     },
   );
 
   ngOnInit(): void {
     this.token = this.extractTokenFromFragment();
+
     if (!this.token) {
       this.noTokenError.set(true);
       return;
     }
 
-    // Strip token from browser URL history
+    // Strip fragment immediately from history
     if (typeof window !== 'undefined' && window.history) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-  }
-
-  private extractTokenFromFragment(): string | null {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-    const hash = window.location.hash;
-    if (!hash) {
-      return null;
-    }
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
   }
 
   onSubmit(): void {
@@ -97,9 +92,20 @@ export class PlatformResetPasswordComponent implements OnInit {
       error: (err) => {
         this.loading.set(false);
         this.errorMessage.set(
-          problemMessage(err, 'Password reset failed. The link may have expired.'),
+          problemMessage(err, 'Failed to reset password. Link may be expired.'),
         );
       },
     });
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#token=')) {
+      return null;
+    }
+    return hash.substring('#token='.length);
   }
 }

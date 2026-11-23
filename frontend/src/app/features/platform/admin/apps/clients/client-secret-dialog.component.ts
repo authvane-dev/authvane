@@ -1,10 +1,16 @@
 import { Component, input, model, signal } from '@angular/core';
-import { ButtonDirective, DialogComponent, InputDirective } from '../../../../../shared/ui';
+import { Copy, Check, LucideAngularModule } from 'lucide-angular';
+import {
+  AlertComponent,
+  ButtonDirective,
+  DialogComponent,
+  InputDirective,
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-client-secret-dialog',
   standalone: true,
-  imports: [DialogComponent, ButtonDirective, InputDirective],
+  imports: [DialogComponent, ButtonDirective, InputDirective, AlertComponent, LucideAngularModule],
   templateUrl: './client-secret-dialog.component.html',
 })
 export class ClientSecretDialogComponent {
@@ -14,6 +20,8 @@ export class ClientSecretDialogComponent {
   readonly secret = input<string>('');
 
   copied = signal<boolean>(false);
+  protected readonly Copy = Copy;
+  protected readonly Check = Check;
 
   async copySecret(): Promise<void> {
     const val = this.secret();

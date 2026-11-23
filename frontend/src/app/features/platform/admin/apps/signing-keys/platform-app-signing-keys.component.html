@@ -1,37 +1,45 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h2 class="text-lg font-semibold text-foreground">Signing Keys</h2>
-      <p class="text-sm text-muted-foreground">
-        Asymmetric key pairs (RS256) used for signing and validating JWT tokens.
-      </p>
-    </div>
+  <app-section-header
+    title="Signing keys"
+    description="Keys that sign access tokens for this application. Retiring keys still validate tokens issued before rotation."
+  >
     @if (store.isPrimaryOwner()) {
       <button
         hlmBtn
-        variant="destructive"
+        variant="outline"
         size="sm"
         [disabled]="rotating() || loading()"
         (click)="confirmRotate()"
       >
-        {{ rotating() ? 'Rotating...' : 'Rotate Key' }}
+        <lucide-icon [img]="RotateCw" class="mr-2 h-4 w-4" [class.animate-spin]="rotating()" />
+        {{ rotating() ? 'Rotating…' : 'Rotate key' }}
       </button>
     }
-  </div>
+  </app-section-header>
 
-  <section hlmCard>
-    @if (loading()) {
-      <app-loading-state message="Loading signing keys..." />
-    } @else if (errorMessage()) {
-      <app-error-state [message]="errorMessage()!" (retry)="loadKeys()" />
-    } @else if (keys().length === 0) {
-      <app-empty-state message="No signing keys found." />
-    } @else {
+  @if (loading()) {
+    <app-loading-state message="Loading signing keys" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Couldn't load signing keys"
+      [message]="errorMessage()!"
+      (retry)="loadKeys()"
+    />
+  } @else if (keys().length === 0) {
+    <app-empty-state message="No signing keys yet" />
+  } @else {
+    <div class="border rounded-lg bg-card overflow-hidden">
+      <!-- Horizontal scrollable table with sticky first column -->
       <div class="overflow-x-auto">
         <table hlmTable>
           <thead hlmTableHeader>
             <tr hlmTableRow>
-              <th hlmTableHead>Key ID (kid)</th>
+              <th
+                hlmTableHead
+                class="sticky left-0 z-10 bg-card shadow-[inset_-1px_0_0_var(--border)]"
+              >
+                Key ID (kid)
+              </th>
               <th hlmTableHead>Algorithm</th>
               <th hlmTableHead>Status</th>
               <th hlmTableHead>Activated</th>
@@ -41,47 +49,48 @@
           <tbody hlmTableBody>
             @for (k of keys(); track k.id) {
               <tr hlmTableRow>
-                <td hlmTableCell class="font-mono text-xs font-medium text-foreground">
+                <td
+                  hlmTableCell
+                  class="sticky left-0 z-10 bg-card font-mono text-[13px] font-medium text-foreground shadow-[inset_-1px_0_0_var(--border)]"
+                >
                   {{ k.kid }}
                 </td>
-                <td hlmTableCell class="font-mono text-xs text-muted-foreground">
+                <td hlmTableCell class="font-mono text-[13px] text-muted-foreground">
                   {{ k.algorithm || 'RS256' }}
                 </td>
                 <td hlmTableCell>
-                  <span hlmBadge [variant]="statusBadgeVariant(k.status)">
-                    {{ k.status }}
-                  </span>
+                  <app-status-badge kind="signingKey" [status]="k.status" />
                 </td>
-                <td hlmTableCell class="text-xs text-muted-foreground">
+                <td hlmTableCell class="text-[13px] text-muted-foreground whitespace-nowrap">
                   {{ k.activatedAt ? (k.activatedAt | date: 'medium') : '—' }}
                 </td>
-                <td hlmTableCell class="text-xs text-muted-foreground">
+                <td hlmTableCell class="text-[13px] text-muted-foreground whitespace-nowrap">
                   {{ k.retiredAt ? (k.retiredAt | date: 'medium') : '—' }}
                 </td>
               </tr>
             }
           </tbody>
         </table>
-
-        @if (keys().length > 0) {
-          <app-pagination
-            [page]="page()"
-            [totalPages]="totalPages()"
-            [totalElements]="totalElements()"
-            itemLabel="keys"
-            (pageChange)="goToPage($event)"
-          />
-        }
       </div>
-    }
-  </section>
+
+      @if (keys().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="keys"
+          itemLabelSingular="key"
+          (pageChange)="goToPage($event)"
+        />
+      }
+    </div>
+  }
 
   <app-confirm-dialog
-    [open]="confirmOpen()"
-    (openChange)="confirmOpen.set($event)"
+    [(open)]="confirmOpen"
     title="Rotate signing key"
     description="A new key starts signing tokens now. The current key stays published until existing access tokens expire."
-    confirmLabel="Rotate"
+    confirmLabel="Rotate key"
     variant="destructive"
     (confirmed)="onRotateConfirmed()"
   />

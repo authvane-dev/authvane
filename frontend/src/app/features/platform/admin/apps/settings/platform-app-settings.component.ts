@@ -1,16 +1,22 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideAngularModule, Lock } from 'lucide-angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
 import { problemMessage } from '../../../../../core/errors/problem-message';
 import { UpdateAppRequest } from '../../../../../core/api';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
   FormFieldComponent,
+  FormErrorComponent,
+  FormHintComponent,
+  CopyButtonComponent,
 } from '../../../../../shared/ui';
+import { DangerZoneComponent, DangerZoneItemComponent } from '../../../../../shared/layout';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 function validHttpUrl(control: { value: string | null }) {
@@ -46,7 +52,14 @@ function validHttpUrl(control: { value: string | null }) {
     InputDirective,
     LabelDirective,
     FormFieldComponent,
+    FormErrorComponent,
+    FormHintComponent,
     ConfirmDialogComponent,
+    AlertComponent,
+    CopyButtonComponent,
+    DangerZoneComponent,
+    DangerZoneItemComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-app-settings.component.html',
 })
@@ -55,6 +68,8 @@ export class PlatformAppSettingsComponent {
   private readonly appService = inject(PlatformAppService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+
+  protected readonly Lock = Lock;
 
   savingSettings = signal(false);
   settingsError = signal<string | null>(null);

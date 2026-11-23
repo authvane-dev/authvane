@@ -3,17 +3,24 @@ import { DatePipe } from '@angular/common';
 import { TenantSettingsService } from '../../../services/tenant';
 import { MeResponse, TenantResponse } from '../../../core/api/model/models';
 import { problemMessage } from '../../../core/errors/problem-message';
-import { CardComponent, BadgeDirective, statusBadgeVariant } from '../../../shared/ui';
+import { StatusBadgeComponent, AlertComponent } from '../../../shared/ui';
+import { PageHeaderComponent } from '../../../shared/layout';
+import { LoadingStateComponent } from '../../../shared/components/state';
 
 @Component({
   selector: 'app-tenant-overview',
   standalone: true,
-  imports: [DatePipe, CardComponent, BadgeDirective],
+  imports: [
+    DatePipe,
+    StatusBadgeComponent,
+    AlertComponent,
+    PageHeaderComponent,
+    LoadingStateComponent,
+  ],
   templateUrl: './tenant-overview.component.html',
 })
 export class TenantOverviewComponent implements OnInit {
   private tenantSettingsService = inject(TenantSettingsService);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
 
   me = signal<MeResponse | null>(null);
   tenant = signal<TenantResponse | null>(null);

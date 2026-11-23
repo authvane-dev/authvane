@@ -1,22 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { LayoutGrid } from 'lucide-angular';
 import { PlatformAuthService } from '../../../services/platform';
 import { MeService } from '../../../core/api/api/me.service';
 import { MeResponse } from '../../../core/api/model/models';
-import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
-import { ButtonDirective, BadgeDirective } from '../../ui';
+import { AppShellComponent, ShellNavItem } from '../app-shell/app-shell.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    ThemeToggleComponent,
-    ButtonDirective,
-    BadgeDirective,
-  ],
+  imports: [AppShellComponent],
   templateUrl: './admin-layout.component.html',
 })
 export class AdminLayoutComponent implements OnInit {
@@ -24,6 +16,10 @@ export class AdminLayoutComponent implements OnInit {
   private meService = inject(MeService);
 
   me = signal<MeResponse | null>(null);
+
+  protected readonly navItems: ShellNavItem[] = [
+    { label: 'Applications', icon: LayoutGrid, link: ['/admin/apps'] },
+  ];
 
   ngOnInit(): void {
     this.meService.me().subscribe({

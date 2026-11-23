@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ChevronRight, LucideAngularModule, Plus } from 'lucide-angular';
 import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/models';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -10,6 +11,7 @@ import {
   ErrorStateComponent,
 } from '../../../../../shared/components/state';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
@@ -22,15 +24,21 @@ import {
   BadgeDirective,
   DialogComponent,
   FormFieldComponent,
+  FormHintComponent,
   PaginationComponent,
-  statusBadgeVariant,
+  SpinnerComponent,
+  StatusBadgeComponent,
 } from '../../../../../shared/ui';
+import { BreadcrumbService, PageHeaderComponent } from '../../../../../shared/layout';
 
 @Component({
   selector: 'app-platform-app-list',
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    LucideAngularModule,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
@@ -43,15 +51,19 @@ import {
     BadgeDirective,
     DialogComponent,
     FormFieldComponent,
+    FormHintComponent,
     PaginationComponent,
+    SpinnerComponent,
+    StatusBadgeComponent,
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
   ],
   templateUrl: './platform-app-list.component.html',
 })
 export class PlatformAppListComponent implements OnInit {
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+  protected readonly icons = { Plus, ChevronRight };
   private platformAppService = inject(PlatformAppService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
@@ -73,6 +85,10 @@ export class PlatformAppListComponent implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)]],
   });
+
+  constructor() {
+    inject(BreadcrumbService).set([{ label: 'Applications' }]);
+  }
 
   ngOnInit(): void {
     this.loadApps();
@@ -100,10 +116,6 @@ export class PlatformAppListComponent implements OnInit {
     this.loadApps();
   }
 
-  goToDetail(appId: string): void {
-    this.router.navigate(['/admin/apps', appId]);
-  }
-
   openCreateModal(): void {
     this.createForm.reset();
     this.isSlugManuallyEdited = false;
@@ -129,25 +141,28 @@ export class PlatformAppListComponent implements OnInit {
   }
 
   onCreateSubmit(): void {
-    if (this.createForm.invalid) {
+    if (this.createForm.invalid || this.creating()) {
       return;
     }
 
     this.creating.set(true);
     this.modalError.set(null);
 
-    const { name, slug } = this.createForm.value;
-
-    this.platformAppService.createApp({ name: name!, slug: slug! }).subscribe({
-      next: () => {
+    const val = this.createForm.value;
+    this.platformAppService.createApp({ name: val.name!, slug: val.slug! }).subscribe({
+      next: (app) => {
         this.creating.set(false);
         this.closeCreateModal();
-        this.loadApps();
+        this.goToDetail(app.id!);
       },
       error: (err) => {
         this.creating.set(false);
         this.modalError.set(problemMessage(err, 'Failed to create application.'));
       },
     });
+  }
+
+  goToDetail(appId: string): void {
+    this.router.navigate(['/admin/apps', appId]);
   }
 }

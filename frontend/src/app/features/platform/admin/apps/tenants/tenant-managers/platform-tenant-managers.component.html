@@ -1,160 +1,199 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h2 class="text-lg font-semibold text-foreground">Tenant Managers</h2>
-      <p class="text-sm text-muted-foreground">Users authorized to administer this tenant.</p>
+  <app-section-header
+    title="Tenant managers"
+    description="People who manage users and roles in this tenant."
+  >
+    <div sectionActions>
+      <button hlmBtn size="sm" (click)="openInviteModal()">
+        <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+        Add tenant manager
+      </button>
     </div>
-    <button hlmBtn size="sm" (click)="openInviteModal()">Add Tenant Manager</button>
-  </div>
+  </app-section-header>
 
-  <section hlmCard>
-    @if (loading()) {
-      <app-loading-state message="Loading managers..." />
-    } @else if (errorMessage()) {
-      <app-error-state [message]="errorMessage()!" (retry)="loadManagers()" />
-    } @else if (managers().length === 0) {
-      <app-empty-state message="No managers assigned to this tenant yet." />
-    } @else {
-      <div class="overflow-x-auto">
-        <table hlmTable>
-          <thead hlmTableHeader>
+  @if (loading()) {
+    <app-loading-state message="Loading tenant managers" [rows]="3" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Couldn't load tenant managers"
+      [message]="errorMessage()!"
+      (retry)="loadManagers()"
+    />
+  } @else if (managers().length === 0) {
+    <app-empty-state
+      message="No tenant managers yet"
+      hint="Add someone to manage users and roles in this tenant."
+    />
+  } @else {
+    <!-- Desktop Table (md+) -->
+    <div class="hidden md:block overflow-x-auto rounded-xl border bg-card">
+      <table hlmTable>
+        <thead hlmTableHeader>
+          <tr hlmTableRow>
+            <th hlmTableHead>Name</th>
+            <th hlmTableHead>Email</th>
+            <th hlmTableHead>Status</th>
+            <th hlmTableHead>Assigned</th>
+            <th hlmTableHead class="w-12 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody hlmTableBody>
+          @for (m of managers(); track m.userId) {
             <tr hlmTableRow>
-              <th hlmTableHead>Name</th>
-              <th hlmTableHead>Email</th>
-              <th hlmTableHead>Status</th>
-              <th hlmTableHead>Assigned</th>
-              <th hlmTableHead class="text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody hlmTableBody>
-            @for (m of managers(); track m.userId) {
-              <tr hlmTableRow>
-                <td hlmTableCell class="font-medium text-foreground">
-                  {{
-                    m.firstName || m.lastName
-                      ? ((m.firstName || '') + ' ' + (m.lastName || '')).trim()
-                      : '—'
-                  }}
-                </td>
-                <td hlmTableCell class="font-mono text-xs text-muted-foreground">
-                  {{ m.email }}
-                </td>
-                <td hlmTableCell>
-                  <span hlmBadge [variant]="statusBadgeVariant(m.status)">
-                    {{ m.status }}
+              <td hlmTableCell>
+                <div class="flex items-center gap-3">
+                  <app-avatar [firstName]="m.firstName" [lastName]="m.lastName" [email]="m.email" />
+                  <span class="font-medium text-foreground">
+                    {{ getDisplayName(m) }}
                   </span>
-                </td>
-                <td hlmTableCell class="text-xs text-muted-foreground">
-                  {{ m.assignedAt ? (m.assignedAt | date: 'medium') : '—' }}
-                </td>
-                <td hlmTableCell class="text-right">
-                  <button hlmBtn variant="destructive" size="sm" (click)="openRevokeModal(m)">
-                    Revoke
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                </div>
+              </td>
+              <td hlmTableCell class="font-mono text-xs text-muted-foreground">
+                {{ m.email }}
+              </td>
+              <td hlmTableCell>
+                <app-status-badge kind="user" [status]="m.status" />
+              </td>
+              <td hlmTableCell class="text-xs text-muted-foreground">
+                {{ m.assignedAt ? (m.assignedAt | date: 'mediumDate') : '—' }}
+              </td>
+              <td hlmTableCell class="text-right">
+                <app-row-actions
+                  label="Actions"
+                  sheetTitle="Tenant manager actions"
+                  [actions]="tenantManagerActions(m)"
+                  (selected)="onTenantManagerAction($event, m)"
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
-        @if (managers().length > 0) {
-          <app-pagination
-            [page]="page()"
-            [totalPages]="totalPages()"
-            [totalElements]="totalElements()"
-            itemLabel="tenant managers"
-            (pageChange)="goToPage($event)"
-          />
-        }
-      </div>
-    }
-  </section>
+    <!-- Mobile Card List (<md) -->
+    <div class="grid gap-3 md:hidden">
+      @for (m of managers(); track m.userId) {
+        <div class="rounded-xl border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <app-avatar [firstName]="m.firstName" [lastName]="m.lastName" [email]="m.email" />
+              <div>
+                <p class="font-medium text-foreground">{{ getDisplayName(m) }}</p>
+                <p class="font-mono text-xs text-muted-foreground">{{ m.email }}</p>
+              </div>
+            </div>
+            <app-row-actions
+              label="Actions"
+              sheetTitle="Tenant manager actions"
+              [actions]="tenantManagerActions(m)"
+              (selected)="onTenantManagerAction($event, m)"
+            />
+          </div>
+          <div
+            class="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground"
+          >
+            <app-status-badge kind="user" [status]="m.status" />
+            <span>Assigned {{ m.assignedAt ? (m.assignedAt | date: 'mediumDate') : '—' }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <app-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      itemLabel="tenant managers"
+      itemLabelSingular="tenant manager"
+      (pageChange)="goToPage($event)"
+    />
+  }
 
   <!-- Add Tenant Manager Modal -->
-  <app-dialog [isOpen]="inviteModalOpen()" (isOpenChange)="inviteModalOpen.set($event)">
-    <div class="space-y-4">
-      <div class="space-y-1">
-        <h2 class="text-lg font-semibold text-foreground">Add Tenant Manager</h2>
-        <p class="text-sm text-muted-foreground">
-          If the email belongs to an existing user of this tenant, the Tenant Manager role is
-          assigned. Otherwise an invitation email is sent.
-        </p>
-      </div>
+  <app-dialog
+    [isOpen]="inviteModalOpen()"
+    (isOpenChange)="inviteModalOpen.set($event)"
+    title="Add tenant manager"
+    description="They'll get an email to set up their account."
+    size="md"
+  >
+    <form [formGroup]="inviteForm" (ngSubmit)="onConfirmInvite()" class="space-y-4">
+      @if (inviteError()) {
+        <app-alert tone="error" title="Couldn't add tenant manager">
+          {{ inviteError() }}
+        </app-alert>
+      }
 
-      <form [formGroup]="inviteForm" (ngSubmit)="onConfirmInvite()" class="space-y-4">
-        @if (inviteError()) {
-          <div
-            class="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {{ inviteError() }}
-          </div>
-        }
-
+      <div class="grid gap-4 md:grid-cols-2">
         <div hlmFormField>
-          <label hlmLabel for="tm-email">Email Address</label>
+          <label hlmLabel for="tm-fname"
+            >First name
+            <span class="text-xs font-normal text-muted-foreground">(optional)</span></label
+          >
           <input
             hlmInput
-            id="tm-email"
-            type="email"
-            formControlName="email"
-            placeholder="user@example.com"
+            id="tm-fname"
+            type="text"
+            formControlName="firstName"
+            placeholder="Jane"
             class="w-full"
           />
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div hlmFormField>
-            <label hlmLabel for="tm-fname">First Name (Optional)</label>
-            <input
-              hlmInput
-              id="tm-fname"
-              type="text"
-              formControlName="firstName"
-              placeholder="Jane"
-              class="w-full"
-            />
-          </div>
-          <div hlmFormField>
-            <label hlmLabel for="tm-lname">Last Name (Optional)</label>
-            <input
-              hlmInput
-              id="tm-lname"
-              type="text"
-              formControlName="lastName"
-              placeholder="Doe"
-              class="w-full"
-            />
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            hlmBtn
-            variant="outline"
-            (click)="inviteModalOpen.set(false)"
-            [disabled]="isSubmittingInvite()"
+        <div hlmFormField>
+          <label hlmLabel for="tm-lname"
+            >Last name
+            <span class="text-xs font-normal text-muted-foreground">(optional)</span></label
           >
-            Cancel
-          </button>
-          <button type="submit" hlmBtn [disabled]="isSubmittingInvite() || inviteForm.invalid">
-            {{ isSubmittingInvite() ? 'Adding...' : 'Add Manager' }}
-          </button>
+          <input
+            hlmInput
+            id="tm-lname"
+            type="text"
+            formControlName="lastName"
+            placeholder="Doe"
+            class="w-full"
+          />
         </div>
-      </form>
-    </div>
+      </div>
+
+      <div hlmFormField>
+        <label hlmLabel for="tm-email">Email</label>
+        <input
+          hlmInput
+          id="tm-email"
+          type="email"
+          formControlName="email"
+          placeholder="user@example.com"
+          class="w-full"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          (click)="inviteModalOpen.set(false)"
+          [disabled]="isSubmittingInvite()"
+        >
+          Cancel
+        </button>
+        <button type="submit" hlmBtn [disabled]="isSubmittingInvite() || inviteForm.invalid">
+          {{ isSubmittingInvite() ? 'Adding…' : 'Add manager' }}
+        </button>
+      </div>
+    </form>
   </app-dialog>
 
   <!-- Revoke Confirm Dialog -->
   <app-confirm-dialog
-    [open]="confirmRevokeOpen()"
-    (openChange)="confirmRevokeOpen.set($event)"
-    title="Revoke Tenant Manager role"
+    [(open)]="confirmRevokeOpen"
+    title="Revoke tenant manager access"
     [description]="
       (managerToRevoke()?.email || 'User') +
-      ' keeps the user account; only the Tenant Manager role is revoked.'
+      ' keeps their user account; only the Tenant Manager role is revoked.'
     "
-    confirmLabel="Revoke"
+    confirmLabel="Revoke access"
     variant="destructive"
     (confirmed)="onConfirmRevoke()"
   />

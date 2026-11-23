@@ -1,16 +1,19 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
   FormErrorComponent,
+  FormHintComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -18,12 +21,16 @@ import {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
     FormErrorComponent,
+    FormHintComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './tenant-reset-password.component.html',
 })
@@ -50,17 +57,21 @@ export class TenantResetPasswordComponent implements OnInit {
       validators: (group) => {
         const p = group.get('newPassword')?.value;
         const c = group.get('confirmPassword')?.value;
-        return p === c ? null : { mismatch: true };
+        return p && c && p !== c ? { passwordMismatch: true } : null;
       },
     },
   );
 
   ngOnInit(): void {
-    const slug =
-      this.route.snapshot.paramMap.get('appSlug') ||
-      this.route.parent?.snapshot.paramMap.get('appSlug') ||
-      '';
-    this.appSlug.set(slug);
+    let currentRoute: ActivatedRoute | null = this.route;
+    let slug = currentRoute.snapshot.paramMap.get('appSlug');
+    while (!slug && currentRoute.parent) {
+      currentRoute = currentRoute.parent;
+      slug = currentRoute.snapshot.paramMap.get('appSlug');
+    }
+    if (slug) {
+      this.appSlug.set(slug);
+    }
 
     this.token = this.extractTokenFromFragment();
     if (!this.token) {
@@ -73,20 +84,8 @@ export class TenantResetPasswordComponent implements OnInit {
     }
   }
 
-  private extractTokenFromFragment(): string | null {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-    const hash = window.location.hash;
-    if (!hash) {
-      return null;
-    }
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
-  }
-
   onSubmit(): void {
-    if (this.form.invalid || !this.token) {
+    if (this.form.invalid || !this.token || this.loading()) {
       return;
     }
 
@@ -96,10 +95,7 @@ export class TenantResetPasswordComponent implements OnInit {
     const newPassword = this.form.value.newPassword!;
 
     this.tenantAuthService
-      .resetPassword(this.appSlug(), {
-        token: this.token,
-        newPassword,
-      })
+      .resetPassword(this.appSlug(), { token: this.token, newPassword })
       .subscribe({
         next: () => {
           this.loading.set(false);
@@ -108,9 +104,20 @@ export class TenantResetPasswordComponent implements OnInit {
         error: (err) => {
           this.loading.set(false);
           this.errorMessage.set(
-            problemMessage(err, 'Password reset failed. The link may have expired.'),
+            problemMessage(err, 'Failed to reset password. Link may be expired or already used.'),
           );
         },
       });
+  }
+
+  private extractTokenFromFragment(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#token=')) {
+      return null;
+    }
+    return hash.substring('#token='.length);
   }
 }

@@ -99,4 +99,11 @@ describe('PlatformTenantManagersComponent', () => {
       description: 'Tenant Manager role revoked.',
     });
   });
+
+  it('3. should render table headers and actions menu', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Tenant managers');
+    expect(compiled.textContent).toContain('Alice Manager');
+    expect(compiled.textContent).toContain('tm1@tenant.com');
+  });
 });

@@ -1,6 +1,7 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LucideAngularModule, Plus, Power, Search, Settings } from 'lucide-angular';
 import { PlatformTenantService } from '../../../../../../services/platform';
 import {
   PagedResponseTenantSummaryResponse,
@@ -11,7 +12,6 @@ import {
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  BadgeDirective,
   DialogComponent,
   TableComponent,
   TableHeaderComponent,
@@ -20,10 +20,15 @@ import {
   TableHeadComponent,
   TableCellComponent,
   FormFieldComponent,
+  FormHintComponent,
   PaginationComponent,
   ToastService,
-  statusBadgeVariant,
+  StatusBadgeComponent,
+  RowAction,
+  RowActionsComponent,
+  CheckboxDirective,
 } from '../../../../../../shared/ui';
+import { SectionHeaderComponent } from '../../../../../../shared/layout';
 import {
   LoadingStateComponent,
   EmptyStateComponent,
@@ -40,7 +45,6 @@ import {
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    BadgeDirective,
     DialogComponent,
     TableComponent,
     TableHeaderComponent,
@@ -49,20 +53,29 @@ import {
     TableHeadComponent,
     TableCellComponent,
     FormFieldComponent,
+    FormHintComponent,
     PaginationComponent,
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    StatusBadgeComponent,
+    RowActionsComponent,
+    CheckboxDirective,
+    SectionHeaderComponent,
+    LucideAngularModule,
   ],
   templateUrl: './platform-tenants.component.html',
 })
 export class PlatformTenantsComponent {
   readonly appId = input.required<string>();
 
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+  private readonly router = inject(Router);
   private platformTenantService = inject(PlatformTenantService);
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
+
+  protected readonly Plus = Plus;
+  protected readonly Search = Search;
 
   tenants = signal<TenantSummaryResponse[]>([]);
   totalElements = signal<number>(0);
@@ -107,7 +120,7 @@ export class PlatformTenantsComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(problemMessage(err, 'Failed to load tenants.'));
+        this.error.set(problemMessage(err, "Couldn't load tenants."));
         this.loading.set(false);
       },
     });
@@ -118,9 +131,37 @@ export class PlatformTenantsComponent {
     this.loadTenants();
   }
 
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.onSearchChange();
+  }
+
   goToPage(page: number): void {
     this.page.set(page);
     this.loadTenants();
+  }
+
+  protected tenantActions(t: TenantSummaryResponse): RowAction[] {
+    return [
+      {
+        id: 'open',
+        label: 'Manage tenant',
+        icon: Settings,
+      },
+      {
+        id: 'toggle',
+        label: t.status === 'ACTIVE' ? 'Disable' : 'Enable',
+        icon: Power,
+      },
+    ];
+  }
+
+  protected onTenantAction(t: TenantSummaryResponse, actionId: string): void {
+    if (actionId === 'open') {
+      this.router.navigate(['/admin/apps', this.appId(), 'tenants', t.id]);
+    } else if (actionId === 'toggle') {
+      this.toggleTenantStatus(t);
+    }
   }
 
   openCreateModal(): void {

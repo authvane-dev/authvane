@@ -2,12 +2,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
-import { ButtonDirective, CardComponent } from '../../../../shared/ui';
+import { AlertComponent, ButtonDirective, SpinnerComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-platform-verify-email',
   standalone: true,
-  imports: [RouterLink, ButtonDirective, CardComponent],
+  imports: [RouterLink, AlertComponent, ButtonDirective, SpinnerComponent],
   templateUrl: './platform-verify-email.component.html',
 })
 export class PlatformVerifyEmailComponent implements OnInit {
@@ -48,13 +48,10 @@ export class PlatformVerifyEmailComponent implements OnInit {
     if (typeof window === 'undefined') {
       return null;
     }
-
-    const hash = window.location.hash; // e.g. "#token=abc123xyz"
-    if (!hash) {
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#token=')) {
       return null;
     }
-
-    const match = hash.match(/[#&]token=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
+    return hash.substring('#token='.length);
   }
 }

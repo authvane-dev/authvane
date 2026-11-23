@@ -1,10 +1,55 @@
 @if (isOpen) {
-  <div
-    class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-    (click)="close()"
-  >
-    <div role="dialog" aria-modal="true" [class]="classes()" (click)="$event.stopPropagation()">
-      <ng-content></ng-content>
+  <div [class]="backdropClasses()" (click)="onBackdropClick()">
+    <div
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="title() ? titleId : null"
+      [attr.aria-describedby]="description() ? descriptionId : null"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      [class]="panelClasses()"
+      (click)="$event.stopPropagation()"
+    >
+      @if (placement() === 'bottom') {
+        <div
+          class="mx-auto mt-2 h-1 w-10 rounded-full bg-border md:hidden"
+          aria-hidden="true"
+        ></div>
+      }
+      @if (title()) {
+        <header class="flex items-start gap-3 border-b px-6 py-4 max-md:px-4">
+          <div class="grid min-w-0 flex-1 gap-1">
+            <h2 [id]="titleId" class="text-lg leading-7 font-semibold text-foreground">
+              {{ title() }}
+            </h2>
+            @if (description()) {
+              <p [id]="descriptionId" class="text-[13px] leading-[18px] text-muted-foreground">
+                {{ description() }}
+              </p>
+            }
+          </div>
+          @if (dismissible()) {
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              aria-label="Close"
+              (click)="close()"
+            >
+              <lucide-icon [img]="icons.X" [size]="16" aria-hidden="true" />
+            </button>
+          }
+        </header>
+      }
+      <div class="min-h-0 flex-1 overflow-y-auto px-6 py-4 max-md:px-4">
+        <ng-content></ng-content>
+      </div>
+      <footer
+        class="flex justify-end gap-2 border-t px-6 py-4 empty:hidden max-md:px-4 max-md:[&_button]:flex-1"
+      >
+        <ng-content select="[dialogFooter]"></ng-content>
+      </footer>
     </div>
   </div>
 }

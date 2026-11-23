@@ -1,170 +1,220 @@
-<div class="space-y-8 max-w-4xl">
-  <!-- General Information Form -->
-  <section class="space-y-4">
-    <div>
-      <h2 class="text-base font-semibold text-foreground">General Information</h2>
-      <p class="text-sm text-muted-foreground">
-        Manage your application profile and basic settings.
-      </p>
-    </div>
-
-    @if (settingsError()) {
-      <div
-        class="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive"
-      >
-        {{ settingsError() }}
+<div class="grid max-w-3xl gap-6">
+  <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="grid gap-6">
+    <!-- General Card -->
+    <div class="rounded-xl border bg-card p-6 space-y-4">
+      <div>
+        <h2 class="text-lg font-semibold text-foreground">General</h2>
+        <p class="text-sm text-muted-foreground">Name and description shown to managers.</p>
       </div>
-    }
 
-    <form [formGroup]="settingsForm" (ngSubmit)="onSaveSettings()" class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      @if (settingsError()) {
+        <app-alert tone="error" title="Couldn't save settings">{{ settingsError() }}</app-alert>
+      }
+
+      <div class="space-y-4">
         <div hlmFormField>
-          <label hlmLabel for="app-name">Application Name</label>
+          <label hlmLabel for="app-name">Name</label>
           <input hlmInput id="app-name" type="text" formControlName="name" class="w-full" />
         </div>
+
         <div hlmFormField>
-          <label hlmLabel for="app-slug">Slug (immutable)</label>
-          <input
+          <label hlmLabel for="app-description">Description</label>
+          <textarea
             hlmInput
-            id="app-slug"
-            type="text"
-            [value]="store.app()?.slug || ''"
-            disabled
-            class="w-full bg-muted cursor-not-allowed opacity-80"
-          />
+            id="app-description"
+            rows="2"
+            formControlName="description"
+            placeholder="What is this application for?"
+            class="h-auto min-h-16 py-2 w-full text-sm"
+          ></textarea>
         </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="app-slug">Slug</label>
+          <div class="relative flex items-center">
+            <lucide-icon
+              [img]="Lock"
+              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+            />
+            <input
+              hlmInput
+              id="app-slug"
+              type="text"
+              [value]="store.app()?.slug || ''"
+              disabled
+              class="w-full pl-9 font-mono text-[13px] bg-muted cursor-not-allowed opacity-80"
+            />
+          </div>
+          <p hlmFormHint>The slug is permanent. It's part of every sign-in URL.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Links Card -->
+    <div class="rounded-xl border bg-card p-6 space-y-6">
+      <div>
+        <h2 class="text-lg font-semibold text-foreground">Email links</h2>
+        <p class="text-sm text-muted-foreground">
+          Links in verification, password reset and invitation emails point to your frontend.
+        </p>
       </div>
 
       <div hlmFormField>
-        <label hlmLabel for="app-description">Description</label>
+        <label hlmLabel for="email-link-base-url">Email link base URL</label>
         <input
           hlmInput
-          id="app-description"
-          type="text"
-          formControlName="description"
-          class="w-full"
+          id="email-link-base-url"
+          type="url"
+          formControlName="emailLinkBaseUrl"
+          placeholder="https://app.example.com"
+          class="w-full font-mono text-[13px]"
         />
+        @if (settingsForm.controls.emailLinkBaseUrl.hasError('httpsRequired')) {
+          <p hlmFormError>External domains must use HTTPS.</p>
+        } @else if (settingsForm.controls.emailLinkBaseUrl.hasError('noQueryOrFragment')) {
+          <p hlmFormError>Base URL cannot include query strings or hash fragments.</p>
+        } @else if (settingsForm.controls.emailLinkBaseUrl.hasError('invalidUrl')) {
+          <p hlmFormError>Must be a valid HTTP or HTTPS URL.</p>
+        }
+        <p hlmFormHint>Use the URL where your frontend is hosted, without a trailing slash.</p>
       </div>
 
-      <div class="pt-4 border-t">
-        <h3 class="text-sm font-semibold text-foreground mb-1">Email Link Routing</h3>
-        <p class="text-xs text-muted-foreground mb-4">
-          Base URL of your application. Verification, invitation and password reset links in emails
-          are built under this address. Leave it empty to use the UAA console pages.
-        </p>
+      <div class="space-y-3 pt-2">
+        <div>
+          <h3 class="text-[15px] font-semibold text-foreground">Expected frontend routes</h3>
+          <p class="text-[13px] text-muted-foreground mt-0.5">
+            Your frontend must serve these pages. Each link carries a one-time token in the URL
+            fragment.
+          </p>
+        </div>
 
-        <div hlmFormField>
-          <label hlmLabel for="email-link-base-url">Email Link Base URL</label>
-          <input
-            hlmInput
-            id="email-link-base-url"
-            type="url"
-            formControlName="emailLinkBaseUrl"
-            placeholder="https://app.example.com"
-            class="w-full"
-          />
+        <div class="divide-y rounded-lg border bg-background text-[13px]">
+          <!-- Email verification -->
+          <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-sm font-medium text-foreground">Email verification</div>
+              <div class="text-[13px] text-muted-foreground">
+                Calls POST /v1/{{ store.app()?.slug }}/auth/verify-email
+              </div>
+              <div class="font-mono text-[13px] text-foreground break-all">
+                {{ linkPreview('verify-email') }}#token=&lt;token&gt;
+              </div>
+            </div>
+            <div class="shrink-0">
+              <app-copy-button
+                [value]="linkPreview('verify-email')"
+                label="Copy verification URL"
+              />
+            </div>
+          </div>
+
+          <!-- Password reset -->
+          <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-sm font-medium text-foreground">Password reset</div>
+              <div class="text-[13px] text-muted-foreground">
+                Calls POST /v1/{{ store.app()?.slug }}/auth/password/reset
+              </div>
+              <div class="font-mono text-[13px] text-foreground break-all">
+                {{ linkPreview('reset-password') }}#token=&lt;token&gt;
+              </div>
+            </div>
+            <div class="shrink-0">
+              <app-copy-button [value]="linkPreview('reset-password')" label="Copy reset URL" />
+            </div>
+          </div>
+
+          <!-- Accept invitation -->
+          <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-sm font-medium text-foreground">Accept invitation</div>
+              <div class="text-[13px] text-muted-foreground">
+                Calls POST /v1/{{ store.app()?.slug }}/auth/invitation/accept
+              </div>
+              <div class="font-mono text-[13px] text-foreground break-all">
+                {{ linkPreview('accept-invitation') }}#token=&lt;token&gt;
+              </div>
+            </div>
+            <div class="shrink-0">
+              <app-copy-button
+                [value]="linkPreview('accept-invitation')"
+                label="Copy invitation URL"
+              />
+            </div>
+          </div>
+
+          <!-- Forgot password -->
+          <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-sm font-medium text-foreground">Forgot password</div>
+              <div class="text-[13px] text-muted-foreground">
+                Calls POST /v1/{{ store.app()?.slug }}/auth/password/forgot
+              </div>
+              <div class="font-mono text-[13px] text-foreground break-all">
+                {{ linkPreview('forgot-password') }}
+              </div>
+            </div>
+            <div class="shrink-0">
+              <app-copy-button
+                [value]="linkPreview('forgot-password')"
+                label="Copy forgot password URL"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div>
+      <div class="flex justify-end pt-4 border-t">
         <button hlmBtn type="submit" [disabled]="settingsForm.invalid || savingSettings()">
-          {{ savingSettings() ? 'Saving...' : 'Save Settings' }}
+          {{ savingSettings() ? 'Saving…' : 'Save changes' }}
         </button>
       </div>
-    </form>
-  </section>
-
-  <!-- Expected Frontend Routes -->
-  <section class="space-y-3 pt-6 border-t">
-    <div>
-      <h2 class="text-base font-semibold text-foreground">Expected Frontend Routes</h2>
-      <p class="text-xs text-muted-foreground mt-1">
-        Your application must serve these pages. The first three pages read the token from the URL
-        fragment (#token=&lt;token&gt;) and call the endpoint shown. The forgot password page is
-        linked from the "account already exists" email.
-      </p>
     </div>
+  </form>
 
-    <div class="rounded-md border bg-card text-xs divide-y">
-      <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-        <div>
-          <span class="font-medium text-foreground">Email Verification</span>
-          <p class="text-muted-foreground">
-            Calls POST /v1/{{ store.app()?.slug }}/auth/verify-email
-          </p>
-        </div>
-        <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{ linkPreview('verify-email') }}#token=&lt;token&gt;
-        </code>
-      </div>
-
-      <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-        <div>
-          <span class="font-medium text-foreground">Password Reset</span>
-          <p class="text-muted-foreground">
-            Calls POST /v1/{{ store.app()?.slug }}/auth/password/reset
-          </p>
-        </div>
-        <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{ linkPreview('reset-password') }}#token=&lt;token&gt;
-        </code>
-      </div>
-
-      <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-        <div>
-          <span class="font-medium text-foreground">Accept Invitation</span>
-          <p class="text-muted-foreground">
-            Calls POST /v1/{{ store.app()?.slug }}/auth/invitation/accept
-          </p>
-        </div>
-        <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{ linkPreview('accept-invitation') }}#token=&lt;token&gt;
-        </code>
-      </div>
-
-      <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-        <div>
-          <span class="font-medium text-foreground">Forgot Password</span>
-          <p class="text-muted-foreground">
-            Calls POST /v1/{{ store.app()?.slug }}/auth/password/forgot
-          </p>
-        </div>
-        <code class="px-2 py-1 bg-muted rounded text-[11px] text-foreground font-mono select-all">
-          {{ linkPreview('forgot-password') }}
-        </code>
-      </div>
-    </div>
-  </section>
-
-  <!-- Application Status (Primary Owner Only) -->
+  <!-- Danger Zone for Primary Owner -->
   @if (store.isPrimaryOwner()) {
-    <section class="space-y-3 pt-6 border-t border-destructive/20">
-      <div>
-        <h2 class="text-base font-semibold text-destructive">Application Status</h2>
-        <p class="text-xs text-muted-foreground">
-          Disable the application to prevent any users or tenant managers from signing in.
-        </p>
-      </div>
-
-      @if (disableError()) {
-        <p class="text-xs text-destructive">{{ disableError() }}</p>
-      }
-      @if (enableError()) {
-        <p class="text-xs text-destructive">{{ enableError() }}</p>
+    <app-danger-zone
+      title="Danger zone"
+      description="These actions affect everyone using this application."
+    >
+      @if (disableError() || enableError()) {
+        <app-alert tone="error" title="Couldn't change the application status">
+          {{ disableError() || enableError() }}
+        </app-alert>
       }
 
-      <div>
-        @if (store.isActive()) {
-          <button hlmBtn variant="destructive" type="button" (click)="showDisableConfirm.set(true)">
+      @if (store.isActive()) {
+        <app-danger-zone-item
+          title="Disable application"
+          description="Users and clients can't sign in until you enable it again. Nothing is deleted."
+        >
+          <button
+            hlmBtn
+            variant="danger-outline"
+            type="button"
+            (click)="showDisableConfirm.set(true)"
+          >
             Disable application
           </button>
-        } @else {
-          <button hlmBtn type="button" [disabled]="enabling()" (click)="onEnableApp()">
-            {{ enabling() ? 'Enabling...' : 'Enable application' }}
+        </app-danger-zone-item>
+      } @else {
+        <app-danger-zone-item
+          title="Enable application"
+          description="Users and clients can sign in again."
+        >
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="enabling()"
+            (click)="onEnableApp()"
+          >
+            {{ enabling() ? 'Enabling…' : 'Enable application' }}
           </button>
-        }
-      </div>
-    </section>
+        </app-danger-zone-item>
+      }
+    </app-danger-zone>
   }
 </div>
 
@@ -172,7 +222,7 @@
   [(open)]="showDisableConfirm"
   title="Disable application"
   description="All active sessions of this application will be revoked immediately and users will not be able to sign in until it is enabled again."
-  confirmLabel="Disable"
+  confirmLabel="Disable application"
   variant="destructive"
   [confirmationText]="store.app()?.slug || ''"
   [busy]="disabling()"

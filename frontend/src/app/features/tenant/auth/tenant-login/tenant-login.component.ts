@@ -6,11 +6,13 @@ import { SessionStore } from '../../../../core/auth/session-store';
 import { consoleClientId } from '../../../../core/auth/console-client';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import {
+  AlertComponent,
   ButtonDirective,
   InputDirective,
   LabelDirective,
-  CardComponent,
   FormFieldComponent,
+  PasswordToggleComponent,
+  SpinnerComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,11 +21,13 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    AlertComponent,
     ButtonDirective,
     InputDirective,
     LabelDirective,
-    CardComponent,
     FormFieldComponent,
+    PasswordToggleComponent,
+    SpinnerComponent,
   ],
   templateUrl: './tenant-login.component.html',
 })
@@ -101,7 +105,7 @@ export class TenantLoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(problemMessage(err, 'Sign in failed. Please try again.'));
+        this.errorMessage.set(problemMessage(err, 'Invalid email or password.'));
       },
     });
   }

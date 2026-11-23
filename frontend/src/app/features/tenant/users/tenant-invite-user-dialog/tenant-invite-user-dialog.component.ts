@@ -6,10 +6,11 @@ import { problemMessage } from '../../../../core/errors/problem-message';
 import {
   ButtonDirective,
   FormFieldComponent,
-  FormErrorComponent,
   InputDirective,
   LabelDirective,
   DialogComponent,
+  CheckboxDirective,
+  AlertComponent,
 } from '../../../../shared/ui';
 
 @Component({
@@ -19,10 +20,11 @@ import {
     ReactiveFormsModule,
     ButtonDirective,
     FormFieldComponent,
-    FormErrorComponent,
     InputDirective,
     LabelDirective,
     DialogComponent,
+    CheckboxDirective,
+    AlertComponent,
   ],
   templateUrl: './tenant-invite-user-dialog.component.html',
 })
@@ -68,6 +70,10 @@ export class TenantInviteUserDialogComponent implements OnInit {
     }
   }
 
+  onCancel(): void {
+    this.cancelled.emit();
+  }
+
   onSubmit(): void {
     if (this.form.invalid) {
       return;
@@ -96,9 +102,5 @@ export class TenantInviteUserDialogComponent implements OnInit {
         this.errorMessage.set(problemMessage(err, 'Failed to invite user.'));
       },
     });
-  }
-
-  onCancel(): void {
-    this.cancelled.emit();
   }
 }

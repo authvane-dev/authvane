@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, inject, input, signal, computed } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { LucideAngularModule, UserPlus, Send, X } from 'lucide-angular';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
@@ -21,9 +21,17 @@ import {
   DialogComponent,
   PaginationComponent,
   ToastService,
-  statusBadgeVariant,
+  StatusBadgeComponent,
+  AvatarComponent,
+  AlertComponent,
+  CheckboxDirective,
 } from '../../../../shared/ui';
-
+import {
+  PageHeaderComponent,
+  SectionHeaderComponent,
+  DangerZoneComponent,
+  DangerZoneItemComponent,
+} from '../../../../shared/layout';
 import {
   LoadingStateComponent,
   EmptyStateComponent,
@@ -34,8 +42,8 @@ import {
   selector: 'app-tenant-users-list',
   standalone: true,
   imports: [
-    DatePipe,
     ReactiveFormsModule,
+    LucideAngularModule,
     TenantInviteUserDialogComponent,
     ConfirmDialogComponent,
     DialogComponent,
@@ -54,6 +62,14 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
+    SectionHeaderComponent,
+    StatusBadgeComponent,
+    AvatarComponent,
+    AlertComponent,
+    DangerZoneComponent,
+    DangerZoneItemComponent,
+    CheckboxDirective,
   ],
   templateUrl: './tenant-users-list.component.html',
 })
@@ -62,10 +78,14 @@ export class TenantUsersListComponent implements OnInit {
   private tenantRoleService = inject(TenantRoleService);
   private fb = inject(FormBuilder);
   private toast = inject(ToastService);
-  protected readonly statusBadgeVariant = statusBadgeVariant;
+  protected readonly UserPlus = UserPlus;
+  protected readonly Send = Send;
+  protected readonly X = X;
 
   readonly appId = input<string | undefined>(undefined);
   readonly tenantId = input<string | undefined>(undefined);
+
+  protected readonly isAppManagerContext = computed(() => !!this.appId() && !!this.tenantId());
 
   resolvedAppId = signal<string>('');
   resolvedTenantId = signal<string>('');
@@ -169,6 +189,12 @@ export class TenantUsersListComponent implements OnInit {
     this.loadUsers();
   }
 
+  protected clearSearch(): void {
+    this.searchQuery.set('');
+    this.currentPage.set(0);
+    this.loadUsers();
+  }
+
   goToPage(page: number): void {
     if (page >= 0 && page < this.totalPages()) {
       this.currentPage.set(page);
@@ -176,11 +202,15 @@ export class TenantUsersListComponent implements OnInit {
     }
   }
 
-  getDisplayName(user: UserListItem): string {
+  getDisplayName(user: {
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+  }): string {
     if (user.firstName || user.lastName) {
       return `${user.firstName || ''} ${user.lastName || ''}`.trim();
     }
-    return 'Unnamed User';
+    return user.email || 'Unnamed User';
   }
 
   onUserInvited(): void {

@@ -41,7 +41,7 @@ export class TableHeaderComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() => cn('[&_tr]:border-b', this._userClass()));
+  protected readonly classes = computed(() => cn('bg-muted/40 [&_tr]:border-b', this._userClass()));
 }
 
 @Component({
@@ -82,10 +82,7 @@ export class TableRowComponent {
   }
 
   protected readonly classes = computed(() =>
-    cn(
-      'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
-      this._userClass(),
-    ),
+    cn('border-b transition-colors hover:bg-muted/40', this._userClass()),
   );
 }
 
@@ -108,7 +105,7 @@ export class TableHeadComponent {
 
   protected readonly classes = computed(() =>
     cn(
-      'h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      'h-10 px-4 text-left align-middle text-[13px] font-medium text-muted-foreground',
       this._userClass(),
     ),
   );
@@ -131,10 +128,5 @@ export class TableCellComponent {
     this._userClass.set(value);
   }
 
-  protected readonly classes = computed(() =>
-    cn(
-      'p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
-      this._userClass(),
-    ),
-  );
+  protected readonly classes = computed(() => cn('px-4 py-3 align-middle', this._userClass()));
 }

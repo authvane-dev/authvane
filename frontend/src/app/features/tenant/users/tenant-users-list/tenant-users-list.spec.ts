@@ -221,4 +221,41 @@ describe('TenantUsersListComponent', () => {
     expect(mockUserService.deleteUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
     expect(component.confirmDeleteOpen()).toBe(false);
   });
+
+  it('7. should show Resend invitation button for INVITED user and not for ACTIVE user', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    // For ACTIVE user
+    component.selectedUser.set({
+      ...mockUserDetail,
+      status: UserDetailResponseStatusEnum.Active,
+    });
+    fixture.detectChanges();
+    let compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('Resend invitation');
+
+    // For INVITED user
+    component.selectedUser.set({
+      ...mockUserDetail,
+      status: UserDetailResponseStatusEnum.Invited,
+    });
+    fixture.detectChanges();
+    compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Resend invitation');
+  });
+
+  it('8. email field in manage user modal should be readonly', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    component.selectedUser.set(mockUserDetail);
+    fixture.detectChanges();
+
+    const emailInput = fixture.nativeElement.querySelector('#editEmail') as HTMLInputElement;
+    expect(emailInput).toBeTruthy();
+    expect(emailInput.readOnly).toBe(true);
+  });
 });

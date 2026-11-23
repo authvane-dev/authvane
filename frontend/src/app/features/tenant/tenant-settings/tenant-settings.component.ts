@@ -5,24 +5,32 @@ import { TenantSettingsService } from '../../../services/tenant';
 import { RoleResponse, TenantResponse } from '../../../core/api/model/models';
 import { problemMessage } from '../../../core/errors/problem-message';
 import {
-  CardComponent,
   FormFieldComponent,
   LabelDirective,
   InputDirective,
   ButtonDirective,
   ToastService,
+  SelectComponent,
+  CheckboxDirective,
+  CopyButtonComponent,
+  AlertComponent,
 } from '../../../shared/ui';
+import { PageHeaderComponent } from '../../../shared/layout';
 
 @Component({
   selector: 'app-tenant-settings',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    CardComponent,
     FormFieldComponent,
     LabelDirective,
     InputDirective,
     ButtonDirective,
+    SelectComponent,
+    CheckboxDirective,
+    CopyButtonComponent,
+    AlertComponent,
+    PageHeaderComponent,
   ],
   templateUrl: './tenant-settings.component.html',
 })
@@ -45,7 +53,7 @@ export class TenantSettingsComponent implements OnInit {
 
   form: FormGroup = this.fb.group({
     selfRegistrationEnabled: [false],
-    defaultRoleId: [''],
+    defaultRoleId: [null],
   });
 
   ngOnInit(): void {
@@ -84,7 +92,7 @@ export class TenantSettingsComponent implements OnInit {
         this.tenant.set(t);
         this.form.patchValue({
           selfRegistrationEnabled: !!t.selfRegistrationEnabled,
-          defaultRoleId: t.defaultRoleId || '',
+          defaultRoleId: t.defaultRoleId || null,
         });
 
         this.tenantSettingsService.listAllRoles(this.appId(), this.tenantId()).subscribe({

@@ -114,4 +114,16 @@ describe('PlatformTenantsComponent', () => {
 
     expect(mockTenantService.disableTenant).toHaveBeenCalledWith('app-1', 't-1');
   });
+
+  it('ACTIVE tenant action list includes Disable, INACTIVE tenant action list includes Enable', () => {
+    const activeActions = (component as any).tenantActions(mockTenantsPage.content[0]);
+    expect(activeActions.some((a: any) => a.label === 'Disable')).toBe(true);
+
+    const inactiveTenant = {
+      ...mockTenantsPage.content[0],
+      status: TenantSummaryResponseStatusEnum.Inactive,
+    };
+    const inactiveActions = (component as any).tenantActions(inactiveTenant);
+    expect(inactiveActions.some((a: any) => a.label === 'Enable')).toBe(true);
+  });
 });
