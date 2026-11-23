@@ -13,7 +13,7 @@ export interface RouteTab {
   standalone: true,
   imports: [RouterLink, RouterLinkActive, LucideAngularModule],
   template: `
-    <nav [attr.aria-label]="ariaLabel()" class="relative border-b">
+    <nav [attr.aria-label]="ariaLabel()" class="relative border-b min-w-0 max-w-full">
       <div class="flex gap-1 overflow-x-auto [scrollbar-width:none] max-md:pr-8">
         @for (tab of tabs(); track tab.label) {
           <a
@@ -33,7 +33,7 @@ export interface RouteTab {
       ></div>
     </nav>
   `,
-  host: { class: 'block' },
+  host: { class: 'block min-w-0 max-w-full' },
 })
 export class RouteTabsComponent {
   readonly tabs = input.required<RouteTab[]>();

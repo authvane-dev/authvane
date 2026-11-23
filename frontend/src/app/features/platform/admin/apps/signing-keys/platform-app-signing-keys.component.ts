@@ -14,6 +14,7 @@ import {
   TableCellComponent,
   PaginationComponent,
   StatusBadgeComponent,
+  CopyButtonComponent,
 } from '../../../../../shared/ui';
 import { SectionHeaderComponent } from '../../../../../shared/layout';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -46,6 +47,7 @@ import {
     StatusBadgeComponent,
     SectionHeaderComponent,
     LucideAngularModule,
+    CopyButtonComponent,
   ],
   templateUrl: './platform-app-signing-keys.component.html',
 })
