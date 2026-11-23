@@ -28,7 +28,8 @@
   } @else if (keys().length === 0) {
     <app-empty-state message="No signing keys yet" />
   } @else {
-    <div class="border rounded-lg bg-card overflow-hidden">
+    <!-- Desktop Table -->
+    <div class="hidden md:block border rounded-lg bg-card overflow-hidden">
       <!-- Horizontal scrollable table with sticky first column -->
       <div class="overflow-x-auto">
         <table hlmTable>
@@ -72,6 +73,52 @@
           </tbody>
         </table>
       </div>
+
+      @if (keys().length > 0) {
+        <app-pagination
+          [page]="page()"
+          [totalPages]="totalPages()"
+          [totalElements]="totalElements()"
+          itemLabel="keys"
+          itemLabelSingular="key"
+          (pageChange)="goToPage($event)"
+        />
+      }
+    </div>
+
+    <!-- Mobile Card List (<md) -->
+    <div class="md:hidden space-y-3">
+      @for (k of keys(); track k.id) {
+        <div class="rounded-lg border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0 flex-1">
+              <span class="text-xs text-muted-foreground">Key ID (kid)</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-mono text-[13px] font-medium text-foreground truncate">{{ k.kid }}</span>
+                <app-copy-button [value]="k.kid || ''" label="Copy Key ID" />
+              </div>
+            </div>
+            <app-status-badge kind="signingKey" [status]="k.status" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t text-[13px]">
+            <div>
+              <span class="text-xs text-muted-foreground block">Algorithm</span>
+              <span class="font-mono text-foreground">{{ k.algorithm || 'RS256' }}</span>
+            </div>
+            <div>
+              <span class="text-xs text-muted-foreground block">Activated</span>
+              <span class="text-foreground">{{ k.activatedAt ? (k.activatedAt | date: 'short') : '—' }}</span>
+            </div>
+            @if (k.retiredAt) {
+              <div class="col-span-2">
+                <span class="text-xs text-muted-foreground block">Retired</span>
+                <span class="text-muted-foreground">{{ k.retiredAt | date: 'short' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
 
       @if (keys().length > 0) {
         <app-pagination
