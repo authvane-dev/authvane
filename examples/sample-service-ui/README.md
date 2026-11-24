@@ -1,6 +1,6 @@
 # Authvane Sample Service UI
 
-A modern Angular management web application that consumes the `spring-boot-sample-service` API endpoints while executing user authentication (Login, Register, Refresh, and Logout) through the Authvane UAA headless IAM service.
+A modern Angular management web application that consumes the `spring-boot-sample-service` API endpoints while executing user authentication (Login, Register, Refresh, and Logout) through the Authvane headless IAM service.
 
 Built with:
 - **Angular 22+** (Standalone Components, Signals, Functional Interceptors & Guards)
@@ -23,12 +23,12 @@ Built with:
          |                 |
          v                 v
 +-----------------+ +------------------------------+
-|   Authvane UAA    | |  Spring Boot Sample Service  |
+|    Authvane     | |  Spring Boot Sample Service  |
 |  (:8080 / JWT)  | |     (:8081 / Resource)       |
 +-----------------+ +------------------------------+
 ```
 
-1. **Authentication Flow (Authvane UAA)**:
+1. **Authentication Flow (Authvane)**:
    - **Register**: `POST /v1/{appSlug}/auth/register` (Registers tenant user under tenant slug).
    - **Login**: `POST /v1/{appSlug}/auth/login` (Returns RS256-signed JWT Access Token and single-use Refresh Token).
    - **Refresh**: `POST /v1/{appSlug}/auth/refresh` (Automatically refreshed by Angular HTTP Interceptor on 401 errors).
@@ -52,7 +52,7 @@ Environment variables can be inspected in `.env` / `.env.example` and configured
 
 | Property | Default | Description |
 |---|---|---|
-| `uaaBaseUrl` | `http://localhost:8080` | URL of the Authvane UAA backend |
+| `authvaneBaseUrl` | `http://localhost:8080` | URL of the Authvane backend |
 | `sampleServiceBaseUrl` | `http://localhost:8081` | URL of the Spring Boot Sample Service |
 | `appSlug` | `acme` | Application slug registered in Authvane |
 | `tenantSlug` | `acme-tenant` | Tenant slug under the application |
