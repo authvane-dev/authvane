@@ -12,9 +12,7 @@ frontend/src/app/core/api/
 # IDE & OS
 .idea/
 *.iml
-.vscode/*
-!.vscode/launch.json
-!.vscode/tasks.json
+.vscode/
 .DS_Store
 Thumbs.db
 
