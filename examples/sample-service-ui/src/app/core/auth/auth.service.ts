@@ -20,7 +20,7 @@ export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
 
-  private readonly REFRESH_TOKEN_KEY = `brehon_sample_refresh_token_${environment.appSlug}`;
+  private readonly REFRESH_TOKEN_KEY = `authvane_sample_refresh_token_${environment.appSlug}`;
 
   private currentAccessToken = signal<string | null>(null);
   readonly accessToken = computed(() => this.currentAccessToken());

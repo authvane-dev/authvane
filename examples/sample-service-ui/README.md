@@ -1,11 +1,11 @@
-# Brehon Sample Service UI
+# Authvane Sample Service UI
 
-A modern Angular management web application that consumes the `spring-boot-sample-service` API endpoints while executing user authentication (Login, Register, Refresh, and Logout) through the Brehon UAA headless IAM service.
+A modern Angular management web application that consumes the `spring-boot-sample-service` API endpoints while executing user authentication (Login, Register, Refresh, and Logout) through the Authvane UAA headless IAM service.
 
 Built with:
 - **Angular 22+** (Standalone Components, Signals, Functional Interceptors & Guards)
 - **Spartan UI & Tailwind CSS** for a clean, developer-first, spartan interface design
-- **Brehon Security & Connector Integration**
+- **Authvane Security & Connector Integration**
 
 ---
 
@@ -13,7 +13,7 @@ Built with:
 
 ```
 +-----------------------------------+
-|      Brehon Sample Service UI     |
+|      Authvane Sample Service UI     |
 |          (Angular 22)             |
 +-----------------+-----------------+
                   |
@@ -23,12 +23,12 @@ Built with:
          |                 |
          v                 v
 +-----------------+ +------------------------------+
-|   Brehon UAA    | |  Spring Boot Sample Service  |
+|   Authvane UAA    | |  Spring Boot Sample Service  |
 |  (:8080 / JWT)  | |     (:8081 / Resource)       |
 +-----------------+ +------------------------------+
 ```
 
-1. **Authentication Flow (Brehon UAA)**:
+1. **Authentication Flow (Authvane UAA)**:
    - **Register**: `POST /v1/{appSlug}/auth/register` (Registers tenant user under tenant slug).
    - **Login**: `POST /v1/{appSlug}/auth/login` (Returns RS256-signed JWT Access Token and single-use Refresh Token).
    - **Refresh**: `POST /v1/{appSlug}/auth/refresh` (Automatically refreshed by Angular HTTP Interceptor on 401 errors).
@@ -36,7 +36,7 @@ Built with:
 
 2. **Resource Consumption (Spring Boot Sample Service)**:
    - `GET /public/ping`: Public unauthenticated health check.
-   - `GET /me`: Authenticated endpoint returning current principal (`BrehonPrincipal`), assigned roles, and permissions.
+   - `GET /me`: Authenticated endpoint returning current principal (`AuthvanePrincipal`), assigned roles, and permissions.
    - `GET /reports/summary`: Aggregate invoice summary (requires `report:read`).
    - `GET /invoices`: Tenant-scoped invoice list (requires `invoice:read`).
    - `POST /invoices`: Create new invoice (requires `invoice:create`).
@@ -52,9 +52,9 @@ Environment variables can be inspected in `.env` / `.env.example` and configured
 
 | Property | Default | Description |
 |---|---|---|
-| `uaaBaseUrl` | `http://localhost:8080` | URL of the Brehon UAA backend |
+| `uaaBaseUrl` | `http://localhost:8080` | URL of the Authvane UAA backend |
 | `sampleServiceBaseUrl` | `http://localhost:8081` | URL of the Spring Boot Sample Service |
-| `appSlug` | `acme` | Application slug registered in Brehon |
+| `appSlug` | `acme` | Application slug registered in Authvane |
 | `tenantSlug` | `acme-tenant` | Tenant slug under the application |
 | `clientId` | `invoice-client` | Client ID configured for the application |
 

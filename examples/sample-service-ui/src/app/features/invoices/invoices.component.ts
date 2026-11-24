@@ -57,7 +57,7 @@ import {
         <div>
           <h1 class="text-2xl font-bold tracking-tight">Invoice Management</h1>
           <p class="text-sm text-muted-foreground">
-            Tenant-scoped invoices backed by Brehon Spring Boot Sample Service.
+            Tenant-scoped invoices backed by Authvane Spring Boot Sample Service.
           </p>
         </div>
 

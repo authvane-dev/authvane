@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   SampleServiceService,
-  BrehonPrincipal,
+  AuthvanePrincipal,
   ReportSummary,
 } from '../../core/services/sample-service.service';
 import {
@@ -127,7 +127,7 @@ import {
         <app-card-header>
           <app-card-title>Current Security Principal (<code>/me</code>)</app-card-title>
           <app-card-description>
-            Populated by Brehon Security Context from the decoded JWT token.
+            Populated by Authvane Security Context from the decoded JWT token.
           </app-card-description>
         </app-card-header>
 
@@ -213,7 +213,7 @@ export class DashboardComponent implements OnInit {
   summary = signal<ReportSummary | null>(null);
   summaryLoading = signal(false);
 
-  principal = signal<BrehonPrincipal | null>(null);
+  principal = signal<AuthvanePrincipal | null>(null);
   principalLoading = signal(false);
   principalError = signal<string | null>(null);
 

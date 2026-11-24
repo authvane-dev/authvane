@@ -9,8 +9,8 @@ spring:
     host: localhost
     port: 1025
 
-brehon:
-  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
+authvane:
+  key-encryption-key: ${AUTHVANE_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
   console-origin: http://localhost:4200
   trusted-proxies: 127.0.0.1,::1
   tokens:
@@ -21,7 +21,7 @@ brehon:
     password-reset-ttl: 15m
     invitation-ttl: 72h
   mail:
-    from: no-reply@brehon.company.com
-    platform-name: Brehon Platform
+    from: no-reply@authvane.company.com
+    platform-name: Authvane Platform
     outbox:
       dispatcher-enabled: false

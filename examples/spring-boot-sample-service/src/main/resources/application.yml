@@ -5,16 +5,16 @@ spring:
   application:
     name: sample-service
 
-brehon:
+authvane:
   connector:
-    base-url: ${BREHON_BASE_URL}
-    app-slug: ${BREHON_APP_SLUG}
-    client-id: ${BREHON_CLIENT_ID}
-    client-secret: ${BREHON_CLIENT_SECRET}
+    base-url: ${AUTHVANE_BASE_URL}
+    app-slug: ${AUTHVANE_APP_SLUG}
+    client-id: ${AUTHVANE_CLIENT_ID}
+    client-secret: ${AUTHVANE_CLIENT_SECRET}
     security:
       public-paths:
         - /public/**
 
 logging:
   level:
-    com.brehon.spring.connector: ${LOGGING_LEVEL_COM_BREHON_SPRING_CONNECTOR}
+    com.authvane.spring.connector: ${LOGGING_LEVEL_COM_AUTHVANE_SPRING_CONNECTOR}

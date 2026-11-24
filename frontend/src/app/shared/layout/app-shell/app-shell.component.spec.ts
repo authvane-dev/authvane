@@ -61,7 +61,7 @@ describe('AppShellComponent', () => {
     expect(currentItem?.textContent?.trim()).toBe('Settings');
   });
 
-  it('3. should toggle collapsed state and set localStorage brehon_sidebar_collapsed to true on collapse click', () => {
+  it('3. should toggle collapsed state and set localStorage authvane_sidebar_collapsed to true on collapse click', () => {
     const collapseBtn = fixture.nativeElement.querySelector(
       'button[aria-label="Collapse sidebar"]',
     );
@@ -70,7 +70,7 @@ describe('AppShellComponent', () => {
     collapseBtn.click();
     fixture.detectChanges();
 
-    expect(localStorage.getItem('brehon_sidebar_collapsed')).toBe('true');
+    expect(localStorage.getItem('authvane_sidebar_collapsed')).toBe('true');
   });
 
   it('4. should emit signOut when Sign out item in account menu is triggered', () => {
