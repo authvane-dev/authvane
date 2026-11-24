@@ -40,10 +40,32 @@
       "name": "Backend: Debug (Java)",
       "type": "java",
       "request": "launch",
-      "mainClass": "com.company.uaa.UaaApplication",
-      "projectName": "uaa",
+      "mainClass": "com.brehon.core.BrehonApplication",
       "args": "--spring.profiles.active=local",
       "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "Example: Run (Sample Service)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "./mvnw spring-boot:run",
+      "cwd": "${workspaceFolder}/examples/spring-boot-sample-service",
+      "windows": {
+        "command": ".\\mvnw.cmd spring-boot:run"
+      }
+    },
+    {
+      "name": "Example: Debug (Sample Service)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.brehon.spring.connector.sample.SampleServiceApplication",
+      "cwd": "${workspaceFolder}/examples/spring-boot-sample-service",
+      "env": {
+        "BREHON_APP_SLUG": "app-1",
+        "BREHON_CLIENT_ID": "cl_l5r59s3kpsbz5519ekx7",
+        "BREHON_CLIENT_SECRET": "",
+        "BREHON_BASE_URL": "http://localhost:8080"
+      }
     },
     {
       "name": "Frontend: Debug (Chrome)",

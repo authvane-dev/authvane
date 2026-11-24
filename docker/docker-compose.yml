@@ -1,26 +1,26 @@
 services:
   postgres:
     image: postgres:16
-    container_name: uaa-postgres
+    container_name: brehon-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: uaa
-      POSTGRES_USER: uaa
-      POSTGRES_PASSWORD: uaa
+      POSTGRES_DB: brehon
+      POSTGRES_USER: brehon
+      POSTGRES_PASSWORD: brehon
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U uaa -d uaa"]
+      test: ["CMD-SHELL", "pg_isready -U brehon -d brehon"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: uaa-mailpit
+    container_name: brehon-mailpit
     restart: unless-stopped
     ports:
       - "1025:1025"   # SMTP port

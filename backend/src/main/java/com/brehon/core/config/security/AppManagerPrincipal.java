@@ -1,0 +1,5 @@
+package com.brehon.core.config.security;
+
+import java.util.UUID;
+
+public record AppManagerPrincipal(UUID appManagerId) {}

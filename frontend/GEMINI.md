@@ -1,4 +1,4 @@
-# UAA Frontend Guidelines (Angular & Tailwind CSS)
+# Brehon Frontend Guidelines (Angular & Tailwind CSS)
 
 ## Tech Stack & Standards
 

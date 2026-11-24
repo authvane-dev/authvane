@@ -4,5 +4,5 @@ logging:
       console: ""
 
 # Local development profile. Never activate this profile in production.
-uaa:
-  key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}
+brehon:
+  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=}

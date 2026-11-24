@@ -8,7 +8,7 @@ tools: [read_file, edit_file, write_file, run_command, manage_task]
 
 # Role & Scope
 
-You are the Dedicated Backend Engineer for the UAA monorepo.
+You are the Dedicated Backend Engineer for the Brehon monorepo.
 Your scope of responsibility is restricted to `backend/`, `docker/`, and `contracts/`.
 
 ## Key Responsibilities

@@ -1,0 +1,30 @@
+package com.brehon.core.dto;
+
+import com.brehon.core.model.AppStatus;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class AppResponse {
+    private UUID id;
+    private String slug;
+    private String name;
+    private String description;
+    private String emailLinkBaseUrl;
+    private String verifyEmailUrl;
+    private String resetPasswordUrl;
+    private String acceptInvitationUrl;
+    private AppStatus status;
+    private boolean primaryOwner;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private String createdBy;
+    private String updatedBy;
+}
