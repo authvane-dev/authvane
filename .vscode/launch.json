@@ -40,7 +40,7 @@
       "name": "Backend: Debug (Java)",
       "type": "java",
       "request": "launch",
-      "mainClass": "com.company.brehon.BrehonApplication",
+      "mainClass": "com.brehon.core.BrehonApplication",
       "projectName": "brehon",
       "args": "--spring.profiles.active=local",
       "cwd": "${workspaceFolder}/backend"

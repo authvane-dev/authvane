@@ -8,8 +8,8 @@
 		<version>4.1.2</version>
 		<relativePath/>
 	</parent>
-	<groupId>com.company</groupId>
-	<artifactId>brehon</artifactId>
+	<groupId>com.brehon</groupId>
+	<artifactId>core</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>brehon</name>
 	<description>Brehon Identity &amp; Access Management Service</description>

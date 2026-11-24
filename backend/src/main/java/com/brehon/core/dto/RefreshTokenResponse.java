@@ -1,0 +1,28 @@
+package com.brehon.core.dto;
+
+import com.brehon.core.model.RevocationReason;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class RefreshTokenResponse {
+    private UUID id;
+    private UUID familyId;
+    private UUID userId;
+    private UUID appManagerId;
+    private UUID appId;
+    private UUID tenantId;
+    private UUID clientId;
+    private Instant expiresAt;
+    private Instant usedAt;
+    private Instant revokedAt;
+    private RevocationReason revokedReason;
+    private Instant createdAt;
+}
