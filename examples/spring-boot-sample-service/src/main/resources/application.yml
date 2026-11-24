@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: ${SERVER_PORT}
 
 spring:
   application:
@@ -17,4 +17,4 @@ brehon:
 
 logging:
   level:
-    com.brehon.spring.connector: DEBUG
+    com.brehon.spring.connector: ${LOGGING_LEVEL_COM_BREHON_SPRING_CONNECTOR}

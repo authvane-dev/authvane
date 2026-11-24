@@ -1,78 +1,77 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT}
 
 logging:
   structured:
     format:
-      console: ecs
+      console: ${LOGGING_CONSOLE_FORMAT}
 
 spring:
   application:
     name: brehon-server
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/brehon}
-    username: ${SPRING_DATASOURCE_USERNAME:brehon}
-    password: ${SPRING_DATASOURCE_PASSWORD:brehon}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: validate
-    open-in-view: false
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
+    open-in-view: ${SPRING_JPA_OPEN_IN_VIEW}
     properties:
       hibernate:
-        format_sql: true
-        default_batch_fetch_size: 50
+        format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL}
+        default_batch_fetch_size: ${SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE}
         jdbc:
-          time_zone: UTC
+          time_zone: ${SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE}
 
   flyway:
-    enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: false
+    enabled: ${SPRING_FLYWAY_ENABLED}
+    locations: ${SPRING_FLYWAY_LOCATIONS}
+    baseline-on-migrate: ${SPRING_FLYWAY_BASELINE_ON_MIGRATE}
 
   mail:
-    host: ${SPRING_MAIL_HOST:localhost}
-    port: ${SPRING_MAIL_PORT:1025}
-    protocol: smtp
+    host: ${SPRING_MAIL_HOST}
+    port: ${SPRING_MAIL_PORT}
+    protocol: ${SPRING_MAIL_PROTOCOL}
 
   data:
     web:
       pageable:
-        max-page-size: 100
+        max-page-size: ${SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE}
 
 management:
   server:
-    port: ${BREHON_MANAGEMENT_PORT:8090}
+    port: ${BREHON_MANAGEMENT_PORT}
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE}
 
 brehon:
-  # Base64-encoded 32-byte AES-256 key. Required in every profile except local.
-  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY:}
-  public-base-url: ${BREHON_PUBLIC_BASE_URL:http://localhost:8080}
-  console-origin: ${BREHON_CONSOLE_ORIGIN:http://localhost:4200}
-  trusted-proxies: ${BREHON_TRUSTED_PROXIES:127.0.0.1,::1}
+  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY}
+  public-base-url: ${BREHON_PUBLIC_BASE_URL}
+  console-origin: ${BREHON_CONSOLE_ORIGIN}
+  trusted-proxies: ${BREHON_TRUSTED_PROXIES}
   tokens:
-    access-token-ttl: ${BREHON_TOKENS_ACCESS_TOKEN_TTL:10m}
-    refresh-token-ttl: ${BREHON_TOKENS_REFRESH_TOKEN_TTL:14d}
-    session-max-lifetime: ${BREHON_TOKENS_SESSION_MAX_LIFETIME:90d}
-    email-verification-ttl: ${BREHON_TOKENS_EMAIL_VERIFICATION_TTL:24h}
-    password-reset-ttl: ${BREHON_TOKENS_PASSWORD_RESET_TTL:15m}
-    invitation-ttl: ${BREHON_TOKENS_INVITATION_TTL:72h}
+    access-token-ttl: ${BREHON_TOKENS_ACCESS_TOKEN_TTL}
+    refresh-token-ttl: ${BREHON_TOKENS_REFRESH_TOKEN_TTL}
+    session-max-lifetime: ${BREHON_TOKENS_SESSION_MAX_LIFETIME}
+    email-verification-ttl: ${BREHON_TOKENS_EMAIL_VERIFICATION_TTL}
+    password-reset-ttl: ${BREHON_TOKENS_PASSWORD_RESET_TTL}
+    invitation-ttl: ${BREHON_TOKENS_INVITATION_TTL}
   mail:
-    from: ${BREHON_MAIL_FROM:no-reply@brehon.company.com}
-    platform-name: ${BREHON_MAIL_PLATFORM_NAME:Brehon Platform}
+    from: ${BREHON_MAIL_FROM}
+    platform-name: ${BREHON_MAIL_PLATFORM_NAME}
   audit:
-    retention: ${BREHON_AUDIT_RETENTION:365d}
+    retention: ${BREHON_AUDIT_RETENTION}
 
 springdoc:
   api-docs:
-    path: /v3/api-docs
+    path: ${SPRINGDOC_API_DOCS_PATH}
   swagger-ui:
-    path: /swagger-ui.html
-    operations-sorter: method
-    tags-sorter: alpha
+    path: ${SPRINGDOC_SWAGGER_UI_PATH}
+    operations-sorter: ${SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER}
+    tags-sorter: ${SPRINGDOC_SWAGGER_UI_TAGS_SORTER}
