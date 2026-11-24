@@ -14,7 +14,7 @@ brehon/
 ├── backend/                          # Spring Boot 4.1+ (Java 21 + Maven)
 │   ├── src/
 │   │   ├── main/
-│   │   │   ├── java/com/company/brehon/
+│   │   │   ├── java/com/brehon/core/
 │   │   │   │   ├── config/          # Spring Security, CORS, OpenAPI, mail configuration, config/security/
 │   │   │   │   ├── controller/      # REST controllers, Access, AccessRule, AccessRuleInterceptor, ErrorCode, ApiException, GlobalExceptionHandler, ProblemDetailsFactory, PageRequests
 │   │   │   │   ├── service/         # Service interfaces and helpers (AfterCommit, PiiMasking, ReservedNames, ...); implementations in service/impl/
