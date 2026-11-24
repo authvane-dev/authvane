@@ -16,6 +16,14 @@
         "Frontend: Debug (Chrome)"
       ],
       "stopAll": true
+    },
+    {
+      "name": "Sample Stack: Run (Service & UI)",
+      "configurations": [
+        "Example: Run (Sample Service)",
+        "Example: Run (Sample Service UI)"
+      ],
+      "stopAll": true
     }
   ],
   "configurations": [
@@ -73,6 +81,20 @@
       "request": "launch",
       "url": "http://localhost:4200",
       "webRoot": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Example: Run (Sample Service UI)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm start",
+      "cwd": "${workspaceFolder}/examples/sample-service-ui"
+    },
+    {
+      "name": "Example: Debug (Sample Service UI)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4201",
+      "webRoot": "${workspaceFolder}/examples/sample-service-ui"
     }
   ]
 }
