@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-const STORAGE_KEY = 'uaa_theme_mode';
+const STORAGE_KEY = 'brehon_theme_mode';
 const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 
 @Injectable({ providedIn: 'root' })

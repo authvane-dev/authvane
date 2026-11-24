@@ -1,4 +1,4 @@
-# UAA Backend Guidelines (Spring Boot & Java 21)
+# Brehon Backend Guidelines (Spring Boot & Java 21)
 
 ## Tech Stack & Standards
 
@@ -20,12 +20,12 @@
 
 ## Directory Structure & Responsibilities
 
-- `com.company.uaa.config`: Security, CORS, OpenAPI, auditing, and mail beans.
-- `com.company.uaa.controller`: REST controllers. Every endpoint must declare OpenAPI annotations (`@Operation`, `@Tag`, `@ApiResponse`).
-- `com.company.uaa.service`: Business logic and transaction boundaries (`@Transactional`). `AuthenticationService` owns login, token issuing, and revocation.
-- `com.company.uaa.repository`: Spring Data JPA repositories.
-- `com.company.uaa.model`: Entities extending `BaseAuditableEntity` where appropriate.
-- `com.company.uaa.dto`: Immutable Java records for request and response payloads.
+- `com.brehon.core.config`: Security, CORS, OpenAPI, auditing, and mail beans.
+- `com.brehon.core.controller`: REST controllers. Every endpoint must declare OpenAPI annotations (`@Operation`, `@Tag`, `@ApiResponse`).
+- `com.brehon.core.service`: Business logic and transaction boundaries (`@Transactional`). `AuthenticationService` owns login, token issuing, and revocation.
+- `com.brehon.core.repository`: Spring Data JPA repositories.
+- `com.brehon.core.model`: Entities extending `BaseAuditableEntity` where appropriate.
+- `com.brehon.core.dto`: Immutable Java records for request and response payloads.
 - `src/main/resources/db/migration`: Flyway versioned migration scripts (`V1__initial_schema.sql`, etc.).
 
 ---

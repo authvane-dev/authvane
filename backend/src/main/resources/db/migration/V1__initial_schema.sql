@@ -1,5 +1,5 @@
 -- ============================================================================
--- UAA Server Initial Schema Migration (Flyway V1)
+-- Brehon Server Initial Schema Migration (Flyway V1)
 -- Matches Functional Design Specification (FDS) Section 2
 -- ============================================================================
 

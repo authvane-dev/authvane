@@ -8,12 +8,12 @@ logging:
 
 spring:
   application:
-    name: uaa-server
+    name: brehon-server
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/uaa}
-    username: ${SPRING_DATASOURCE_USERNAME:uaa}
-    password: ${SPRING_DATASOURCE_PASSWORD:uaa}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/brehon}
+    username: ${SPRING_DATASOURCE_USERNAME:brehon}
+    password: ${SPRING_DATASOURCE_PASSWORD:brehon}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -44,30 +44,30 @@ spring:
 
 management:
   server:
-    port: ${UAA_MANAGEMENT_PORT:8090}
+    port: ${BREHON_MANAGEMENT_PORT:8090}
   endpoints:
     web:
       exposure:
         include: health,prometheus
 
-uaa:
+brehon:
   # Base64-encoded 32-byte AES-256 key. Required in every profile except local.
-  key-encryption-key: ${UAA_KEY_ENCRYPTION_KEY:}
-  public-base-url: ${UAA_PUBLIC_BASE_URL:http://localhost:8080}
-  console-origin: ${UAA_CONSOLE_ORIGIN:http://localhost:4200}
-  trusted-proxies: ${UAA_TRUSTED_PROXIES:127.0.0.1,::1}
+  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY:}
+  public-base-url: ${BREHON_PUBLIC_BASE_URL:http://localhost:8080}
+  console-origin: ${BREHON_CONSOLE_ORIGIN:http://localhost:4200}
+  trusted-proxies: ${BREHON_TRUSTED_PROXIES:127.0.0.1,::1}
   tokens:
-    access-token-ttl: ${UAA_TOKENS_ACCESS_TOKEN_TTL:10m}
-    refresh-token-ttl: ${UAA_TOKENS_REFRESH_TOKEN_TTL:14d}
-    session-max-lifetime: ${UAA_TOKENS_SESSION_MAX_LIFETIME:90d}
-    email-verification-ttl: ${UAA_TOKENS_EMAIL_VERIFICATION_TTL:24h}
-    password-reset-ttl: ${UAA_TOKENS_PASSWORD_RESET_TTL:15m}
-    invitation-ttl: ${UAA_TOKENS_INVITATION_TTL:72h}
+    access-token-ttl: ${BREHON_TOKENS_ACCESS_TOKEN_TTL:10m}
+    refresh-token-ttl: ${BREHON_TOKENS_REFRESH_TOKEN_TTL:14d}
+    session-max-lifetime: ${BREHON_TOKENS_SESSION_MAX_LIFETIME:90d}
+    email-verification-ttl: ${BREHON_TOKENS_EMAIL_VERIFICATION_TTL:24h}
+    password-reset-ttl: ${BREHON_TOKENS_PASSWORD_RESET_TTL:15m}
+    invitation-ttl: ${BREHON_TOKENS_INVITATION_TTL:72h}
   mail:
-    from: ${UAA_MAIL_FROM:no-reply@uaa.company.com}
-    platform-name: ${UAA_MAIL_PLATFORM_NAME:UAA Platform}
+    from: ${BREHON_MAIL_FROM:no-reply@brehon.company.com}
+    platform-name: ${BREHON_MAIL_PLATFORM_NAME:Brehon Platform}
   audit:
-    retention: ${UAA_AUDIT_RETENTION:365d}
+    retention: ${BREHON_AUDIT_RETENTION:365d}
 
 springdoc:
   api-docs:
