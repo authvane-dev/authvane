@@ -12,8 +12,8 @@ export class SessionStore {
   private activeScope = signal<SessionScope | null>(null);
   private appAccessTokens = new Map<string, string>();
 
-  private readonly PLATFORM_REFRESH_KEY = 'brehon_refresh_token_platform';
-  private readonly APP_REFRESH_KEY_PREFIX = 'brehon_refresh_token_app_';
+  private readonly PLATFORM_REFRESH_KEY = 'authvane_refresh_token_platform';
+  private readonly APP_REFRESH_KEY_PREFIX = 'authvane_refresh_token_app_';
 
   setActiveScope(scope: SessionScope | null): void {
     this.activeScope.set(scope);

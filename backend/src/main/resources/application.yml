@@ -8,7 +8,7 @@ logging:
 
 spring:
   application:
-    name: brehon-server
+    name: authvane-server
 
   datasource:
     url: ${SPRING_DATASOURCE_URL}
@@ -44,29 +44,29 @@ spring:
 
 management:
   server:
-    port: ${BREHON_MANAGEMENT_PORT}
+    port: ${AUTHVANE_MANAGEMENT_PORT}
   endpoints:
     web:
       exposure:
         include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE}
 
-brehon:
-  key-encryption-key: ${BREHON_KEY_ENCRYPTION_KEY}
-  public-base-url: ${BREHON_PUBLIC_BASE_URL}
-  console-origin: ${BREHON_CONSOLE_ORIGIN}
-  trusted-proxies: ${BREHON_TRUSTED_PROXIES}
+authvane:
+  key-encryption-key: ${AUTHVANE_KEY_ENCRYPTION_KEY}
+  public-base-url: ${AUTHVANE_PUBLIC_BASE_URL}
+  console-origin: ${AUTHVANE_CONSOLE_ORIGIN}
+  trusted-proxies: ${AUTHVANE_TRUSTED_PROXIES}
   tokens:
-    access-token-ttl: ${BREHON_TOKENS_ACCESS_TOKEN_TTL}
-    refresh-token-ttl: ${BREHON_TOKENS_REFRESH_TOKEN_TTL}
-    session-max-lifetime: ${BREHON_TOKENS_SESSION_MAX_LIFETIME}
-    email-verification-ttl: ${BREHON_TOKENS_EMAIL_VERIFICATION_TTL}
-    password-reset-ttl: ${BREHON_TOKENS_PASSWORD_RESET_TTL}
-    invitation-ttl: ${BREHON_TOKENS_INVITATION_TTL}
+    access-token-ttl: ${AUTHVANE_TOKENS_ACCESS_TOKEN_TTL}
+    refresh-token-ttl: ${AUTHVANE_TOKENS_REFRESH_TOKEN_TTL}
+    session-max-lifetime: ${AUTHVANE_TOKENS_SESSION_MAX_LIFETIME}
+    email-verification-ttl: ${AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL}
+    password-reset-ttl: ${AUTHVANE_TOKENS_PASSWORD_RESET_TTL}
+    invitation-ttl: ${AUTHVANE_TOKENS_INVITATION_TTL}
   mail:
-    from: ${BREHON_MAIL_FROM}
-    platform-name: ${BREHON_MAIL_PLATFORM_NAME}
+    from: ${AUTHVANE_MAIL_FROM}
+    platform-name: ${AUTHVANE_MAIL_PLATFORM_NAME}
   audit:
-    retention: ${BREHON_AUDIT_RETENTION}
+    retention: ${AUTHVANE_AUDIT_RETENTION}
 
 springdoc:
   api-docs:

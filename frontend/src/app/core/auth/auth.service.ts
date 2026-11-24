@@ -17,8 +17,8 @@ import { consoleClientId } from './console-client';
 
 export type { TokenResponse };
 
-const PLATFORM_REFRESH_LOCK = 'brehon-refresh-platform';
-const APP_REFRESH_LOCK_PREFIX = 'brehon-refresh-app:';
+const PLATFORM_REFRESH_LOCK = 'authvane-refresh-platform';
+const APP_REFRESH_LOCK_PREFIX = 'authvane-refresh-app:';
 
 @Injectable({
   providedIn: 'root',

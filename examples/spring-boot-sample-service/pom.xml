@@ -5,15 +5,15 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.brehon.spring.connector</groupId>
-        <artifactId>brehon-connector-parent</artifactId>
+        <groupId>com.authvane.spring.connector</groupId>
+        <artifactId>authvane-connector-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
         <relativePath>../../connector/pom.xml</relativePath>
     </parent>
 
     <artifactId>sample-service</artifactId>
     <packaging>jar</packaging>
-    <name>Brehon Connector Sample Service</name>
+    <name>Authvane Connector Sample Service</name>
 
     <properties>
         <maven.install.skip>true</maven.install.skip>
@@ -22,8 +22,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.brehon.spring.connector</groupId>
-            <artifactId>brehon-connector-spring-boot-starter</artifactId>
+            <groupId>com.authvane.spring.connector</groupId>
+            <artifactId>authvane-connector-spring-boot-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

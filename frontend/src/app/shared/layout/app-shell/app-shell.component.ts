@@ -27,7 +27,7 @@ export interface ShellNavItem {
   link: string[];
 }
 
-const COLLAPSED_STORAGE_KEY = 'brehon_sidebar_collapsed';
+const COLLAPSED_STORAGE_KEY = 'authvane_sidebar_collapsed';
 
 @Component({
   selector: 'app-shell',

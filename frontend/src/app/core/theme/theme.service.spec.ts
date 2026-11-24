@@ -30,7 +30,7 @@ describe('ThemeService', () => {
     service.setMode('dark');
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('brehon_theme_mode')).toBe('dark');
+    expect(localStorage.getItem('authvane_theme_mode')).toBe('dark');
     expect(service.mode()).toBe('dark');
   });
 
@@ -41,7 +41,7 @@ describe('ThemeService', () => {
 
     service.setMode('light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem('brehon_theme_mode')).toBe('light');
+    expect(localStorage.getItem('authvane_theme_mode')).toBe('light');
     expect(service.mode()).toBe('light');
   });
 

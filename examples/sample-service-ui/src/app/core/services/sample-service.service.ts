@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export interface BrehonPrincipal {
+export interface AuthvanePrincipal {
   userId: string;
   tenantId: string;
   appSlug: string;
@@ -44,8 +44,8 @@ export class SampleServiceService {
   }
 
   // GET /me
-  getMe(): Observable<BrehonPrincipal> {
-    return this.http.get<BrehonPrincipal>(`${this.baseUrl}/me`);
+  getMe(): Observable<AuthvanePrincipal> {
+    return this.http.get<AuthvanePrincipal>(`${this.baseUrl}/me`);
   }
 
   // GET /reports/summary

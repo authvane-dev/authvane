@@ -19,7 +19,7 @@ import { environment } from '../../environments/environment';
               <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-primary-foreground font-mono font-bold text-sm">
                 BH
               </span>
-              <span class="font-bold tracking-tight text-base font-mono">Brehon Sample UI</span>
+              <span class="font-bold tracking-tight text-base font-mono">Authvane Sample UI</span>
               <span hlmBadge variant="outline" class="text-[10px] uppercase font-mono">
                 App: {{ appSlug }}
               </span>
@@ -66,7 +66,7 @@ import { environment } from '../../environments/environment';
 
       <!-- Spartan UI Footer -->
       <footer class="border-t py-4 text-center text-xs text-muted-foreground font-mono bg-card">
-        Brehon IAM &bull; UAA: {{ uaaUrl }} &bull; Sample Service: {{ sampleServiceUrl }}
+        Authvane IAM &bull; UAA: {{ uaaUrl }} &bull; Sample Service: {{ sampleServiceUrl }}
       </footer>
     </div>
   `,

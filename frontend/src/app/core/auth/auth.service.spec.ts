@@ -171,7 +171,7 @@ describe('AuthService', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/acme/login']);
   });
 
-  it('refreshPlatform() requests the brehon-refresh-platform lock', async () => {
+  it('refreshPlatform() requests the authvane-refresh-platform lock', async () => {
     const requested = installFakeLocks();
     sessionStore.setPlatformSession('old-access', 'stored-refresh-token');
 
@@ -190,17 +190,17 @@ describe('AuthService', () => {
 
     await flushMicrotasks();
 
-    expect(requested).toEqual(['brehon-refresh-platform']);
+    expect(requested).toEqual(['authvane-refresh-platform']);
     expect(responseToken).toBe('new-plat-access');
     expect(sessionStore.getPlatformAccessToken()).toBe('new-plat-access');
     expect(sessionStore.getPlatformRefreshToken()).toBe('new-plat-refresh');
   });
 
   it('refreshApp("acme") reads the refresh token after acquiring the lock', async () => {
-    localStorage.setItem('brehon_refresh_token_app_acme', 'rt-old');
+    localStorage.setItem('authvane_refresh_token_app_acme', 'rt-old');
 
     installFakeLocks(() => {
-      localStorage.setItem('brehon_refresh_token_app_acme', 'rt-new');
+      localStorage.setItem('authvane_refresh_token_app_acme', 'rt-new');
     });
 
     let responseToken = '';
@@ -239,7 +239,7 @@ describe('AuthService', () => {
 
     await flushMicrotasks();
 
-    expect(localStorage.getItem('brehon_refresh_token_app_acme')).toBe('rt-2');
+    expect(localStorage.getItem('authvane_refresh_token_app_acme')).toBe('rt-2');
     expect(responseToken).toBe('new-access');
   });
 
