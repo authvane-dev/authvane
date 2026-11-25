@@ -1,6 +1,21 @@
-# Authvane
+<p align="center">
+  <img src="docs/assets/authvane-banner.svg" alt="Authvane - Headless Identity & Access Management Platform" width="100%">
+</p>
 
-> **Headless Identity & Access Management (IAM) Platform & Management Console**
+<p align="center">
+  <strong>Headless Identity &amp; Access Management (IAM) Platform &amp; Management Console</strong>
+</p>
+
+<p align="center">
+  <a href="#highlights">Highlights</a> •
+  <a href="#tech-stack">Tech Stack</a> •
+  <a href="#monorepo-architecture">Architecture</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#api-contracts--codegen">Contracts</a> •
+  <a href="#documentation">Docs</a>
+</p>
+
+---
 
 Authvane is a modern, developer-first, headless IAM solution designed for multi-tenant, distributed SaaS architectures. It decouples identity workflows, authorization rules, and cryptographic token issuance from application layers while providing a modern management console.
 

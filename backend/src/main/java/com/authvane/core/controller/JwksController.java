@@ -7,6 +7,7 @@ import com.authvane.core.service.ReservedNames;
 import com.authvane.core.service.SigningKeyService;
 import com.nimbusds.jose.jwk.RSAKey;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "JWKS", description = "JSON Web Key Set public key discovery endpoints")
 @RestController
 @RequiredArgsConstructor
+@SecurityRequirements
 public class JwksController {
 
     private final SigningKeyService signingKeyService;

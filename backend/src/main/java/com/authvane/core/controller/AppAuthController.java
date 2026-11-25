@@ -12,6 +12,7 @@ import com.authvane.core.service.AppAccountService;
 import com.authvane.core.service.AppLoginService;
 import com.authvane.core.service.AppRegistrationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/{appSlug}/auth")
 @RequiredArgsConstructor
+@SecurityRequirements
 @Tag(
         name = "App Auth",
         description = "End user and tenant manager authentication endpoints scoped to an App")
