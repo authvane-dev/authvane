@@ -19,12 +19,12 @@ Authvane is a modern, developer-first, headless IAM solution designed for multi-
 
 ## Tech Stack
 
-| Domain | Technologies |
-| :--- | :--- |
-| **Backend** | Java 21 LTS, Spring Boot 4.1+, Spring Security 7, Spring Data JPA, Flyway, PostgreSQL 16+ |
-| **Frontend** | Angular 22+, Standalone Components, Angular Signals, Tailwind CSS, Lucide Icons, Nginx |
-| **Contracts** | OpenAPI 3.0 (`openapi.json`), OpenAPI Generator CLI |
-| **Infrastructure** | Docker, Docker Compose, Mailpit (Local SMTP) |
+| Domain             | Technologies                                                                              |
+| :----------------- | :---------------------------------------------------------------------------------------- |
+| **Backend**        | Java 21 LTS, Spring Boot 4.1+, Spring Security 7, Spring Data JPA, Flyway, PostgreSQL 16+ |
+| **Frontend**       | Angular 22+, Standalone Components, Angular Signals, Tailwind CSS, Lucide Icons, Nginx    |
+| **Contracts**      | OpenAPI 3.0 (`openapi.json`), OpenAPI Generator CLI                                       |
+| **Infrastructure** | Docker, Docker Compose, Mailpit (Local SMTP)                                              |
 
 ---
 
@@ -65,17 +65,21 @@ authvane/
 The fastest way to spin up the entire Authvane stack (Database, Mail testing server, Backend API, and Frontend Console) is using Docker Compose:
 
 ### 1. Clone & Enter Docker Directory
+
 ```bash
-git clone https://github.com/your-org/authvane.git
+git clone https://github.com/gunerkaanalkim/authvane.git
 cd authvane/docker
 ```
 
 ### 2. Configure Environment Variables
+
 Copy the default environment configuration:
+
 ```bash
 cp .env.example .env
 ```
-*(Optional: You can inspect or tweak ports, token durations, or database credentials inside `.env`)*
+
+_(Optional: You can inspect or tweak ports, token durations, or database credentials inside `.env`)_
 
 ### 3. Launch the Stack
 
@@ -87,26 +91,28 @@ docker compose up -d --build
 
 > **Tip (Explicit Environment File):**
 > If you prefer to be explicit or if you run the command from outside the `docker/` directory (e.g. from the project root), pass the `--env-file` flag:
+>
 > ```bash
 > # When inside the docker/ directory:
 > docker compose --env-file .env up -d --build
-> 
+>
 > # Or from the repository root:
 > docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --build
 > ```
 
 ### 4. Access Services
 
-| Service | URL / Connection | Description |
-| :--- | :--- | :--- |
-| **Management Console** | [http://localhost](http://localhost) | Angular Web Management UI (Port 80) |
-| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Headless API Root |
-| **Swagger UI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API Explorer & OpenAPI Docs |
-| **Actuator & Metrics** | [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health) | Health checks & Prometheus metrics |
-| **Mailpit Web UI** | [http://localhost:8025](http://localhost:8025) | Local SMTP mailbox testing interface |
-| **PostgreSQL** | `localhost:5432` (`authvane` / `authvane`) | Primary database |
+| Service                | URL / Connection                                                               | Description                             |
+| :--------------------- | :----------------------------------------------------------------------------- | :-------------------------------------- |
+| **Management Console** | [http://localhost](http://localhost)                                           | Angular Web Management UI (Port 80)     |
+| **Backend REST API**   | [http://localhost:8080](http://localhost:8080)                                 | Headless API Root                       |
+| **Swagger UI**         | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API Explorer & OpenAPI Docs |
+| **Actuator & Metrics** | [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health) | Health checks & Prometheus metrics      |
+| **Mailpit Web UI**     | [http://localhost:8025](http://localhost:8025)                                 | Local SMTP mailbox testing interface    |
+| **PostgreSQL**         | `localhost:5432` (`authvane` / `authvane`)                                     | Primary database                        |
 
 To stop the services:
+
 ```bash
 docker compose down
 ```
@@ -118,50 +124,56 @@ docker compose down
 If you are developing components locally, follow this step-by-step workflow:
 
 ### Prerequisites
+
 - **Java 21 LTS** (`java -version`)
 - **Node.js 22+** & **npm 11+**
 - **Docker & Docker Compose**
 
 ### Step 1: Start Supporting Infrastructure
+
 Run PostgreSQL and Mailpit in the background:
+
 ```bash
 cd docker
 docker compose up -d postgres mailpit
 ```
 
 ### Step 2: Run Backend & Generate Contracts
+
 1. Navigate to the backend directory:
-   ```bash
-   cd ../backend
-   cp .env.example .env
-   ```
+    ```bash
+    cd ../backend
+    cp .env.example .env
+    ```
 2. Run database migrations and verify the API schema:
-   ```bash
-   ./mvnw clean verify
-   ```
-   > **Note**: This automatically generates and updates the single source of truth at `contracts/openapi.json`.
+    ```bash
+    ./mvnw clean verify
+    ```
+    > **Note**: This automatically generates and updates the single source of truth at `contracts/openapi.json`.
 3. Start the Spring Boot application:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+    ```bash
+    ./mvnw spring-boot:run
+    ```
 
 ### Step 3: Generate API Clients & Start Frontend
+
 1. Navigate to the frontend directory:
-   ```bash
-   cd ../frontend
-   npm install
-   ```
+    ```bash
+    cd ../frontend
+    npm install
+    ```
 2. Generate TypeScript models and services from `contracts/openapi.json`:
-   ```bash
-   npm run api:generate
-   ```
+    ```bash
+    npm run api:generate
+    ```
 3. Start the Angular development server:
-   ```bash
-   npm start
-   ```
-   Open [http://localhost:4200](http://localhost:4200) in your browser.
+    ```bash
+    npm start
+    ```
+    Open [http://localhost:4200](http://localhost:4200) in your browser.
 
 ### Step 4: Run End-to-End Tests
+
 ```bash
 cd docker
 docker compose up -d
@@ -170,6 +182,7 @@ npm install
 npx playwright install chromium
 npm test
 ```
+
 - PostgreSQL and Mailpit must be running. Playwright starts the backend and the console when they are not already running.
 - Before every run, data from previous E2E runs (`@e2e.test` accounts and their applications) is deleted. Data created during manual testing is not touched.
 - Each test name starts with the ID of its scenario in the manual test list (for example `PLAT-01`).
@@ -192,6 +205,7 @@ Handwritten HTTP services and manual DTO mapping in the frontend are strictly pr
 ```
 
 When API endpoints or payload definitions change:
+
 1. Update backend DTOs and Controller methods.
 2. Run `./mvnw clean verify` in `backend/` to refresh `contracts/openapi.json`.
 3. Run `npm run api:generate` in `frontend/` to generate updated TypeScript interfaces and services.
