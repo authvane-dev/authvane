@@ -12,6 +12,7 @@ import com.authvane.core.service.PlatformAccountService;
 import com.authvane.core.service.PlatformLoginService;
 import com.authvane.core.service.PlatformSignupService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/v1/platform/auth")
 @RequiredArgsConstructor
+@SecurityRequirements
 @Tag(
         name = "Platform Auth",
         description = "Platform authentication and registration endpoints for App Managers")

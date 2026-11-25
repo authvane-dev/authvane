@@ -24,7 +24,7 @@ public class OpenApiConfig {
                                 .title("Authvane Server API")
                                 .version("1.0.0")
                                 .description(
-                                        "Authvane Identity & Access Management Headless Identity & Access Management Service API"))
+                                        "Headless identity and access management API for multi-tenant applications."))
                 .servers(
                         List.of(
                                 new Server()
@@ -37,7 +37,16 @@ public class OpenApiConfig {
                                         new SecurityScheme()
                                                 .type(SecurityScheme.Type.HTTP)
                                                 .scheme("bearer")
-                                                .bearerFormat("JWT")))
+                                                .bearerFormat("JWT")
+                                                .description(
+                                                        "Access token of an App Manager or a tenant user."))
+                                .addSecuritySchemes(
+                                        "clientBasicAuth",
+                                        new SecurityScheme()
+                                                .type(SecurityScheme.Type.HTTP)
+                                                .scheme("basic")
+                                                .description(
+                                                        "Client ID and client secret of a CONFIDENTIAL client, sent as HTTP Basic credentials.")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 
