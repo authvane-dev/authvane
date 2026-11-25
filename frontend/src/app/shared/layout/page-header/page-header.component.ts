@@ -15,6 +15,8 @@ import { Component, input } from '@angular/core';
       </div>
       <div class="flex shrink-0 gap-2 max-md:[&_button]:w-full">
         <ng-content select="[pageActions]"></ng-content>
+        <ng-content select="[headerActions]"></ng-content>
+        <ng-content></ng-content>
       </div>
     </div>
   `,

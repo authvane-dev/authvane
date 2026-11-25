@@ -75,7 +75,7 @@
               </td>
               <td hlmTableCell class="text-right">
                 <app-row-actions
-                  label="Actions"
+                  [label]="'Actions for ' + role.name"
                   sheetTitle="Role actions"
                   [actions]="roleActions(role)"
                   (selected)="onRoleAction($event, role)"
@@ -104,7 +104,7 @@
               }
             </div>
             <app-row-actions
-              label="Actions"
+              [label]="'Actions for ' + role.name"
               sheetTitle="Role actions"
               [actions]="roleActions(role)"
               (selected)="onRoleAction($event, role)"

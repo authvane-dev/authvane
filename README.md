@@ -45,6 +45,11 @@ authvane/
 │   ├── src/app/features/             # Platform admin & Tenant management modules
 │   └── package.json                  # Node dependencies and build scripts
 │
+├── e2e/                              # Playwright end-to-end tests (separate npm project)
+│   ├── playwright.config.ts          # Starts backend and console if they are not running
+│   ├── support/                      # API client, Mailpit client, scenario builders, browser helpers
+│   └── tests/                        # One spec file per area; each test starts with its scenario ID
+│
 └── docker/                           # Production-ready containerization setup
     ├── docker-compose.yml            # Complete stack orchestration (PostgreSQL, Mailpit, App)
     ├── .env.example                  # Centralized configuration variables
@@ -155,6 +160,20 @@ docker compose up -d postgres mailpit
    npm start
    ```
    Open [http://localhost:4200](http://localhost:4200) in your browser.
+
+### Step 4: Run End-to-End Tests
+```bash
+cd docker
+docker compose up -d
+cd ../e2e
+npm install
+npx playwright install chromium
+npm test
+```
+- PostgreSQL and Mailpit must be running. Playwright starts the backend and the console when they are not already running.
+- Before every run, data from previous E2E runs (`@e2e.test` accounts and their applications) is deleted. Data created during manual testing is not touched.
+- Each test name starts with the ID of its scenario in the manual test list (for example `PLAT-01`).
+- Useful commands: `npm run test:headed`, `npm run test:ui`, `npm run report`, `npx playwright test tests/<file>.spec.ts`.
 
 ---
 
