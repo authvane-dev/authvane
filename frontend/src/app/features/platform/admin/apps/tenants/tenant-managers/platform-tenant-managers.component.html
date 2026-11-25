@@ -59,7 +59,7 @@
               </td>
               <td hlmTableCell class="text-right">
                 <app-row-actions
-                  label="Actions"
+                  [label]="'Actions for ' + getDisplayName(m)"
                   sheetTitle="Tenant manager actions"
                   [actions]="tenantManagerActions(m)"
                   (selected)="onTenantManagerAction($event, m)"
@@ -84,7 +84,7 @@
               </div>
             </div>
             <app-row-actions
-              label="Actions"
+              [label]="'Actions for ' + getDisplayName(m)"
               sheetTitle="Tenant manager actions"
               [actions]="tenantManagerActions(m)"
               (selected)="onTenantManagerAction($event, m)"

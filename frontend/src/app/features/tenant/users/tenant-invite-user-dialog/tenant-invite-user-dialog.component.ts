@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TenantUserService } from '../../../../services/tenant';
 import { RoleResponse } from '../../../../core/api/model/models';
@@ -28,7 +28,7 @@ import {
   ],
   templateUrl: './tenant-invite-user-dialog.component.html',
 })
-export class TenantInviteUserDialogComponent implements OnInit {
+export class TenantInviteUserDialogComponent implements OnInit, OnChanges {
   private fb = inject(FormBuilder);
   private tenantUserService = inject(TenantUserService);
 
@@ -52,6 +52,16 @@ export class TenantInviteUserDialogComponent implements OnInit {
   selectableRoles = signal<RoleResponse[]>([]);
 
   ngOnInit(): void {
+    this.updateSelectableRoles();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['roles']) {
+      this.updateSelectableRoles();
+    }
+  }
+
+  private updateSelectableRoles(): void {
     // Exclude TENANT_MANAGER role from user invitations
     const filtered = (this.roles || []).filter((r) => r.name !== 'TENANT_MANAGER');
     this.selectableRoles.set(filtered);
