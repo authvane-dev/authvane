@@ -1,0 +1,95 @@
+---
+title: Configuration
+description: Complete reference of mandatory environment variables and advanced application properties for Authvane.
+sidebar_position: 4
+---
+
+Authvane uses standard Spring Boot externalized configuration. Every property defined in `application.yml` reads from an environment variable and has no built-in default; all environment variables below are mandatory.
+
+## Required settings
+
+### Server & logging
+
+1. `SERVER_PORT` (`server.port`): Example `8080`. Port on which the primary HTTP REST API listens.
+2. `LOGGING_CONSOLE_FORMAT` (`logging.structured.format.console`): Example `ecs`. Console logging format. Use `ecs` for Elastic Common Schema structured JSON in production.
+
+### Database & JPA
+
+3. `SPRING_DATASOURCE_URL` (`spring.datasource.url`): Example `jdbc:postgresql://localhost:5432/authvane`. JDBC connection URL for PostgreSQL.
+4. `SPRING_DATASOURCE_USERNAME` (`spring.datasource.username`): Example `authvane`. Database username.
+5. `SPRING_DATASOURCE_PASSWORD` (`spring.datasource.password`): Example `authvane`. Database password.
+6. `SPRING_JPA_HIBERNATE_DDL_AUTO` (`spring.jpa.hibernate.ddl-auto`): Must be set to `validate`. Hibernate validates schema integrity without executing DDL alterations.
+7. `SPRING_JPA_OPEN_IN_VIEW` (`spring.jpa.open-in-view`): Must be set to `false` to disable Open Session in View (OSIV).
+8. `SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL` (`spring.jpa.properties.hibernate.format_sql`): Example `false`. Set to `false` in production to prevent multiline SQL log pollution.
+9. `SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE` (`spring.jpa.properties.hibernate.default_batch_fetch_size`): Example `50`. Hibernate batch fetch size for query optimization.
+10. `SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE` (`spring.jpa.properties.hibernate.jdbc.time_zone`): Must be set to `UTC`.
+
+### Flyway database migrations
+
+11. `SPRING_FLYWAY_ENABLED` (`spring.flyway.enabled`): Must be set to `true`.
+12. `SPRING_FLYWAY_LOCATIONS` (`spring.flyway.locations`): Must be set to `classpath:db/migration`.
+13. `SPRING_FLYWAY_BASELINE_ON_MIGRATE` (`spring.flyway.baseline-on-migrate`): Must be set to `false` to prevent executing migrations against unrecognized non-empty databases.
+
+### Email
+
+14. `SPRING_MAIL_HOST` (`spring.mail.host`): Example `smtp.mailgun.org`. Outgoing SMTP server hostname.
+15. `SPRING_MAIL_PORT` (`spring.mail.port`): Example `587`. Outgoing SMTP server port.
+16. `SPRING_MAIL_PROTOCOL` (`spring.mail.protocol`): Example `smtp`. Protocol used by JavaMail.
+
+### Pagination
+
+17. `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` (`spring.data.web.pageable.max-page-size`): Example `100`. Maximum items returned in a single paged API request.
+
+### Management & Actuator
+
+18. `AUTHVANE_MANAGEMENT_PORT` (`management.server.port`): Example `8090`. Dedicated private port for Spring Actuator endpoints.
+19. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` (`management.endpoints.web.exposure.include`): Example `health,prometheus`. Comma-separated list of Actuator endpoints to expose.
+
+### Authvane security & platform
+
+20. `AUTHVANE_KEY_ENCRYPTION_KEY` (`authvane.key-encryption-key`): Base64-encoded 32-byte AES-256 key used to encrypt signing keys at rest.
+21. `AUTHVANE_PUBLIC_BASE_URL` (`authvane.public-base-url`): Example `https://auth.example.com`. Public base URL of Authvane, used to construct canonical JWT issuer URLs.
+22. `AUTHVANE_CONSOLE_ORIGIN` (`authvane.console-origin`): Example `https://console.example.com`. Web origin allowed to call management APIs via CORS.
+23. `AUTHVANE_TRUSTED_PROXIES` (`authvane.trusted-proxies`): Example `10.0.0.1,10.0.0.2`. Comma-separated list of reverse proxy IP addresses trusted when parsing `X-Forwarded-For`.
+
+### Token TTLs
+
+24. `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` (`authvane.tokens.access-token-ttl`): Example `10m`. Lifetime of access token JWTs.
+25. `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` (`authvane.tokens.refresh-token-ttl`): Example `14d`. Idle duration before an unused refresh token expires.
+26. `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` (`authvane.tokens.session-max-lifetime`): Example `90d`. Absolute maximum lifetime of a session family.
+27. `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` (`authvane.tokens.email-verification-ttl`): Example `24h`. Expiration of email verification tokens.
+28. `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` (`authvane.tokens.password-reset-ttl`): Example `15m`. Expiration of password reset tokens.
+29. `AUTHVANE_TOKENS_INVITATION_TTL` (`authvane.tokens.invitation-ttl`): Example `72h`. Expiration of user invitation tokens.
+
+### Mail branding & audit retention
+
+30. `AUTHVANE_MAIL_FROM` (`authvane.mail.from`): Example `no-reply@authvane.company.com`. From email address for system emails.
+31. `AUTHVANE_MAIL_PLATFORM_NAME` (`authvane.mail.platform-name`): Example `Authvane Platform`. Brand name used in platform emails.
+32. `AUTHVANE_AUDIT_RETENTION` (`authvane.audit.retention`): Example `365d`. Retention duration for audit logs before automated purge.
+
+### OpenAPI & Swagger UI
+
+33. `SPRINGDOC_API_DOCS_PATH` (`springdoc.api-docs.path`): Example `/v3/api-docs`. Path to OpenAPI JSON documentation.
+34. `SPRINGDOC_SWAGGER_UI_PATH` (`springdoc.swagger-ui.path`): Example `/swagger-ui.html`. Path to Swagger UI.
+35. `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` (`springdoc.swagger-ui.operations-sorter`): Example `method`. Operation sort order in Swagger UI.
+36. `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` (`springdoc.swagger-ui.tags-sorter`): Example `alpha`. Tag sort order in Swagger UI.
+
+## Advanced settings
+
+The following properties have internal defaults and can be optionally overridden:
+
+1. `authvane.cleanup.cron` (`AUTHVANE_CLEANUP_CRON`): Default `0 0 3 * * *`. Cron expression for purging expired refresh and verification tokens.
+2. `authvane.cleanup.audit-retention-cron` (`AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON`): Default `0 15 4 * * *`. Cron expression for purging audit events older than retention period.
+3. `authvane.cleanup.unverified-signups-cron` (`AUTHVANE_CLEANUP_UNVERIFIED_SIGNUPS_CRON`): Default `0 0 2 * * *`. Cron expression for purging unverified user registrations older than 7 days.
+4. `authvane.signing-key.retirement-cron` (`AUTHVANE_SIGNING_KEY_RETIREMENT_CRON`): Default `0 */15 * * * *`. Cron expression for retiring obsolete signing keys.
+5. `authvane.mail.outbox.dispatcher-enabled` (`AUTHVANE_MAIL_OUTBOX_DISPATCHER_ENABLED`): Default `true`. Enable or disable background email dispatcher thread.
+6. `authvane.mail.outbox.poll-interval` (`AUTHVANE_MAIL_OUTBOX_POLL_INTERVAL`): Default `PT5S` (5 seconds). Frequency of outbox queue polling.
+7. `authvane.mail.outbox.purge-cron` (`AUTHVANE_MAIL_OUTBOX_PURGE_CRON`): Default `0 30 3 * * *`. Cron expression for purging failed outbox messages.
+
+## Settings to change for production
+
+Before going live, review the dedicated guides:
+- [Key encryption key](./key-encryption-key.mdx): Replace example KEK with a cryptographically generated 256-bit secret.
+- [Database](./database.mdx): Connection credentials and backup strategy.
+- [Email](./email.mdx): SMTP credentials and sender branding.
+- [Running in production](./running-in-production.mdx): Reverse proxy, trusted proxies, and CORS.

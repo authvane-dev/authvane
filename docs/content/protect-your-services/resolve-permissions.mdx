@@ -1,0 +1,74 @@
+---
+title: Resolve permissions
+description: Resolve active permissions for user role IDs, implement local caching with ETags, and handle outages.
+sidebar_position: 5
+---
+
+:::tip Using Spring Boot?
+Spring MVC services can use the [Spring connector](./spring-connector.mdx) to automate permission resolution, ETag caching, and stale fallback.
+:::
+
+Resource services evaluate user authorization by resolving the caller's role IDs into active permission names.
+
+## Read role IDs from the token
+
+Authvane access tokens contain two role-related claims:
+
+- `roles`: An array of human-readable role names (e.g., `["BILLING_ADMIN", "VIEWER"]`).
+- `role_ids`: An array of role UUID strings (e.g., `["018f...","018f..."]`).
+
+:::warning Authorize Against Permissions, Not Roles
+Role names are dynamic labels managed within individual tenants. A role named `MANAGER` in Tenant A might grant full access, while `MANAGER` in Tenant B grants read-only rights. Downstream services must always resolve `role_ids` into concrete permission names (e.g., `invoice:delete`) and verify that required permissions are present.
+:::
+
+## Request permissions
+
+Query permissions by submitting the caller's role IDs to [`GET /v1/{appSlug}/service/role-permissions`](/api/get-role-permissions):
+
+```bash
+curl -X GET "https://auth.example.com/v1/acme/service/role-permissions?roleIds=018f3a2b-...,018f3a2c-..." \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)"
+```
+
+**Response:** `200 OK`
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: private, max-age=60
+ETag: "8f5a3b2..."
+Content-Type: application/json
+
+{
+  "roles": {
+    "018f3a2b-...": ["invoice:read", "invoice:create"],
+    "018f3a2c-...": ["report:read"]
+  }
+}
+```
+
+The response returns a map of role IDs to their assigned active permission names. The effective permissions of the user is the union of all permission lists across their roles.
+
+## Cache the result
+
+To ensure low latency, services must cache role-permission mappings locally:
+
+- **Cache key:** Sort and concatenate the unique set of role UUIDs (e.g., `roleA,roleB`). Users possessing the identical role set will share the same cache entry.
+- **Cache TTL:** Respect the `Cache-Control: max-age=60` header (default 60 seconds).
+- **Conditional revalidation:** When a cache entry expires, make a conditional HTTP request sending the cached `ETag` in `If-None-Match`:
+
+```bash
+curl -X GET "https://auth.example.com/v1/acme/service/role-permissions?roleIds=..." \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)" \
+  -H "If-None-Match: \"8f5a3b2...\""
+```
+
+If permissions have not changed, Authvane returns `304 Not Modified` with an empty body, refreshing the cache entry without payload transfer.
+
+## How fast changes reach your service
+
+- **Role permission edits:** When an administrator alters the permissions assigned to a role, the changes propagate to services within the 60-second cache TTL.
+- **User role assignments:** When an administrator assigns or unassigns a role to a user, the change updates the user's `role_ids` claim upon their next access token refresh (every 10 minutes by default).
+
+## When Authvane is unavailable
+
+If Authvane experiences transient network degradation or downtime, services can implement a stale-if-error fallback: continue serving expired cached permissions for a grace window (e.g. 5 minutes) while logging a warning. If no cached permissions exist or the grace window has passed, the service should fail closed and return `503 Service Unavailable`.

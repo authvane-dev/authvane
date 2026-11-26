@@ -1,0 +1,113 @@
+---
+title: Platform console
+description: Step-by-step task guide for App Managers using the Authvane Platform console.
+sidebar_position: 2
+---
+
+The Platform console (`/admin/...`) is the administrative workspace for App Managers and Primary Owners. This guide details key platform management workflows step-by-step.
+
+## Sign up and sign in
+
+App Managers use dedicated platform authentication screens:
+
+1. **Sign up**: Navigate to `/platform/signup`. Enter your email address, first name, last name, password, and the initial application name. Click "Create account". Authvane creates your account and dispatches an email verification link.
+2. **Verify email**: Open the verification email received in your inbox. Click the verification link to navigate to `/platform/verify-email?token=...`. Authvane verifies the token and activates your account.
+3. **Sign in**: Navigate to `/platform/login`. Enter your email address and password, then click "Sign in". Upon successful authentication, Authvane issues an App Manager access token and redirects you to `/admin/apps`.
+4. **Forgot password**: If you lose access, click "Forgot password" on `/platform/login` or navigate directly to `/platform/forgot-password`. Enter your registered email address and click "Send reset link". Follow the reset link delivered to your inbox (`/platform/reset-password?token=...`) to establish a new password.
+
+## Create an App
+
+Your initial application is provisioned automatically during sign-up via `POST /v1/platform/auth/signup`. To register subsequent applications:
+
+1. In the Platform console header, select "Applications" or navigate to `/admin/apps`.
+2. Click the "New application" button in the upper right.
+3. In the dialog, enter the application "Name" (e.g. `Acme Cloud`) and a URL-friendly "Slug" (e.g. `acme-cloud`).
+4. Click "Create". Authvane validates that the slug is not taken or reserved.
+5. Once created, the application slug cannot be changed, as it forms the immutable namespace for client IDs, token issuers, and tenant routes.
+
+## Configure an App
+
+To view or adjust settings for an existing application:
+
+1. Navigate to `/admin/apps` and click the application name to open its detail view (`/admin/apps/:appId`).
+2. Select the "Settings" tab.
+3. Review and edit the application details:
+   - **Application name**: Update the display name.
+   - **Email link base URL**: Specify the root URL (e.g. `https://app.example.com`) used when generating email verification, invitation, and password reset links for end users.
+4. Click "Save changes".
+5. **Disable an App**: In the "Danger Zone" section of the Settings tab, you can disable the application by clicking "Disable application". When an application is disabled, all authentication endpoints, user logins, and token refresh requests for that application are immediately rejected with an `ACCOUNT_DISABLED` or `FORBIDDEN` status. You can re-enable the application later by clicking "Enable application".
+
+## Manage App Managers
+
+To collaborate with other administrators on an application:
+
+1. Open `/admin/apps/:appId` and click the "Managers" tab.
+2. **Invite manager**: Click "Invite manager". In the dialog, enter the manager's email address and click "Send invitation". Authvane dispatches an invitation link (`/platform/accept-invitation?token=...`).
+3. **Remove manager**: In the managers table, locate the manager, click the action menu, and select "Remove manager". Confirm the prompt. The manager immediately loses access to the application.
+4. **Transfer ownership**: Only the current Primary Owner can transfer ownership. Locate another active manager in the table, open their action menu, and select "Transfer ownership". Enter the confirmation phrase and confirm. The target manager becomes the new Primary Owner, while your account transitions to a standard App Manager role. Note that the Primary Owner cannot leave or be removed without first transferring ownership.
+
+## Manage clients
+
+Client applications (single-page apps, mobile clients, backend services) must be registered before requesting tokens:
+
+1. Open `/admin/apps/:appId` and select the "Clients" tab.
+2. Click "Register client".
+3. Configure the client parameters:
+   - **Name**: A descriptive name (e.g. `Web Dashboard` or `Billing Microservice`).
+   - **Type**: Choose `PUBLIC` (for single-page apps or mobile clients unable to safeguard secrets) or `CONFIDENTIAL` (for secure server-side applications).
+   - **Allowed origins**: For `PUBLIC` clients, specify the exact web origins (e.g. `https://app.example.com`) allowed to make cross-origin authentication requests.
+4. Click "Register".
+5. **Client Secret display**: For `CONFIDENTIAL` clients, Authvane generates and displays a secure client secret in a one-time dialog. Copy and store this secret securely; Authvane stores only the one-way hash and will never show the secret again.
+6. **Rotate secret**: To rotate credentials for a `CONFIDENTIAL` client, select "Rotate secret" from the client's action menu. A new secret is generated immediately, invalidating the old secret.
+7. **Built-in console client**: Every application includes a built-in client (`{appSlug}-console`) used by the Tenant console. Built-in clients are marked with a lock icon; they cannot be modified, disabled, or deleted.
+
+## Manage the permission catalog
+
+Permissions define fine-grained authorizations enforced by your backend services:
+
+1. Open `/admin/apps/:appId` and click the "Permissions" tab.
+2. **Permission sources**: Permissions are tagged as either `CODE` (automatically synced by backend services via the Service API) or `MANUAL` (created by administrators in the console).
+3. **Add manual permission**: Click "Create permission". Provide a unique permission key (e.g. `documents:export`), a group name (e.g. `documents`), and a description. Click "Save".
+4. **Deprecate permission**: If a permission should no longer be assigned to new roles, open its action menu and select "Deprecate". Deprecated permissions remain valid for existing roles but cannot be assigned to new roles.
+5. **Delete permission**: You can delete a manual permission only if it is not currently referenced by any active role or role template. Code-managed permissions (`CODE`) cannot be edited or deleted manually.
+
+## Manage role templates
+
+Role templates allow you to define standardized roles that are automatically provisioned whenever a new tenant is created:
+
+1. Open `/admin/apps/:appId` and select the "Role templates" tab.
+2. Click "Create template".
+3. Enter the template name (e.g. `Viewer` or `Editor`) and description. The name `TENANT_MANAGER` is a reserved system identifier and cannot be used.
+4. Select the permissions from the catalog that this template should grant.
+5. Click "Save template".
+6. Note that changes to role templates apply only to newly created tenants; existing tenants maintain their own independent role definitions.
+
+## Manage tenants
+
+Tenants represent isolated organizations, workspaces, or customer domains within your application:
+
+1. Open `/admin/apps/:appId` and select the "Tenants" tab.
+2. Click "Create tenant". Enter the tenant display name and URL slug (e.g. `acme-corp`). Click "Create".
+3. **Assign Tenant Manager**: To grant an administrator access to the tenant console:
+   - Click on the tenant name or select "Manage" to open `/admin/apps/:appId/tenants/:tenantId`.
+   - Click the "Tenant managers" tab.
+   - Click "Assign manager". Select an existing user in the tenant or invite a new email address. Authvane assigns the built-in `TENANT_MANAGER` role.
+4. **Disable tenant**: Under the tenant's "Settings" tab, you can toggle the tenant status to disabled. When disabled, all users belonging to this tenant are blocked from logging in or refreshing tokens.
+
+## Rotate signing keys
+
+Authvane signs JWT access tokens using dedicated asymmetric RS256 key pairs:
+
+1. Open `/admin/apps/:appId` and click the "Signing keys" tab.
+2. View active and retired signing keys, including their Key ID (`kid`) and creation timestamps.
+3. Click "Rotate signing key".
+4. Authvane immediately generates a new RSA-256 key pair and marks it as active for all newly issued tokens. The previous active key transitions to `RETIRED` status, remaining in the application's JWKS endpoint so resource servers can continue validating tokens issued prior to rotation until they expire.
+
+## Review the audit log
+
+The platform console maintains a tamper-resistant, append-only record of all security-sensitive operations:
+
+1. Open `/admin/apps/:appId` and select the "Audit events" tab.
+2. Inspect recorded events, displaying timestamp, event type, actor prefix (`APP_MANAGER:<id>`, `USER:<id>`, `CLIENT:<id>`, `SYSTEM`), and target summary.
+3. Use the event type filter and date selectors to drill down into specific security occurrences (e.g. `LOGIN_FAILED`, `SIGNING_KEY_ROTATED`, `CLIENT_SECRET_ROTATED`).
+4. To view the complete enumeration of event types and actor formats, consult the [Audit events reference](../reference/audit-events.mdx).

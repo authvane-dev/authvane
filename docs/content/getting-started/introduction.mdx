@@ -1,0 +1,47 @@
+---
+title: Introduction
+description: What Authvane is, how its headless model works, and where to start in these docs.
+slug: /
+sidebar_position: 1
+---
+
+Authvane is a multi-tenant identity and access management server. A single Authvane server serves multiple Apps, and each App maintains its own isolated Tenants, users, roles, and permissions.
+
+## How Authvane works
+
+Authvane is completely headless. It does not render hosted login pages, redirect user browsers through identity flows, or store server-side session cookies. Client applications build their own user interfaces and call the stateless REST API directly.
+
+When authentication succeeds, the application receives a short-lived access token as a signed JSON Web Token (JWT) alongside a single-use refresh token. Downstream backend services validate the access token offline using the App's JSON Web Key Set (JWKS) public keys and retrieve user permissions directly from Authvane.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as User / Client App
+    participant Auth as Authvane Server
+    participant Api as Backend Resource Service
+
+    User->>Auth: POST /v1/{appSlug}/auth/login (credentials)
+    Auth-->>User: 200 OK (access token JWT + refresh token)
+    User->>Api: Request with Authorization: Bearer <token>
+    Api->>Auth: GET /v1/{appSlug}/discovery/keys (JWKS - cached)
+    Auth-->>Api: Public Keys (RS256)
+    Note over Api: Verify JWT signature & claims offline
+    Api->>Auth: GET /v1/{appSlug}/auth/me (or evaluate cached permissions)
+    Auth-->>Api: User identity & permission list
+    Api-->>User: 200 OK (protected resource data)
+```
+
+## What Authvane does not do
+
+To keep the core server focused, secure, and performant, Authvane intentionally avoids several concerns:
+
+- **No hosted login pages:** Authvane never serves HTML forms or handles browser redirect loops. Your frontend application owns the user experience.
+- **No OpenID Connect (OIDC) redirect flows:** Authvane provides direct REST API endpoints rather than complex OIDC authorization code redirect flows.
+- **No IP-based rate limiting:** IP-level request throttling is handled by your reverse proxy, API gateway, or load balancer layer in front of Authvane.
+
+## Who these docs are for
+
+These documentation pages are structured for two audiences:
+
+- **Integrating developers:** Engineers connecting client applications, mobile apps, or backend resource services to Authvane. Start with the [Quickstart](./quickstart.mdx), explore [Authenticate users overview](../authenticate-users/overview.mdx), or read [Protect your services overview](../protect-your-services/overview.mdx).
+- **Operators:** System administrators and DevOps engineers deploying, configuring, and operating the Authvane server in their own infrastructure. Consult the [Self-hosting overview](../self-hosting/overview.mdx).

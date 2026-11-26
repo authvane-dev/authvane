@@ -1,0 +1,80 @@
+---
+title: Concepts
+description: Core architecture concepts, multi-tenant hierarchy, actors, permissions, and security isolation in Authvane.
+sidebar_position: 2
+---
+
+Authvane provides a structured, hierarchical model for managing identities, authorization boundaries, and cryptographic keys across distributed multi-tenant environments.
+
+## The hierarchy
+
+Authvane organizes resources into a strict hierarchy: **Platform → App → Tenant → User & Role**.
+
+```mermaid
+graph TD
+    Platform["Platform Realm"]
+    App1["App: acme"]
+    App2["App: payments"]
+    
+    Tenant1["Tenant: northwind"]
+    Tenant2["Tenant: contoso"]
+    
+    Users1["Users & Roles"]
+    Users2["Users & Roles"]
+
+    Platform --> App1
+    Platform --> App2
+    App1 --> Tenant1
+    App1 --> Tenant2
+    Tenant1 --> Users1
+    Tenant2 --> Users2
+```
+
+- **Platform Realm:** The top-level administrative boundary where App Managers operate. It isolates platform governance from application-level business domains.
+- **App:** A logical application boundary representing an entire product or service ecosystem. Each App maintains dedicated asymmetric signing keys, an independent client registry, an application-wide permission catalog, and reusable role templates.
+- **Tenant:** An isolated customer space or organization within an App. Tenants encapsulate user directories, assigned roles, and runtime permissions without leaking state to neighboring tenants.
+- **User & Role:** End users belonging directly to a Tenant. Roles assign collections of permissions to users within the context of that specific tenant.
+
+## Who uses Authvane
+
+Authvane defines three distinct human actors:
+
+1. **App Manager:** Operates at the platform realm level and does not belong to any tenant. An App Manager can manage multiple Apps. Every App has exactly one Primary Owner, and ownership can be transferred to another App Manager.
+2. **Tenant Manager:** A user residing inside a Tenant who holds the built-in `TENANT_MANAGER` role. Only an App Manager can assign or revoke this role.
+3. **End User:** A standard user interacting with the client application within a specific Tenant. End Users and Tenant Managers exist in the same user directory; the only distinction is their assigned role.
+
+## Clients
+
+Client applications connect to Authvane using registered client profiles:
+
+- **CONFIDENTIAL:** Used by server-side backend services and daemons capable of keeping credentials secure. A client secret is generated during creation and displayed exactly once.
+- **PUBLIC:** Used by single-page web applications (SPAs) and mobile clients that cannot protect a client secret. Public web clients require an explicit list of allowed origins.
+
+When a new App is created, Authvane automatically provisions a built-in console client. This console client cannot be deleted.
+
+## Permissions and roles
+
+Authvane enforces role-based access control (RBAC) backed by a centralized permission catalog:
+
+- **App-level catalog:** The permission catalog is defined at the App level, ensuring that all Tenants share a consistent vocabulary of capabilities. Permission names must match the format `^[a-z0-9:._-]+$` (e.g., `invoice:read`, `users:manage`).
+- **Permission origins:** Permissions originate as `CODE` (registered dynamically by resource services upon boot and read-only in the console) or `MANUAL` (created by App Managers). If a backend service stops declaring a previously registered `CODE` permission, Authvane marks that permission as `DEPRECATED`.
+- **Tenant-scoped roles:** Roles are defined and managed within individual Tenants. Users never receive direct permission assignments; effective user access is calculated from the union of all assigned roles.
+- **Role templates:** Reusable role templates defined at the App level are copied into a Tenant once when the Tenant is created. Subsequent modifications to role templates do not alter existing tenant roles.
+- **Enforcement rule:** Downstream services must always verify granular permissions, never coarse role names.
+
+## Tokens and sessions
+
+Authvane uses stateless cryptographic tokens for authentication and session management. Detailed claim structures, signing headers, and expiration lifespans are documented in the [Tokens reference](../reference/tokens.mdx):
+
+- **Access token:** Short-lived JWT signed by the App's active asymmetric key pair using RS256. The issuer claim (`iss`) follows the format `{baseUrl}/{appSlug}` (for example, `https://auth.example.com/acme`). The default token lifetime is 10 minutes.
+- **App Manager tokens:** Administrative tokens issued to App Managers are signed with the platform realm's key pair, with the audience set to `authvane-console` and issuer set to `{baseUrl}/platform`.
+- **Refresh tokens:** Represent persistent sessions and are rotated on every use. Presenting a refresh token returns a new access token and a replacement refresh token, with reuse detection revoking compromised session chains immediately. The default refresh token lifetime is 14 days, with an absolute session maximum of 90 days.
+
+## Isolation guarantees
+
+Authvane enforces rigid tenant and application isolation at every layer:
+
+- **Email isolation:** An email address is unique within an App. The same email address can exist independently across different Apps as completely unrelated accounts.
+- **Token boundaries:** An access token issued for one App is cryptographically and structurally invalid in any other App.
+- **Immutable slugs:** App and Tenant slugs cannot be modified after creation. App slugs form part of the canonical issuer URL.
+- **Reserved slugs:** Reserved names cannot be used as App slugs. For the full list of disallowed names, see [Reserved slugs](../reference/api-conventions.mdx#reserved-slugs). These include `platform`, `admin`, `api`, `.well-known`, `swagger-ui`, `actuator`, `problems`, as well as any version identifier matching `^v[0-9]+$`.

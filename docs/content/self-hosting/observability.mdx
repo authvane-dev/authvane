@@ -1,0 +1,58 @@
+---
+title: Observability
+description: Health check endpoints, Prometheus metrics, structured ECS logging, and distributed request tracing.
+sidebar_position: 9
+---
+
+Authvane provides comprehensive monitoring primitives through Spring Boot Actuator and Micrometer.
+
+## Health checks
+
+Health checks are exposed on the private management port (`8090`):
+
+```text
+GET http://localhost:8090/actuator/health
+```
+
+Use this endpoint for container liveness and readiness probes in your orchestrator (Kubernetes, AWS ECS) or load balancer target groups.
+
+## Metrics
+
+Prometheus metrics are published at:
+
+```text
+GET http://localhost:8090/actuator/prometheus
+```
+
+### Authvane metrics reference
+
+1. `authvane.audit.events` (Counter): Measures recorded security and audit events.
+   - **Tags:** `type` (event type, e.g. `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `PASSWORD_CHANGED`), `scope` (`PLATFORM` or `APP`).
+   - **Description:** Tracks authentication successes, failures, and governance operations.
+2. `authvane.mail.outbox` (Gauge): Measures current queue backlog in the transactional mail outbox.
+   - **Tags:** `status` (`PENDING`, `PROCESSING`, `SENT`, `FAILED`).
+   - **Description:** Gauges mail delivery health and alerts on accumulation of failed or pending emails.
+
+Standard JVM, Spring MVC, and HikariCP database connection pool metrics are also exported automatically.
+
+## Logs
+
+Set `LOGGING_CONSOLE_FORMAT=ecs` in production to output structured logs conforming to the Elastic Common Schema (ECS).
+
+Authvane automatically masks sensitive user information in logs (such as email addresses, e.g. `j***@example.com`). Cryptographic secrets, passwords, and raw JWT tokens are never written to log output.
+
+## Tracing
+
+Authvane assigns a unique tracking identifier (`traceId`) to every incoming HTTP request. This ID is included in structured log context and returned in Problem Details error responses:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Invalid credentials",
+  "status": 401,
+  "code": "INVALID_CREDENTIALS",
+  "traceId": "65b9d3f1a2e4c8b7"
+}
+```
+
+When users report issues, operators can use the `traceId` to immediately locate the corresponding log events in centralized logging systems (Elasticsearch, Loki, CloudWatch).

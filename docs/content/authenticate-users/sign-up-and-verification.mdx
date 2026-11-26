@@ -1,0 +1,79 @@
+---
+title: Sign up and email verification
+description: User registration flows, tenant self-registration settings, email verification, and account lifecycle states.
+sidebar_position: 2
+---
+
+Authvane enables self-service user registration scoped to individual tenants, backed by asynchronous email verification.
+
+## Before you start
+
+User registration is controlled at the Tenant level:
+
+- Self-registration must be explicitly enabled for the tenant (`self_registration_enabled = true`).
+- Newly registered users receive the tenant's default role automatically. If no default role is configured on the tenant, the user is registered without permissions until an administrator assigns one.
+- The registration request must specify the target `tenantSlug`.
+
+## Register a user
+
+Submit registration details to [`POST /v1/{appSlug}/auth/register`](/api/app-register):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "tenantSlug": "northwind",
+    "email": "jane@example.com",
+    "password": "Password123!",
+    "firstName": "Jane",
+    "lastName": "Doe"
+  }'
+```
+
+**Response:** `202 Accepted`
+
+:::note Anti-Enumeration Protection
+To prevent user enumeration, Authvane returns `202 Accepted` whether the email address is new or already registered. If the email address already exists, Authvane sends an "Account Already Exists" notification email to that address containing sign-in and password reset instructions, without revealing user existence in the API response. Your application should show the same generic confirmation message to every user.
+:::
+
+Common error codes:
+
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| `400 Bad Request` | `VALIDATION_ERROR` | Missing fields or password fails length rules (12–128 characters). |
+| `401 Unauthorized` | `INVALID_CLIENT` | Client ID is unknown or origin is not allowed. |
+| `403 Forbidden` | `SELF_REGISTRATION_DISABLED` | Tenant has disabled self-registration or is inactive. |
+| `404 Not Found` | `NOT_FOUND` | Tenant slug does not exist under this App. |
+
+## Verify the email address
+
+Upon registration, Authvane generates an email verification link and dispatches it to the user. The link points to your application's configured verification route (see [Email links](./email-links.mdx)):
+
+```text
+https://app.example.com/verify-email#token=<verification-token>
+```
+
+Your application extracts the token from the URL hash fragment and submits it to [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<verification-token>"
+  }'
+```
+
+**Response:** `204 No Content`
+
+Common error codes:
+
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| `400 Bad Request` | `INVALID_TOKEN` | Token is invalid, expired, or already used. |
+
+## Account states
+
+- **`PENDING_VERIFICATION`:** Initial state for self-registered users. Attempting to log in returns `401 Unauthorized` with error code `ACCOUNT_NOT_VERIFIED`.
+- **`ACTIVE`:** Once verified, the account status transitions to `ACTIVE` and the user can sign in.
+- **Expired verification tokens:** Email verification tokens expire after 24 hours (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL=24h`). There is no public endpoint to resend registration verification emails. If the link expires before verification, the user can request a password reset link (which also serves to verify the account upon completion) or contact an administrator.

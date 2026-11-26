@@ -1,0 +1,44 @@
+---
+title: Overview
+description: Learn how the Authvane management console provides distinct workspaces for Platform App Managers and Tenant Managers.
+sidebar_position: 1
+---
+
+The Authvane management console provides a web-based interface for managing identity systems, registering client applications, defining permission catalogs, and administrating tenant directories. While end users authenticate directly against stateless REST endpoints, administrators utilize the console to oversee day-to-day identity governance.
+
+## Two consoles
+
+The management console divides administrative duties into two distinct contexts:
+
+1. **Platform console (`/admin/...` and `/platform/...`)**: Designed for App Managers and Primary Owners. It allows administrators to register applications, configure global client credentials, manage signing keys, define cross-tenant role templates, inspect audit streams, and provision new tenants. Platform administrators access authentication endpoints under `/platform/login` and `/platform/signup`, landing on `/admin/apps` upon successful sign-in.
+2. **Tenant console (`/:appSlug/tenant/...`)**: Designed for Tenant Managers who govern an isolated tenant directory within a specific application. It enables administrators to invite users, activate or disable accounts, create custom roles, bind permissions to roles, and configure self-registration policies. Tenant Managers authenticate at `/:appSlug/login` through the built-in console client.
+
+```mermaid
+flowchart TD
+    subgraph Browser["Web Browser"]
+        PlatformUI["Platform Console<br/><code>/admin/apps</code>"]
+        TenantUI["Tenant Console<br/><code>/:appSlug/tenant/overview</code>"]
+    end
+
+    subgraph Authvane["Authvane IAM Backend"]
+        PlatformAPI["Platform Management API<br/><code>/api/v1/platform/**</code>"]
+        TenantAPI["Tenant Management API<br/><code>/api/v1/:appSlug/tenant/**</code>"]
+    end
+
+    PlatformUI -->|Bearer App Manager JWT| PlatformAPI
+    TenantUI -->|Bearer User JWT (TENANT_MANAGER)| TenantAPI
+```
+
+## Roles in the console
+
+Access to console views is governed by strict authorization checks:
+
+- **Primary Owner**: The initial creator of an application. The Primary Owner holds full administrative control over application settings, manager invitations, signing keys, client credentials, and tenant provisioning. Crucially, only the Primary Owner can initiate ownership transfer to another manager, and the Primary Owner cannot leave or be removed from the application.
+- **App Manager**: An invited administrator who co-manages the application. App Managers can create clients, manage permissions, define role templates, create tenants, and assign Tenant Managers. However, App Managers cannot remove the Primary Owner or transfer application ownership.
+- **Tenant Manager**: An end user granted administrative authority over a single tenant via the built-in `TENANT_MANAGER` role. The `tenantManagerGuard` ensures that a Tenant Manager can only access `/:appSlug/tenant/...` routes for their own tenant and application. A Tenant Manager cannot view or modify other tenants within the application, nor access platform-level configurations.
+
+## The console is an API client
+
+The Authvane console is implemented as a single-page Angular application that operates entirely as a headless API client. Every action executed within the user interface—such as registering a client, rotating a signing key, or updating role permissions—dispatches an HTTP request to the underlying REST API.
+
+Nothing done in the console is proprietary to the UI. Development teams can automate any administrative workflow by issuing authorized HTTP requests directly to the corresponding endpoints documented in the [API reference](../api/authvane-server-api.info.mdx).

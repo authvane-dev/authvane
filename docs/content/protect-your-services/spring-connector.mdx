@@ -1,0 +1,236 @@
+---
+title: Spring connector
+description: Integration guide for authvane-connector-spring-boot-starter in Spring Boot 4.1+ MVC applications.
+sidebar_position: 2
+---
+
+The `authvane-connector-spring-boot-starter` library integrates Spring Boot 4.1+ resource services with Authvane, automating token validation, role-permission resolution, and startup catalog synchronization.
+
+:::note Spring MVC Only
+The connector supports standard Spring MVC (Servlet) web stacks. Reactive Spring WebFlux is not supported.
+:::
+
+## Installation
+
+Install the connector from the repository into your local Maven cache:
+
+```bash
+cd connector
+./mvnw install
+```
+
+Add the starter dependency to your application's `pom.xml`:
+
+```xml
+<dependency>
+    <groupId>com.authvane.spring.connector</groupId>
+    <artifactId>authvane-connector-spring-boot-starter</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+## Configuration
+
+Configure the connector in `src/main/resources/application.yml`:
+
+```yaml
+authvane:
+  connector:
+    base-url: https://auth.example.com
+    app-slug: acme
+    client-id: ${AUTHVANE_CLIENT_ID}
+    client-secret: ${AUTHVANE_CLIENT_SECRET}
+    security:
+      public-paths:
+        - /public/**
+```
+
+### Complete properties reference
+
+1. `authvane.connector.enabled` (default: `true`): Enables or disables connector auto-configuration.
+2. `authvane.connector.base-url` (required): Base URL of the Authvane server (e.g., `https://auth.example.com`).
+3. `authvane.connector.issuer-uri` (optional): Explicit JWT issuer override if different from `{baseUrl}/{appSlug}`.
+4. `authvane.connector.app-slug` (required): Slug identifier of the target App.
+5. `authvane.connector.client-id` (required): Confidential client ID assigned to this service.
+6. `authvane.connector.client-secret` (required): Client secret for confidential client authentication.
+7. `authvane.connector.audience` (optional): Expected audience claim value in access tokens.
+8. `authvane.connector.clock-skew` (default: `60s`): Clock skew allowance when validating token timestamp claims.
+9. `authvane.connector.http.connect-timeout` (default: `2s`): Connection timeout for HTTP calls to Authvane.
+10. `authvane.connector.http.read-timeout` (default: `5s`): Read timeout for HTTP calls to Authvane.
+11. `authvane.connector.permission-sync.enabled` (default: `true`): Enables startup catalog synchronization.
+12. `authvane.connector.permission-sync.default-group` (default: `General`): Fallback permission group name.
+13. `authvane.connector.permission-sync.initial-backoff` (default: `2s`): Initial retry backoff for permission synchronization.
+14. `authvane.connector.permission-sync.max-backoff` (default: `5m`): Maximum retry backoff for permission synchronization.
+15. `authvane.connector.permission-cache.default-max-age` (default: `60s`): Fallback cache TTL if no `Cache-Control` header is returned.
+16. `authvane.connector.permission-cache.stale-if-error` (default: `5m`): Duration stale permissions may be served if Authvane is unreachable (set to `0` to disable).
+17. `authvane.connector.permission-cache.maximum-size` (default: `10000`): Maximum role-set entries stored in local cache.
+18. `authvane.connector.security.default-filter-chain` (default: `true`): Auto-builds a `SecurityFilterChain` bean if none is defined.
+19. `authvane.connector.security.public-paths` (default: `[]`): Ant path patterns permitting unauthenticated access.
+
+## Declare permissions
+
+### `@AppPermission`
+
+Attach `@AppPermission` to controller methods or classes to enforce required capabilities:
+
+```java
+@GetMapping("/{id}")
+@AppPermission(value = "invoice:read", description = "View invoices")
+public Invoice getInvoice(@PathVariable("id") UUID id) {
+    return store.find(id);
+}
+```
+
+When declared at class level, it applies to all handler methods in that class:
+
+```java
+@RestController
+@RequestMapping("/reports")
+@AppPermission(value = "report:read", group = "Reports", description = "View reports")
+public class ReportController {
+    @GetMapping("/summary")
+    public ReportSummary summary() { ... }
+}
+```
+
+### `@PermissionGroup`
+
+Sets the default group for all permissions within a controller:
+
+```java
+@RestController
+@RequestMapping("/invoices")
+@PermissionGroup("Invoices")
+public class InvoiceController { ... }
+```
+
+Group precedence:
+1. `group` attribute on `@AppPermission`
+2. Class-level `@PermissionGroup`
+3. Configured `authvane.connector.permission-sync.default-group` (`General`)
+
+### `@AuthenticatedOnly`
+
+Indicates an endpoint requires a valid access token but no specific permission (overriding class-level `@AppPermission`):
+
+```java
+@GetMapping("/me")
+@AuthenticatedOnly
+public AuthvanePrincipal me(@AuthenticationPrincipal AuthvanePrincipal principal) {
+    return principal;
+}
+```
+
+### `@DeclaredPermission`
+
+Declares a capability checked programmatically in business logic rather than on a web controller:
+
+```java
+@Component
+@DeclaredPermission(
+        name = "invoice:approve-large",
+        group = "Invoices",
+        description = "Approve invoices above 10,000")
+public class InvoiceStore { ... }
+```
+
+### Permission rules
+
+- Must match `^[a-z0-9:._-]+$` (maximum 150 characters).
+- Groups must be non-blank (maximum 100 characters).
+- Descriptions are limited to 255 characters.
+- Maximum 1000 permissions per catalog.
+- Endpoints lacking permission annotations log a `WARN` at startup and require authentication.
+
+## Access the caller
+
+Inject `@AuthenticationPrincipal AuthvanePrincipal principal` into your controller methods:
+
+```java
+@GetMapping("/invoices")
+@AppPermission("invoice:read")
+public List<Invoice> list(@AuthenticationPrincipal AuthvanePrincipal principal) {
+    UUID tenantId = principal.tenantId();
+    UUID userId = principal.userId();
+    return store.list(tenantId);
+}
+```
+
+:::caution Enforce Tenant Scoping
+Always use `principal.tenantId()` to scope operations to the active tenant. Never rely on client-supplied headers or request body tenant identifiers.
+:::
+
+## Check permissions in code
+
+Inject `AuthvanePermissions` to evaluate permissions imperatively:
+
+```java
+if (amount.compareTo(new BigDecimal("10000")) > 0) {
+    authvanePermissions.require("invoice:approve-large");
+}
+```
+
+- `authvanePermissions.has(permission)`: Returns a boolean.
+- `authvanePermissions.require(permission)`: Throws Spring Security's `AccessDeniedException` if missing.
+- Evaluating an undeclared permission throws `IllegalArgumentException`.
+
+## Use your own security filter chain
+
+If you declare a custom `SecurityFilterChain` bean, you must apply `AuthvaneSecurityConfigurer`:
+
+```java
+@Bean
+SecurityFilterChain securityFilterChain(HttpSecurity http, AuthvaneSecurityConfigurer authvane) throws Exception {
+    return authvane.apply(http, rules -> rules.requestMatchers("/internal/health").permitAll()).build();
+}
+```
+
+:::warning Enforcement Guard
+If any controller method carries `@AppPermission` and a custom filter chain fails to call `authvane.apply()`, the connector's `AuthvaneEnforcementGuard` deliberately terminates startup to prevent exposing unsecured endpoints.
+:::
+
+## Responses
+
+All security errors return Problem Details (`application/problem+json`):
+
+- `401 Unauthorized`: Token missing, expired, invalid signature, or wrong issuer. Code: `"unauthorized"`.
+- `403 Forbidden`: Token valid, but caller lacks the required permission. Code: `"forbidden"`.
+- `503 Service Unavailable`: Authvane is unreachable and no valid or stale cached permissions exist. Code: `"authvane_unavailable"`.
+
+## Permission synchronization
+
+- Executes asynchronously on `ApplicationReadyEvent` in a background daemon thread (`authvane-permission-sync`) without delaying application startup.
+- Automatically retries on network failures and HTTP `408`, `429`, `5xx` with exponential backoff (2s, 4s, 8s, up to 5m).
+- Never retries deterministic client errors: `400`, `401`, `403`, `404`, `409`.
+- Can be disabled for offline testing via `authvane.connector.permission-sync.enabled=false`.
+
+## Permission caching
+
+- Permission mappings for role IDs are cached in local memory, keyed by sorted unique role IDs.
+- Caches respect `Cache-Control: max-age` returned by Authvane (default: 60s).
+- Revalidates using HTTP `If-None-Match`; a `304 Not Modified` refreshes the cache without body transmission.
+- During Authvane downtime, stale permissions are served for up to `stale-if-error` (default: 5 minutes) accompanied by `WARN` logs.
+- Permission changes to a role propagate to services within 60 seconds. User role reassignments take effect upon the next access token refresh.
+
+## Startup failures
+
+The application refuses to start under the following conditions:
+
+1. Missing required configuration (`base-url`, `app-slug`, `client-id`, `client-secret`).
+2. Invalid permission name pattern, blank group name, or length violations.
+3. Conflicting declarations (same permission declared across multiple locations with conflicting groups or descriptions).
+4. A class or method annotated with both `@AppPermission` and `@AuthenticatedOnly`.
+5. `@AppPermission` placed on a bean or method that is not a web request handler.
+6. Controllers declare `@AppPermission` but a custom security filter chain omitted `AuthvaneSecurityConfigurer`.
+
+## Sample service
+
+Explore the reference Spring Boot implementation in `examples/spring-boot-sample-service/`:
+
+```bash
+cd examples/spring-boot-sample-service
+AUTHVANE_APP_SLUG=acme \
+AUTHVANE_CLIENT_ID=<client-id> \
+AUTHVANE_CLIENT_SECRET=<client-secret> \
+mvn spring-boot:run
+```
