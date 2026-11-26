@@ -113,6 +113,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      FRONTEND_API_URL: ${FRONTEND_API_URL}
+      FRONTEND_PRODUCTION: ${FRONTEND_PRODUCTION}
     ports:
       - "${FRONTEND_PORT}:80"
 
