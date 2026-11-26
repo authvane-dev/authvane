@@ -1,0 +1,44 @@
+---
+title: Email
+description: Outgoing SMTP configuration, transactional mail queue, retries, and outbox monitoring.
+sidebar_position: 7
+---
+
+Authvane dispatches transactional emails for email verification, password recovery, and user invitations.
+
+## Configure SMTP
+
+Configure outgoing mail delivery using the required SMTP settings:
+
+- `SPRING_MAIL_HOST`: Outgoing SMTP server hostname (e.g. `smtp.sendgrid.net`).
+- `SPRING_MAIL_PORT`: SMTP port (e.g. `587` for STARTTLS, `465` for SSL/TLS).
+- `SPRING_MAIL_PROTOCOL`: Protocol (`smtp`).
+
+### SMTP Authentication & TLS
+
+For providers requiring credentials and TLS encryption, provide standard Spring Boot mail properties as environment variables:
+
+- `SPRING_MAIL_USERNAME`: SMTP account username.
+- `SPRING_MAIL_PASSWORD`: SMTP account password or API token.
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`: Enables SMTP authentication.
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`: Enables STARTTLS.
+
+## Sender address and name
+
+- `AUTHVANE_MAIL_FROM`: Default outgoing email address (e.g., `no-reply@authvane.company.com`).
+- `AUTHVANE_MAIL_PLATFORM_NAME`: Brand display name used for platform-level communications (e.g., `Authvane Platform`).
+
+Emails dispatched on behalf of a specific App use the App's display name as the email sender name.
+
+## How Authvane sends email
+
+Authvane implements the transactional outbox pattern:
+
+1. When an event requiring an email occurs (such as user registration), a record is written to the `mail_outbox` table within the same database transaction. If the transaction rolls back, no email is sent.
+2. A background scheduler (`MailOutboxScheduler`, polling every 5 seconds via `authvane.mail.outbox.poll-interval`) picks up pending messages and dispatches them via SMTP.
+3. Message template parameters are stored encrypted at rest in the database.
+4. Failed deliveries are retried with exponential backoff before being marked as failed.
+
+## Monitoring the queue
+
+Monitor the health of the email delivery queue using the `authvane.mail.outbox` Micrometer metric (see [Observability](./observability.mdx)).

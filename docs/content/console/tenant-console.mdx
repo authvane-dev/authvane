@@ -1,0 +1,73 @@
+---
+title: Tenant console
+description: Step-by-step task guide for Tenant Managers administrating users, roles, and settings.
+sidebar_position: 3
+---
+
+The Tenant console (`/:appSlug/tenant/...`) provides an isolated administrative interface for Tenant Managers. Each tenant functions as an autonomous directory containing its own users, role assignments, and registration settings.
+
+## Sign in
+
+Tenant Managers authenticate through the application's dedicated tenant portal:
+
+1. Open your web browser and navigate to `https://<console-domain>/:appSlug/login`.
+2. Enter your email address and password.
+3. Click "Sign in".
+4. Authentication is executed against `POST /v1/:appSlug/auth/login` using the application's built-in console client (`{appSlug}-console`).
+5. Upon successful authentication, Authvane returns an access token containing your user identity, tenant ID, and assigned roles. The frontend verifies that your account possesses the built-in `TENANT_MANAGER` role and automatically redirects you to the tenant dashboard at `/:appSlug/tenant/overview`.
+
+## Manage users
+
+To view and administrate user accounts within your tenant:
+
+1. In the navigation sidebar, click "Users & members" or navigate directly to `/:appSlug/tenant/users`.
+2. **Search users**: Use the "Search users" input at the top of the page to filter by user name or email address. Click the clear icon ("X") to reset the filter.
+3. **Invite user**: Click the "Invite user" button in the page header.
+   - Enter the invitee's "Email address", "First name", and "Last name".
+   - Optionally select one or more initial roles to assign upon registration (the reserved `TENANT_MANAGER` role is excluded from this list).
+   - Click "Send invitation". Authvane creates a pending user record and sends an invitation email containing a secure acceptance link.
+4. **Resend invitation**: For pending users who have not yet accepted their invitation, open the user's action menu and click "Resend invitation". Authvane issues a fresh token and dispatches a new invitation email.
+5. **Disable user**: To immediately block a user from accessing your services, open their action menu and select "Disable user". Confirm the action. When a user is disabled, their account is flagged as inactive, and all active refresh tokens and user sessions are instantly revoked.
+6. **Enable user**: To restore an inactive user, select "Enable user" from the action menu. The user can sign in again immediately using their existing credentials.
+
+## Manage roles
+
+Roles group fine-grained permissions so they can be assigned to multiple users collectively:
+
+1. In the navigation sidebar, click "Roles & permissions" or navigate to `/:appSlug/tenant/roles`.
+2. **View roles**: The table lists all custom roles alongside built-in roles. The built-in `TENANT_MANAGER` role is marked with a "Built-in" badge.
+3. **Create role**: Click "Create role".
+   - Enter a role name (e.g. `SUPPORT_TIER_1`) and an optional description. The name `TENANT_MANAGER` is a reserved system role and cannot be created.
+   - Select the desired permissions from the permission catalog.
+   - Click "Create".
+4. **Edit role**: Open the action menu for any custom role and select "Edit role". You can update its description and modify granted permissions. Built-in roles cannot be edited.
+5. **Delete role**: Open the action menu and select "Delete role". Authvane prevents deleting a role if it is currently assigned to one or more active users.
+
+:::note
+The built-in `TENANT_MANAGER` role cannot be assigned, edited, or revoked by Tenant Managers. Only an App Manager in the Platform console can grant or revoke Tenant Manager status.
+:::
+
+## Assign roles to users
+
+To update the permissions and capabilities granted to an individual user:
+
+1. Navigate to "Users & members" (`/:appSlug/tenant/users`).
+2. Locate the user in the table and open their action menu, then select "Edit roles".
+3. In the role assignment dialog, check or uncheck the available custom roles. Note that the `TENANT_MANAGER` role cannot be toggled here.
+4. Click "Save roles".
+5. **Propagation**: Role changes take effect immediately in the database. When the user next refreshes their access token via `POST /v1/:appSlug/auth/refresh`, Authvane inspects the database and issues a new JWT containing the updated `roles` and `role_ids` claims.
+
+## Tenant settings
+
+Configure self-registration and default access policies for your tenant:
+
+1. In the navigation sidebar, click "Settings" or navigate to `/:appSlug/tenant/settings`.
+2. **Allow self-registration**:
+   - Check "Allow self-registration" to allow end users to sign up independently via the application's public registration endpoint (`POST /v1/:appSlug/auth/register`).
+   - Uncheck the option to disable public sign-ups, requiring an administrator to invite every new member.
+3. **Default role for new users**:
+   - Select a role from the "Default role for new users" dropdown (the `TENANT_MANAGER` role is excluded).
+   - This role is automatically assigned to any user who joins the tenant via self-registration or through an invitation without explicitly specified roles.
+4. **Client integration**:
+   - Copy the immutable "Tenant slug" displayed in the readonly field. Client applications pass this slug when calling registration and tenant resolution endpoints.
+5. Click "Save changes" to persist your settings.

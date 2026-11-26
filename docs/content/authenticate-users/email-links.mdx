@@ -1,0 +1,40 @@
+---
+title: Email links
+description: Configure custom email link base URLs, link route formats, URL hash token handling, and sender branding.
+sidebar_position: 6
+---
+
+Authvane dispatches system emails for email verification, password resets, and user invitations. You can route these links directly into your own client application.
+
+## Set the link base URL
+
+By default, email action links route to the built-in Authvane management console (`http://localhost:4200/{appSlug}/{action}`).
+
+To route links to your custom application, configure the **Email Link Base URL** (`email_link_base_url`) setting on your App:
+
+1. Open the Authvane console and select your App.
+2. Navigate to **App Settings**.
+3. Under **Email Configuration**, specify your application's public URL (for example, `https://app.example.com`).
+
+## Routes your app must handle
+
+When `email_link_base_url` is configured, Authvane generates action URLs by appending standard paths and passing the cryptographic verification token in the URL **hash fragment** (`#token=...`):
+
+| Email Purpose | Action Path | Full URL Format | Target API Endpoint |
+|---|---|---|---|
+| Verify Email | `/verify-email` | `https://app.example.com/verify-email#token=<token>` | [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email) |
+| Password Reset | `/reset-password` | `https://app.example.com/reset-password#token=<token>` | [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password) |
+| Accept Invitation | `/accept-invitation` | `https://app.example.com/accept-invitation#token=<token>` | [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation) |
+| Account Exists | `/forgot-password` | `https://app.example.com/forgot-password` | [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password) |
+
+## Handle the token safely
+
+Authvane deliberately places sensitive tokens in the URL hash fragment rather than query parameters:
+
+- **No server logging:** Browsers never transmit hash fragments (`#...`) to web servers in HTTP request lines. Even if your web application is served through intermediate CDNs, proxies, or ingress controllers, the token is never logged in server access logs.
+- **Clear history:** Once your client reads the token from `window.location.hash`, immediately strip the hash fragment from the browser URL bar using `history.replaceState()` to prevent leaking the token via browser history or screenshot captures.
+- **Sanitize telemetry:** Ensure client-side error trackers and analytics libraries do not record raw hash fragments.
+
+## Sender name
+
+Transactional emails dispatched on behalf of an App use the App's display name as the email sender name, while outgoing message addresses are governed by server-level SMTP settings (`AUTHVANE_MAIL_FROM`).

@@ -1,0 +1,97 @@
+---
+title: API conventions
+description: Standards and conventions for routing, versioning, authentication, pagination, sorting, search, and caching.
+sidebar_position: 4
+---
+
+Authvane follows uniform RESTful API conventions across all platform and tenant endpoints.
+
+## Base paths and versioning
+
+Endpoints are structured into four distinct API groups:
+
+1. **Platform authentication API** (`/v1/platform/auth/**`): Endpoints for App Manager registration, email verification, login, password reset, and session renewal.
+2. **App authentication API** (`/v1/{appSlug}/auth/**`): Endpoints for tenant user authentication, self-registration, password reset, and token refresh.
+3. **Service API** (`/v1/{appSlug}/service/**`): Endpoints used by protected backend services to register permission catalogs and resolve role permissions.
+4. **Management API** (`/api/v1/platform/**` and `/api/v1/{appSlug}/**`): Administrative endpoints consumed by the Platform and Tenant consoles to manage identities, roles, clients, and settings.
+
+### Unversioned endpoints
+
+Cryptographic and discovery metadata endpoints do not carry a version prefix:
+
+- Application JWKS: `/{appSlug}/.well-known/jwks.json`
+- Platform JWKS: `/.well-known/jwks.json`
+- Application token issuer string: `https://<publicBaseUrl>/{appSlug}`
+- Platform token issuer string: `https://<publicBaseUrl>/platform`
+
+## Authentication
+
+Different endpoints expect specific authentication mechanisms depending on their caller context:
+
+- **Client credentials**: Confidential service clients authenticate using HTTP Basic authentication (`Authorization: Basic base64(clientId:clientSecret)`).
+- **Public authentication**: End-user login and registration endpoints require the `client_id` parameter to identify the client application.
+- **App Manager bearer tokens**: Management endpoints under `/api/v1/platform/**` require a valid App Manager JWT in the `Authorization: Bearer <token>` header.
+- **User bearer tokens**: Management endpoints under `/api/v1/{appSlug}/tenant/**` require an end-user JWT holding the built-in `TENANT_MANAGER` role.
+- **Service client bearer tokens**: Internal service calls authenticate via client credentials or signed machine tokens.
+
+## Pagination
+
+Collection endpoints return a standardized `PagedResponse` envelope:
+
+```json
+{
+  "content": [ ... ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 85,
+  "totalPages": 5,
+  "first": true,
+  "last": false
+}
+```
+
+- **Query parameters**: Clients control pagination using `page` (zero-indexed, default: `0`) and `size` (number of items per page, default: `20`).
+- **Maximum page size**: The server caps maximum page size at 100 items (`SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE=100`). Requesting a `size` larger than 100 is clamped or rejected.
+
+## Sorting
+
+Sorting behavior is strictly enforced via `com.authvane.core.controller.PageRequests`:
+
+- **Collections with configurable sorting**: Only the following collections accept a `sort` query parameter:
+  - `GET /api/v1/platform/apps/{appId}/audit-events`: Allowed properties: `createdAt`.
+  - `GET /api/v1/platform/apps/{appId}/tenants`: Allowed properties: `name`, `slug`, `createdAt`.
+  - `GET /api/v1/platform/apps/{appId}/tenants/{tenantId}/users`: Allowed properties: `email`, `firstName`, `lastName`, `status`, `createdAt`.
+- **Fixed sorting**: All other collection endpoints (such as apps, clients, permissions, role templates, and signing keys) enforce fixed server-side ordering. Submitting a client-supplied `sort` parameter on these collections triggers a `validation_failed` error with the message `"Sorting is not supported for this collection"`.
+
+## Search
+
+Endpoints supporting search (such as user lookups and tenant queries) evaluate the `search` query parameter using case-insensitive substring matching.
+
+To prevent wildcards from interfering with search precision, Authvane automatically escapes wildcard characters before executing the database query:
+
+- Literal `%` is escaped to `\%`.
+- Literal `_` is escaped to `\_`.
+
+Searching for `user_name` will match the exact string `user_name` rather than treating the underscore as a single-character wildcard.
+
+## Reserved slugs
+
+Application slugs are immutable identifiers that appear in URLs and token issuer strings. Slugs must consist exclusively of lowercase alphanumeric characters and hyphens (`^[a-z0-9-]+$`).
+
+The following slugs are reserved system identifiers defined in `com.authvane.core.service.ReservedNames` and cannot be registered as application slugs:
+
+- `platform`
+- `admin`
+- `api`
+- `.well-known`
+- `swagger-ui`
+- `actuator`
+- `problems`
+- Any segment matching the pattern `^v[0-9]+$` (e.g. `v1`, `v2`, `v3`)
+
+## Caching headers
+
+Authvane issues HTTP caching headers to optimize client performance and minimize database load:
+
+- **JWKS endpoints** (`/{appSlug}/.well-known/jwks.json` and `/.well-known/jwks.json`): Emit `Cache-Control: public, max-age=300`. Resource servers can safely cache public keys for 5 minutes.
+- **Role permissions endpoint** (`GET /v1/{appSlug}/service/role-permissions`): Emits `Cache-Control: private, max-age=60` along with a weak entity tag (`ETag: W/"<hash>"`). Clients should send `If-None-Match: <ETag>` on subsequent requests. If permissions have not changed, the server returns `304 Not Modified` with an empty body, avoiding redundant payload serialization and database reads.

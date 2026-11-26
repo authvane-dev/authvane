@@ -1,0 +1,29 @@
+---
+title: Requirements
+description: System, runtime, database, email, and networking prerequisites for running Authvane.
+sidebar_position: 2
+---
+
+Review the infrastructure requirements before installing the Authvane server and management console.
+
+## Runtime
+
+- **Container runtime:** Docker 24+ / Docker Compose v2+, or any OCI-compliant container runtime (Podman, containerd).
+- **Bare-metal runtime:** Java 21 LTS (Eclipse Temurin or OpenJDK) if executing the standalone executable jar directly.
+
+## Database
+
+- **PostgreSQL 16+** with the following database extensions:
+  - `citext`: Case-insensitive text types for emails and slugs (`V1__initial_schema.sql`).
+  - `pgcrypto`: Cryptographic hashing and random token generators (`V1__initial_schema.sql`).
+  - `pg_trgm`: Trigram indexes for fast search queries over user profiles (`V4__search_indexes.sql`).
+- **Extension permissions:** Authvane Flyway migrations execute `CREATE EXTENSION IF NOT EXISTS`. The PostgreSQL database user must either have superuser privileges or the extensions must be pre-created by a database administrator before first boot.
+
+## Email
+
+- An outgoing **SMTP server** (e.g., Amazon SES, SendGrid, Mailgun, Postmark, or an internal Postfix relay) supporting TLS and username/password authentication.
+
+## Network
+
+- **Reverse proxy / Ingress:** An edge load balancer or reverse proxy (Nginx, Traefik, Envoy, Cloudflare, AWS ALB) configured to terminate TLS. Authvane must sit behind TLS in production.
+- **Private management network:** Network access controls preventing untrusted clients from reaching the actuator management port (`8090`).

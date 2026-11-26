@@ -1,0 +1,63 @@
+---
+title: Running in production
+description: High availability clustering, gateway setup, trusted proxies, CORS policies, and production security hardening.
+sidebar_position: 8
+---
+
+Follow these production guidelines to deploy Authvane securely and reliably at scale.
+
+## Run more than one instance
+
+Deploy at least two stateless Authvane server instances behind your load balancer:
+
+- **Zero shared state:** Instances share no local session state or cache. All coordination occurs via PostgreSQL advisory locks.
+- **Rolling updates:** Perform rolling restarts without user interruption. Access tokens validate offline, and refresh token rotation operates reliably across nodes.
+- **Key propagation:** When signing keys are rotated, changes persisted in PostgreSQL propagate to other instances within their internal cache TTL.
+
+## Put a gateway in front
+
+Place an API gateway or reverse proxy (e.g., Cloudflare, AWS ALB, Nginx, Envoy) in front of Authvane to terminate TLS and enforce rate limiting.
+
+### Recommended rate limiting targets
+
+Configure IP-based request throttling on sensitive endpoints:
+
+1. `POST /v1/{appSlug}/auth/login`: Protect against credential stuffing.
+2. `POST /v1/{appSlug}/auth/register`: Protect against bot registration floods.
+3. `POST /v1/{appSlug}/auth/password/forgot`: Protect against email flooding.
+4. `POST /v1/platform/auth/login`: Protect platform administrative accounts.
+5. `POST /v1/platform/auth/signup`: Protect platform registration.
+6. `POST /v1/platform/auth/password/forgot`: Protect platform password recovery.
+
+## Client IP and trusted proxies
+
+`ClientIpResolver` determines the client's actual IP address by inspecting the `X-Forwarded-For` header.
+
+:::danger Configure Trusted Proxies Accurately
+The default value in `docker/.env.example` (`AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`) trusts every IP address and must **never** be used in production. It permits untrusted clients to spoof their client IP address via `X-Forwarded-For`, corrupting audit logs.
+:::
+
+Configure `AUTHVANE_TRUSTED_PROXIES` with a comma-separated list of IP addresses corresponding specifically to your upstream load balancers or gateways (e.g. `10.0.0.1,10.0.0.2`).
+
+## Keep the management port private
+
+Authvane runs an internal actuator server on `AUTHVANE_MANAGEMENT_PORT` (default `8090`). Ensure this port is not reachable from the public internet. Use internal firewall rules to restrict port `8090` to your Prometheus scrapers and private health checkers.
+
+## Browser clients and CORS
+
+`AuthvaneCorsConfigurationSource` applies the following rules:
+
+- **Authentication endpoints (`/v1/{appSlug}/auth/**`):** Allows requests originating from `AUTHVANE_CONSOLE_ORIGIN` plus the registered allowed origins of the App's active `PUBLIC` clients.
+- **JWKS endpoints (`/.well-known/**`, `/{appSlug}/.well-known/**`):** Open to all origins (`*`) with read-only methods (`GET, OPTIONS`).
+- **Service endpoints (`/v1/{appSlug}/service/**`):** CORS is disabled. Service endpoints are intended for private backend-to-backend calls only.
+- **Platform endpoints & Management APIs (`/api/v1/**`):** Restricted strictly to `AUTHVANE_CONSOLE_ORIGIN`.
+
+Ensure `AUTHVANE_CONSOLE_ORIGIN` matches the exact public URL of your management console (e.g. `https://console.example.com`).
+
+## API documentation endpoints
+
+Swagger UI (`/swagger-ui.html`) and OpenAPI schema (`/v3/api-docs`) are publicly accessible without authentication. If desired, block these paths at your reverse proxy layer in production.
+
+## Signing key rotation
+
+Signing keys can be rotated from the management console under **App Settings → Signing Keys**. Upon rotation, the prior key transitions to `RETIRING` and continues to be published in JWKS during the retirement grace period so existing in-flight tokens validate without disruption.

@@ -1,0 +1,88 @@
+---
+title: Register permissions
+description: Sync service capabilities into Authvane, declare code permissions, and handle ownership conflicts.
+sidebar_position: 4
+---
+
+:::tip Using Spring Boot?
+Spring MVC services can use the [Spring connector](./spring-connector.mdx) to automate permission registration upon startup.
+:::
+
+Resource services declare their available operations to Authvane's central permission catalog so administrators can group them into roles.
+
+## Authenticate as your service
+
+Service-to-service endpoints require HTTP Basic Authentication using your service's `CONFIDENTIAL` client credentials:
+
+```text
+Authorization: Basic <base64(clientId:clientSecret)>
+```
+
+Requests without credentials or with invalid secrets receive `401 Unauthorized` with `invalid_client`. These endpoints are private backend APIs and reject cross-origin browser requests (CORS is disabled).
+
+## Send the full list on every startup
+
+Register permissions by calling [`PUT /v1/{appSlug}/service/permissions`](/api/set-permissions):
+
+```bash
+curl -X PUT https://auth.example.com/v1/acme/service/permissions \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "permissions": [
+      {
+        "name": "invoice:read",
+        "group": "Invoices",
+        "description": "Read tenant invoices",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/invoices"
+          }
+        ]
+      },
+      {
+        "name": "invoice:create",
+        "group": "Invoices",
+        "description": "Create new invoices",
+        "endpoints": [
+          {
+            "method": "POST",
+            "path": "/invoices"
+          }
+        ]
+      }
+    ]
+  }'
+```
+
+**Response:** `200 OK`
+
+```json
+{
+  "registered": 2,
+  "updated": 0,
+  "deprecated": 0
+}
+```
+
+This operation is idempotent. Your service should transmit its complete list of permissions upon every startup.
+
+## What Authvane does with the list
+
+- **New permissions:** Added to the catalog as `source = CODE`, associated with the registering client, and set to `ACTIVE`.
+- **Existing permissions:** Descriptions, groups, and endpoint associations are updated.
+- **Removed permissions:** Permissions previously registered by this client that are omitted from the new list transition to `DEPRECATED`. Existing role assignments remain intact, but administrators cannot assign deprecated permissions to new roles.
+- **Ownership conflicts:** If a permission name was previously registered by another client or created as `MANUAL` by an administrator, Authvane rejects the sync with `409 Conflict` and error code `PERMISSION_OWNED_BY_OTHER_CLIENT`.
+
+## Permission name rules
+
+- Names must match `^[a-z0-9:._-]+$` (maximum 150 characters).
+- Group names must be non-blank (maximum 100 characters).
+- Descriptions are limited to 255 characters.
+- Maximum 1000 permissions per request.
+
+## Retry guidance
+
+- **Retry on:** Network timeouts, HTTP `408 Request Timeout`, `429 Too Many Requests`, and `5xx Server Error` using exponential backoff (e.g. 2s, 4s, 8s, up to 5 minutes).
+- **Do not retry on:** Client validation errors (`400`), authentication failures (`401`), forbidden access (`403`), not found (`404`), or permission conflicts (`409`).

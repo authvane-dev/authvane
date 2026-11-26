@@ -1,0 +1,172 @@
+---
+title: Quickstart
+description: Run the full Authvane stack with Docker Compose, create your App Manager account, and obtain your first access token.
+sidebar_position: 3
+---
+
+:::note Production Deployments
+This setup is intended exclusively for local testing and evaluation. The encryption keys (Key Encryption Key - KEK) and database passwords in `docker/.env.example` are publicly known defaults. For production deployments, consult the [Self-hosting overview](../self-hosting/overview.mdx).
+:::
+
+This quickstart guides you through running the entire Authvane stack using Docker Compose, creating an administrative account, registering a tenant user, and retrieving an access token.
+
+## Prerequisites
+
+Before starting, ensure you have installed:
+
+- [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2+
+- [Node.js](https://nodejs.org/) (used to inspect the issued JWT payload locally)
+
+## Get the code
+
+Clone the Authvane repository and navigate into the `docker/` directory:
+
+```bash
+git clone https://github.com/authvane/authvane.git
+cd authvane/docker
+```
+
+## Configure the stack
+
+Create your local environment configuration file from the provided template:
+
+```bash
+cp .env.example .env
+```
+
+You can review `.env` to adjust default port bindings, token TTLs, or container resource limits if needed.
+
+## Start the stack
+
+Launch the containers in detached mode:
+
+```bash
+docker compose up -d --build
+```
+
+Building the backend and frontend containers may take a few minutes on the first run. Once ready, the following services will be available:
+
+1. **Management Console:** `http://localhost` (port `80`)
+2. **Backend REST API:** `http://localhost:8080` (port `8080`, Swagger UI at `http://localhost:8080/swagger-ui.html`)
+3. **Mailpit Web UI:** `http://localhost:8025` (port `8025`, SMTP at port `1025`)
+4. **Health Check Endpoint:** `http://localhost:8090/actuator/health` (port `8090`)
+
+Check container status and view backend logs:
+
+```bash
+docker compose ps
+docker compose logs -f backend
+```
+
+## Create your App Manager account
+
+1. Open `http://localhost` in your browser.
+2. Complete the initial registration form (`POST /v1/platform/auth/signup`). This registers your platform App Manager account and provisions your first App:
+   - **First Name & Last Name:** Your name
+   - **Email:** `jane@example.com`
+   - **Password:** Your chosen password
+   - **App Name:** `Acme App`
+   - **App Slug:** `acme`
+3. Open the Mailpit web interface at `http://localhost:8025`.
+4. Open the verification email and click the confirmation link to activate your App Manager account.
+5. Log in to the management console at `http://localhost`.
+
+## Find the console client ID
+
+1. In the console, select your newly created App `acme`.
+2. Navigate to **Clients** in the navigation menu.
+3. Locate the built-in console client and copy its **Client ID** (`<client-id>`).
+
+## Create a Tenant and a user
+
+1. In the console navigation menu, select **Tenants**.
+2. Click **Create Tenant**, enter the name `Northwind` and slug `northwind`, and submit.
+3. Register an end user in your new tenant using the self-registration endpoint:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tenantSlug": "northwind",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+4. Go to Mailpit (`http://localhost:8025`), find the user verification email, and copy the verification token.
+5. Verify the user account:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<verification-token>"
+  }'
+```
+
+## Sign in and get a token
+
+Authenticate the end user against the `acme` App:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+The response returns a signed JWT access token and a refresh token:
+
+```json
+{
+  "accessToken": "<access-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 600,
+  "refreshToken": "<refresh-token>"
+}
+```
+
+## Inspect the access token
+
+Decode the JWT payload locally without sending sensitive tokens to external tools:
+
+```bash
+node -e 'console.log(JSON.parse(Buffer.from(process.argv[1].split(".")[1], "base64").toString()))' "<access-token>"
+```
+
+Key payload claims:
+
+- `sub`: Unique user UUID.
+- `iss`: Token issuer URL (`http://localhost:8080/acme`).
+- `aud`: Intended client audience (`<client-id>`).
+- `app_id`: UUID of the parent App.
+- `tenant_id`: UUID of the user's Tenant.
+- `client_id`: ID of the authenticating client.
+- `roles`: Array of role names assigned to the user.
+- `role_ids`: Array of role UUIDs assigned to the user.
+- `exp` & `iat`: Expiration and issue timestamps (Unix epoch).
+
+## Stop the stack
+
+To stop running containers:
+
+```bash
+docker compose down
+```
+
+To stop containers and delete database storage volumes:
+
+```bash
+docker compose down -v
+```
+
+## Next steps
+
+Learn how to integrate client applications and backend services with Authvane:
+
+- Read [Authenticate users overview](../authenticate-users/overview.mdx) to integrate login, registration, and session flows into your clients.
+- Read [Protect your services overview](../protect-your-services/overview.mdx) to secure your backend microservices with offline JWT validation.
+- Explore the [Console guide overview](../console/overview.mdx) to learn how administrators manage applications, tenants, and roles.

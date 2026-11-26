@@ -1,0 +1,49 @@
+---
+title: Invitations
+description: Accept administrator invitations, set account passwords, and activate tenant user accounts.
+sidebar_position: 5
+---
+
+Administrators can invite users to a tenant via the management console or administrative APIs. Invited users complete their account setup through an invitation acceptance flow.
+
+## Accept an invitation
+
+Invited users receive an invitation email containing an activation link (see [Email links](./email-links.mdx)):
+
+```text
+https://app.example.com/accept-invitation#token=<invitation-token>
+```
+
+Your client application extracts the token and prompts the user to specify their profile details and password, submitting them to [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/invitation/accept \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<invitation-token>",
+    "password": "Password123!",
+    "firstName": "Jane",
+    "lastName": "Doe"
+  }'
+```
+
+**Response:** `204 No Content`
+
+Upon acceptance, Authvane marks the user's email as verified, sets their password, and transitions the account status from `INVITED` to `ACTIVE`. The user can immediately log in.
+
+Invitation tokens are single-use and valid for 72 hours (`AUTHVANE_TOKENS_INVITATION_TTL=72h`).
+
+Common error codes:
+
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| `400 Bad Request` | `INVALID_TOKEN` | Invitation token is invalid, expired, or already accepted. |
+| `400 Bad Request` | `VALIDATION_ERROR` | Password fails length criteria (12–128 characters) or fields are blank. |
+
+## Resent invitations
+
+If an administrator resends an invitation from the management console, previous invitation tokens for that user are revoked immediately. The user must use the link from the latest email received.
+
+## Invited users cannot sign in yet
+
+Accounts in `INVITED` status cannot authenticate. Calling [`POST /v1/{appSlug}/auth/login`](/api/app-login) with an invited email address returns `401 Unauthorized` with `INVALID_CREDENTIALS`. Users must complete invitation acceptance before their first sign-in.

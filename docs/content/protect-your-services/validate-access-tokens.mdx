@@ -1,0 +1,116 @@
+---
+title: Validate access tokens
+description: Manual JWT validation, JWKS public keys, signature checks, issuer verification, and key rotation.
+sidebar_position: 3
+---
+
+:::tip Using Spring Boot?
+Spring MVC services can use the [Spring connector](./spring-connector.mdx) to automate token validation and JWKS caching.
+:::
+
+Resource services written in Go, Node.js, Python, or non-Spring Java frameworks must validate Authvane access tokens manually.
+
+## Where to get the keys
+
+Authvane publishes the active asymmetric public signing keys (RS256) for each App at its JSON Web Key Set (JWKS) endpoint:
+
+```text
+GET https://auth.example.com/{appSlug}/.well-known/jwks.json
+```
+
+Notice that the JWKS path contains the App slug (`{appSlug}`) and does **not** include a version prefix like `/v1`.
+
+Example JWKS response:
+
+```json
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "key-2026-11-a",
+      "n": "u1W...sample...N0w",
+      "e": "AQAB"
+    }
+  ]
+}
+```
+
+Services should fetch and cache this key set locally.
+
+## What to check
+
+When processing incoming requests carrying an `Authorization: Bearer <access-token>` header, verify the following (see the [Tokens reference](../reference/tokens.mdx) for complete claim definitions):
+
+1. **Header signature algorithm:** Must be `RS256`. Reject tokens specifying `none` or symmetric HMAC algorithms (`HS256`).
+2. **Token type (`typ`):** Must equal `at+jwt`.
+3. **Key ID (`kid`):** Locate the corresponding public key in the cached JWKS matching the token header's `kid`. If not found, refresh the JWKS from Authvane before rejecting.
+4. **Issuer (`iss`):** Must match your App's canonical issuer URL: `https://auth.example.com/{appSlug}`.
+5. **Expiration (`exp`):** Reject expired tokens (`exp < currentTime`). Allow a small clock skew (e.g. 60 seconds).
+6. **Required claims:** Ensure `sub`, `app_id`, `tenant_id`, and `role_ids` exist in the payload.
+7. **Audience (`aud`):** The `aud` claim reflects the `clientId` of the client application that authenticated the user (not your resource service's ID). Only validate `aud` if you intend to restrict access to a specific list of client apps.
+
+## Reject platform tokens
+
+App Managers authenticate against the platform realm. Platform access tokens carry `iss: https://auth.example.com/platform` and `aud: authvane-console`, signed by a separate platform key. Resource services must strictly match their own App issuer and reject platform tokens.
+
+## Key rotation
+
+Authvane periodically rotates signing keys. During rotation, previous keys transition to `RETIRING` status and remain published in JWKS so in-flight access tokens continue to validate until expiration.
+
+Services should cache JWKS keys with a reasonable time-to-live (e.g., 24 hours), but immediately re-fetch the JWKS if an incoming token specifies an unrecognized `kid`.
+
+## Examples
+
+### TypeScript / Node.js (`jose`)
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+
+const APP_SLUG = 'acme';
+const ISSUER = `https://auth.example.com/${APP_SLUG}`;
+const JWKS_URI = new URL(`https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`);
+
+const JWKS = createRemoteJWKSet(JWKS_URI);
+
+export async function verifyAccessToken(token: string) {
+  const { payload } = await jwtVerify(token, JWKS, {
+    issuer: ISSUER,
+    algorithms: ['RS256'],
+    clockTolerance: '60s',
+    typ: 'at+jwt',
+  });
+
+  const tenantId = payload['tenant_id'] as string;
+  const userId = payload.sub as string;
+  const roleIds = payload['role_ids'] as string[];
+
+  return { userId, tenantId, roleIds };
+}
+```
+
+### Java (Spring Security / `NimbusJwtDecoder`)
+
+```java
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.*;
+
+public JwtDecoder createDecoder(String appSlug, String baseUrl) {
+    String jwksUrl = baseUrl + "/" + appSlug + "/.well-known/jwks.json";
+    String expectedIssuer = baseUrl + "/" + appSlug;
+
+    NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwksUrl)
+            .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+            .build();
+
+    OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefaultWithIssuer(expectedIssuer);
+    OAuth2TokenValidator<Jwt> typeValidator = new JwtClaimValidator<String>(
+            "typ",
+            type -> "at+jwt".equals(type));
+
+    jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(defaultValidator, typeValidator));
+    return jwtDecoder;
+}
+```

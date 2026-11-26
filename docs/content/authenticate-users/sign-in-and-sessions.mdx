@@ -1,0 +1,116 @@
+---
+title: Sign in and sessions
+description: User authentication, JWT access tokens, refresh token rotation, concurrent refresh handling, and session management.
+sidebar_position: 3
+---
+
+Authvane provides stateless authentication through signed JSON Web Tokens (JWT) combined with rotating refresh tokens for persistent sessions.
+
+## Sign in
+
+Authenticate user credentials against [`POST /v1/{appSlug}/auth/login`](/api/app-login):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+**Response:** `200 OK`
+
+```json
+{
+  "accessToken": "<access-token>",
+  "refreshToken": "<refresh-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 600,
+  "refreshExpiresIn": 1209600
+}
+```
+
+:::note Anti-Enumeration Protection
+Authvane returns `401 Unauthorized` with `INVALID_CREDENTIALS` for both non-existent email addresses and invalid passwords. Time-constant password comparison ensures attackers cannot deduce account existence through response latency.
+:::
+
+Common error codes:
+
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| `401 Unauthorized` | `INVALID_CREDENTIALS` | Invalid email or incorrect password. |
+| `401 Unauthorized` | `ACCOUNT_NOT_VERIFIED` | Account email has not been verified yet. |
+| `403 Forbidden` | `ACCOUNT_DISABLED` | User account or parent tenant is disabled/inactive. |
+| `401 Unauthorized` | `INVALID_CLIENT` | Client ID is invalid or client origin is not authorized. |
+
+## Refresh the session
+
+When the access token approaches its expiration (default 10 minutes), rotate the refresh token at [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
+**Response:** `200 OK` (returns new `accessToken` and replacement `refreshToken`).
+
+### Token rotation & reuse detection
+
+Refresh tokens are single-use. Every rotation replaces the presented token with a brand new refresh token and records the old one as used. 
+
+If a previously used refresh token is submitted again, Authvane immediately flags the event as potential token theft, revokes the entire session family, and terminates access across all devices sharing that session.
+
+### Role propagation
+
+Role changes made in the management console take effect upon the next token refresh, updating the `roles` and `role_ids` claims in the newly issued access token.
+
+## Avoid concurrent refreshes
+
+Because refresh tokens are single-use, submitting concurrent refresh requests with the same token will trigger reuse detection and revoke the session.
+
+Client applications must serialize token refresh calls:
+- **Centralized queue:** Gate outgoing API requests behind a single refresh promise when an access token expires.
+- **Multi-tab web apps:** When running across multiple browser tabs, coordinate refresh requests using the browser's [Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) (`navigator.locks.request`). The Authvane management console uses this technique to elect a single active tab to perform token rotation while other tabs wait.
+
+## Sign out
+
+Terminate a session by calling [`POST /v1/{appSlug}/auth/logout`](/api/app-logout):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
+**Response:** `204 No Content`
+
+Logout invalidates the specific session family associated with the refresh token. Unrelated active sessions on other devices remain open.
+
+## When sessions end
+
+Authvane terminates sessions under the following conditions:
+
+- **Password changes:** Changing a password revokes all active refresh tokens for that user.
+- **Account disabled:** Disabling a user terminates all user sessions immediately.
+- **Tenant disabled:** Setting a tenant status to inactive blocks token refresh for all users in that tenant.
+- **App disabled:** Disabling an App terminates all operations within that realm.
+- **Client disabled:** Revoking a client application invalidates all sessions established through it.
+- **Session expiration:** Exceeding the maximum session lifetime (default 90 days).
+
+In these cases, [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh) returns `400 Bad Request` with `INVALID_GRANT`. The client application should clear stored tokens and redirect the user to the login screen.
+
+## Storing tokens
+
+- **Access token:** Short-lived (default 10 minutes) and should be kept in memory or application state.
+- **Refresh token:** Long-lived credential requiring protection.
+  - **Mobile:** Store in OS-provided secure storage (iOS Keychain, Android EncryptedSharedPreferences / Keystore).
+  - **Web:** If stored in browser `localStorage`, strict Content Security Policy (CSP) headers must be enforced to mitigate Cross-Site Scripting (XSS) risks. Applications must assess their threat model accordingly.

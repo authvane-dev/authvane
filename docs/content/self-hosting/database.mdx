@@ -1,0 +1,35 @@
+---
+title: Database
+description: PostgreSQL configuration, Flyway schema migrations, upgrades, scheduled maintenance jobs, and backups.
+sidebar_position: 6
+---
+
+Authvane uses PostgreSQL 16+ as its single state store for all identity data, outbox queues, audit logs, and cluster coordination.
+
+## Migrations
+
+Database schema changes are managed through Flyway migrations located in `classpath:db/migration` (`V1` through `V4`).
+
+Flyway executes automatically upon application boot. Because `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false`, Flyway will refuse to run against a pre-existing database that contains tables not created by Authvane. Always point new installations to an empty database.
+
+## Upgrading Authvane
+
+When upgrading Authvane to a newer release:
+
+1. **Take a full database backup** before performing an upgrade.
+2. Deploy the new server version.
+3. If running multiple instances, Flyway uses PostgreSQL table-level locking (`flyway_schema_history`) to ensure migrations are applied once by the first instance that boots, while secondary instances wait until the migration finishes before starting.
+
+## Scheduled cleanup
+
+Authvane executes periodic cleanup tasks using PostgreSQL transaction-level advisory locks (`ScheduledJobLockService`), ensuring that tasks execute on only one instance at a time even in multi-node clusters:
+
+1. **Expired tokens cleanup (`authvane.cleanup.cron: 0 0 3 * * *`):** Deletes expired refresh tokens and verification tokens older than 7 days retention in batches of 1000.
+2. **Unverified signups cleanup (`authvane.cleanup.unverified-signups-cron: 0 0 2 * * *`):** Deletes abandoned user registrations pending verification older than 7 days.
+3. **Audit log retention (`authvane.cleanup.audit-retention-cron: 0 15 4 * * *`):** Purges audit logs older than the configured retention threshold (`AUTHVANE_AUDIT_RETENTION`, default 365 days).
+4. **Signing key retirement (`authvane.signing-key.retirement-cron: 0 */15 * * * *`):** Retires superseded signing keys whose replacement has been active for the grace period (access token TTL + active key cache TTL + 5m clock skew).
+5. **Mail outbox purge (`authvane.mail.outbox.purge-cron: 0 30 3 * * *`):** Cleans up failed and delivered outbox messages.
+
+## Backups
+
+Database backups are the responsibility of the operator. Schedule regular `pg_dump` backups and ensure your [Key encryption key](./key-encryption-key.mdx) is stored separately from backup snapshots.

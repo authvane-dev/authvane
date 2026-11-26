@@ -1,0 +1,80 @@
+---
+title: Overview
+description: Overview of headless client authentication flows, available auth endpoints, client types, and error handling.
+sidebar_position: 1
+---
+
+This section covers how client applications—single-page web apps, mobile apps, and server-side backends—authenticate users against Authvane.
+
+## How the flow works
+
+Authvane is completely headless. Your application renders its own login and registration forms, captures user credentials, and communicates directly with Authvane's REST API.
+
+When credentials are submitted, Authvane validates the user and issues a short-lived JSON Web Token (JWT) access token alongside a single-use refresh token. Your client stores these tokens, attaches the access token to outgoing API requests in the `Authorization: Bearer <token>` header, and rotates the refresh token when the access token expires.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as User
+    participant App as Client Application
+    participant Auth as Authvane Server
+
+    User->>App: Submits email & password
+    App->>Auth: POST /v1/{appSlug}/auth/login
+    Auth-->>App: 200 OK (access token + refresh token)
+    App->>App: Stores tokens securely
+    Note over App: Access token expires (e.g. 10m)
+    App->>Auth: POST /v1/{appSlug}/auth/refresh
+    Auth-->>App: 200 OK (new access token + replacement refresh token)
+```
+
+## Endpoints at a glance
+
+All user authentication endpoints are scoped under `/v1/{appSlug}/auth/`:
+
+1. [`POST /v1/{appSlug}/auth/register`](/api/app-register): Register a new user account under a specific tenant.
+2. [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email): Confirm an email address using a verification token.
+3. [`POST /v1/{appSlug}/auth/login`](/api/app-login): Authenticate user credentials and establish a new session.
+4. [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh): Rotate an existing refresh token and issue a fresh access token.
+5. [`POST /v1/{appSlug}/auth/logout`](/api/app-logout): Terminate a session and revoke the current refresh token family.
+6. [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password): Request a password reset link email.
+7. [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password): Set a new password using a valid reset token.
+8. [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation): Accept an administrative invitation and set the user password.
+
+## Choose a client type
+
+Every authentication request must identify the invoking client:
+
+- **PUBLIC:** Single-Page Applications (SPA) and mobile applications. Public clients cannot securely store a secret and send their `clientId` directly in the request JSON payload. Browser clients are protected by the App's **allowed origins** list. Requests originating from unlisted web domains are rejected by CORS preflight checks.
+- **CONFIDENTIAL:** Server-side daemons and backend gateways capable of safeguarding secrets. Confidential clients authenticate either by providing their `clientId` in the body or via HTTP Basic Authentication (`Authorization: Basic <base64(clientId:clientSecret)>`).
+
+## Example app
+
+For a complete reference implementation in Angular 22, explore `examples/sample-service-ui/` in the repository. It illustrates:
+
+- Registration and login forms
+- Storing tokens and attaching access tokens via HTTP interceptors
+- Automatic token rotation upon receiving `401 Unauthorized` responses
+- Calling protected resource endpoints on a downstream Spring Boot service
+
+To run the sample app locally:
+
+```bash
+cd examples/sample-service-ui
+npm install
+npm start
+```
+
+## Errors
+
+Authvane formats error responses using the standard Problem Details specification (`application/problem+json`). Client applications should inspect the machine-readable `code` property rather than parsing human-readable error titles. For the complete catalog of error codes and descriptions, refer to the [Errors reference](../reference/errors.mdx):
+
+```json
+{
+  "type": "https://auth.example.com/problems/invalid_credentials",
+  "title": "Invalid Credentials",
+  "status": 401,
+  "detail": "Invalid email or password",
+  "code": "invalid_credentials"
+}
+```

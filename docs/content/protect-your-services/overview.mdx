@@ -1,0 +1,57 @@
+---
+title: Overview
+description: Overview of protecting resource services, token validation, permission catalogs, and integration options.
+sidebar_position: 1
+---
+
+Downstream backend services (resource servers) rely on Authvane to verify caller identity, isolate tenant data, and enforce granular authorization rules.
+
+## How a service uses Authvane
+
+Protecting a backend resource service involves three responsibilities:
+
+1. **Verify incoming access tokens:** Validate JWT signatures offline using the App's public keys from JWKS, verifying expiration, issuer, and claim validity.
+2. **Resolve caller permissions:** Exchange the user's role IDs from the token for active permission names via Authvane's service integration API. Services enforce granular permissions (e.g., `invoice:create`), never raw role names.
+3. **Register capabilities on startup:** Declare the service's available endpoints and required permissions into the App's centralized permission catalog.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client as Client App
+    participant Service as Resource Service
+    participant Auth as Authvane Server
+
+    Client->>Service: Request with Bearer <access-token>
+    Service->>Auth: GET /{appSlug}/.well-known/jwks.json (cached)
+    Auth-->>Service: RS256 Public Keys
+    Note over Service: Verify token signature, issuer, exp & claims
+    Service->>Auth: GET /v1/{appSlug}/service/role-permissions?roleIds=... (cached with ETag)
+    Auth-->>Service: Active permissions for role IDs
+    Note over Service: Authorize request against required permission
+    Service-->>Client: 200 OK (protected data)
+```
+
+## Register a client for your service
+
+To interact with Authvane's service-to-service endpoints, provision a dedicated client profile:
+
+1. In the Authvane console, open your App and navigate to **Clients**.
+2. Create a new client with type **`CONFIDENTIAL`**.
+3. Copy the generated **Client ID** and **Client Secret**.
+
+:::warning Protect Client Secrets
+The client secret is displayed exactly once upon creation. Store it in a secret management system or environment variable (e.g., `AUTHVANE_CLIENT_SECRET`). Never commit secrets to version control.
+:::
+
+## Tenant context
+
+Authvane issues access tokens containing a `tenant_id` claim representing the caller's organization.
+
+:::caution Tenant Isolation Rule
+The only authoritative source for multi-tenant isolation is the cryptographically signed `tenant_id` claim in the access token. Services must extract `tenant_id` directly from the token and scope all database queries and business operations to that ID. Never trust unverified HTTP headers or URL query parameters provided by the client.
+:::
+
+## Choose an integration path
+
+- **[Spring connector](./spring-connector.mdx):** Ready-to-use Spring Boot starter (`authvane-connector-spring-boot-starter`) providing declarative annotations, automated JWKS caching, permission sync, and security filters for Spring MVC applications.
+- **Manual integration:** For non-Spring frameworks, Go, Python, or Node.js services, follow our guides on [validating access tokens](./validate-access-tokens.mdx), [registering permissions](./register-permissions.mdx), and [resolving role permissions](./resolve-permissions.mdx).

@@ -1,0 +1,54 @@
+---
+title: Overview
+description: Operational architecture, production components, and self-hosting overview for Authvane.
+sidebar_position: 1
+---
+
+Authvane is designed to run self-hosted within your private infrastructure, providing complete ownership of identity data, cryptographic signing keys, and audit logs.
+
+## Deployment architecture
+
+A production deployment consists of the following components:
+
+```mermaid
+graph TD
+    User["Clients & Browsers"]
+    LB["Ingress / Gateway / Load Balancer<br/>(TLS Termination & Rate Limiting)"]
+    Console["Static Management Console<br/>(Nginx / S3 / CDN)"]
+    Backend1["Authvane Server Instance 1"]
+    Backend2["Authvane Server Instance 2"]
+    DB[("PostgreSQL 16+<br/>(citext, pgcrypto, pg_trgm)")]
+    SMTP["SMTP Server"]
+    Prometheus["Prometheus / Metrics Scraper<br/>(Internal Private Network)"]
+
+    User --> LB
+    LB -->|/| Console
+    LB -->|/api/v1, /v1, /.well-known| Backend1
+    LB -->|/api/v1, /v1, /.well-known| Backend2
+    Backend1 --> DB
+    Backend2 --> DB
+    Backend1 --> SMTP
+    Backend2 --> SMTP
+    Prometheus -->|:8090/actuator| Backend1
+    Prometheus -->|:8090/actuator| Backend2
+```
+
+- **Ingress / Gateway / Load Balancer:** Terminates TLS, enforces IP-based rate limiting, and forwards traffic to the backend server pool and static console.
+- **Authvane Server Instances:** Multiple stateless application instances running the Spring Boot backend.
+- **PostgreSQL 16+:** Central database holding user records, cryptographic keys (encrypted at rest), outbox emails, and audit logs.
+- **SMTP Server:** Outgoing email provider for verification and password reset emails.
+- **Management Console:** Static Angular single-page application served via Nginx, object storage, or CDN.
+- **Internal Management Port (`8090`):** Exposes health checks and Prometheus metrics, kept isolated from public traffic.
+
+## What Authvane keeps in PostgreSQL
+
+Authvane relies solely on PostgreSQL for cross-instance coordination, using PostgreSQL advisory locks (`pg_try_advisory_xact_lock`) for scheduled tasks. No distributed cache, Redis, or external message broker is required.
+
+## The Docker Compose setup is for evaluation
+
+The `docker/docker-compose.yml` environment is configured for evaluation and local testing. Before running in production, review our [Installation guide](./installation.mdx) and address the following defaults:
+
+- Publicly known sample Key Encryption Key (KEK) and database passwords in `.env.example`.
+- Overly permissive `AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`.
+- Insecure exposure of management ports and `/management/` reverse proxy paths in example Nginx configurations.
+- Replacement of Mailpit with an authenticated production SMTP provider.

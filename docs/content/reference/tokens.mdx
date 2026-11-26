@@ -1,0 +1,93 @@
+---
+title: Tokens
+description: Specifications for JWT access tokens, refresh tokens, claims, headers, and token lifetimes.
+sidebar_position: 2
+---
+
+Authvane issues signed JSON Web Tokens (JWT) for stateless authorization and opaque random tokens for session maintenance and lifecycle verification flows.
+
+## Token response
+
+When authenticating via `POST /v1/{appSlug}/auth/login` or refreshing via `POST /v1/{appSlug}/auth/refresh`, Authvane returns a standardized token response:
+
+```json
+{
+  "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6IjFhMmIzYzQ...\",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "refresh_token": "a1b2c3d4e5f6...",
+  "refresh_token_expires_in": 1209600
+}
+```
+
+- `access_token` (string): The compact serialized, digitally signed RS256 JWT.
+- `token_type` (string): Fixed token scheme identifier (`Bearer`).
+- `expires_in` (integer): Lifetime of the access token in seconds (e.g. `600` for 10 minutes).
+- `refresh_token` (string): High-entropy opaque string used to obtain fresh access tokens.
+- `refresh_token_expires_in` (integer): Remaining validity period of the refresh token in seconds.
+
+## Access token header
+
+Access tokens carry standard cryptographic headers conforming to RFC 9068:
+
+```json
+{
+  "alg": "RS256",
+  "typ": "at+jwt",
+  "kid": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+- `alg` (string): Asymmetric signature algorithm (`RS256`).
+- `typ` (string): Explicit token typing (`at+jwt` as mandated by RFC 9068 for JWT access tokens).
+- `kid` (string): Unique Key ID identifying the public key in the application's JWKS endpoint (`/.well-known/jwks.json`).
+
+## User access token claims
+
+Access tokens issued to end users and Tenant Managers within an application contain the following claims:
+
+1. `iss` — string — The token issuer URL (e.g. `https://auth.example.com/{appSlug}`).
+2. `sub` — string (UUID) — The unique subject identifier of the authenticated user.
+3. `aud` — string — The audience, matching the `clientId` of the client application where the user authenticated.
+4. `iat` — integer — Epoch timestamp indicating when the token was issued.
+5. `exp` — integer — Epoch timestamp indicating when the token expires.
+6. `jti` — string (UUID) — Unique identifier for this token instance.
+7. `client_id` — string — The client identifier of the requesting application.
+8. `app_id` — string (UUID) — The unique identifier of the owning application.
+9. `tenant_id` — string (UUID) — The unique identifier of the tenant the user authenticated against.
+10. `roles` — array of strings — The list of human-readable role names assigned to the user (e.g. `["EDITOR", "SUPPORT"]`).
+11. `role_ids` — array of strings (UUIDs) — The sorted list of unique database IDs for the user's assigned roles, used by microservices to perform efficient, stable permission resolution.
+
+## App Manager access token claims
+
+Access tokens issued to platform administrators (App Managers and Primary Owners) on the platform console differ from end-user tokens:
+
+1. `iss` — string — The platform issuer URL (e.g. `https://auth.example.com/platform`).
+2. `sub` — string (UUID) — The unique identifier of the App Manager.
+3. `aud` — string — Fixed audience constant (`authvane-console`).
+4. `iat` — integer — Epoch timestamp indicating when the token was issued.
+5. `exp` — integer — Epoch timestamp indicating when the token expires.
+6. `jti` — string (UUID) — Unique identifier for this token instance.
+
+:::note
+App Manager tokens do not carry `tenant_id`, `client_id`, `roles`, or `role_ids` claims because platform administrators manage applications across tenants rather than acting as members within an individual tenant directory.
+:::
+
+## Refresh tokens
+
+Refresh tokens are cryptographically secure, high-entropy opaque strings. 
+
+- **Opaque storage**: The plain text value of a refresh token is returned to the client exactly once upon issuance. Authvane stores only a SHA-256 cryptographic hash of the token in PostgreSQL.
+- **Single-use rotation**: Every refresh operation invalidates the submitted token and issues a new refresh token.
+- **Reuse detection**: If a previously used refresh token is submitted again, Authvane immediately detects the compromise, revokes the entire token family, and terminates the active session.
+
+## Lifetimes
+
+Token validity windows are configured via environment variables and can be customized per deployment:
+
+1. **Access token** (`AUTHVANE_TOKENS_ACCESS_TOKEN_TTL`): 10 minutes (`10m`). Short lifetime ensures rapid propagation of role and permission revocations.
+2. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 days (`14d`). Sliding window renewed on each successful refresh.
+3. **Session maximum lifetime** (`AUTHVANE_TOKENS_SESSION_MAX_LIFETIME`): 90 days (`90d`). Absolute cap on session duration regardless of continuous refreshing.
+4. **Email verification token** (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL`): 24 hours (`24h`). Window to verify account email addresses.
+5. **Password reset token** (`AUTHVANE_TOKENS_PASSWORD_RESET_TTL`): 15 minutes (`15m`). Window to complete password recovery.
+6. **Invitation token** (`AUTHVANE_TOKENS_INVITATION_TTL`): 72 hours (`72h`). Window for invited managers and users to accept invitations.

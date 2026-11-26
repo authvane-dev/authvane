@@ -1,0 +1,42 @@
+---
+title: Key encryption key
+description: Generation, security requirements, and operational rules for the Master Key Encryption Key (KEK).
+sidebar_position: 5
+---
+
+Authvane uses an asymmetric key hierarchy: each App and the platform realm possess dedicated RS256 RSA key pairs. The private keys are encrypted before storage in PostgreSQL using a symmetric Master Key Encryption Key (KEK).
+
+## Generate a key
+
+The KEK must be a **Base64-encoded, 32-byte (256-bit) AES key**. Generate a new key using OpenSSL:
+
+```bash
+openssl rand -base64 32
+```
+
+Pass this value to the server using the `AUTHVANE_KEY_ENCRYPTION_KEY` environment variable.
+
+## Never use the example key
+
+:::danger Security Violation
+The sample key provided in `.env.example` (`MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=`) is publicly documented in version control. Never use this key in any shared, staging, or production environment. Anyone with access to the database and this key can decrypt all private signing keys and forge valid authentication tokens.
+:::
+
+## Keep it safe
+
+- Store the KEK in a dedicated secrets manager (AWS Secrets Manager, HashiCorp Vault, GCP Secret Manager, Azure Key Vault).
+- **Separate storage:** Never store the KEK inside the database or alongside database backups. If database backups are compromised, encrypted private keys cannot be decrypted without the separate KEK.
+
+## Do not lose or change it
+
+:::danger Irreversible Data Loss
+Authvane does not support KEK rotation. If the KEK is lost or changed, Authvane will fail to decrypt all existing private signing keys. All active sessions, tokens, and encrypted credentials will become permanently unrecoverable.
+:::
+
+## Startup errors
+
+`KeyEncryptionServiceImpl` performs strict validation on startup. The server terminates immediately if the key does not meet requirements:
+
+1. `authvane.key-encryption-key is missing or empty. Please set AUTHVANE_KEY_ENCRYPTION_KEY.`
+2. `authvane.key-encryption-key must be a valid Base64 string.`
+3. `authvane.key-encryption-key must be exactly 32 bytes (256 bits) when decoded, but was <length> bytes.`

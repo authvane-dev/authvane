@@ -1,0 +1,134 @@
+---
+title: Installation
+description: Build container images, package the standalone jar, build the console, and start Authvane.
+sidebar_position: 3
+---
+
+Authvane is distributed as source code in this monorepo. You can build OCI-compliant container images or package a standalone executable jar.
+
+## Build container images
+
+Build the backend and frontend container images from the repository root:
+
+```bash
+# Build backend image
+docker build -t authvane-backend:latest -f docker/backend.Dockerfile .
+
+# Build frontend console image
+docker build -t authvane-frontend:latest -f docker/frontend.Dockerfile .
+```
+
+The backend Dockerfile uses a multi-stage build running Java 21 LTS on Alpine Linux under an unprivileged `authvane` user, exposing port `8080` (application traffic) and port `8090` (management actuator).
+
+## Build the server as a jar
+
+To run the backend directly on a virtual machine or host system:
+
+```bash
+cd backend
+mvn clean package -DskipTests
+```
+
+The executable jar is generated at `backend/target/authvane-server-0.1.0-SNAPSHOT.jar`.
+
+## Build the console
+
+The management console is an Angular SPA. Its target API address is compiled directly into the static bundle:
+
+1. In `frontend/src/environments/environment.ts`, set `apiUrl` to your production Authvane API URL:
+   ```typescript
+   export const environment = {
+     production: true,
+     apiUrl: 'https://auth.example.com',
+   };
+   ```
+2. In `frontend/src/index.html`, update the Content Security Policy `connect-src` directive to include your production API URL:
+   ```html
+   connect-src 'self' https://auth.example.com;
+   ```
+3. Build the production web bundle:
+   ```bash
+   cd frontend
+   npm ci
+   npm run build -- --configuration production
+   ```
+4. Deploy the contents of `frontend/dist/frontend/browser` to any static web host or CDN (Nginx, Caddy, Cloudflare Pages, S3). Ensure your web server routes all non-file paths to `index.html` for client-side routing.
+
+## Prepare the database
+
+Create a dedicated database and user in PostgreSQL (see [Requirements](./requirements.mdx)):
+
+```sql
+CREATE DATABASE authvane;
+CREATE USER authvane WITH ENCRYPTED PASSWORD 'your-secure-password';
+GRANT ALL PRIVILEGES ON DATABASE authvane TO authvane;
+
+-- Connect to the database and enable required extensions
+\c authvane
+CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+```
+
+## Start the server
+
+Configure all mandatory environment variables (see [Configuration](./configuration.mdx) and [Key encryption key](./key-encryption-key.mdx)) and launch the server:
+
+:::danger Never Use Sample Secrets
+Never run production instances with the sample `AUTHVANE_KEY_ENCRYPTION_KEY` or sample database passwords from `.env.example`.
+:::
+
+```bash
+export SERVER_PORT=8080
+export LOGGING_CONSOLE_FORMAT=ecs
+export SPRING_DATASOURCE_URL=jdbc:postgresql://db.internal:5432/authvane
+export SPRING_DATASOURCE_USERNAME=authvane
+export SPRING_DATASOURCE_PASSWORD='your-secure-password'
+export SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+export SPRING_JPA_OPEN_IN_VIEW=false
+export SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL=false
+export SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE=50
+export SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE=UTC
+export SPRING_FLYWAY_ENABLED=true
+export SPRING_FLYWAY_LOCATIONS=classpath:db/migration
+export SPRING_FLYWAY_BASELINE_ON_MIGRATE=false
+export SPRING_MAIL_HOST=smtp.mailgun.org
+export SPRING_MAIL_PORT=587
+export SPRING_MAIL_PROTOCOL=smtp
+export SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE=100
+export AUTHVANE_MANAGEMENT_PORT=8090
+export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus
+export AUTHVANE_KEY_ENCRYPTION_KEY='<your-base64-32-byte-key>'
+export AUTHVANE_PUBLIC_BASE_URL=https://auth.example.com
+export AUTHVANE_CONSOLE_ORIGIN=https://console.example.com
+export AUTHVANE_TRUSTED_PROXIES=10.0.0.1,10.0.0.2
+export AUTHVANE_TOKENS_ACCESS_TOKEN_TTL=10m
+export AUTHVANE_TOKENS_REFRESH_TOKEN_TTL=14d
+export AUTHVANE_TOKENS_SESSION_MAX_LIFETIME=90d
+export AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL=24h
+export AUTHVANE_TOKENS_PASSWORD_RESET_TTL=15m
+export AUTHVANE_TOKENS_INVITATION_TTL=72h
+export AUTHVANE_MAIL_FROM=no-reply@authvane.company.com
+export AUTHVANE_MAIL_PLATFORM_NAME='Authvane Platform'
+export AUTHVANE_AUDIT_RETENTION=365d
+export SPRINGDOC_API_DOCS_PATH=/v3/api-docs
+export SPRINGDOC_SWAGGER_UI_PATH=/swagger-ui.html
+export SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER=method
+export SPRINGDOC_SWAGGER_UI_TAGS_SORTER=alpha
+
+java -jar target/authvane-server-0.1.0-SNAPSHOT.jar
+```
+
+## Review the nginx example before production
+
+The example Nginx configuration in `docker/nginx/default.conf` proxies `/management/` to backend port `8090`. In production, remove this proxy block so internal actuator metrics and health probes are not publicly exposed.
+
+## What happens on first start
+
+1. Flyway runs all pending migrations (`V1` through `V4`).
+2. `PlatformSigningKeyInitializer` verifies the presence of an active platform signing key; if absent, it generates an RS256 RSA key pair, encrypts the private key with the KEK, and persists it.
+3. The server begins listening for HTTP requests on `SERVER_PORT`.
+
+## Create the first App Manager
+
+Open your deployed console URL (`https://console.example.com`), complete registration, verify your email, and sign in.

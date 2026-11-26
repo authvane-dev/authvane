@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Shield & Primary Vane Gradients -->
+    <linearGradient id="shieldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+
+    <linearGradient id="shieldSurface" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#0d1b38" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#060c1c" stop-opacity="0.98"/>
+    </linearGradient>
+
+    <!-- Wind/Vane dynamic wings -->
+    <linearGradient id="vaneWingSky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+
+    <linearGradient id="vaneWingCobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="50%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+
+    <linearGradient id="coreNeon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+
+    <filter id="shieldShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#2563eb" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Protective Shield Contour -->
+  <path d="M 256 64 
+           C 340 64, 408 92, 416 160
+           C 416 290, 332 384, 256 448
+           C 180 384, 96 290, 96 160
+           C 104 92, 172 64, 256 64 Z"
+        fill="url(#shieldSurface)"
+        stroke="url(#shieldBorder)"
+        stroke-width="5"
+        stroke-linejoin="round"
+        filter="url(#shieldShadow)"/>
+
+  <!-- Inner Geometric Arc -->
+  <path d="M 256 94 
+           C 318 94, 372 118, 382 170
+           C 382 270, 314 348, 256 404
+           C 198 348, 130 270, 130 170
+           C 140 118, 194 94, 256 94 Z"
+        fill="none"
+        stroke="#2563eb"
+        stroke-opacity="0.3"
+        stroke-width="2"
+        stroke-dasharray="6 6"/>
+
+  <!-- Top North Vane -->
+  <path d="M 256 128 L 298 236 L 256 220 Z" 
+        fill="url(#vaneWingSky)" 
+        opacity="0.95"/>
+  <path d="M 256 128 L 214 236 L 256 220 Z" 
+        fill="#1d4ed8" 
+        opacity="0.8"/>
+
+  <!-- Right / East Wing Blade -->
+  <path d="M 368 224 L 272 244 L 282 278 Z" 
+        fill="url(#vaneWingCobalt)" 
+        opacity="0.9"/>
+  <path d="M 368 224 L 282 278 L 336 302 Z" 
+        fill="#1e3a8a" 
+        opacity="0.75"/>
+
+  <!-- Bottom South Vane -->
+  <path d="M 256 364 L 224 274 L 256 288 Z" 
+        fill="#172554" 
+        opacity="0.9"/>
+  <path d="M 256 364 L 288 274 L 256 288 Z" 
+        fill="url(#vaneWingCobalt)" 
+        opacity="0.85"/>
+
+  <!-- Left / West Wing Blade -->
+  <path d="M 144 224 L 230 278 L 240 244 Z" 
+        fill="url(#vaneWingSky)" 
+        opacity="0.8"/>
+  <path d="M 144 224 L 176 302 L 230 278 Z" 
+        fill="#1e40af" 
+        opacity="0.9"/>
+
+  <!-- Core Cryptographic Keyhole (Clear and Sharp) -->
+  <circle cx="256" cy="256" r="28" fill="#02040b" stroke="url(#vaneWingSky)" stroke-width="4"/>
+  <circle cx="256" cy="256" r="14" fill="url(#coreNeon)"/>
+</svg>
