@@ -5,7 +5,7 @@ sidebar_position: 3
 ---
 
 :::note Production Deployments
-This setup is intended exclusively for local testing and evaluation. The encryption keys (Key Encryption Key - KEK) and database passwords in `docker/.env.example` are publicly known defaults. For production deployments, consult the [Self-hosting overview](../self-hosting/overview.mdx).
+This setup is intended exclusively for local testing and evaluation. The encryption keys (Key Encryption Key - KEK) and database passwords in `docker/.env.dev.example` are publicly known defaults. For production deployments, consult the [Self-hosting overview](../self-hosting/overview.mdx).
 :::
 
 This quickstart guides you through running the entire Authvane stack using Docker Compose, creating an administrative account, registering a tenant user, and retrieving an access token.
@@ -31,17 +31,17 @@ cd authvane/docker
 Create your local environment configuration file from the provided template:
 
 ```bash
-cp .env.example .env
+cp .env.dev.example .env.dev
 ```
 
-You can review `.env` to adjust default port bindings, token TTLs, or container resource limits if needed.
+You can review `.env.dev` to adjust default port bindings, token TTLs, or container resource limits if needed.
 
 ## Start the stack
 
 Launch the containers in detached mode:
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
 ```
 
 Building the backend and frontend containers may take a few minutes on the first run. Once ready, the following services will be available:
@@ -54,8 +54,8 @@ Building the backend and frontend containers may take a few minutes on the first
 Check container status and view backend logs:
 
 ```bash
-docker compose ps
-docker compose logs -f backend
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev ps
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev logs -f backend
 ```
 
 ## Create your App Manager account
@@ -154,13 +154,13 @@ Key payload claims:
 To stop running containers:
 
 ```bash
-docker compose down
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down
 ```
 
 To stop containers and delete database storage volumes:
 
 ```bash
-docker compose down -v
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down -v
 ```
 
 ## Next steps

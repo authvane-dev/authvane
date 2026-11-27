@@ -36,6 +36,17 @@ spring:
     host: ${SPRING_MAIL_HOST}
     port: ${SPRING_MAIL_PORT}
     protocol: ${SPRING_MAIL_PROTOCOL}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.auth]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH}
+      "[mail.smtp.starttls.enable]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE}
+      "[mail.smtp.starttls.required]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED}
+      "[mail.smtp.ssl.enable]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE}
+      "[mail.smtp.connectiontimeout]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT}
+      "[mail.smtp.timeout]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT}
+      "[mail.smtp.writetimeout]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT}
 
   data:
     web:
@@ -45,6 +56,9 @@ spring:
 management:
   server:
     port: ${AUTHVANE_MANAGEMENT_PORT}
+  health:
+    mail:
+      enabled: ${MANAGEMENT_HEALTH_MAIL_ENABLED}
   endpoints:
     web:
       exposure:
@@ -70,8 +84,10 @@ authvane:
 
 springdoc:
   api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED}
     path: ${SPRINGDOC_API_DOCS_PATH}
   swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED}
     path: ${SPRINGDOC_SWAGGER_UI_PATH}
     operations-sorter: ${SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER}
     tags-sorter: ${SPRINGDOC_SWAGGER_UI_TAGS_SORTER}

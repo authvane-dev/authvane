@@ -26,7 +26,9 @@ Thumbs.db
 
 # Env & secrets
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 
 # Agent configs & Gemini docs
 .agent/

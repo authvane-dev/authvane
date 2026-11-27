@@ -6,6 +6,28 @@ sidebar_position: 8
 
 Follow these production guidelines to deploy Authvane securely and reliably at scale.
 
+## Running with Docker Compose in production
+
+To run Authvane in production using Docker Compose, use the production compose override file and environment configuration:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+`docker-compose.prod.yml` enforces that all required environment variables (`POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `AUTHVANE_MAIL_FROM`, `FRONTEND_API_URL`) are explicitly provided. If any required variable is empty, Docker Compose terminates immediately with a `<VARIABLE> must be set` error.
+
+### Port publish rules in production
+- **Frontend Console:** `${FRONTEND_PORT}:80` (publicly accessible).
+- **Backend REST API:** `${BACKEND_PORT}:${BACKEND_PORT}` (publicly accessible for console and microservice clients).
+- **Actuator & Metrics:** `127.0.0.1:${ACTUATOR_PORT}:${ACTUATOR_PORT}` (bound strictly to localhost loopback for local scrapers and monitoring agents).
+- **PostgreSQL Database:** No host port mapping is published. The backend communicates with PostgreSQL exclusively across the internal Docker bridge network.
+- **Mailpit:** Omitted completely from the production stack.
+
+### Public URLs and Origins
+Make sure the public-facing URLs are aligned across backend and frontend:
+- `FRONTEND_API_URL` and `AUTHVANE_PUBLIC_BASE_URL` specify the public origin of the Authvane backend API (e.g. `https://auth-api.example.com`).
+- `AUTHVANE_CONSOLE_ORIGIN` specifies the public origin of the management console (e.g. `https://auth.example.com`), which is used for CORS validation and email action links.
+
 ## Run more than one instance
 
 Deploy at least two stateless Authvane server instances behind your load balancer:
@@ -34,7 +56,7 @@ Configure IP-based request throttling on sensitive endpoints:
 `ClientIpResolver` determines the client's actual IP address by inspecting the `X-Forwarded-For` header.
 
 :::danger Configure Trusted Proxies Accurately
-The default value in `docker/.env.example` (`AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`) trusts every IP address and must **never** be used in production. It permits untrusted clients to spoof their client IP address via `X-Forwarded-For`, corrupting audit logs.
+The default value in `docker/.env.dev.example` (`AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`) trusts every IP address and must **never** be used in production. It permits untrusted clients to spoof their client IP address via `X-Forwarded-For`, corrupting audit logs.
 :::
 
 Configure `AUTHVANE_TRUSTED_PROXIES` with a comma-separated list of IP addresses corresponding specifically to your upstream load balancers or gateways (e.g. `10.0.0.1,10.0.0.2`).
@@ -56,7 +78,7 @@ Ensure `AUTHVANE_CONSOLE_ORIGIN` matches the exact public URL of your management
 
 ## API documentation endpoints
 
-Swagger UI (`/swagger-ui.html`) and OpenAPI schema (`/v3/api-docs`) are publicly accessible without authentication. If desired, block these paths at your reverse proxy layer in production.
+In production, the backend REST API port is public. To prevent exposing API internals and interactive testing interfaces to unauthorized external users, the live documentation endpoints are disabled by default in the production template (`SPRINGDOC_API_DOCS_ENABLED=false` and `SPRINGDOC_SWAGGER_UI_ENABLED=false`). Public API reference documentation is generated offline from `contracts/openapi.json` and hosted statically.
 
 ## Signing key rotation
 

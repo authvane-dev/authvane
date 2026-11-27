@@ -66,18 +66,22 @@ authvane/
 │   └── tests/                        # One spec file per area; each test starts with its scenario ID
 │
 └── docker/                           # Production-ready containerization setup
-    ├── docker-compose.yml            # Complete stack orchestration (PostgreSQL, Mailpit, App)
-    ├── .env.example                  # Centralized configuration variables
+    ├── docker-compose.yml            # Shared base for all environments
+    ├── docker-compose.dev.yml        # Development overrides (Mailpit, exposed ports)
+    ├── docker-compose.prod.yml       # Production overrides (strict requirements, hardened ports)
+    ├── .env.dev.example              # Development environment template
+    ├── .env.prod.example             # Production environment template
     ├── backend.Dockerfile            # Multi-stage Java 21 build
     ├── frontend.Dockerfile           # Multi-stage Angular 22 + Nginx build
-    └── nginx/default.conf            # Reverse proxy & SPA routing rules
+    ├── frontend-runtime-env.sh       # Runtime configuration entrypoint hook
+    └── nginx/default.conf            # Static files & SPA routing rules
 ```
 
 ---
 
 ## Quickstart with Docker Compose
 
-The fastest way to spin up the entire Authvane stack (Database, Mail testing server, Backend API, and Frontend Console) is using Docker Compose:
+The fastest way to spin up the development Authvane stack (Database, Mail testing server, Backend API, and Frontend Console) is using Docker Compose:
 
 ### 1. Clone & Enter Docker Directory
 ```bash
@@ -86,31 +90,34 @@ cd authvane/docker
 ```
 
 ### 2. Configure Environment Variables
-Copy the default environment configuration:
+Copy the development environment configuration template:
 ```bash
-cp .env.example .env
+cp .env.dev.example .env.dev
 ```
-*(Optional: You can inspect or tweak ports, token durations, or database credentials inside `.env`)*
+*(Optional: You can inspect or tweak ports, token durations, or database credentials inside `.env.dev`)*
 
 ### 3. Launch the Stack
 
-Run the stack using Docker Compose. Since the command is executed from inside the `docker/` folder, Docker Compose automatically reads the adjacent `.env` file:
+Run the development stack using Docker Compose:
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
 ```
 
-> **Tip (Explicit Environment File):**
-> If you prefer to be explicit or if you run the command from outside the `docker/` directory (e.g. from the project root), pass the `--env-file` flag:
+> **Tip (Running from Repository Root):**
+> If you run the command from the repository root:
 > ```bash
-> # When inside the docker/ directory:
-> docker compose --env-file .env up -d --build
-> 
-> # Or from the repository root:
-> docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --build
+> docker compose -f docker/docker-compose.yml -f docker/docker-compose.dev.yml --env-file docker/.env.dev up -d --build
 > ```
 
-### 4. Access Services
+### 4. Running in Production
+For production deployments, use `docker-compose.prod.yml` and `.env.prod.example`. Copy the template to `.env.prod`, supply your real secrets (KEK, database password, SMTP credentials, public URLs), and run:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+For detailed security guidance, port mappings, and reverse proxy settings, see the [Running in production documentation](docs/content/self-hosting/running-in-production.mdx).
+
+### 5. Access Services
 
 | Service | URL / Connection | Description |
 | :--- | :--- | :--- |
@@ -123,7 +130,7 @@ docker compose up -d --build
 
 To stop the services:
 ```bash
-docker compose down
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down
 ```
 
 ---
@@ -141,7 +148,7 @@ If you are developing components locally, follow this step-by-step workflow:
 Run PostgreSQL and Mailpit in the background:
 ```bash
 cd docker
-docker compose up -d postgres mailpit
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d postgres mailpit
 ```
 
 ### Step 2: Run Backend & Generate Contracts
@@ -179,7 +186,7 @@ docker compose up -d postgres mailpit
 ### Step 4: Run End-to-End Tests
 ```bash
 cd docker
-docker compose up -d
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d
 cd ../e2e
 npm install
 npx playwright install chromium
