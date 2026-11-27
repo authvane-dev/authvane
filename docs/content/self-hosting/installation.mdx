@@ -33,26 +33,29 @@ The executable jar is generated at `backend/target/authvane-server-0.1.0-SNAPSHO
 
 ## Build the console
 
-The management console is an Angular SPA. Its target API address is compiled directly into the static bundle:
+The management console is an Angular SPA. The API address is not compiled into the bundle; the console reads it at runtime from `env.js`. The frontend container image renders `env.js` and the Content Security Policy from the `FRONTEND_API_URL` and `FRONTEND_PRODUCTION` variables on every start, so the steps below are only needed when you host the static files yourself.
 
-1. In `frontend/src/environments/environment.ts`, set `apiUrl` to your production Authvane API URL:
-   ```typescript
-   export const environment = {
-     production: true,
-     apiUrl: 'https://auth.example.com',
-   };
-   ```
-2. In `frontend/src/index.html`, update the Content Security Policy `connect-src` directive to include your production API URL:
-   ```html
-   connect-src 'self' https://auth.example.com;
-   ```
-3. Build the production web bundle:
+1. Build the production web bundle:
    ```bash
    cd frontend
    npm ci
    npm run build -- --configuration production
    ```
-4. Deploy the contents of `frontend/dist/frontend/browser` to any static web host or CDN (Nginx, Caddy, Cloudflare Pages, S3). Ensure your web server routes all non-file paths to `index.html` for client-side routing.
+2. In the build output `frontend/dist/frontend/browser/env.js`, set `apiUrl` to the public origin of your Authvane API (no path, no trailing slash) and `production` to `true`:
+   ```javascript
+   (function (window) {
+     window.__env = window.__env || {};
+     window.__env.apiUrl = 'https://auth-api.example.com';
+     window.__env.production = true;
+   })(this);
+   ```
+3. In the build output `frontend/dist/frontend/browser/index.html`, replace `connect-src 'self' http://localhost:8080;` in the Content Security Policy with the same origin:
+   ```html
+   connect-src 'self' https://auth-api.example.com;
+   ```
+   The browser blocks every API call if this value does not match `apiUrl`.
+4. Delete `env.template.js` from the build output. Only the container image uses it.
+5. Deploy the contents of `frontend/dist/frontend/browser` to any static web host or CDN (Nginx, Caddy, Cloudflare Pages, S3). Route all non-file paths to `index.html` for client-side routing, and serve `env.js` with `Cache-Control: no-store` so a changed API address takes effect immediately. `docker/nginx/default.conf` is a working reference.
 
 ## Prepare the database
 

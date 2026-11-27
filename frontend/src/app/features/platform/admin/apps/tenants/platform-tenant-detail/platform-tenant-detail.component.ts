@@ -2,7 +2,12 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Layers, Settings, ShieldCheck, Users } from 'lucide-angular';
+import {
+  LucideLayers as Layers,
+  LucideSettings as Settings,
+  LucideShieldCheck as ShieldCheck,
+  LucideUsers as Users,
+} from '@lucide/angular';
 import { TenantDetailStore } from '../tenant-detail.store';
 import {
   AlertComponent,

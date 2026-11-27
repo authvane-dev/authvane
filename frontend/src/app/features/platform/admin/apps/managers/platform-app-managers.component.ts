@@ -1,7 +1,12 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LucideAngularModule, Trash2, UserPlus, Users } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucideTrash as Trash,
+  LucideUserPlus as UserPlus,
+  LucideUsers as Users,
+} from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
@@ -68,7 +73,7 @@ import { ManagerResponse } from '../../../../../core/api/model/models';
     DangerZoneComponent,
     DangerZoneItemComponent,
     AlertComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-app-managers.component.html',
 })
@@ -163,7 +168,7 @@ export class PlatformAppManagersComponent {
     actions.push({
       id: 'remove',
       label: 'Remove manager',
-      icon: Trash2,
+      icon: Trash,
       danger: true,
       separatorBefore: true,
     });

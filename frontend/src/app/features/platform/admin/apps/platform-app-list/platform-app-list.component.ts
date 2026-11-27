@@ -1,7 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ChevronRight, LucideAngularModule, Plus } from 'lucide-angular';
+import {
+  LucideChevronRight as ChevronRight,
+  LucideDynamicIcon,
+  LucidePlus as Plus,
+} from '@lucide/angular';
 import { PlatformAppService } from '../../../../../services/platform';
 import { AppSummaryResponse } from '../../../../../core/api/model/models';
 import { problemMessage } from '../../../../../core/errors/problem-message';
@@ -37,7 +41,7 @@ import { BreadcrumbService, PageHeaderComponent } from '../../../../../shared/la
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    LucideAngularModule,
+    LucideDynamicIcon,
     AlertComponent,
     ButtonDirective,
     InputDirective,

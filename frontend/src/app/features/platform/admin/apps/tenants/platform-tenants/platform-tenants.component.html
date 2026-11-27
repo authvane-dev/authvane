@@ -5,7 +5,7 @@
     description="Customer organizations that sign in to this application."
   >
     <button hlmBtn (click)="openCreateModal()">
-      <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+      <svg [lucideIcon]="Plus" class="mr-2 h-4 w-4"></svg>
       Create tenant
     </button>
   </app-section-header>
@@ -14,10 +14,10 @@
   <div>
     <label for="tenant-search" class="sr-only">Search tenants</label>
     <div class="relative max-w-sm">
-      <lucide-icon
-        [img]="Search"
+      <svg
+        [lucideIcon]="Search"
         class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
-      />
+      ></svg>
       <input
         hlmInput
         id="tenant-search"
@@ -41,7 +41,7 @@
         hint="Tenants are the customer organizations that sign in to this application."
       >
         <button hlmBtn (click)="openCreateModal()">
-          <lucide-icon [img]="Plus" class="mr-2 h-4 w-4" />
+          <svg [lucideIcon]="Plus" class="mr-2 h-4 w-4"></svg>
           Create tenant
         </button>
       </app-empty-state>

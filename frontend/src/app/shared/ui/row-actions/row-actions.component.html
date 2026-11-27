@@ -7,7 +7,7 @@
     [attr.aria-label]="label()"
     (click)="sheetOpen.set(true)"
   >
-    <lucide-icon [img]="icons.Ellipsis" [size]="16" aria-hidden="true" />
+    <svg [lucideIcon]="icons.Ellipsis" [size]="16" aria-hidden="true"></svg>
   </button>
   <app-dialog
     [isOpen]="sheetOpen()"
@@ -29,7 +29,7 @@
           [disabled]="action.disabled"
           (click)="choose(action)"
         >
-          <lucide-icon [img]="action.icon" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="action.icon" [size]="16" aria-hidden="true"></svg>
           {{ action.label }}
         </button>
       }
@@ -47,7 +47,7 @@
     [attr.aria-label]="label()"
     [cdkMenuTriggerFor]="menu"
   >
-    <lucide-icon [img]="icons.Ellipsis" [size]="16" aria-hidden="true" />
+    <svg [lucideIcon]="icons.Ellipsis" [size]="16" aria-hidden="true"></svg>
   </button>
   <ng-template #menu>
     <div
@@ -66,7 +66,7 @@
           [cdkMenuItemDisabled]="!!action.disabled"
           (cdkMenuItemTriggered)="choose(action)"
         >
-          <lucide-icon [img]="action.icon" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="action.icon" [size]="16" aria-hidden="true"></svg>
           {{ action.label }}
         </button>
       }

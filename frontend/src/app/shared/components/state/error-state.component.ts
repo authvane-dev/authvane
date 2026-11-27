@@ -1,15 +1,15 @@
 import { Component, input, output } from '@angular/core';
-import { CircleX, LucideAngularModule } from 'lucide-angular';
+import { LucideCircleX as CircleX, LucideDynamicIcon } from '@lucide/angular';
 import { ButtonDirective } from '../../ui/button/button.directive';
 
 @Component({
   selector: 'app-error-state',
   standalone: true,
-  imports: [ButtonDirective, LucideAngularModule],
+  imports: [ButtonDirective, LucideDynamicIcon],
   template: `
     <div role="alert" class="flex flex-col items-center gap-3 px-4 py-10 text-center">
       <span class="flex size-10 items-center justify-center rounded-full bg-danger/12 text-danger">
-        <lucide-icon [img]="icons.CircleX" [size]="20" aria-hidden="true" />
+        <svg [lucideIcon]="icons.CircleX" [size]="20" aria-hidden="true"></svg>
       </span>
       <div class="grid gap-1">
         <p class="text-sm font-semibold text-foreground">{{ title() }}</p>

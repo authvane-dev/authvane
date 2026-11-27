@@ -7,15 +7,15 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { filter, map } from 'rxjs';
 import {
-  ChevronRight,
-  ChevronsUpDown,
-  LogOut,
-  LucideAngularModule,
-  LucideIconData,
-  Menu,
-  PanelLeft,
-  X,
-} from 'lucide-angular';
+  LucideChevronRight as ChevronRight,
+  LucideChevronsUpDown as ChevronsUpDown,
+  LucideDynamicIcon,
+  LucideLogOut as LogOut,
+  LucideMenu as Menu,
+  LucidePanelLeft as PanelLeft,
+  LucideX as X,
+  type LucideIcon,
+} from '@lucide/angular';
 import { AvatarComponent, BadgeDirective, ButtonDirective, TooltipDirective } from '../../ui';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
 import { LogoComponent } from '../logo/logo.component';
@@ -23,7 +23,7 @@ import { BreadcrumbService } from '../breadcrumb.service';
 
 export interface ShellNavItem {
   label: string;
-  icon: LucideIconData;
+  icon: LucideIcon;
   link: string[];
 }
 
@@ -41,7 +41,7 @@ const COLLAPSED_STORAGE_KEY = 'authvane_sidebar_collapsed';
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
-    LucideAngularModule,
+    LucideDynamicIcon,
     AvatarComponent,
     BadgeDirective,
     ButtonDirective,

@@ -4,7 +4,7 @@
     <app-section-header title="Users" description="People who can sign in to this tenant.">
       <div sectionActions>
         <button hlmBtn size="sm" (click)="showInviteModal.set(true)">
-          <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+          <svg [lucideIcon]="UserPlus" class="mr-2 h-4 w-4"></svg>
           Invite user
         </button>
       </div>
@@ -16,7 +16,7 @@
     >
       <div headerActions>
         <button hlmBtn size="sm" (click)="showInviteModal.set(true)">
-          <lucide-icon [img]="UserPlus" class="mr-2 h-4 w-4" />
+          <svg [lucideIcon]="UserPlus" class="mr-2 h-4 w-4"></svg>
           Invite user
         </button>
       </div>
@@ -44,7 +44,7 @@
             class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             aria-label="Clear search"
           >
-            <lucide-icon [img]="X" class="h-4 w-4" />
+            <svg [lucideIcon]="X" class="h-4 w-4"></svg>
           </button>
         }
       </div>
@@ -229,7 +229,7 @@
                 (click)="onResendInvitation()"
                 [disabled]="actionLoading()"
               >
-                <lucide-icon [img]="Send" class="mr-1.5 h-3.5 w-3.5" />
+                <svg [lucideIcon]="Send" class="mr-1.5 h-3.5 w-3.5"></svg>
                 Resend invitation
               </button>
             </div>

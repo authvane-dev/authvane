@@ -1,7 +1,11 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideAngularModule, UserPlus, Trash2 } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucideTrash as Trash,
+  LucideUserPlus as UserPlus,
+} from '@lucide/angular';
 import { TenantDetailStore } from '../tenant-detail.store';
 import { PlatformTenantService } from '../../../../../../services/platform';
 import {
@@ -41,7 +45,7 @@ import {
   imports: [
     DatePipe,
     ReactiveFormsModule,
-    LucideAngularModule,
+    LucideDynamicIcon,
     ButtonDirective,
     InputDirective,
     LabelDirective,
@@ -69,7 +73,7 @@ import {
 export class PlatformTenantManagersComponent {
   readonly store = inject(TenantDetailStore);
   protected readonly UserPlus = UserPlus;
-  protected readonly Trash2 = Trash2;
+  protected readonly Trash = Trash;
   private tenantService = inject(PlatformTenantService);
   private toast = inject(ToastService);
   private fb = inject(FormBuilder);
@@ -112,7 +116,7 @@ export class PlatformTenantManagersComponent {
       {
         id: 'revoke',
         label: 'Revoke access',
-        icon: this.Trash2,
+        icon: this.Trash,
         danger: true,
       },
     ];

@@ -1,13 +1,20 @@
 import { Component, computed, inject } from '@angular/core';
 import { CdkMenu, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
-import { Check, LucideAngularModule, Monitor, Moon, Sun } from 'lucide-angular';
+import {
+  LucideCheck as Check,
+  LucideDynamicIcon,
+  LucideMonitor as Monitor,
+  LucideMoon as Moon,
+  LucideSun as Sun,
+  type LucideIcon,
+} from '@lucide/angular';
 import { ButtonDirective } from '../../ui';
 import { ThemeMode, ThemeService } from '../../../core/theme/theme.service';
 
 @Component({
   selector: 'app-theme-toggle',
   standalone: true,
-  imports: [ButtonDirective, CdkMenu, CdkMenuItemRadio, CdkMenuTrigger, LucideAngularModule],
+  imports: [ButtonDirective, CdkMenu, CdkMenuItemRadio, CdkMenuTrigger, LucideDynamicIcon],
   template: `
     <button
       hlmBtn
@@ -17,7 +24,7 @@ import { ThemeMode, ThemeService } from '../../../core/theme/theme.service';
       [attr.aria-label]="'Theme: ' + label()"
       [cdkMenuTriggerFor]="menu"
     >
-      <lucide-icon [img]="icon()" [size]="16" aria-hidden="true" />
+      <svg [lucideIcon]="icon()" [size]="16" aria-hidden="true"></svg>
     </button>
     <ng-template #menu>
       <div
@@ -32,10 +39,10 @@ import { ThemeMode, ThemeService } from '../../../core/theme/theme.service';
             [cdkMenuItemChecked]="themeService.mode() === option.mode"
             (cdkMenuItemTriggered)="themeService.setMode(option.mode)"
           >
-            <lucide-icon [img]="option.icon" [size]="16" aria-hidden="true" />
+            <svg [lucideIcon]="option.icon" [size]="16" aria-hidden="true"></svg>
             <span class="flex-1">{{ option.label }}</span>
             @if (themeService.mode() === option.mode) {
-              <lucide-icon [img]="icons.Check" [size]="14" aria-hidden="true" />
+              <svg [lucideIcon]="icons.Check" [size]="14" aria-hidden="true"></svg>
             }
           </button>
         }
@@ -46,7 +53,7 @@ import { ThemeMode, ThemeService } from '../../../core/theme/theme.service';
 export class ThemeToggleComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly icons = { Check };
-  protected readonly options: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [
+  protected readonly options: { mode: ThemeMode; label: string; icon: LucideIcon }[] = [
     { mode: 'light', label: 'Light', icon: Sun },
     { mode: 'dark', label: 'Dark', icon: Moon },
     { mode: 'system', label: 'System', icon: Monitor },

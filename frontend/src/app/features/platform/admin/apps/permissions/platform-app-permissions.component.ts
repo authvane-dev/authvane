@@ -1,6 +1,13 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucideLock as Lock,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideSearch as Search,
+  LucideTrash as Trash,
+} from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
@@ -63,7 +70,7 @@ export interface GroupedPermissionList {
     SelectComponent,
     SwitchComponent,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-app-permissions.component.html',
 })
@@ -177,7 +184,7 @@ export class PlatformAppPermissionsComponent {
       {
         id: 'delete',
         label: 'Delete',
-        icon: Trash2,
+        icon: Trash,
         danger: true,
         separatorBefore: true,
       },

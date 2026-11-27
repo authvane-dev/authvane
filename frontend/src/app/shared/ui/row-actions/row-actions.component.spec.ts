@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Edit, Trash2 } from 'lucide-angular';
+import { LucideSquarePen as SquarePen, LucideTrash as Trash } from '@lucide/angular';
 import { RowActionsComponent, RowAction } from './row-actions.component';
 
 describe('RowActionsComponent', () => {
@@ -8,8 +8,8 @@ describe('RowActionsComponent', () => {
   let component: RowActionsComponent;
 
   const mockActions: RowAction[] = [
-    { id: 'edit', label: 'Edit client', icon: Edit },
-    { id: 'delete', label: 'Delete client', icon: Trash2, danger: true, disabled: true },
+    { id: 'edit', label: 'Edit client', icon: SquarePen },
+    { id: 'delete', label: 'Delete client', icon: Trash, danger: true, disabled: true },
   ];
 
   beforeEach(async () => {

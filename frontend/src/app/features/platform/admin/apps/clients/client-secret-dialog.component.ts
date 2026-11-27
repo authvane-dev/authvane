@@ -1,5 +1,5 @@
 import { Component, input, model, signal } from '@angular/core';
-import { Copy, Check, LucideAngularModule } from 'lucide-angular';
+import { LucideCheck as Check, LucideCopy as Copy, LucideDynamicIcon } from '@lucide/angular';
 import {
   AlertComponent,
   ButtonDirective,
@@ -10,7 +10,7 @@ import {
 @Component({
   selector: 'app-client-secret-dialog',
   standalone: true,
-  imports: [DialogComponent, ButtonDirective, InputDirective, AlertComponent, LucideAngularModule],
+  imports: [DialogComponent, ButtonDirective, InputDirective, AlertComponent, LucideDynamicIcon],
   templateUrl: './client-secret-dialog.component.html',
 })
 export class ClientSecretDialogComponent {

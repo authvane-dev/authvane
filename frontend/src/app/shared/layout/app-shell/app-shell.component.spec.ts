@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { LayoutGrid, Users } from 'lucide-angular';
+import { LucideLayoutGrid as LayoutGrid, LucideUsers as Users } from '@lucide/angular';
 import { AppShellComponent, ShellNavItem } from './app-shell.component';
 import { BreadcrumbService } from '../breadcrumb.service';
 

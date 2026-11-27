@@ -2,7 +2,12 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ChevronDown, LucideAngularModule, RefreshCw, SlidersHorizontal } from 'lucide-angular';
+import {
+  LucideChevronDown as ChevronDown,
+  LucideDynamicIcon,
+  LucideRefreshCw as RefreshCw,
+  LucideSlidersHorizontal as SlidersHorizontal,
+} from '@lucide/angular';
 import { PlatformAuditService, PlatformTenantService } from '../../../../../services/platform';
 import {
   AuditEventResponse,
@@ -61,7 +66,7 @@ import {
     DialogComponent,
     CopyButtonComponent,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-audit-events-list.component.html',
 })

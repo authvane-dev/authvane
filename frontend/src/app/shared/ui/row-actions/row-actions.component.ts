@@ -3,14 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { map } from 'rxjs';
-import { Ellipsis, LucideAngularModule, LucideIconData } from 'lucide-angular';
+import { LucideDynamicIcon, LucideEllipsis as Ellipsis, type LucideIcon } from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 import { DialogComponent } from '../dialog/dialog.component';
 
 export interface RowAction {
   id: string;
   label: string;
-  icon: LucideIconData;
+  icon: LucideIcon;
   danger?: boolean;
   disabled?: boolean;
   separatorBefore?: boolean;
@@ -25,7 +25,7 @@ export interface RowAction {
     CdkMenuTrigger,
     ButtonDirective,
     DialogComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './row-actions.component.html',
   host: { class: 'inline-flex' },

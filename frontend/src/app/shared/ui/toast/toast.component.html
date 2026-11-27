@@ -9,23 +9,28 @@
     >
       @switch (toast.variant) {
         @case ('success') {
-          <lucide-icon
-            [img]="icons.CircleCheck"
+          <svg
+            [lucideIcon]="icons.CircleCheck"
             [size]="16"
             class="mt-0.5 text-success"
             aria-hidden="true"
-          />
+          ></svg>
         }
         @case ('destructive') {
-          <lucide-icon
-            [img]="icons.CircleX"
+          <svg
+            [lucideIcon]="icons.CircleX"
             [size]="16"
             class="mt-0.5 text-danger"
             aria-hidden="true"
-          />
+          ></svg>
         }
         @default {
-          <lucide-icon [img]="icons.Info" [size]="16" class="mt-0.5 text-info" aria-hidden="true" />
+          <svg
+            [lucideIcon]="icons.Info"
+            [size]="16"
+            class="mt-0.5 text-info"
+            aria-hidden="true"
+          ></svg>
         }
       }
       <div class="grid min-w-0 flex-1 gap-0.5">
@@ -40,7 +45,7 @@
         class="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         (click)="toastService.dismiss(toast.id)"
       >
-        <lucide-icon [img]="icons.X" [size]="14" aria-hidden="true" />
+        <svg [lucideIcon]="icons.X" [size]="14" aria-hidden="true"></svg>
       </button>
     </div>
   }

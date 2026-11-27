@@ -1,16 +1,16 @@
 import { Component, input } from '@angular/core';
-import { LoaderCircle, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon, LucideLoaderCircle as LoaderCircle } from '@lucide/angular';
 
 @Component({
   selector: 'app-spinner',
   standalone: true,
-  imports: [LucideAngularModule],
-  template: `<lucide-icon
-    [img]="icons.LoaderCircle"
+  imports: [LucideDynamicIcon],
+  template: `<svg
+    [lucideIcon]="icons.LoaderCircle"
     [size]="size()"
     class="animate-spin"
     aria-hidden="true"
-  />`,
+  ></svg>`,
   host: { class: 'inline-flex' },
 })
 export class SpinnerComponent {

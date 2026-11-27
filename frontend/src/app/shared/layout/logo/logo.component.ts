@@ -1,16 +1,16 @@
 import { Component, input } from '@angular/core';
-import { LucideAngularModule, Shield } from 'lucide-angular';
+import { LucideDynamicIcon, LucideShield as Shield } from '@lucide/angular';
 
 @Component({
   selector: 'app-logo',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <span
       class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
       aria-hidden="true"
     >
-      <lucide-icon [img]="icons.Shield" [size]="16" />
+      <svg [lucideIcon]="icons.Shield" [size]="16"></svg>
     </span>
     @if (showName()) {
       <span class="text-[15px] font-semibold tracking-tight text-foreground">Authvane Console</span>

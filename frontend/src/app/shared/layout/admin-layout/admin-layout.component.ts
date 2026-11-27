@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { LayoutGrid } from 'lucide-angular';
+import { LucideLayoutGrid as LayoutGrid } from '@lucide/angular';
 import { PlatformAuthService } from '../../../services/platform';
 import { MeService } from '../../../core/api/api/me.service';
 import { MeResponse } from '../../../core/api/model/models';

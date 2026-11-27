@@ -1,12 +1,18 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CircleCheck, CircleX, Info, LucideAngularModule, X } from 'lucide-angular';
+import {
+  LucideCircleCheck as CircleCheck,
+  LucideCircleX as CircleX,
+  LucideDynamicIcon,
+  LucideInfo as Info,
+  LucideX as X,
+} from '@lucide/angular';
 import { ToastService } from './toast.service';
 
 @Component({
   selector: 'app-toaster',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideDynamicIcon],
   templateUrl: './toast.component.html',
   styleUrl: './toast.component.css',
 })

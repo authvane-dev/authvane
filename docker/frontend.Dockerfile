@@ -11,7 +11,7 @@ WORKDIR /app
 
 # Copy package manifests first for caching npm install
 COPY frontend/package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm ci
 
 # Copy frontend source files
 COPY frontend/ ./

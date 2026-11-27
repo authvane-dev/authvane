@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Users, KeyRound } from 'lucide-angular';
+import { LucideKeyRound as KeyRound, LucideUsers as Users } from '@lucide/angular';
 import { RouteTabsComponent, RouteTab } from './route-tabs.component';
 
 describe('RouteTabsComponent', () => {
