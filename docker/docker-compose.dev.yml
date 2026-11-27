@@ -1,0 +1,30 @@
+# Development overrides: Mailpit and host port bindings for local work.
+# Usage (from docker/):
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
+
+services:
+  postgres:
+    ports:
+      - "${POSTGRES_PORT}:5432"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: authvane-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT}:1025"
+      - "${MAILPIT_WEB_PORT}:8025"
+    environment:
+      MP_MAX_MESSAGES: ${MP_MAX_MESSAGES}
+
+  backend:
+    depends_on:
+      mailpit:
+        condition: service_started
+    ports:
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
+      - "${ACTUATOR_PORT}:${ACTUATOR_PORT}"
+
+  frontend:
+    ports:
+      - "${FRONTEND_PORT}:80"

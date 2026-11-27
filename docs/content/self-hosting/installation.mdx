@@ -75,7 +75,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 Configure all mandatory environment variables (see [Configuration](./configuration.mdx) and [Key encryption key](./key-encryption-key.mdx)) and launch the server:
 
 :::danger Never Use Sample Secrets
-Never run production instances with the sample `AUTHVANE_KEY_ENCRYPTION_KEY` or sample database passwords from `.env.example`.
+Never run production instances with the sample `AUTHVANE_KEY_ENCRYPTION_KEY` or sample database passwords from `.env.dev.example` or `.env.example`.
 :::
 
 ```bash
@@ -118,10 +118,6 @@ export SPRINGDOC_SWAGGER_UI_TAGS_SORTER=alpha
 
 java -jar target/authvane-server-0.1.0-SNAPSHOT.jar
 ```
-
-## Review the nginx example before production
-
-The example Nginx configuration in `docker/nginx/default.conf` proxies `/management/` to backend port `8090`. In production, remove this proxy block so internal actuator metrics and health probes are not publicly exposed.
 
 ## What happens on first start
 

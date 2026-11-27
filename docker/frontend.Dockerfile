@@ -11,7 +11,7 @@ WORKDIR /app
 
 # Copy package manifests first for caching npm install
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 # Copy frontend source files
 COPY frontend/ ./
@@ -32,14 +32,17 @@ RUN rm -rf /usr/share/nginx/html/*
 # Copy built browser bundle from builder stage
 COPY --from=builder /app/dist/frontend/browser /usr/share/nginx/html
 
+# Keep pristine runtime templates outside the web root so every start renders from scratch
+RUN mkdir -p /opt/authvane \
+    && mv /usr/share/nginx/html/index.html /opt/authvane/index.template.html \
+    && mv /usr/share/nginx/html/env.template.js /opt/authvane/env.template.js \
+    && rm -f /usr/share/nginx/html/env.js
+
 # Copy custom Nginx configuration
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 
-# Copy runtime entrypoint script
-COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+# Runtime configuration hook, executed by the official nginx entrypoint
+COPY docker/frontend-runtime-env.sh /docker-entrypoint.d/40-authvane-runtime-env.sh
+RUN chmod +x /docker-entrypoint.d/40-authvane-runtime-env.sh
 
 EXPOSE ${PORT}
-
-ENTRYPOINT ["/docker-entrypoint.sh"]
-CMD ["nginx", "-g", "daemon off;"]

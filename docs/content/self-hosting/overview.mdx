@@ -46,9 +46,8 @@ Authvane relies solely on PostgreSQL for cross-instance coordination, using Post
 
 ## The Docker Compose setup is for evaluation
 
-The `docker/docker-compose.yml` environment is configured for evaluation and local testing. Before running in production, review our [Installation guide](./installation.mdx) and address the following defaults:
+The development Docker Compose setup (`docker-compose.yml` combined with `docker-compose.dev.yml` and `.env.dev.example`) is configured for evaluation and local testing. For production deployments, use `docker-compose.prod.yml` and `.env.prod.example` as detailed in our [Running in production guide](./running-in-production.mdx), and address the following defaults:
 
-- Publicly known sample Key Encryption Key (KEK) and database passwords in `.env.example`.
+- Publicly known sample Key Encryption Key (KEK) and database passwords in `.env.dev.example`.
 - Overly permissive `AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`.
-- Insecure exposure of management ports and `/management/` reverse proxy paths in example Nginx configurations.
-- Replacement of Mailpit with an authenticated production SMTP provider.
+- The production Compose setup (`docker-compose.prod.yml`) excludes Mailpit and requires a real authenticated SMTP provider.

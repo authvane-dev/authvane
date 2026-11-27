@@ -10,18 +10,63 @@ Authvane dispatches transactional emails for email verification, password recove
 
 Configure outgoing mail delivery using the required SMTP settings:
 
-- `SPRING_MAIL_HOST`: Outgoing SMTP server hostname (e.g. `smtp.sendgrid.net`).
-- `SPRING_MAIL_PORT`: SMTP port (e.g. `587` for STARTTLS, `465` for SSL/TLS).
+- `SPRING_MAIL_HOST`: Outgoing SMTP server hostname (e.g. `smtp.resend.com` or `smtp.sendgrid.net`).
+- `SPRING_MAIL_PORT`: SMTP port (e.g. `465` for SSL/TLS, `587` for STARTTLS).
 - `SPRING_MAIL_PROTOCOL`: Protocol (`smtp`).
-
-### SMTP Authentication & TLS
-
-For providers requiring credentials and TLS encryption, provide standard Spring Boot mail properties as environment variables:
-
-- `SPRING_MAIL_USERNAME`: SMTP account username.
+- `SPRING_MAIL_USERNAME`: SMTP account username (e.g. `resend`).
 - `SPRING_MAIL_PASSWORD`: SMTP account password or API token.
-- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`: Enables SMTP authentication.
-- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`: Enables STARTTLS.
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`: Enables SMTP authentication (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`: Enables STARTTLS (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED`: Requires STARTTLS (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE`: Enables implicit SSL/TLS on connection (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT`: Socket connection timeout in milliseconds (e.g. `10000`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT`: Socket read timeout in milliseconds (e.g. `10000`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT`: Socket write timeout in milliseconds (e.g. `10000`).
+- `MANAGEMENT_HEALTH_MAIL_ENABLED`: Controls whether Spring Actuator health includes SMTP connectivity checks. In production, this should be set to `false` so a temporary mail provider outage does not mark the entire backend service `DOWN`.
+
+### SMTP Configuration Examples
+
+#### 1. Port 465 (Implicit TLS - Recommended for Resend)
+```properties
+SPRING_MAIL_HOST=smtp.resend.com
+SPRING_MAIL_PORT=465
+SPRING_MAIL_PROTOCOL=smtp
+SPRING_MAIL_USERNAME=resend
+SPRING_MAIL_PASSWORD=re_123456789_your_api_key
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT=10000
+MANAGEMENT_HEALTH_MAIL_ENABLED=false
+```
+
+#### 2. Port 587 (Explicit STARTTLS)
+```properties
+SPRING_MAIL_HOST=smtp.example.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_PROTOCOL=smtp
+SPRING_MAIL_USERNAME=your-username
+SPRING_MAIL_PASSWORD=your-password
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT=10000
+MANAGEMENT_HEALTH_MAIL_ENABLED=false
+```
+
+### Resend Provider Setup
+When using [Resend](https://resend.com):
+- **Host:** `smtp.resend.com`
+- **Port:** `465` (SSL enabled)
+- **Username:** `resend`
+- **Password:** Your Resend API Key (`re_...`)
+- **Sender domain:** `AUTHVANE_MAIL_FROM` must belong to a verified domain configured in your Resend account.
 
 ## Sender address and name
 

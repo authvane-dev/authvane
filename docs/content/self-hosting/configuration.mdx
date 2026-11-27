@@ -32,47 +32,64 @@ Authvane uses standard Spring Boot externalized configuration. Every property de
 
 ### Email
 
-14. `SPRING_MAIL_HOST` (`spring.mail.host`): Example `smtp.mailgun.org`. Outgoing SMTP server hostname.
-15. `SPRING_MAIL_PORT` (`spring.mail.port`): Example `587`. Outgoing SMTP server port.
+14. `SPRING_MAIL_HOST` (`spring.mail.host`): Example `smtp.resend.com`. Outgoing SMTP server hostname.
+15. `SPRING_MAIL_PORT` (`spring.mail.port`): Example `465`. Outgoing SMTP server port.
 16. `SPRING_MAIL_PROTOCOL` (`spring.mail.protocol`): Example `smtp`. Protocol used by JavaMail.
+17. `SPRING_MAIL_USERNAME` (`spring.mail.username`): Example `resend`. SMTP username (optional in local development).
+18. `SPRING_MAIL_PASSWORD` (`spring.mail.password`): Example `your_api_key`. SMTP password or API token (optional in local development).
+19. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` (`spring.mail.properties.[mail.smtp.auth]`): Example `true`. Enables SMTP authentication.
+20. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` (`spring.mail.properties.[mail.smtp.starttls.enable]`): Example `false`. Enables STARTTLS.
+21. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` (`spring.mail.properties.[mail.smtp.starttls.required]`): Example `false`. Requires STARTTLS.
+22. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` (`spring.mail.properties.[mail.smtp.ssl.enable]`): Example `true`. Enables implicit SSL/TLS.
+23. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` (`spring.mail.properties.[mail.smtp.connectiontimeout]`): Example `10000`. Connection timeout in milliseconds.
+24. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` (`spring.mail.properties.[mail.smtp.timeout]`): Example `10000`. Read timeout in milliseconds.
+25. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` (`spring.mail.properties.[mail.smtp.writetimeout]`): Example `10000`. Write timeout in milliseconds.
 
 ### Pagination
 
-17. `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` (`spring.data.web.pageable.max-page-size`): Example `100`. Maximum items returned in a single paged API request.
+26. `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` (`spring.data.web.pageable.max-page-size`): Example `100`. Maximum items returned in a single paged API request.
 
 ### Management & Actuator
 
-18. `AUTHVANE_MANAGEMENT_PORT` (`management.server.port`): Example `8090`. Dedicated private port for Spring Actuator endpoints.
-19. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` (`management.endpoints.web.exposure.include`): Example `health,prometheus`. Comma-separated list of Actuator endpoints to expose.
+27. `AUTHVANE_MANAGEMENT_PORT` (`management.server.port`): Example `8090`. Dedicated private port for Spring Actuator endpoints.
+28. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` (`management.endpoints.web.exposure.include`): Example `health,prometheus`. Comma-separated list of Actuator endpoints to expose.
+29. `MANAGEMENT_HEALTH_MAIL_ENABLED` (`management.health.mail.enabled`): Example `false`. Controls whether the mail health indicator opens an SMTP connection on `/health`.
 
 ### Authvane security & platform
 
-20. `AUTHVANE_KEY_ENCRYPTION_KEY` (`authvane.key-encryption-key`): Base64-encoded 32-byte AES-256 key used to encrypt signing keys at rest.
-21. `AUTHVANE_PUBLIC_BASE_URL` (`authvane.public-base-url`): Example `https://auth.example.com`. Public base URL of Authvane, used to construct canonical JWT issuer URLs.
-22. `AUTHVANE_CONSOLE_ORIGIN` (`authvane.console-origin`): Example `https://console.example.com`. Web origin allowed to call management APIs via CORS.
-23. `AUTHVANE_TRUSTED_PROXIES` (`authvane.trusted-proxies`): Example `10.0.0.1,10.0.0.2`. Comma-separated list of reverse proxy IP addresses trusted when parsing `X-Forwarded-For`.
+30. `AUTHVANE_KEY_ENCRYPTION_KEY` (`authvane.key-encryption-key`): Base64-encoded 32-byte AES-256 key used to encrypt signing keys at rest.
+31. `AUTHVANE_PUBLIC_BASE_URL` (`authvane.public-base-url`): Example `https://auth.example.com`. Public base URL of Authvane, used to construct canonical JWT issuer URLs.
+32. `AUTHVANE_CONSOLE_ORIGIN` (`authvane.console-origin`): Example `https://console.example.com`. Web origin allowed to call management APIs via CORS.
+33. `AUTHVANE_TRUSTED_PROXIES` (`authvane.trusted-proxies`): Example `10.0.0.1,10.0.0.2`. Comma-separated list of reverse proxy IP addresses trusted when parsing `X-Forwarded-For`.
 
 ### Token TTLs
 
-24. `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` (`authvane.tokens.access-token-ttl`): Example `10m`. Lifetime of access token JWTs.
-25. `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` (`authvane.tokens.refresh-token-ttl`): Example `14d`. Idle duration before an unused refresh token expires.
-26. `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` (`authvane.tokens.session-max-lifetime`): Example `90d`. Absolute maximum lifetime of a session family.
-27. `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` (`authvane.tokens.email-verification-ttl`): Example `24h`. Expiration of email verification tokens.
-28. `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` (`authvane.tokens.password-reset-ttl`): Example `15m`. Expiration of password reset tokens.
-29. `AUTHVANE_TOKENS_INVITATION_TTL` (`authvane.tokens.invitation-ttl`): Example `72h`. Expiration of user invitation tokens.
+34. `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` (`authvane.tokens.access-token-ttl`): Example `10m`. Lifetime of access token JWTs.
+35. `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` (`authvane.tokens.refresh-token-ttl`): Example `14d`. Idle duration before an unused refresh token expires.
+36. `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` (`authvane.tokens.session-max-lifetime`): Example `90d`. Absolute maximum lifetime of a session family.
+37. `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` (`authvane.tokens.email-verification-ttl`): Example `24h`. Expiration of email verification tokens.
+38. `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` (`authvane.tokens.password-reset-ttl`): Example `15m`. Expiration of password reset tokens.
+39. `AUTHVANE_TOKENS_INVITATION_TTL` (`authvane.tokens.invitation-ttl`): Example `72h`. Expiration of user invitation tokens.
 
 ### Mail branding & audit retention
 
-30. `AUTHVANE_MAIL_FROM` (`authvane.mail.from`): Example `no-reply@authvane.company.com`. From email address for system emails.
-31. `AUTHVANE_MAIL_PLATFORM_NAME` (`authvane.mail.platform-name`): Example `Authvane Platform`. Brand name used in platform emails.
-32. `AUTHVANE_AUDIT_RETENTION` (`authvane.audit.retention`): Example `365d`. Retention duration for audit logs before automated purge.
+40. `AUTHVANE_MAIL_FROM` (`authvane.mail.from`): Example `no-reply@authvane.company.com`. From email address for system emails.
+41. `AUTHVANE_MAIL_PLATFORM_NAME` (`authvane.mail.platform-name`): Example `Authvane Platform`. Brand name used in platform emails.
+42. `AUTHVANE_AUDIT_RETENTION` (`authvane.audit.retention`): Example `365d`. Retention duration for audit logs before automated purge.
 
 ### OpenAPI & Swagger UI
 
-33. `SPRINGDOC_API_DOCS_PATH` (`springdoc.api-docs.path`): Example `/v3/api-docs`. Path to OpenAPI JSON documentation.
-34. `SPRINGDOC_SWAGGER_UI_PATH` (`springdoc.swagger-ui.path`): Example `/swagger-ui.html`. Path to Swagger UI.
-35. `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` (`springdoc.swagger-ui.operations-sorter`): Example `method`. Operation sort order in Swagger UI.
-36. `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` (`springdoc.swagger-ui.tags-sorter`): Example `alpha`. Tag sort order in Swagger UI.
+43. `SPRINGDOC_API_DOCS_ENABLED` (`springdoc.api-docs.enabled`): Example `true` (dev) / `false` (prod). Enables the OpenAPI schema endpoint.
+44. `SPRINGDOC_SWAGGER_UI_ENABLED` (`springdoc.swagger-ui.enabled`): Example `true` (dev) / `false` (prod). Enables interactive Swagger UI.
+45. `SPRINGDOC_API_DOCS_PATH` (`springdoc.api-docs.path`): Example `/v3/api-docs`. Path to OpenAPI JSON documentation.
+46. `SPRINGDOC_SWAGGER_UI_PATH` (`springdoc.swagger-ui.path`): Example `/swagger-ui.html`. Path to Swagger UI.
+47. `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` (`springdoc.swagger-ui.operations-sorter`): Example `method`. Operation sort order in Swagger UI.
+48. `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` (`springdoc.swagger-ui.tags-sorter`): Example `alpha`. Tag sort order in Swagger UI.
+
+### Frontend console runtime
+
+49. `FRONTEND_API_URL`: Example `https://auth-api.example.com`. Public origin of the backend API called by the frontend console (read by the frontend container at startup; must be a valid origin without a path or trailing slash). The console's Content Security Policy (CSP) `connect-src` directive is dynamically generated from this value.
+50. `FRONTEND_PRODUCTION`: Example `true`. Boolean flag (`true` or `false`) indicating production mode for the console runtime bundle.
 
 ## Advanced settings
 
