@@ -4,7 +4,7 @@
     description="Manage your registered applications and their identity configuration."
   >
     <button hlmBtn type="button" pageActions (click)="openCreateModal()">
-      <lucide-icon [img]="icons.Plus" [size]="16" aria-hidden="true" />
+      <svg [lucideIcon]="icons.Plus" [size]="16" aria-hidden="true"></svg>
       New application
     </button>
   </app-page-header>
@@ -25,7 +25,7 @@
         hint="Create your first application to start managing identities."
       >
         <button hlmBtn type="button" class="mt-2" (click)="openCreateModal()">
-          <lucide-icon [img]="icons.Plus" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="icons.Plus" [size]="16" aria-hidden="true"></svg>
           New application
         </button>
       </app-empty-state>
@@ -71,7 +71,7 @@
                   [attr.aria-label]="'Manage ' + app.name"
                 >
                   Manage
-                  <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true" />
+                  <svg [lucideIcon]="icons.ChevronRight" [size]="16" aria-hidden="true"></svg>
                 </a>
               </td>
             </tr>
@@ -97,7 +97,7 @@
                 [routerLink]="['/admin/apps', app.id]"
                 [attr.aria-label]="'Manage ' + app.name"
               >
-                <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true" />
+                <svg [lucideIcon]="icons.ChevronRight" [size]="16" aria-hidden="true"></svg>
               </a>
             </div>
             <div class="font-mono text-[13px] text-muted-foreground">{{ app.slug }}</div>

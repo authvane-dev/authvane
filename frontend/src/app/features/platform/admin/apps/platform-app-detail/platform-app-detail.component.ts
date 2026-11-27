@@ -3,15 +3,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import {
-  AppWindow,
-  Building2,
-  KeyRound,
-  Layers,
-  ScrollText,
-  Settings,
-  ShieldCheck,
-  Users,
-} from 'lucide-angular';
+  LucideAppWindow as AppWindow,
+  LucideBuilding2 as Building2,
+  LucideKeyRound as KeyRound,
+  LucideLayers as Layers,
+  LucideScrollText as ScrollText,
+  LucideSettings as Settings,
+  LucideShieldCheck as ShieldCheck,
+  LucideUsers as Users,
+} from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import {
   AlertComponent,

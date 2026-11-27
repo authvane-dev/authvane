@@ -1,6 +1,6 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { LucideAngularModule, RotateCw } from 'lucide-angular';
+import { LucideDynamicIcon, LucideRotateCw as RotateCw } from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
@@ -46,7 +46,7 @@ import {
     ErrorStateComponent,
     StatusBadgeComponent,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
     CopyButtonComponent,
   ],
   templateUrl: './platform-app-signing-keys.component.html',

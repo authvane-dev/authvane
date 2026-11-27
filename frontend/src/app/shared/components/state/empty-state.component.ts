@@ -1,16 +1,16 @@
 import { Component, input } from '@angular/core';
-import { Inbox, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon, LucideInbox as Inbox } from '@lucide/angular';
 
 @Component({
   selector: 'app-empty-state',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="flex flex-col items-center gap-3 px-4 py-10 text-center">
       <span
         class="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"
       >
-        <lucide-icon [img]="icons.Inbox" [size]="20" aria-hidden="true" />
+        <svg [lucideIcon]="icons.Inbox" [size]="20" aria-hidden="true"></svg>
       </span>
       <div class="grid gap-1">
         <p class="text-sm font-semibold text-foreground">{{ message() }}</p>

@@ -1,6 +1,11 @@
 import { Component, OnInit, inject, input, signal, computed } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { LucideAngularModule, UserPlus, Send, X } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucideSend as Send,
+  LucideUserPlus as UserPlus,
+  LucideX as X,
+} from '@lucide/angular';
 import { TenantUserService, TenantRoleService } from '../../../../services/tenant';
 import { RoleResponse, UserDetailResponse, UserListItem } from '../../../../core/api/model/models';
 import { TenantInviteUserDialogComponent } from '../tenant-invite-user-dialog/tenant-invite-user-dialog.component';
@@ -43,7 +48,7 @@ import {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    LucideAngularModule,
+    LucideDynamicIcon,
     TenantInviteUserDialogComponent,
     ConfirmDialogComponent,
     DialogComponent,

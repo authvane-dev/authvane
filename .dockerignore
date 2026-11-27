@@ -1,0 +1,26 @@
+# Version control and editor state
+.git
+.idea
+.vscode
+**/.DS_Store
+
+# Dependencies are installed inside the image
+**/node_modules
+
+# Build outputs
+**/dist
+**/target
+**/.angular
+**/build
+**/.docusaurus
+
+# Test reports
+e2e/test-results
+e2e/playwright-report
+e2e/blob-report
+
+# Environment files with real values
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example

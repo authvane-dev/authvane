@@ -1,6 +1,11 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideAngularModule, Pencil, Plus, Trash2 } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideTrash as Trash,
+} from '@lucide/angular';
 import { PlatformRoleTemplateService } from '../../../../../services/platform';
 import { PermissionResponse, RoleTemplateResponse } from '../../../../../core/api/model/models';
 import { PermissionPickerComponent } from '../../../../../shared/components/permission-picker/permission-picker.component';
@@ -58,7 +63,7 @@ import { SectionHeaderComponent } from '../../../../../shared/layout';
     ErrorStateComponent,
     RowActionsComponent,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-role-templates.component.html',
 })
@@ -165,7 +170,7 @@ export class PlatformRoleTemplatesComponent {
       {
         id: 'delete',
         label: 'Delete',
-        icon: Trash2,
+        icon: Trash,
         danger: true,
         separatorBefore: true,
       },

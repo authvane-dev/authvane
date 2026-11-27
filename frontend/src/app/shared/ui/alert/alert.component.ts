@@ -1,5 +1,11 @@
 import { Component, computed, input } from '@angular/core';
-import { CircleCheck, CircleX, Info, LucideAngularModule, TriangleAlert } from 'lucide-angular';
+import {
+  LucideCircleCheck as CircleCheck,
+  LucideCircleX as CircleX,
+  LucideDynamicIcon,
+  LucideInfo as Info,
+  LucideTriangleExclamationPoint as TriangleExclamationPoint,
+} from '@lucide/angular';
 
 export type AlertTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -13,18 +19,18 @@ const TONE_CLASSES: Record<AlertTone, { box: string; icon: string }> = {
 @Component({
   selector: 'app-alert',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <div
       [attr.role]="tone() === 'error' ? 'alert' : 'status'"
       [class]="'flex gap-3 rounded-lg border p-4 text-sm ' + toneClasses().box"
     >
-      <lucide-icon
-        [img]="icon()"
+      <svg
+        [lucideIcon]="icon()"
         [size]="16"
         [class]="'mt-0.5 shrink-0 ' + toneClasses().icon"
         aria-hidden="true"
-      />
+      ></svg>
       <div class="grid min-w-0 flex-1 gap-1">
         <p class="font-semibold text-foreground">{{ title() }}</p>
         <div class="text-foreground"><ng-content></ng-content></div>
@@ -44,7 +50,7 @@ export class AlertComponent {
       case 'success':
         return CircleCheck;
       case 'warning':
-        return TriangleAlert;
+        return TriangleExclamationPoint;
       case 'error':
         return CircleX;
       default:

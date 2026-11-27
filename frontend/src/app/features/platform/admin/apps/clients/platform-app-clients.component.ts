@@ -1,5 +1,13 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { LucideAngularModule, Lock, Pencil, Plus, Power, RotateCw, Trash2 } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucideLock as Lock,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucidePower as Power,
+  LucideRotateCw as RotateCw,
+  LucideTrash as Trash,
+} from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import {
@@ -54,7 +62,7 @@ import { ClientSecretDialogComponent } from './client-secret-dialog.component';
     CopyButtonComponent,
     RowActionsComponent,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-app-clients.component.html',
 })
@@ -152,7 +160,7 @@ export class PlatformAppClientsComponent {
     actions.push({
       id: 'delete',
       label: 'Delete',
-      icon: Trash2,
+      icon: Trash,
       danger: true,
       separatorBefore: true,
     });

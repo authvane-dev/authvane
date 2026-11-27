@@ -19,10 +19,10 @@
     "@angular/forms": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
+    "@lucide/angular": "^1.82.0",
     "@spartan-ng/brain": "^1.9.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-angular": "^1.0.0",
     "rxjs": "~7.8.0",
     "tailwind-merge": "^3.7.0",
     "tslib": "^2.3.0"
@@ -39,8 +39,5 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
     "vitest": "^4.0.8"
-  },
-  "optionalDependencies": {
-    "@oxc-parser/binding-darwin-arm64": "^0.160.0"
   }
 }

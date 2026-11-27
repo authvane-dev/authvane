@@ -1,6 +1,6 @@
 import { Component, Input, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CircleX, LucideAngularModule } from 'lucide-angular';
+import { LucideCircleX as CircleX, LucideDynamicIcon } from '@lucide/angular';
 import { cn } from '../core/utils';
 
 @Component({
@@ -26,13 +26,9 @@ export class FormFieldComponent {
 @Component({
   selector: 'app-form-error, [appFormError], [hlmFormError]',
   standalone: true,
-  imports: [LucideAngularModule],
-  template: `<lucide-icon
-      [img]="icons.CircleX"
-      [size]="14"
-      class="mt-0.5"
-      aria-hidden="true"
-    /><span><ng-content></ng-content></span>`,
+  imports: [LucideDynamicIcon],
+  template: `<svg [lucideIcon]="icons.CircleX" [size]="14" class="mt-0.5" aria-hidden="true"></svg
+    ><span><ng-content></ng-content></span>`,
   host: {
     '[class]': 'classes()',
   },

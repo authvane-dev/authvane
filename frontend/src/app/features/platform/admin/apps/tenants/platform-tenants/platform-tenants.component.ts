@@ -1,7 +1,13 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, Plus, Power, Search, Settings } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucidePlus as Plus,
+  LucidePower as Power,
+  LucideSearch as Search,
+  LucideSettings as Settings,
+} from '@lucide/angular';
 import { PlatformTenantService } from '../../../../../../services/platform';
 import {
   PagedResponseTenantSummaryResponse,
@@ -62,7 +68,7 @@ import {
     RowActionsComponent,
     CheckboxDirective,
     SectionHeaderComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-tenants.component.html',
 })

@@ -2,7 +2,12 @@ import { Component, OnInit, inject, signal, computed, effect } from '@angular/co
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { LayoutGrid, Users, ShieldCheck, Settings } from 'lucide-angular';
+import {
+  LucideLayoutGrid as LayoutGrid,
+  LucideSettings as Settings,
+  LucideShieldCheck as ShieldCheck,
+  LucideUsers as Users,
+} from '@lucide/angular';
 import { TenantSettingsService, TenantAuthService } from '../../../services/tenant';
 import { MeResponse } from '../../../core/api/model/models';
 import { BreadcrumbService } from '../../../shared/layout/breadcrumb.service';

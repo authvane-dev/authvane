@@ -11,7 +11,10 @@
       (click)="loadEvents()"
       [disabled]="loading()"
     >
-      <lucide-icon [img]="RefreshCw" class="mr-2 h-4 w-4" [class.animate-spin]="loading()" />
+      <svg
+        [lucideIcon]="RefreshCw"
+        [class]="loading() ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'"
+      ></svg>
       Refresh
     </button>
   </app-section-header>
@@ -111,7 +114,7 @@
           activeFilters().length > 0 ? 'Filters, ' + activeFilters().length + ' applied' : 'Filters'
         "
       >
-        <lucide-icon [img]="SlidersHorizontal" class="mr-2 h-4 w-4" />
+        <svg [lucideIcon]="SlidersHorizontal" class="mr-2 h-4 w-4"></svg>
         Filters
         @if (activeFilters().length > 0) {
           <span hlmBadge variant="secondary" class="ml-1.5">{{ activeFilters().length }}</span>
@@ -203,11 +206,11 @@
                     (click)="toggleExpand(item.id!); $event.stopPropagation()"
                   >
                     <span>{{ isExpanded(item.id!) ? 'Hide details' : 'Details' }}</span>
-                    <lucide-icon
-                      [img]="ChevronDown"
+                    <svg
+                      [lucideIcon]="ChevronDown"
                       class="ml-1 h-3.5 w-3.5 transition-transform duration-200"
                       [class.rotate-180]="isExpanded(item.id!)"
-                    />
+                    ></svg>
                   </button>
                 </td>
               </tr>
@@ -301,11 +304,11 @@
               (click)="toggleExpand(item.id!)"
             >
               <span>{{ isExpanded(item.id!) ? 'Hide details' : 'Details' }}</span>
-              <lucide-icon
-                [img]="ChevronDown"
+              <svg
+                [lucideIcon]="ChevronDown"
                 class="h-3.5 w-3.5 transition-transform duration-200"
                 [class.rotate-180]="isExpanded(item.id!)"
-              />
+              ></svg>
             </button>
           </div>
 

@@ -30,7 +30,7 @@
         aria-label="Open navigation"
         (click)="drawerOpen.set(true)"
       >
-        <lucide-icon [img]="icons.Menu" [size]="18" aria-hidden="true" />
+        <svg [lucideIcon]="icons.Menu" [size]="18" aria-hidden="true"></svg>
       </button>
       <app-logo class="md:hidden" />
 
@@ -44,7 +44,7 @@
           [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
           (click)="toggleCollapsed()"
         >
-          <lucide-icon [img]="icons.PanelLeft" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="icons.PanelLeft" [size]="16" aria-hidden="true"></svg>
         </button>
       }
 
@@ -68,12 +68,12 @@
                 </span>
               }
               @if (!last) {
-                <lucide-icon
-                  [img]="icons.ChevronRight"
+                <svg
+                  [lucideIcon]="icons.ChevronRight"
                   [size]="14"
                   class="text-muted-foreground"
                   aria-hidden="true"
-                />
+                ></svg>
               }
             </li>
           }
@@ -117,7 +117,7 @@
           aria-label="Close navigation"
           (click)="drawerOpen.set(false)"
         >
-          <lucide-icon [img]="icons.X" [size]="18" aria-hidden="true" />
+          <svg [lucideIcon]="icons.X" [size]="18" aria-hidden="true"></svg>
         </button>
       </div>
       <ng-container
@@ -162,7 +162,7 @@
         [appTooltip]="item.label"
         [appTooltipDisabled]="!rail"
       >
-        <lucide-icon [img]="item.icon" [size]="16" aria-hidden="true" />
+        <svg [lucideIcon]="item.icon" [size]="16" aria-hidden="true"></svg>
         @if (!rail) {
           <span class="truncate">{{ item.label }}</span>
         }
@@ -190,7 +190,7 @@
         class="w-full justify-start"
         (click)="onSignOut()"
       >
-        <lucide-icon [img]="icons.LogOut" [size]="16" aria-hidden="true" />
+        <svg [lucideIcon]="icons.LogOut" [size]="16" aria-hidden="true"></svg>
         Sign out
       </button>
     } @else {
@@ -213,12 +213,12 @@
               accountRole()
             }}</span>
           </span>
-          <lucide-icon
-            [img]="icons.ChevronsUpDown"
+          <svg
+            [lucideIcon]="icons.ChevronsUpDown"
             [size]="16"
             class="text-muted-foreground"
             aria-hidden="true"
-          />
+          ></svg>
         }
       </button>
     }
@@ -245,7 +245,7 @@
       class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus:bg-accent"
       (cdkMenuItemTriggered)="onSignOut()"
     >
-      <lucide-icon [img]="icons.LogOut" [size]="16" aria-hidden="true" />
+      <svg [lucideIcon]="icons.LogOut" [size]="16" aria-hidden="true"></svg>
       Sign out
     </button>
   </div>

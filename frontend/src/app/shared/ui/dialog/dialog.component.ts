@@ -10,7 +10,7 @@ import {
   input,
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
-import { LucideAngularModule, X } from 'lucide-angular';
+import { LucideDynamicIcon, LucideX as X } from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 import { cn } from '../core/utils';
 
@@ -28,7 +28,7 @@ const SIZE_CLASSES: Record<DialogSize, string> = {
 @Component({
   selector: 'app-dialog',
   standalone: true,
-  imports: [A11yModule, ButtonDirective, LucideAngularModule],
+  imports: [A11yModule, ButtonDirective, LucideDynamicIcon],
   templateUrl: './dialog.component.html',
   styleUrl: './dialog.component.css',
 })

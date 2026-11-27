@@ -11,7 +11,10 @@
         [disabled]="rotating() || loading()"
         (click)="confirmRotate()"
       >
-        <lucide-icon [img]="RotateCw" class="mr-2 h-4 w-4" [class.animate-spin]="rotating()" />
+        <svg
+          [lucideIcon]="RotateCw"
+          [class]="rotating() ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'"
+        ></svg>
         {{ rotating() ? 'Rotating…' : 'Rotate key' }}
       </button>
     }
@@ -94,7 +97,9 @@
             <div class="space-y-1 min-w-0 flex-1">
               <span class="text-xs text-muted-foreground">Key ID (kid)</span>
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-mono text-[13px] font-medium text-foreground truncate">{{ k.kid }}</span>
+                <span class="font-mono text-[13px] font-medium text-foreground truncate">{{
+                  k.kid
+                }}</span>
                 <app-copy-button [value]="k.kid || ''" label="Copy Key ID" />
               </div>
             </div>
@@ -108,7 +113,9 @@
             </div>
             <div>
               <span class="text-xs text-muted-foreground block">Activated</span>
-              <span class="text-foreground">{{ k.activatedAt ? (k.activatedAt | date: 'short') : '—' }}</span>
+              <span class="text-foreground">{{
+                k.activatedAt ? (k.activatedAt | date: 'short') : '—'
+              }}</span>
             </div>
             @if (k.retiredAt) {
               <div class="col-span-2">

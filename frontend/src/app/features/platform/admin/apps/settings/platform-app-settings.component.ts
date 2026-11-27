@@ -1,6 +1,6 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideAngularModule, Lock } from 'lucide-angular';
+import { LucideDynamicIcon, LucideLock as Lock } from '@lucide/angular';
 import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
@@ -59,7 +59,7 @@ function validHttpUrl(control: { value: string | null }) {
     CopyButtonComponent,
     DangerZoneComponent,
     DangerZoneItemComponent,
-    LucideAngularModule,
+    LucideDynamicIcon,
   ],
   templateUrl: './platform-app-settings.component.html',
 })

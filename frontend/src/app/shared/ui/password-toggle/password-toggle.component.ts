@@ -1,11 +1,11 @@
 import { Component, input, signal } from '@angular/core';
-import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon, LucideEye as Eye, LucideEyeOff as EyeOff } from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 
 @Component({
   selector: 'app-password-toggle',
   standalone: true,
-  imports: [ButtonDirective, LucideAngularModule],
+  imports: [ButtonDirective, LucideDynamicIcon],
   template: `
     <button
       hlmBtn
@@ -16,7 +16,7 @@ import { ButtonDirective } from '../button/button.directive';
       [attr.aria-pressed]="visible()"
       (click)="toggle()"
     >
-      <lucide-icon [img]="visible() ? icons.EyeOff : icons.Eye" [size]="16" aria-hidden="true" />
+      <svg [lucideIcon]="visible() ? icons.EyeOff : icons.Eye" [size]="16" aria-hidden="true"></svg>
     </button>
   `,
   host: { class: 'absolute right-1 top-1/2 -translate-y-1/2' },

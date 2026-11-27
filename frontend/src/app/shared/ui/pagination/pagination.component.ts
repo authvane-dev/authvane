@@ -1,10 +1,14 @@
 import { Component, computed, input, output } from '@angular/core';
-import { ChevronLeft, ChevronRight, LucideAngularModule } from 'lucide-angular';
+import {
+  LucideChevronLeft as ChevronLeft,
+  LucideChevronRight as ChevronRight,
+  LucideDynamicIcon,
+} from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 
 @Component({
   selector: 'app-pagination',
-  imports: [ButtonDirective, LucideAngularModule],
+  imports: [ButtonDirective, LucideDynamicIcon],
   template: `
     <div
       class="flex items-center justify-between gap-3 border-t px-4 py-3 text-[13px] text-muted-foreground"
@@ -21,7 +25,7 @@ import { ButtonDirective } from '../button/button.directive';
           (click)="pageChange.emit(page() - 1)"
           [disabled]="page() === 0"
         >
-          <lucide-icon [img]="icons.ChevronLeft" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="icons.ChevronLeft" [size]="16" aria-hidden="true"></svg>
           <span class="max-md:hidden">Previous</span>
         </button>
         <button
@@ -34,7 +38,7 @@ import { ButtonDirective } from '../button/button.directive';
           [disabled]="page() >= totalPages() - 1"
         >
           <span class="max-md:hidden">Next</span>
-          <lucide-icon [img]="icons.ChevronRight" [size]="16" aria-hidden="true" />
+          <svg [lucideIcon]="icons.ChevronRight" [size]="16" aria-hidden="true"></svg>
         </button>
       </div>
     </div>

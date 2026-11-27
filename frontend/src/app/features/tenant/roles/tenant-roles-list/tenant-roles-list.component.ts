@@ -1,5 +1,11 @@
 import { Component, OnInit, inject, input, signal, computed } from '@angular/core';
-import { LucideAngularModule, Plus, ShieldCheck, Pencil, Trash2 } from 'lucide-angular';
+import {
+  LucideDynamicIcon,
+  LucidePencil as Pencil,
+  LucidePlus as Plus,
+  LucideShieldCheck as ShieldCheck,
+  LucideTrash as Trash,
+} from '@lucide/angular';
 import { TenantRoleService } from '../../../../services/tenant';
 import { PermissionResponse, RoleResponse } from '../../../../core/api/model/models';
 import { TenantRoleDialogComponent } from '../tenant-role-dialog/tenant-role-dialog.component';
@@ -33,7 +39,7 @@ import { PageHeaderComponent, SectionHeaderComponent } from '../../../../shared/
   selector: 'app-tenant-roles-list',
   standalone: true,
   imports: [
-    LucideAngularModule,
+    LucideDynamicIcon,
     TenantRoleDialogComponent,
     PermissionPickerComponent,
     ConfirmDialogComponent,
@@ -63,7 +69,7 @@ export class TenantRolesListComponent implements OnInit {
   protected readonly Plus = Plus;
   protected readonly ShieldCheck = ShieldCheck;
   protected readonly Pencil = Pencil;
-  protected readonly Trash2 = Trash2;
+  protected readonly Trash = Trash;
 
   readonly appId = input<string | undefined>(undefined);
   readonly tenantId = input<string | undefined>(undefined);
@@ -113,7 +119,7 @@ export class TenantRolesListComponent implements OnInit {
       actions.push({
         id: 'delete',
         label: 'Delete',
-        icon: this.Trash2,
+        icon: this.Trash,
         danger: true,
         separatorBefore: true,
       });

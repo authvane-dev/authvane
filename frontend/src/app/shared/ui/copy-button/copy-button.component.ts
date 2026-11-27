@@ -1,13 +1,13 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { Check, Copy, LucideAngularModule } from 'lucide-angular';
+import { LucideCheck as Check, LucideCopy as Copy, LucideDynamicIcon } from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 import { ToastService } from '../toast/toast.service';
 
 @Component({
   selector: 'app-copy-button',
   standalone: true,
-  imports: [ButtonDirective, LucideAngularModule],
+  imports: [ButtonDirective, LucideDynamicIcon],
   template: `
     <button
       hlmBtn
@@ -17,7 +17,7 @@ import { ToastService } from '../toast/toast.service';
       [attr.aria-label]="label()"
       (click)="copy()"
     >
-      <lucide-icon [img]="copied() ? icons.Check : icons.Copy" [size]="16" aria-hidden="true" />
+      <svg [lucideIcon]="copied() ? icons.Check : icons.Copy" [size]="16" aria-hidden="true"></svg>
     </button>
   `,
 })
