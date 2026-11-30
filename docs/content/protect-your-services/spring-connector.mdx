@@ -4,6 +4,9 @@ description: Integration guide for authvane-connector-spring-boot-starter in Spr
 sidebar_position: 2
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 The `authvane-connector-spring-boot-starter` library integrates Spring Boot 4.1+ resource services with Authvane, automating token validation, role-permission resolution, and startup catalog synchronization.
 
 :::note Spring MVC Only
@@ -12,22 +15,39 @@ The connector supports standard Spring MVC (Servlet) web stacks. Reactive Spring
 
 ## Installation
 
-Install the connector from the repository into your local Maven cache:
+The connector is published on Maven Central. Add the starter dependency to your project:
+
+<Tabs>
+<TabItem value="maven" label="Maven" default>
+
+```xml
+<dependency>
+    <groupId>io.github.gunerkaanalkim.authvane</groupId>
+    <artifactId>authvane-connector-spring-boot-starter</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+</TabItem>
+<TabItem value="gradle" label="Gradle">
+
+```kotlin
+implementation("io.github.gunerkaanalkim.authvane:authvane-connector-spring-boot-starter:0.1.0")
+```
+
+</TabItem>
+</Tabs>
+
+### Building from source
+
+To try unreleased changes, build and install the connector to your local Maven repository (`~/.m2`):
 
 ```bash
 cd connector
 ./mvnw install
 ```
 
-Add the starter dependency to your application's `pom.xml`:
-
-```xml
-<dependency>
-    <groupId>com.authvane.spring.connector</groupId>
-    <artifactId>authvane-connector-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-</dependency>
-```
+When building from source, depend on the repository's current snapshot version (e.g. `0.1.0-SNAPSHOT`).
 
 ## Configuration
 

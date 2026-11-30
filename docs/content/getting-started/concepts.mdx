@@ -12,13 +12,13 @@ Authvane organizes resources into a strict hierarchy: **Platform → App → Ten
 
 ```mermaid
 graph TD
-    Platform["Platform Realm"]
+    Platform["Platform"]
     App1["App: acme"]
     App2["App: payments"]
-    
+
     Tenant1["Tenant: northwind"]
     Tenant2["Tenant: contoso"]
-    
+
     Users1["Users & Roles"]
     Users2["Users & Roles"]
 
@@ -30,7 +30,7 @@ graph TD
     Tenant2 --> Users2
 ```
 
-- **Platform Realm:** The top-level administrative boundary where App Managers operate. It isolates platform governance from application-level business domains.
+- **Platform:** The top-level administrative boundary where App Managers operate. It isolates platform governance from application-level business domains.
 - **App:** A logical application boundary representing an entire product or service ecosystem. Each App maintains dedicated asymmetric signing keys, an independent client registry, an application-wide permission catalog, and reusable role templates.
 - **Tenant:** An isolated customer space or organization within an App. Tenants encapsulate user directories, assigned roles, and runtime permissions without leaking state to neighboring tenants.
 - **User & Role:** End users belonging directly to a Tenant. Roles assign collections of permissions to users within the context of that specific tenant.
@@ -39,7 +39,7 @@ graph TD
 
 Authvane defines three distinct human actors:
 
-1. **App Manager:** Operates at the platform realm level and does not belong to any tenant. An App Manager can manage multiple Apps. Every App has exactly one Primary Owner, and ownership can be transferred to another App Manager.
+1. **App Manager:** Operates at the platform level and does not belong to any tenant. An App Manager can manage multiple Apps. Every App has exactly one Primary Owner, and ownership can be transferred to another App Manager.
 2. **Tenant Manager:** A user residing inside a Tenant who holds the built-in `TENANT_MANAGER` role. Only an App Manager can assign or revoke this role.
 3. **End User:** A standard user interacting with the client application within a specific Tenant. End Users and Tenant Managers exist in the same user directory; the only distinction is their assigned role.
 
@@ -67,7 +67,7 @@ Authvane enforces role-based access control (RBAC) backed by a centralized permi
 Authvane uses stateless cryptographic tokens for authentication and session management. Detailed claim structures, signing headers, and expiration lifespans are documented in the [Tokens reference](../reference/tokens.mdx):
 
 - **Access token:** Short-lived JWT signed by the App's active asymmetric key pair using RS256. The issuer claim (`iss`) follows the format `{baseUrl}/{appSlug}` (for example, `https://auth.example.com/acme`). The default token lifetime is 10 minutes.
-- **App Manager tokens:** Administrative tokens issued to App Managers are signed with the platform realm's key pair, with the audience set to `authvane-console` and issuer set to `{baseUrl}/platform`.
+- **App Manager tokens:** Administrative tokens issued to App Managers are signed with the platform's key pair, with the audience set to `authvane-console` and issuer set to `{baseUrl}/platform`.
 - **Refresh tokens:** Represent persistent sessions and are rotated on every use. Presenting a refresh token returns a new access token and a replacement refresh token, with reuse detection revoking compromised session chains immediately. The default refresh token lifetime is 14 days, with an absolute session maximum of 90 days.
 
 ## Isolation guarantees

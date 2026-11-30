@@ -5,5 +5,5 @@ export const environment = {
   sampleServiceBaseUrl: 'http://localhost:8081',
   appSlug: 'app-1',
   tenantSlug: 'tenant-1',
-  clientId: 'cl_tgoqglt9mu49xo9mjv8y',
+  clientId: 'cl_utnlvg5g0rgzxusej4qa',
 };
