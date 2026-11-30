@@ -24,16 +24,16 @@ Example JWKS response:
 
 ```json
 {
-  "keys": [
-    {
-      "kty": "RSA",
-      "use": "sig",
-      "alg": "RS256",
-      "kid": "key-2026-11-a",
-      "n": "u1W...sample...N0w",
-      "e": "AQAB"
-    }
-  ]
+    "keys": [
+        {
+            "kty": "RSA",
+            "use": "sig",
+            "alg": "RS256",
+            "kid": "key-2026-11-a",
+            "n": "u1W...sample...N0w",
+            "e": "AQAB"
+        }
+    ]
 }
 ```
 
@@ -53,7 +53,7 @@ When processing incoming requests carrying an `Authorization: Bearer <access-tok
 
 ## Reject platform tokens
 
-App Managers authenticate against the platform realm. Platform access tokens carry `iss: https://auth.example.com/platform` and `aud: authvane-console`, signed by a separate platform key. Resource services must strictly match their own App issuer and reject platform tokens.
+App Managers authenticate against the platform. Platform access tokens carry `iss: https://auth.example.com/platform` and `aud: authvane-console`, signed by a separate platform key. Resource services must strictly match their own App issuer and reject platform tokens.
 
 ## Key rotation
 
@@ -66,27 +66,29 @@ Services should cache JWKS keys with a reasonable time-to-live (e.g., 24 hours),
 ### TypeScript / Node.js (`jose`)
 
 ```typescript
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const APP_SLUG = 'acme';
+const APP_SLUG = "acme";
 const ISSUER = `https://auth.example.com/${APP_SLUG}`;
-const JWKS_URI = new URL(`https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`);
+const JWKS_URI = new URL(
+    `https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`,
+);
 
 const JWKS = createRemoteJWKSet(JWKS_URI);
 
 export async function verifyAccessToken(token: string) {
-  const { payload } = await jwtVerify(token, JWKS, {
-    issuer: ISSUER,
-    algorithms: ['RS256'],
-    clockTolerance: '60s',
-    typ: 'at+jwt',
-  });
+    const { payload } = await jwtVerify(token, JWKS, {
+        issuer: ISSUER,
+        algorithms: ["RS256"],
+        clockTolerance: "60s",
+        typ: "at+jwt",
+    });
 
-  const tenantId = payload['tenant_id'] as string;
-  const userId = payload.sub as string;
-  const roleIds = payload['role_ids'] as string[];
+    const tenantId = payload["tenant_id"] as string;
+    const userId = payload.sub as string;
+    const roleIds = payload["role_ids"] as string[];
 
-  return { userId, tenantId, roleIds };
+    return { userId, tenantId, roleIds };
 }
 ```
 

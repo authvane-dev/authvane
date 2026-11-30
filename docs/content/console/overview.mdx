@@ -25,8 +25,8 @@ flowchart TD
         TenantAPI["Tenant Management API<br/><code>/api/v1/:appSlug/tenant/**</code>"]
     end
 
-    PlatformUI -->|Bearer App Manager JWT| PlatformAPI
-    TenantUI -->|Bearer User JWT (TENANT_MANAGER)| TenantAPI
+    PlatformUI -->|"Bearer App Manager JWT"| PlatformAPI
+    TenantUI -->|"Bearer User JWT (TENANT_MANAGER)"| TenantAPI
 ```
 
 ## Roles in the console
