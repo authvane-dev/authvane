@@ -63,6 +63,26 @@
         </div>
       }
 
+      <div hlmFormField>
+        <label hlmLabel for="allowed-redirect-uris">Allowed redirect URIs</label>
+        <textarea
+          hlmInput
+          id="allowed-redirect-uris"
+          formControlName="allowedRedirectUris"
+          rows="3"
+          placeholder="https://app.example.com/auth/callback&#10;http://localhost:4201/auth/callback"
+          class="h-auto min-h-20 py-2 w-full font-mono text-[13px]"
+        ></textarea>
+        @if (fieldErrors()['allowedRedirectUris']) {
+          <p hlmFormError>
+            {{ fieldErrors()['allowedRedirectUris'] }}
+          </p>
+        }
+        <p hlmFormHint>
+          One URI per line, for example https://app.example.com/auth/callback. Must match exactly during federated sign-in and logout.
+        </p>
+      </div>
+
       @if (mode() === 'create' && form.get('clientType')?.value === 'CONFIDENTIAL') {
         <app-alert tone="info" title="Confidential clients get a secret">
           It's shown once after you register the client. Store it somewhere safe.

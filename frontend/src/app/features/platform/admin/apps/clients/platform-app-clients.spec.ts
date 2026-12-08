@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PlatformAppClientsComponent } from './platform-app-clients.component';
@@ -128,12 +129,47 @@ describe('PlatformAppClientsComponent', () => {
       name: 'Updated Name',
       clientType: 'CONFIDENTIAL',
       allowedOrigins: [],
+      allowedRedirectUris: ['https://app.example.com/cb'],
     });
 
     expect(mockAppService.updateClient).toHaveBeenCalledWith('app-1', 'c2', {
       name: 'Updated Name',
       allowedOrigins: [],
+      allowedRedirectUris: ['https://app.example.com/cb'],
     });
+  });
+
+  it('displays backend validation error on allowedRedirectUris field when submit fails', () => {
+    mockAppService.createClient.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              code: 'validation_failed',
+              errors: {
+                'allowedRedirectUris[0]': 'Invalid redirect URI. Must be HTTPS.',
+              },
+            },
+          }),
+      ),
+    );
+
+    component.openCreateDialog();
+    component.onFormSubmit({
+      name: 'Bad Client',
+      clientType: 'PUBLIC',
+      allowedOrigins: ['https://app.example.com'],
+      allowedRedirectUris: ['http://example.com/cb'],
+    });
+    fixture.detectChanges();
+
+    expect(component.formFieldErrors()['allowedRedirectUris']).toBe(
+      'Invalid redirect URI. Must be HTTPS.',
+    );
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Invalid redirect URI. Must be HTTPS.',
+    );
   });
 
   it('renders app-error-state on list error and retries listClients on "Try again" click', () => {

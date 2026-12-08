@@ -38,11 +38,13 @@ export class ClientFormDialogComponent {
   readonly client = input<ClientResponse | null>(null);
   readonly busy = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
+  readonly fieldErrors = input<Record<string, string>>({});
 
   readonly submitted = output<{
     name: string;
     clientType: 'CONFIDENTIAL' | 'PUBLIC';
     allowedOrigins: string[];
+    allowedRedirectUris: string[];
   }>();
 
   private fb = new FormBuilder();
@@ -53,6 +55,7 @@ export class ClientFormDialogComponent {
     name: ['', [Validators.required, Validators.maxLength(150)]],
     clientType: ['CONFIDENTIAL' as 'CONFIDENTIAL' | 'PUBLIC', [Validators.required]],
     allowedOrigins: [''],
+    allowedRedirectUris: [''],
   });
 
   constructor() {
@@ -68,6 +71,7 @@ export class ClientFormDialogComponent {
             name: c.name || '',
             clientType: (c.clientType as 'CONFIDENTIAL' | 'PUBLIC') || 'CONFIDENTIAL',
             allowedOrigins: (c.allowedOrigins || []).join('\n'),
+            allowedRedirectUris: (c.allowedRedirectUris || []).join('\n'),
           });
           this.form.get('clientType')?.disable();
         } else if (m === 'create') {
@@ -76,6 +80,7 @@ export class ClientFormDialogComponent {
             name: '',
             clientType: 'CONFIDENTIAL',
             allowedOrigins: '',
+            allowedRedirectUris: '',
           });
         }
       }
@@ -104,11 +109,17 @@ export class ClientFormDialogComponent {
       origins = rawLines;
     }
 
+    const redirectUris = (val.allowedRedirectUris || '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => !!l);
+
     this.originError = null;
     this.submitted.emit({
       name: val.name!,
       clientType: val.clientType as 'CONFIDENTIAL' | 'PUBLIC',
       allowedOrigins: origins,
+      allowedRedirectUris: redirectUris,
     });
   }
 }

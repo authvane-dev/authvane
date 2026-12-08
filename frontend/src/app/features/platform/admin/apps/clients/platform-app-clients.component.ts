@@ -32,7 +32,7 @@ import {
   EmptyStateComponent,
   ErrorStateComponent,
 } from '../../../../../shared/components/state';
-import { problemMessage } from '../../../../../core/errors/problem-message';
+import { problemFieldErrors, problemMessage } from '../../../../../core/errors/problem-message';
 import { isHandledGlobally } from '../../../../../core/interceptors/error.interceptor';
 import { ClientResponse } from '../../../../../core/api/model/models';
 import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -88,6 +88,7 @@ export class PlatformAppClientsComponent {
   selectedClient = signal<ClientResponse | null>(null);
   formBusy = signal<boolean>(false);
   formError = signal<string | null>(null);
+  formFieldErrors = signal<Record<string, string>>({});
 
   secretDialogOpen = signal<boolean>(false);
   secretClientName = signal<string>('');
@@ -189,6 +190,7 @@ export class PlatformAppClientsComponent {
     this.formMode.set('create');
     this.selectedClient.set(null);
     this.formError.set(null);
+    this.formFieldErrors.set({});
     this.formOpen.set(true);
   }
 
@@ -196,6 +198,7 @@ export class PlatformAppClientsComponent {
     this.formMode.set('edit');
     this.selectedClient.set(client);
     this.formError.set(null);
+    this.formFieldErrors.set({});
     this.formOpen.set(true);
   }
 
@@ -203,12 +206,14 @@ export class PlatformAppClientsComponent {
     name: string;
     clientType: 'CONFIDENTIAL' | 'PUBLIC';
     allowedOrigins: string[];
+    allowedRedirectUris: string[];
   }): void {
     const appId = this.store.app()?.id;
     if (!appId) return;
 
     this.formBusy.set(true);
     this.formError.set(null);
+    this.formFieldErrors.set({});
 
     if (this.formMode() === 'create') {
       this.appService
@@ -216,6 +221,7 @@ export class PlatformAppClientsComponent {
           name: payload.name,
           clientType: payload.clientType as any,
           allowedOrigins: payload.clientType === 'PUBLIC' ? payload.allowedOrigins : [],
+          allowedRedirectUris: payload.allowedRedirectUris,
         })
         .subscribe({
           next: (res) => {
@@ -233,6 +239,7 @@ export class PlatformAppClientsComponent {
           error: (err) => {
             this.formBusy.set(false);
             this.formError.set(problemMessage(err));
+            this.formFieldErrors.set(this.normalizeFieldErrors(problemFieldErrors(err)));
           },
         });
     } else {
@@ -242,6 +249,7 @@ export class PlatformAppClientsComponent {
         .updateClient(appId, client.id, {
           name: payload.name,
           allowedOrigins: client.clientType === 'PUBLIC' ? payload.allowedOrigins : [],
+          allowedRedirectUris: payload.allowedRedirectUris,
         })
         .subscribe({
           next: () => {
@@ -253,9 +261,20 @@ export class PlatformAppClientsComponent {
           error: (err) => {
             this.formBusy.set(false);
             this.formError.set(problemMessage(err));
+            this.formFieldErrors.set(this.normalizeFieldErrors(problemFieldErrors(err)));
           },
         });
     }
+  }
+
+  private normalizeFieldErrors(raw: Record<string, string>): Record<string, string> {
+    const normalized: Record<string, string> = { ...raw };
+    for (const [key, value] of Object.entries(raw)) {
+      if (key.startsWith('allowedRedirectUris') && !normalized['allowedRedirectUris']) {
+        normalized['allowedRedirectUris'] = value;
+      }
+    }
+    return normalized;
   }
 
   confirmRotateSecret(client: ClientResponse): void {

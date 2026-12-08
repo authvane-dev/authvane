@@ -95,14 +95,30 @@
 
     <div hlmFormField>
       <label hlmLabel for="idp-issuer">Issuer URL</label>
-      <input
-        hlmInput
-        id="idp-issuer"
-        type="url"
-        formControlName="issuer"
-        placeholder="https://accounts.google.com"
-        class="w-full font-mono text-[13px]"
-      />
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <input
+          hlmInput
+          id="idp-issuer"
+          type="url"
+          formControlName="issuer"
+          placeholder="https://accounts.google.com"
+          class="w-full font-mono text-[13px]"
+        />
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          size="sm"
+          class="shrink-0"
+          [disabled]="discoveryBusy() || !form.get('issuer')?.value"
+          (click)="loadFromDiscovery()"
+        >
+          {{ discoveryBusy() ? 'Loading…' : 'Load from discovery' }}
+        </button>
+      </div>
+      @if (discoveryError()) {
+        <app-alert tone="error" title="Could not load discovery document">{{ discoveryError() }}</app-alert>
+      }
     </div>
 
     <div hlmFormField>

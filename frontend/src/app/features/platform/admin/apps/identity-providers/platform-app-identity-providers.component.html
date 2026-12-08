@@ -122,6 +122,7 @@
     (openChange)="formOpen.set($event)"
     [mode]="formMode()"
     [provider]="selectedProvider()"
+    [appId]="store.app()?.id || ''"
     [appSlug]="store.app()?.slug || ''"
     [busy]="formBusy()"
     [errorMessage]="formError()"

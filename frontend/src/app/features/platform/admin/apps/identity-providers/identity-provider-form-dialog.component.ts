@@ -1,7 +1,9 @@
-import { Component, computed, effect, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { startWith } from 'rxjs';
+import { PlatformAppService } from '../../../../../services/platform';
+import { problemMessage } from '../../../../../core/errors/problem-message';
 import {
   AlertComponent,
   BadgeDirective,
@@ -49,9 +51,12 @@ const GOOGLE_ISSUER = 'https://accounts.google.com';
   templateUrl: './identity-provider-form-dialog.component.html',
 })
 export class IdentityProviderFormDialogComponent {
+  private readonly appService = inject(PlatformAppService);
+
   readonly open = model<boolean>(false);
   readonly mode = input<'create' | 'edit'>('create');
   readonly provider = input<IdentityProviderResponse | null>(null);
+  readonly appId = input<string>('');
   readonly appSlug = input<string>('');
   readonly busy = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
@@ -62,6 +67,8 @@ export class IdentityProviderFormDialogComponent {
 
   readonly replacingSecret = signal<boolean>(false);
   readonly enabledControl = signal<boolean>(true);
+  readonly discoveryBusy = signal<boolean>(false);
+  readonly discoveryError = signal<string | null>(null);
 
   readonly form = this.fb.group({
     providerType: [
@@ -107,6 +114,7 @@ export class IdentityProviderFormDialogComponent {
       if (!isOpen) return;
 
       this.replacingSecret.set(false);
+      this.discoveryError.set(null);
       if (m === 'edit' && p) {
         this.form.get('alias')?.disable();
         this.form.get('providerType')?.disable();
@@ -180,6 +188,33 @@ export class IdentityProviderFormDialogComponent {
   cancelReplaceSecret(): void {
     this.replacingSecret.set(false);
     this.form.patchValue({ clientSecret: '' });
+  }
+
+  loadFromDiscovery(): void {
+    const appId = this.appId();
+    const issuer = (this.form.get('issuer')?.value || '').trim();
+    if (!appId || !issuer) return;
+
+    this.discoveryBusy.set(true);
+    this.discoveryError.set(null);
+    this.appService.discoverIdentityProvider(appId, { issuer }).subscribe({
+      next: (res) => {
+        this.discoveryBusy.set(false);
+        this.form.patchValue({
+          issuer: res.issuer || issuer,
+          authorizationEndpoint: res.authorizationEndpoint || '',
+          tokenEndpoint: res.tokenEndpoint || '',
+          jwksUri: res.jwksUri || '',
+          endSessionEndpoint: res.endSessionEndpoint || '',
+        });
+      },
+      error: (err) => {
+        this.discoveryBusy.set(false);
+        const detail =
+          err?.error && typeof err.error.detail === 'string' ? err.error.detail : null;
+        this.discoveryError.set(detail || problemMessage(err, 'Could not load the discovery document.'));
+      },
+    });
   }
 
   onSubmit(): void {

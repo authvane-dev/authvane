@@ -1,6 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { IdentityProviderFormDialogComponent } from './identity-provider-form-dialog.component';
+import { PlatformAppService } from '../../../../../services/platform';
 import {
   IdentityProviderResponse,
   IdentityProviderResponseProviderTypeEnum,
@@ -9,6 +12,7 @@ import {
 describe('IdentityProviderFormDialogComponent', () => {
   let component: IdentityProviderFormDialogComponent;
   let fixture: ComponentFixture<IdentityProviderFormDialogComponent>;
+  let mockAppService: { discoverIdentityProvider: ReturnType<typeof vi.fn> };
 
   const existingProvider: IdentityProviderResponse = {
     id: 'idp-1',
@@ -31,12 +35,18 @@ describe('IdentityProviderFormDialogComponent', () => {
   };
 
   beforeEach(async () => {
+    mockAppService = {
+      discoverIdentityProvider: vi.fn(),
+    };
+
     await TestBed.configureTestingModule({
       imports: [IdentityProviderFormDialogComponent],
+      providers: [{ provide: PlatformAppService, useValue: mockAppService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(IdentityProviderFormDialogComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('appId', 'app-1');
     fixture.componentRef.setInput('appSlug', 'my-app');
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -101,5 +111,60 @@ describe('IdentityProviderFormDialogComponent', () => {
 
     const payload = emitSpy.mock.calls[0][0];
     expect(payload.request.clientSecret).toBe('new-secret-value');
+  });
+
+  it('fills endpoints from Load from discovery and keeps them editable', () => {
+    mockAppService.discoverIdentityProvider.mockReturnValue(
+      of({
+        issuer: 'https://accounts.google.com',
+        authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+        tokenEndpoint: 'https://oauth2.googleapis.com/token',
+        jwksUri: 'https://www.googleapis.com/oauth2/v3/certs',
+        endSessionEndpoint: 'https://accounts.google.com/logout',
+      }),
+    );
+
+    component.form.patchValue({ issuer: 'https://accounts.google.com' });
+    component.loadFromDiscovery();
+    fixture.detectChanges();
+
+    expect(mockAppService.discoverIdentityProvider).toHaveBeenCalledWith('app-1', {
+      issuer: 'https://accounts.google.com',
+    });
+    expect(component.form.get('authorizationEndpoint')?.value).toBe(
+      'https://accounts.google.com/o/oauth2/v2/auth',
+    );
+    expect(component.form.get('tokenEndpoint')?.value).toBe('https://oauth2.googleapis.com/token');
+    expect(component.form.get('jwksUri')?.value).toBe(
+      'https://www.googleapis.com/oauth2/v3/certs',
+    );
+    expect(component.form.get('endSessionEndpoint')?.value).toBe(
+      'https://accounts.google.com/logout',
+    );
+    expect(component.form.get('authorizationEndpoint')?.enabled).toBe(true);
+  });
+
+  it('shows backend error message when discovery fails', () => {
+    mockAppService.discoverIdentityProvider.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              code: 'validation_failed',
+              detail: 'Could not load the discovery document',
+            },
+          }),
+      ),
+    );
+
+    component.form.patchValue({ issuer: 'https://bad.example.com' });
+    component.loadFromDiscovery();
+    fixture.detectChanges();
+
+    expect(component.discoveryError()).toBe('Could not load the discovery document');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Could not load the discovery document',
+    );
   });
 });

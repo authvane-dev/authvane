@@ -17,6 +17,8 @@ import {
   CreateClientRequest,
   CreateIdentityProviderRequest,
   CreatePermissionRequest,
+  IdentityProviderDiscoveryRequest,
+  IdentityProviderDiscoveryResponse,
   IdentityProviderResponse,
   InviteManagerRequest,
   ManagerResponse,
@@ -155,6 +157,13 @@ export class PlatformAppService {
 
   deleteIdentityProvider(appId: string, providerId: string): Observable<void> {
     return this.identityProviderApi.deleteIdentityProvider(appId, providerId);
+  }
+
+  discoverIdentityProvider(
+    appId: string,
+    request: IdentityProviderDiscoveryRequest,
+  ): Observable<IdentityProviderDiscoveryResponse> {
+    return this.identityProviderApi.discoverIdentityProvider(appId, request);
   }
 
   // Permissions Catalog
