@@ -143,4 +143,32 @@ class CorsConfigurationTest {
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("Preflight and GET to /v1/{appSlug}/auth/providers allowed for public client origin")
+    void testFederatedProvidersListCorsPreflight() throws Exception {
+        clientRepository.save(
+                Client.builder()
+                        .app(app)
+                        .clientId("pub-providers-" + UUID.randomUUID())
+                        .clientType(ClientType.PUBLIC)
+                        .name("Providers Client")
+                        .status(ClientStatus.ACTIVE)
+                        .allowedOrigins(List.of(clientOrigin))
+                        .builtIn(false)
+                        .build());
+
+        mockMvc.perform(
+                        options("/v1/" + app.getSlug() + "/auth/providers")
+                                .header(HttpHeaders.ORIGIN, clientOrigin)
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, clientOrigin));
+
+        mockMvc.perform(
+                        options("/v1/" + app.getSlug() + "/auth/providers")
+                                .header(HttpHeaders.ORIGIN, unauthorizedOrigin)
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isForbidden());
+    }
 }
