@@ -1,0 +1,47 @@
+<div
+  role="status"
+  aria-live="polite"
+  class="pointer-events-none fixed z-[100] flex w-full flex-col gap-2 p-4 max-md:inset-x-0 max-md:top-0 md:bottom-0 md:right-0 md:max-w-[420px]"
+>
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div
+      class="pointer-events-auto flex w-full items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-raised"
+    >
+      @switch (toast.variant) {
+        @case ('success') {
+          <lucide-icon
+            [img]="icons.CircleCheck"
+            [size]="16"
+            class="mt-0.5 text-success"
+            aria-hidden="true"
+          />
+        }
+        @case ('destructive') {
+          <lucide-icon
+            [img]="icons.CircleX"
+            [size]="16"
+            class="mt-0.5 text-danger"
+            aria-hidden="true"
+          />
+        }
+        @default {
+          <lucide-icon [img]="icons.Info" [size]="16" class="mt-0.5 text-info" aria-hidden="true" />
+        }
+      }
+      <div class="grid min-w-0 flex-1 gap-0.5">
+        @if (toast.title) {
+          <p class="text-sm font-semibold">{{ toast.title }}</p>
+        }
+        <p class="text-[13px] text-muted-foreground">{{ toast.description }}</p>
+      </div>
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        class="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        (click)="toastService.dismiss(toast.id)"
+      >
+        <lucide-icon [img]="icons.X" [size]="14" aria-hidden="true" />
+      </button>
+    </div>
+  }
+</div>
