@@ -11,6 +11,8 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "forbidden", "Access Forbidden"),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "unauthorized", "Unauthorized"),
     INVALID_TOKEN(HttpStatus.BAD_REQUEST, "invalid_token", "Invalid Verification Token"),
+    UNSUPPORTED_GRANT_TYPE(
+            HttpStatus.BAD_REQUEST, "unsupported_grant_type", "Unsupported Grant Type"),
     INVALID_GRANT(HttpStatus.UNAUTHORIZED, "invalid_grant", "Invalid Grant"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "invalid_credentials", "Invalid Credentials"),
     ACCOUNT_NOT_VERIFIED(HttpStatus.FORBIDDEN, "account_not_verified", "Account Not Verified"),

@@ -1,5 +1,6 @@
 package com.authvane.core.controller;
 
+import com.authvane.core.dto.TokenRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -64,6 +66,44 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problemHeaders.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
 
         return new ResponseEntity<>(problem, problemHeaders, HttpStatus.BAD_REQUEST);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        if (isUnsupportedTokenGrantType(ex)) {
+            ErrorCode errorCode = ErrorCode.UNSUPPORTED_GRANT_TYPE;
+            ProblemDetail problem =
+                    problemDetailsFactory.create(errorCode, "Unsupported or missing grantType");
+            HttpHeaders problemHeaders = new HttpHeaders();
+            problemHeaders.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+            return new ResponseEntity<>(problem, problemHeaders, HttpStatus.BAD_REQUEST);
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
+    }
+
+    private boolean isUnsupportedTokenGrantType(HttpMessageNotReadableException ex) {
+        Throwable current = ex;
+        while (current != null) {
+            if (current instanceof com.fasterxml.jackson.databind.exc.InvalidTypeIdException itie) {
+                if (itie.getBaseType() != null
+                        && TokenRequest.class.isAssignableFrom(itie.getBaseType().getRawClass())) {
+                    return true;
+                }
+            } else if ("InvalidTypeIdException".equals(current.getClass().getSimpleName())) {
+                String msg = current.getMessage();
+                if (msg != null
+                        && (msg.contains("grantType")
+                                || msg.contains(TokenRequest.class.getName()))) {
+                    return true;
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @ExceptionHandler(AccessDeniedException.class)

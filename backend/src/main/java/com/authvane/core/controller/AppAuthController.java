@@ -6,12 +6,15 @@ import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRefreshRequest;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
+import com.authvane.core.dto.TokenRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.dto.VerifyEmailRequest;
 import com.authvane.core.service.AppAccountService;
 import com.authvane.core.service.AppLoginService;
 import com.authvane.core.service.AppRegistrationService;
+import com.authvane.core.service.TokenGrantService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,6 +41,7 @@ public class AppAuthController {
     private final AppLoginService appLoginService;
     private final AppAccountService appAccountService;
     private final AppRegistrationService appRegistrationService;
+    private final TokenGrantService tokenGrantService;
     private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/register")
@@ -61,6 +65,25 @@ public class AppAuthController {
             @PathVariable String appSlug, @Valid @RequestBody VerifyEmailRequest request) {
         appAccountService.verifyEmail(appSlug, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/token")
+    @Operation(summary = "Issue app tokens for any supported grant type", operationId = "appToken")
+    @ApiResponse(responseCode = "200", description = "Tokens issued")
+    @ApiResponse(responseCode = "400", description = "Unsupported grant type or invalid request")
+    @ApiResponse(responseCode = "401", description = "Invalid credentials or invalid grant")
+    public ResponseEntity<TokenResponse> token(
+            @PathVariable String appSlug,
+            @Valid @RequestBody TokenRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                    String authorizationHeader,
+            @RequestHeader(value = "Origin", required = false) String originHeader,
+            HttpServletRequest servletRequest) {
+        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        TokenResponse response =
+                tokenGrantService.issue(
+                        appSlug, request, authorizationHeader, originHeader, clientIp);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/login")
