@@ -70,6 +70,10 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN,
             "self_registration_disabled",
             "Self-registration is disabled for this tenant"),
+    IDENTITY_PROVIDER_IN_USE(
+            HttpStatus.CONFLICT,
+            "identity_provider_in_use",
+            "Identity Provider Is In Use"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;

@@ -12,6 +12,7 @@ public final class AuditTargetType {
     public static final String SIGNING_KEY = "SIGNING_KEY";
     public static final String TENANT = "TENANT";
     public static final String USER = "USER";
+    public static final String IDENTITY_PROVIDER = "IDENTITY_PROVIDER";
 
     private AuditTargetType() {}
 }
