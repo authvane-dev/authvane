@@ -7,8 +7,9 @@ import { SessionStore } from '../../core/auth/session-store';
 import {
   AcceptInvitationRequest,
   AppForgotPasswordRequest,
-  AppLoginRequest,
   MeResponse,
+  PasswordGrantRequest,
+  PasswordGrantRequestGrantTypeEnum,
   PasswordResetConfirmRequest,
   TokenResponse,
   VerifyEmailRequest,
@@ -27,8 +28,16 @@ export class TenantAuthService {
     return this.meApi.me();
   }
 
-  login(appSlug: string, request: AppLoginRequest): Observable<TokenResponse> {
-    return this.appAuthApi.appLogin(appSlug, request).pipe(
+  login(
+    appSlug: string,
+    request: Omit<PasswordGrantRequest, 'grantType'>,
+  ): Observable<TokenResponse> {
+    return this.appAuthApi
+      .appToken(appSlug, {
+        grantType: PasswordGrantRequestGrantTypeEnum.Password,
+        ...request,
+      })
+      .pipe(
       tap((tokens) => {
         if (tokens.accessToken && tokens.refreshToken) {
           this.sessionStore.setAppSession(appSlug, tokens.accessToken, tokens.refreshToken);

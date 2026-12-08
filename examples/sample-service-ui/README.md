@@ -30,8 +30,8 @@ Built with:
 
 1. **Authentication Flow (Authvane)**:
    - **Register**: `POST /v1/{appSlug}/auth/register` (Registers tenant user under tenant slug).
-   - **Login**: `POST /v1/{appSlug}/auth/login` (Returns RS256-signed JWT Access Token and single-use Refresh Token).
-   - **Refresh**: `POST /v1/{appSlug}/auth/refresh` (Automatically refreshed by Angular HTTP Interceptor on 401 errors).
+   - **Login**: `POST /v1/{appSlug}/auth/token` with `grantType: "password"` (Returns RS256-signed JWT Access Token and single-use Refresh Token).
+   - **Refresh**: `POST /v1/{appSlug}/auth/token` with `grantType: "refresh_token"` (Automatically refreshed by Angular HTTP Interceptor on 401 errors).
    - **Logout**: `POST /v1/{appSlug}/auth/logout` (Revokes the active refresh token and clears session state).
 
 2. **Resource Consumption (Spring Boot Sample Service)**:

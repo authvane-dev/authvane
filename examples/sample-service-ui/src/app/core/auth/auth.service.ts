@@ -3,7 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, catchError, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AppLoginRequest, AppRegisterRequest, AppRefreshRequest, AppLogoutRequest, TokenResponse } from './auth.models';
+import {
+  AppLogoutRequest,
+  AppRegisterRequest,
+  PasswordGrantRequest,
+  RefreshTokenGrantRequest,
+  TokenResponse,
+} from './auth.models';
 
 export interface DecodedToken {
   sub?: string;
@@ -45,13 +51,14 @@ export class AuthService {
   }
 
   login(credentials: { email: string; password: string }): Observable<TokenResponse> {
-    const payload: AppLoginRequest = {
+    const payload: PasswordGrantRequest = {
+      grantType: 'password',
       clientId: environment.clientId,
       email: credentials.email,
       password: credentials.password,
     };
 
-    const url = `${environment.uaaBaseUrl}/v1/${environment.appSlug}/auth/login`;
+    const url = `${environment.uaaBaseUrl}/v1/${environment.appSlug}/auth/token`;
     return this.http.post<TokenResponse>(url, payload).pipe(
       tap((res) => {
         this.saveTokens(res.accessToken, res.refreshToken);
@@ -80,12 +87,13 @@ export class AuthService {
       return throwError(() => new Error('No refresh token available'));
     }
 
-    const payload: AppRefreshRequest = {
+    const payload: RefreshTokenGrantRequest = {
+      grantType: 'refresh_token',
       clientId: environment.clientId,
       refreshToken: storedRefresh,
     };
 
-    const url = `${environment.uaaBaseUrl}/v1/${environment.appSlug}/auth/refresh`;
+    const url = `${environment.uaaBaseUrl}/v1/${environment.appSlug}/auth/token`;
     return this.http.post<TokenResponse>(url, payload).pipe(
       tap((res) => {
         this.saveTokens(res.accessToken, res.refreshToken);

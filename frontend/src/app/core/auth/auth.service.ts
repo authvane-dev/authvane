@@ -10,6 +10,7 @@ import {
   PasswordResetRequest,
   PlatformLoginRequest,
   PlatformSignupRequest,
+  RefreshTokenGrantRequestGrantTypeEnum,
   TokenResponse,
   VerifyEmailRequest,
 } from '../api/model/models';
@@ -192,7 +193,11 @@ export class AuthService {
       return throwError(() => new Error(`No refresh token available for app ${appSlug}`));
     }
     return this.appAuthApi
-      .appRefresh(appSlug, { clientId: consoleClientId(appSlug), refreshToken })
+      .appToken(appSlug, {
+        grantType: RefreshTokenGrantRequestGrantTypeEnum.RefreshToken,
+        clientId: consoleClientId(appSlug),
+        refreshToken,
+      })
       .pipe(
         map((res) => {
           if (res.accessToken && res.refreshToken) {

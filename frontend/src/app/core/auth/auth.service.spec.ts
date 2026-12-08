@@ -67,7 +67,7 @@ describe('AuthService', () => {
     Reflect.deleteProperty(navigator, 'locks');
   });
 
-  it('refreshApp("acme") sends POST to /v1/acme/auth/refresh with console_acme and stored refresh token', () => {
+  it('refreshApp("acme") sends POST to /v1/acme/auth/token with refresh_token grant, console_acme and stored refresh token', () => {
     sessionStore.setAppSession('acme', 'old-access', 'stored-refresh-token');
 
     let responseToken = '';
@@ -75,9 +75,10 @@ describe('AuthService', () => {
       responseToken = token;
     });
 
-    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/refresh`);
+    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/token`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
+      grantType: 'refresh_token',
       clientId: 'console_acme',
       refreshToken: 'stored-refresh-token',
     });
@@ -97,7 +98,7 @@ describe('AuthService', () => {
     service.refreshApp('acme').subscribe((t) => (token1 = t));
     service.refreshApp('acme').subscribe((t) => (token2 = t));
 
-    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/refresh`);
+    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/token`);
     expect(req.request.method).toBe('POST');
 
     req.flush({ accessToken: 'shared-token', refreshToken: 'shared-refresh' });
@@ -162,7 +163,7 @@ describe('AuthService', () => {
       },
     });
 
-    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/refresh`);
+    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/token`);
     req.flush({ error: 'invalid_token' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(errorOccurred).toBe(true);
@@ -210,9 +211,10 @@ describe('AuthService', () => {
 
     await flushMicrotasks();
 
-    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/refresh`);
+    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/token`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
+      grantType: 'refresh_token',
       clientId: 'console_acme',
       refreshToken: 'rt-new',
     });
@@ -234,7 +236,7 @@ describe('AuthService', () => {
 
     await flushMicrotasks();
 
-    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/refresh`);
+    const req = httpTesting.expectOne(`${basePath}/v1/acme/auth/token`);
     req.flush({ accessToken: 'new-access', refreshToken: 'rt-2' });
 
     await flushMicrotasks();

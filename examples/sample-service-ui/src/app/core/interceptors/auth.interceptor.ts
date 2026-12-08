@@ -8,10 +8,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = authService.accessToken();
 
   let authReq = req;
-  // Exclude UAA auth endpoints from bearer token attach if login/register/refresh
-  const isAuthEndpoint = req.url.includes('/auth/login') ||
+  // Exclude Authvane auth endpoints from bearer token attach and 401 refresh retry
+  const isAuthEndpoint = req.url.includes('/auth/token') ||
                          req.url.includes('/auth/register') ||
-                         req.url.includes('/auth/refresh') ||
+                         req.url.includes('/auth/logout') ||
                          req.url.includes('/public/ping');
 
   if (token && !isAuthEndpoint) {

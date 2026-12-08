@@ -71,7 +71,7 @@ describe('TenantLoginComponent', () => {
     expect(component.form.valid).toBe(false);
   });
 
-  it('should call appLogin with console client ID and redirect to tenant overview on success', () => {
+  it('should call tenant auth login with console client ID and redirect to tenant overview on success', () => {
     component.form.controls.email.setValue('admin@tenant.com');
     component.form.controls.password.setValue('ValidPassword123!');
 

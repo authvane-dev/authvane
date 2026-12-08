@@ -5,11 +5,20 @@ export interface TokenResponse {
   expiresIn?: number;
 }
 
-export interface AppLoginRequest {
+export interface PasswordGrantRequest {
+  grantType: 'password';
   clientId?: string;
   email: string;
   password: string;
 }
+
+export interface RefreshTokenGrantRequest {
+  grantType: 'refresh_token';
+  clientId?: string;
+  refreshToken: string;
+}
+
+export type TokenRequest = PasswordGrantRequest | RefreshTokenGrantRequest;
 
 export interface AppRegisterRequest {
   clientId: string;
@@ -18,11 +27,6 @@ export interface AppRegisterRequest {
   password: string;
   firstName?: string;
   lastName?: string;
-}
-
-export interface AppRefreshRequest {
-  clientId?: string;
-  refreshToken: string;
 }
 
 export interface AppLogoutRequest {
