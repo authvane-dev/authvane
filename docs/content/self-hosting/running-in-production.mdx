@@ -44,7 +44,7 @@ Place an API gateway or reverse proxy (e.g., Cloudflare, AWS ALB, Nginx, Envoy) 
 
 Configure IP-based request throttling on sensitive endpoints:
 
-1. `POST /v1/{appSlug}/auth/login`: Protect against credential stuffing.
+1. `POST /v1/{appSlug}/auth/token`: Protect against credential stuffing and code guessing.
 2. `POST /v1/{appSlug}/auth/register`: Protect against bot registration floods.
 3. `POST /v1/{appSlug}/auth/password/forgot`: Protect against email flooding.
 4. `POST /v1/platform/auth/login`: Protect platform administrative accounts.

@@ -109,9 +109,10 @@ curl -X POST http://localhost:8080/v1/acme/auth/verify-email \
 Authenticate the end user against the `acme` App:
 
 ```bash
-curl -X POST http://localhost:8080/v1/acme/auth/login \
+curl -X POST http://localhost:8080/v1/acme/auth/token \
   -H "Content-Type: application/json" \
   -d '{
+    "grantType": "password",
     "clientId": "<client-id>",
     "email": "jane@example.com",
     "password": "Password123!"

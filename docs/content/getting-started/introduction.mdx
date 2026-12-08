@@ -20,7 +20,7 @@ sequenceDiagram
     participant Auth as Authvane Server
     participant Api as Backend Resource Service
 
-    User->>Auth: POST /v1/{appSlug}/auth/login (credentials)
+    User->>Auth: POST /v1/{appSlug}/auth/token (grantType: password)
     Auth-->>User: 200 OK (access token JWT + refresh token)
     User->>Api: Request with Authorization: Bearer <token>
     Api->>Auth: GET /v1/{appSlug}/discovery/keys (JWKS - cached)
@@ -35,8 +35,8 @@ sequenceDiagram
 
 To keep the core server focused, secure, and performant, Authvane intentionally avoids several concerns:
 
-- **No hosted login pages:** Authvane never serves HTML forms or handles browser redirect loops. Your frontend application owns the user experience.
-- **No OpenID Connect (OIDC) redirect flows:** Authvane provides direct REST API endpoints rather than complex OIDC authorization code redirect flows.
+- **No hosted login pages:** Authvane never serves HTML login forms. Your frontend application owns its login UI and, for federated providers, passes a client `redirect_uri` for OIDC callbacks.
+- **No server-side user sessions:** Every authenticated user session produces stateless JWT access tokens and single-use refresh tokens.
 - **No IP-based rate limiting:** IP-level request throttling is handled by your reverse proxy, API gateway, or load balancer layer in front of Authvane.
 
 ## Who these docs are for

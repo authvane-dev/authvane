@@ -8,12 +8,13 @@ Authvane provides stateless authentication through signed JSON Web Tokens (JWT) 
 
 ## Sign in
 
-Authenticate user credentials against [`POST /v1/{appSlug}/auth/login`](/api/app-login):
+Authenticate user credentials against [`POST /v1/{appSlug}/auth/token`](/api/app-token) using `grantType: "password"`:
 
 ```bash
-curl -X POST https://auth.example.com/v1/acme/auth/login \
+curl -X POST https://auth.example.com/v1/acme/auth/token \
   -H "Content-Type: application/json" \
   -d '{
+    "grantType": "password",
     "clientId": "<client-id>",
     "email": "jane@example.com",
     "password": "Password123!"
@@ -47,12 +48,13 @@ Common error codes:
 
 ## Refresh the session
 
-When the access token approaches its expiration (default 10 minutes), rotate the refresh token at [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh):
+When the access token approaches its expiration (default 10 minutes), rotate the refresh token at [`POST /v1/{appSlug}/auth/token`](/api/app-token) using `grantType: "refresh_token"`:
 
 ```bash
-curl -X POST https://auth.example.com/v1/acme/auth/refresh \
+curl -X POST https://auth.example.com/v1/acme/auth/token \
   -H "Content-Type: application/json" \
   -d '{
+    "grantType": "refresh_token",
     "clientId": "<client-id>",
     "refreshToken": "<refresh-token>"
   }'
@@ -91,9 +93,15 @@ curl -X POST https://auth.example.com/v1/acme/auth/logout \
   }'
 ```
 
-**Response:** `204 No Content`
+**Response:** `200 OK`
 
-Logout invalidates the specific session family associated with the refresh token. Unrelated active sessions on other devices remain open.
+```json
+{
+  "providerLogoutUrl": null
+}
+```
+
+Logout invalidates the specific session family associated with the refresh token. For federated sessions whose provider configures an `end_session_endpoint`, `providerLogoutUrl` contains the provider logout URL to redirect the user's browser to. Unrelated active sessions on other devices remain open.
 
 ## When sessions end
 
@@ -106,7 +114,7 @@ Authvane terminates sessions under the following conditions:
 - **Client disabled:** Revoking a client application invalidates all sessions established through it.
 - **Session expiration:** Exceeding the maximum session lifetime (default 90 days).
 
-In these cases, [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh) returns `400 Bad Request` with `INVALID_GRANT`. The client application should clear stored tokens and redirect the user to the login screen.
+In these cases, [`POST /v1/{appSlug}/auth/token`](/api/app-token) returns `401 Unauthorized` with `invalid_grant`. The client application should clear stored tokens and redirect the user to the login screen.
 
 ## Storing tokens
 

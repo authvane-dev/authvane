@@ -46,4 +46,4 @@ If an administrator resends an invitation from the management console, previous 
 
 ## Invited users cannot sign in yet
 
-Accounts in `INVITED` status cannot authenticate. Calling [`POST /v1/{appSlug}/auth/login`](/api/app-login) with an invited email address returns `401 Unauthorized` with `INVALID_CREDENTIALS`. Users must complete invitation acceptance before their first sign-in.
+Accounts in `INVITED` status cannot authenticate via password. Calling [`POST /v1/{appSlug}/auth/token`](/api/app-token) with `grantType: "password"` and an invited email address returns `401 Unauthorized` with `INVALID_CREDENTIALS`. Users must complete invitation acceptance before their first password sign-in.

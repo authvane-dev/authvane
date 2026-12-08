@@ -8,7 +8,7 @@ Authvane issues signed JSON Web Tokens (JWT) for stateless authorization and opa
 
 ## Token response
 
-When authenticating via `POST /v1/{appSlug}/auth/login` or refreshing via `POST /v1/{appSlug}/auth/refresh`, Authvane returns a standardized token response:
+When authenticating via `POST /v1/{appSlug}/auth/token` (`password`, `authorization_code`, or `refresh_token` grants), Authvane returns a standardized token response:
 
 ```json
 {

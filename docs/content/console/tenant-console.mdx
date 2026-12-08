@@ -13,7 +13,7 @@ Tenant Managers authenticate through the application's dedicated tenant portal:
 1. Open your web browser and navigate to `https://<console-domain>/:appSlug/login`.
 2. Enter your email address and password.
 3. Click "Sign in".
-4. Authentication is executed against `POST /v1/:appSlug/auth/login` using the application's built-in console client (`{appSlug}-console`).
+4. Authentication is executed against `POST /v1/:appSlug/auth/token` (`grantType: "password"`) using the application's built-in console client (`{appSlug}-console`).
 5. Upon successful authentication, Authvane returns an access token containing your user identity, tenant ID, and assigned roles. The frontend verifies that your account possesses the built-in `TENANT_MANAGER` role and automatically redirects you to the tenant dashboard at `/:appSlug/tenant/overview`.
 
 ## Manage users
@@ -55,7 +55,7 @@ To update the permissions and capabilities granted to an individual user:
 2. Locate the user in the table and open their action menu, then select "Edit roles".
 3. In the role assignment dialog, check or uncheck the available custom roles. Note that the `TENANT_MANAGER` role cannot be toggled here.
 4. Click "Save roles".
-5. **Propagation**: Role changes take effect immediately in the database. When the user next refreshes their access token via `POST /v1/:appSlug/auth/refresh`, Authvane inspects the database and issues a new JWT containing the updated `roles` and `role_ids` claims.
+5. **Propagation**: Role changes take effect immediately in the database. When the user next refreshes their access token via `POST /v1/:appSlug/auth/token` (`grantType: "refresh_token"`), Authvane inspects the database and issues a new JWT containing the updated `roles` and `role_ids` claims.
 
 ## Tenant settings
 

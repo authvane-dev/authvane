@@ -1,0 +1,45 @@
+---
+title: Identity providers
+description: Configure Google or custom OpenID Connect (OIDC) providers and client redirect URIs in the Platform console.
+sidebar_position: 4
+---
+
+App Managers configure external identity providers per application under **Applications -> \{App\} -> Identity providers**.
+
+## Prerequisites
+
+Before adding a provider in Authvane, make sure your client application has its callback and post-logout URIs registered:
+
+1. Open **Applications -> \{App\} -> Clients**.
+2. Create or edit your client and add exact callback URLs (for example `http://localhost:4201/auth/callback` or `https://app.example.com/auth/callback`) and any `postLogoutRedirectUri` under **Allowed redirect URIs**.
+3. Redirect URIs must use `https` (except `http://localhost` and `http://127.0.0.1`), have no `#` fragment, and match character-for-character at runtime.
+
+## Add a Google provider
+
+1. Navigate to **Applications -> \{App\} -> Identity providers** and click **Add provider**.
+2. Keep or select the **Google** template. Authvane prefills:
+   - **Alias:** `google`
+   - **Issuer URL:** `https://accounts.google.com`
+   - **Email verified claim:** `email_verified`
+3. Copy the read-only **Callback URL** shown in the dialog (for example `https://auth.example.com/v1/acme/auth/federated/google/callback`).
+4. In Google Cloud Console (**APIs & Services -> Credentials**), create a **Web application** OAuth 2.0 Client ID and register Authvane's Callback URL as an **Authorized redirect URI**.
+5. Back in the Authvane Console dialog, click **Load from discovery** to populate the authorization, token, and JWKS URLs automatically (fields stay editable).
+6. Enter your Google **Client ID** and **Client secret**, toggle **Enabled** on, and click **Add provider**.
+
+## Add a custom OIDC provider
+
+Select the **Custom OIDC** template to connect any standard OpenID Connect provider (such as Keycloak, Okta, Auth0, or an internal enterprise IdP):
+
+1. Provide a **Display name** and immutable URL-safe **Alias**.
+2. Enter the **Issuer URL** (`https://...`) and click **Load from discovery** to populate endpoints from `/.well-known/openid-configuration`, or enter **Authorization endpoint**, **Token endpoint**, **JWKS URL**, and optional **End session endpoint** manually.
+3. Configure **Client ID**, **Client secret**, **Scopes** (default `openid email profile`), and **Email verified claim**.
+
+:::important Email Verified Claim Security
+Authvane only accepts sign-ins when the configured **Email verified claim** (`email_verified` by default) is present in the provider's ID token and equals boolean `true`. Missing claims, `false`, or string values like `"true"` are rejected with `email_not_verified` to prevent pre-hijacking attacks.
+:::
+
+## Edit, disable, or delete a provider
+
+- **Write-only secrets:** When editing a provider, the stored secret is never returned. Click **Replace** next to **Secret is set** only when rotating the provider's client secret; leaving it untouched preserves the existing secret.
+- **Immutable identity:** `Alias` and provider type cannot be changed after creation.
+- **Disable vs. delete:** Providers that have at least one linked user account (`Linked users > 0`) cannot be deleted (`409 identity_provider_in_use`); disable the provider instead to stop new federated sign-ins while keeping audit history intact.

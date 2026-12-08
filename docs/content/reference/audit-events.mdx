@@ -26,15 +26,17 @@ Each recorded audit event contains the following fields:
 
 ## Event types
 
-Below is the complete enumeration of all 47 audit event types defined in `com.authvane.core.model.AuditEventType`, organized by domain.
+Below is the enumeration of audit event types defined in `com.authvane.core.model.AuditEventType`, organized by domain.
 
 ### Authentication & sessions
 
-1. `LOGIN_SUCCEEDED` — Recorded when an App Manager or user successfully authenticates — Target: `USER` or `APP_MANAGER`
+1. `LOGIN_SUCCEEDED` — Recorded when an App Manager or user successfully authenticates (`details.method` records `PASSWORD` or the federated provider alias) — Target: `USER` or `APP_MANAGER`
 2. `LOGIN_FAILED` — Recorded when an authentication attempt fails due to invalid credentials — Target: `USER` or `APP_MANAGER`
-3. `PASSWORD_CHANGED` — Recorded when a password is reset or updated — Target: `USER` or `APP_MANAGER`
-4. `REFRESH_TOKEN_REUSE_DETECTED` — Recorded when a previously consumed refresh token is presented, triggering security revocation — Target: `SESSION`
-5. `SESSION_REVOKED` — Recorded when a session or refresh token is explicitly invalidated — Target: `SESSION`
+3. `FEDERATED_LOGIN_FAILED` — Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason) — Target: `IDENTITY_PROVIDER`
+4. `IDENTITY_LINKED` — Recorded when an external provider subject is linked to a user (`details.userCreated` indicates whether a new user was created) — Target: `USER`
+5. `PASSWORD_CHANGED` — Recorded when a password is reset or updated — Target: `USER` or `APP_MANAGER`
+6. `REFRESH_TOKEN_REUSE_DETECTED` — Recorded when a previously consumed refresh token is presented (or an authorization code is reused), triggering security revocation — Target: `SESSION`
+7. `SESSION_REVOKED` — Recorded when a session or refresh token is explicitly invalidated — Target: `SESSION`
 
 ### User accounts & invitations
 
@@ -95,4 +97,7 @@ Below is the complete enumeration of all 47 audit event types defined in `com.au
 45. `CLIENT_DISABLED` — Recorded when a client is disabled, blocking token requests — Target: `CLIENT`
 46. `CLIENT_DELETED` — Recorded when a client application is permanently deleted — Target: `CLIENT`
 47. `CLIENT_SECRET_ROTATED` — Recorded when credentials for a confidential client are rotated — Target: `CLIENT`
-48. `SIGNING_KEY_ROTATED` — Recorded when an application or platform signing key pair is rotated — Target: `SIGNING_KEY`
+49. `SIGNING_KEY_ROTATED` — Recorded when an application or platform signing key pair is rotated — Target: `SIGNING_KEY`
+50. `IDENTITY_PROVIDER_CREATED` — Recorded when an external identity provider is added to an application — Target: `IDENTITY_PROVIDER`
+51. `IDENTITY_PROVIDER_UPDATED` — Recorded when an external identity provider configuration or status is updated — Target: `IDENTITY_PROVIDER`
+52. `IDENTITY_PROVIDER_DELETED` — Recorded when an unused external identity provider is deleted — Target: `IDENTITY_PROVIDER`

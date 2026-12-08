@@ -39,18 +39,20 @@ When request validation fails on multiple fields:
 
 ## Error codes
 
-The following list contains all 32 error codes defined in `com.authvane.core.controller.ErrorCode`, ordered alphabetically by `code`.
+The following list contains error codes defined in `com.authvane.core.controller.ErrorCode`, ordered alphabetically by `code`.
 
 1. `account_disabled` — 403 Forbidden — Returned when the target user, application, or tenant has been disabled. The client application should notify the user that their account or workspace is deactivated and abort the authentication attempt.
-2. `account_not_verified` — 403 Forbidden — Returned when an unverified user attempts to sign in. The client application should inform the user to check their email inbox for the verification link.
+2. `account_exists_use_password` — 409 Conflict — Returned when a federated sign-in email matches an existing `ACTIVE` password account without an identity provider link. The user must sign in with their password.
+3. `account_not_verified` — 403 Forbidden — Returned when an unverified user attempts to sign in. The client application should inform the user to check their email inbox for the verification link.
 3. `already_member` — 409 Conflict — Returned when attempting to invite or add a manager who is already an App Manager of the application. The client application should display a conflict message and avoid duplicate invitations.
 4. `built_in_client` — 409 Conflict — Returned when attempting to modify, disable, or delete a system built-in client. The client application should inform the administrator that built-in clients are immutable.
 5. `built_in_role` — 409 Conflict — Returned when attempting to modify or delete a system built-in role such as `TENANT_MANAGER`. The client application should prevent editing or deleting system roles.
 6. `conflict` — 409 Conflict — Returned when an operation violates an entity uniqueness constraint. The client application should prompt the user to use unique identifiers or review existing records.
 7. `email_already_registered` — 409 Conflict — Returned during user registration or manager invitation when the email is already in use within the target application. The client application should prompt the user to sign in or use a different email.
 8. `email_in_other_tenant` — 409 Conflict — Returned when an email is already associated with another tenant in an application enforcing cross-tenant email uniqueness. The client application should inform the user that the email is bound to another tenant.
-9. `forbidden` — 403 Forbidden — Returned when the authenticated caller lacks sufficient permissions or scope to access the resource. The client application should hide the action or inform the user of insufficient privileges.
-10. `internal_error` — 500 Internal Server Error — Returned when an unexpected server-side exception occurs during request execution. The client application should log the `traceId` and prompt the user to retry later.
+10. `forbidden` — 403 Forbidden — Returned when the authenticated caller lacks sufficient permissions or scope to access the resource. The client application should hide the action or inform the user of insufficient privileges.
+11. `identity_provider_in_use` — 409 Conflict — Returned when attempting to delete an identity provider that still has linked user identities. Disable the provider instead.
+12. `internal_error` — 500 Internal Server Error — Returned when an unexpected server-side exception occurs during request execution. The client application should log the `traceId` and prompt the user to retry later.
 11. `invalid_client` — 401 Unauthorized — Returned when client authentication fails due to missing credentials, an unknown `client_id`, or an invalid `client_secret`. The client application should verify its configured client credentials.
 12. `invalid_credentials` — 401 Unauthorized — Returned when username or password authentication fails due to incorrect credentials. The client application should prompt the user to re-enter their password or reset it.
 13. `invalid_default_role` — 400 Bad Request — Returned when setting a tenant default role that does not exist or refers to a restricted role. The client application should refresh the role list and prompt the user to select a valid custom role.
@@ -65,13 +67,15 @@ The following list contains all 32 error codes defined in `com.authvane.core.con
 22. `permission_in_use` — 409 Conflict — Returned when attempting to delete a manual permission that is currently assigned to one or more roles or templates. The client application must ensure the permission is detached from all roles before deletion.
 23. `permission_owned_by_other_client` — 409 Conflict — Returned when a service client attempts to synchronize a permission key already owned by another client or managed manually. The client application must rename the permission key or coordinate service client scopes.
 24. `permission_read_only` — 409 Conflict — Returned when attempting to edit or delete a `CODE`-managed permission through the console or management API. The client application administrator should update the permission definition in the owning backend service.
-25. `reserved_role_name` — 400 Bad Request — Returned when attempting to create a custom role or role template named `TENANT_MANAGER`. The client application should prompt the user to choose an alternative role name.
-26. `self_registration_disabled` — 403 Forbidden — Returned when a user attempts self-registration on a tenant where self-registration is turned off. The client application should inform the user that access is invite-only.
-27. `slug_taken` — 409 Conflict — Returned when an application or tenant slug is already registered. The client application should prompt the user to select a distinct slug.
-28. `tenant_manager_role_restricted` — 403 Forbidden — Returned when a caller attempts to assign or revoke the `TENANT_MANAGER` role via general tenant role assignment endpoints. The caller must use the dedicated platform tenant manager assignment endpoints instead.
-29. `tenant_must_be_inactive` — 409 Conflict — Returned when attempting to delete an active tenant. The client application must disable the tenant before initiating deletion.
-30. `unauthorized` — 401 Unauthorized — Returned when request authentication is missing, expired, or invalid. The client application should obtain a fresh token or redirect to the login screen.
-31. `validation_failed` — 400 Bad Request — Returned when request body parameters fail Jakarta validation constraints. The client application should inspect the `errors` object and highlight invalid form fields.
+26. `registration_required` — 403 Forbidden — Returned during federated sign-in when no existing account matches and no `tenant_slug` was provided.
+27. `reserved_role_name` — 400 Bad Request — Returned when attempting to create a custom role or role template named `TENANT_MANAGER`. The client application should prompt the user to choose an alternative role name.
+28. `self_registration_disabled` — 403 Forbidden — Returned when a user attempts self-registration on a tenant where self-registration is turned off. The client application should inform the user that access is invite-only.
+29. `slug_taken` — 409 Conflict — Returned when an application or tenant slug is already registered. The client application should prompt the user to select a distinct slug.
+30. `tenant_manager_role_restricted` — 403 Forbidden — Returned when a caller attempts to assign or revoke the `TENANT_MANAGER` role via general tenant role assignment endpoints. The caller must use the dedicated platform tenant manager assignment endpoints instead.
+31. `tenant_must_be_inactive` — 409 Conflict — Returned when attempting to delete an active tenant. The client application must disable the tenant before initiating deletion.
+32. `unauthorized` — 401 Unauthorized — Returned when request authentication is missing, expired, or invalid. The client application should obtain a fresh token or redirect to the login screen.
+33. `unsupported_grant_type` — 400 Bad Request — Returned when `/v1/{appSlug}/auth/token` receives an unsupported or missing `grantType`.
+34. `validation_failed` — 400 Bad Request — Returned when request body parameters fail Jakarta validation constraints. The client application should inspect the `errors` object and highlight invalid form fields.
 
 ## Using `traceId`
 

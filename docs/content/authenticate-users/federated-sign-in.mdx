@@ -1,0 +1,133 @@
+---
+title: Sign in with an external provider
+description: Integrate federated OIDC sign-in (Google or custom providers) using PKCE, state validation, authorization_code redemption, and federated logout.
+sidebar_position: 4
+---
+
+Authvane can broker user authentication through external OpenID Connect (OIDC) providers such as Google or a corporate OIDC identity provider while keeping your application's token and session handling unified on `POST /v1/{appSlug}/auth/token`.
+
+## Flow overview
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as User
+    participant Client as Client Application
+    participant Auth as Authvane Server
+    participant IdP as External OIDC Provider
+
+    Client->>Auth: GET /v1/{appSlug}/auth/providers?client_id=...
+    Auth-->>Client: 200 OK (enabled providers)
+    User->>Client: Clicks "Sign in with Google"
+    Client->>Client: Generate state and S256 PKCE verifier/challenge
+    Client->>Auth: GET /v1/{appSlug}/auth/federated/{alias}/authorize
+    Auth-->>IdP: 302 Redirect (state, nonce, S256 PKCE, callback URL)
+    User->>IdP: Authenticates & consents
+    IdP-->>Auth: GET /v1/{appSlug}/auth/federated/{alias}/callback
+    Auth->>IdP: Exchange provider code & verify ID token via JWKS
+    Auth-->>Client: 302 Redirect to redirect_uri?code=...&state=...
+    Client->>Auth: POST /v1/{appSlug}/auth/token (grantType: authorization_code)
+    Auth-->>Client: 200 OK (TokenResponse)
+```
+
+## 1. Discover enabled providers
+
+On your login screen, load the active providers for your application and client via [`GET /v1/{appSlug}/auth/providers`](/api/list-providers):
+
+```bash
+curl "https://auth.example.com/v1/acme/auth/providers?client_id=<client-id>"
+```
+
+Each returned item contains `alias`, `displayName`, and `providerType` (`GOOGLE` or `OIDC`). Render one sign-in button per returned provider.
+
+## 2. Generate PKCE and `state`, then redirect to Authvane
+
+Before redirecting the browser, generate:
+
+1. A cryptographically random `state` parameter (store it in `sessionStorage` or an encrypted HTTP-only cookie).
+2. A PKCE `code_verifier` (43–128 characters) and its SHA-256 base64url challenge (`code_challenge`, method `S256`). Authvane rejects `plain` challenges.
+
+Redirect the user's browser to [`GET /v1/{appSlug}/auth/federated/{providerAlias}/authorize`](/api/authorize):
+
+```text
+https://auth.example.com/v1/acme/auth/federated/google/authorize
+  ?client_id=<client-id>
+  &redirect_uri=https%3A%2F%2Fapp.example.com%2Fauth%2Fcallback
+  &code_challenge=<s256-challenge>
+  &code_challenge_method=S256
+  &state=<client-state>
+  &tenant_slug=acme-tenant
+```
+
+- `redirect_uri` must match one of your client's registered **Allowed redirect URIs** character-for-character. An unregistered URI returns `400 Bad Request` without redirecting.
+- `tenant_slug` is optional for users who already have an account in Authvane, and required when auto-registering a brand-new user in a self-registration-enabled tenant.
+
+## 3. Handle the callback redirect
+
+After the user signs in at the external provider, Authvane exchanges the provider authorization code, verifies the ID token signature and claims (`iss`, `aud`, `exp`, `iat`, `nonce`, `email`, and the configured boolean email-verified claim), resolves the local user account, and redirects back to your `redirect_uri`:
+
+- **Success:** `{redirect_uri}?code=<one-time-code>&state=<client-state>`
+- **Failure:** `{redirect_uri}?error=<error-code>&state=<client-state>`
+
+Always verify that the returned `state` equals the value you stored before starting the flow.
+
+## 4. Exchange the code at `/auth/token`
+
+On success, exchange the single-use `code` (valid for 60 seconds) together with your stored `codeVerifier` and exact `redirectUri` via [`POST /v1/{appSlug}/auth/token`](/api/app-token):
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "grantType": "authorization_code",
+    "clientId": "<client-id>",
+    "code": "<one-time-code>",
+    "codeVerifier": "<code-verifier>",
+    "redirectUri": "https://app.example.com/auth/callback"
+  }'
+```
+
+Authvane returns the same `TokenResponse` (`accessToken`, `refreshToken`, `tokenType`, `expiresIn`, `refreshExpiresIn`) as password authentication.
+
+:::warning Single-Use Code Protection
+Reusing an already-redeemed authorization code returns `401 Unauthorized` with `invalid_grant` and immediately revokes the entire session family created by the first exchange.
+:::
+
+## Redirect error codes
+
+When an error happens after `redirect_uri` validation, Authvane sends one of the following codes in the `error` query parameter:
+
+| Error | Cause |
+|---|---|
+| `access_denied` | User cancelled authentication at the external provider. |
+| `provider_error` | Provider returned an error or Authvane failed to reach the token/JWKS endpoint. |
+| `invalid_provider_response` | External ID token signature, algorithm (`RS256`/`ES256` only), issuer, audience, expiry, or nonce check failed. |
+| `email_not_verified` | Configured email-verified claim in the ID token was missing or not boolean `true`. |
+| `account_exists_use_password` | An `ACTIVE` password account with that email already exists without a link to this provider. |
+| `registration_required` | No user exists for that email and no `tenant_slug` was supplied. |
+| `self_registration_disabled` | Target tenant does not allow self-registration for new users. |
+| `account_disabled` | User account or its parent tenant is disabled/inactive. |
+
+## Federated logout
+
+When signing out via [`POST /v1/{appSlug}/auth/logout`](/api/app-logout), include an optional registered `postLogoutRedirectUri`:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "refreshToken": "<refresh-token>",
+    "postLogoutRedirectUri": "https://app.example.com/login"
+  }'
+```
+
+Authvane revokes the session family and responds with `200 OK`:
+
+```json
+{
+  "providerLogoutUrl": "https://idp.example.com/logout?client_id=..."
+}
+```
+
+If `providerLogoutUrl` is non-null (when the session originated from a provider configured with an `end_session_endpoint`), navigate the browser to that URL to end the upstream provider session. For password sessions and Google sessions (which do not use a front-channel `end_session_endpoint`), `providerLogoutUrl` is `null`.

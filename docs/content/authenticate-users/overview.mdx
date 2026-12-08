@@ -19,12 +19,12 @@ sequenceDiagram
     participant App as Client Application
     participant Auth as Authvane Server
 
-    User->>App: Submits email & password
-    App->>Auth: POST /v1/{appSlug}/auth/login
+    User->>App: Submits credentials or exchanges federated code
+    App->>Auth: POST /v1/{appSlug}/auth/token
     Auth-->>App: 200 OK (access token + refresh token)
     App->>App: Stores tokens securely
     Note over App: Access token expires (e.g. 10m)
-    App->>Auth: POST /v1/{appSlug}/auth/refresh
+    App->>Auth: POST /v1/{appSlug}/auth/token (grantType: refresh_token)
     Auth-->>App: 200 OK (new access token + replacement refresh token)
 ```
 
@@ -34,12 +34,13 @@ All user authentication endpoints are scoped under `/v1/{appSlug}/auth/`:
 
 1. [`POST /v1/{appSlug}/auth/register`](/api/app-register): Register a new user account under a specific tenant.
 2. [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email): Confirm an email address using a verification token.
-3. [`POST /v1/{appSlug}/auth/login`](/api/app-login): Authenticate user credentials and establish a new session.
-4. [`POST /v1/{appSlug}/auth/refresh`](/api/app-refresh): Rotate an existing refresh token and issue a fresh access token.
-5. [`POST /v1/{appSlug}/auth/logout`](/api/app-logout): Terminate a session and revoke the current refresh token family.
-6. [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password): Request a password reset link email.
-7. [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password): Set a new password using a valid reset token.
-8. [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation): Accept an administrative invitation and set the user password.
+3. [`POST /v1/{appSlug}/auth/token`](/api/app-token): Authenticate credentials (`password`), redeem a federated code (`authorization_code`), or rotate tokens (`refresh_token`).
+4. [`GET /v1/{appSlug}/auth/providers`](/api/list-providers): List enabled external identity providers for federated sign-in.
+5. [`GET /v1/{appSlug}/auth/federated/{providerAlias}/authorize`](/api/authorize): Start an OIDC authorization code + PKCE sign-in flow.
+6. [`POST /v1/{appSlug}/auth/logout`](/api/app-logout): Terminate a session, revoke the current refresh token family, and optionally return a provider logout URL.
+7. [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password): Request a password reset link email.
+8. [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password): Set a new password using a valid reset token.
+9. [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation): Accept an administrative invitation and set the user password.
 
 ## Choose a client type
 
