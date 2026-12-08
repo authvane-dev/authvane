@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -149,16 +149,12 @@ class AppLoginTest {
 
         userRoleRepository.save(new UserRole(user, memberRole, tenant));
 
-        AppLoginRequest request =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(email)
-                        .password(password)
-                        .build();
+        PasswordGrantRequest request =
+                new PasswordGrantRequest(client.getClientId(), email, password);
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/v1/" + app.getSlug() + "/auth/login")
+                                post("/v1/" + app.getSlug() + "/auth/token")
                                         .with(uniqueIp())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
@@ -198,15 +194,11 @@ class AppLoginTest {
                         .build());
 
         // 1. Wrong password
-        AppLoginRequest wrongPass =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(email)
-                        .password("WrongPassword123!")
-                        .build();
+        PasswordGrantRequest wrongPass =
+                new PasswordGrantRequest(client.getClientId(), email, "WrongPassword123!");
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(wrongPass)))
@@ -214,15 +206,14 @@ class AppLoginTest {
                 .andExpect(jsonPath("$.code").value("invalid_credentials"));
 
         // 2. Unregistered email
-        AppLoginRequest unknownEmail =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email("unregistered-" + UUID.randomUUID() + "@example.com")
-                        .password("SomePassword123!")
-                        .build();
+        PasswordGrantRequest unknownEmail =
+                new PasswordGrantRequest(
+                        client.getClientId(),
+                        "unregistered-" + UUID.randomUUID() + "@example.com",
+                        "SomePassword123!");
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(unknownEmail)))
@@ -247,16 +238,15 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(unverifiedEmail)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(),
+                                                        unverifiedEmail,
+                                                        password))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("account_not_verified"));
 
@@ -272,16 +262,15 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(disabledEmail)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(),
+                                                        disabledEmail,
+                                                        password))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("account_disabled"));
 
@@ -303,16 +292,15 @@ class AppLoginTest {
                         .build());
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(inactiveTenantEmail)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(),
+                                                        inactiveTenantEmail,
+                                                        password))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("account_disabled"));
     }
@@ -333,16 +321,13 @@ class AppLoginTest {
 
         // Unknown client
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId("non-existent-client")
-                                                        .email(email)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        "non-existent-client", email, password))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_client"));
 
@@ -351,16 +336,13 @@ class AppLoginTest {
         clientRepository.save(client);
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(email)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(), email, password))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_client"));
 
@@ -369,17 +351,14 @@ class AppLoginTest {
         clientRepository.save(client);
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .header("Origin", "https://unauthorized-domain.com")
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(email)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(), email, password))))
                 .andExpect(status().isForbidden());
 
         // Inactive app returns 404
@@ -387,16 +366,13 @@ class AppLoginTest {
         appRepository.save(app);
 
         mockMvc.perform(
-                        post("/v1/" + app.getSlug() + "/auth/login")
+                        post("/v1/" + app.getSlug() + "/auth/token")
                                 .with(uniqueIp())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client.getClientId())
-                                                        .email(email)
-                                                        .password(password)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client.getClientId(), email, password))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("not_found"));
     }

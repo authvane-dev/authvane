@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRegisterRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.VerifyEmailRequest;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -155,15 +155,11 @@ class AppVerifyEmailTest {
         assertNotNull(user.getEmailVerifiedAt());
 
         // Login succeeds
-        AppLoginRequest loginReq =
-                AppLoginRequest.builder()
-                        .clientId(clientA.getClientId())
-                        .email(email)
-                        .password("Password123!")
-                        .build();
+        PasswordGrantRequest loginReq =
+                new PasswordGrantRequest(clientA.getClientId(), email, "Password123!");
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/login", appA.getSlug())
+                        post("/v1/{appSlug}/auth/token", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isOk())
@@ -284,15 +280,11 @@ class AppVerifyEmailTest {
         assertNotNull(refreshed.getEmailVerifiedAt());
 
         // Login fails because account is disabled
-        AppLoginRequest loginReq =
-                AppLoginRequest.builder()
-                        .clientId(clientA.getClientId())
-                        .email(email)
-                        .password("Password123!")
-                        .build();
+        PasswordGrantRequest loginReq =
+                new PasswordGrantRequest(clientA.getClientId(), email, "Password123!");
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/login", appA.getSlug())
+                        post("/v1/{appSlug}/auth/token", appA.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isForbidden())

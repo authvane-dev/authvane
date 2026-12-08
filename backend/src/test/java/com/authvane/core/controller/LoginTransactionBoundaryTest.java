@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PlatformLoginRequest;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -154,15 +154,11 @@ class LoginTransactionBoundaryTest {
                 .when(passwordService)
                 .matchesOrDummy(anyString(), any());
 
-        AppLoginRequest req =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(userEmail)
-                        .password(userPassword)
-                        .build();
+        PasswordGrantRequest req =
+                new PasswordGrantRequest(client.getClientId(), userEmail, userPassword);
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/login", slug)
+                        post("/v1/{appSlug}/auth/token", slug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
@@ -286,15 +282,11 @@ class LoginTransactionBoundaryTest {
                 .when(passwordService)
                 .matchesOrDummy(anyString(), any());
 
-        AppLoginRequest req =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(userEmail)
-                        .password(userPassword)
-                        .build();
+        PasswordGrantRequest req =
+                new PasswordGrantRequest(client.getClientId(), userEmail, userPassword);
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/login", slug)
+                        post("/v1/{appSlug}/auth/token", slug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isUnauthorized())

@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.authvane.core.dto.AcceptInvitationRequest;
-import com.authvane.core.dto.AppLoginRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
 import com.authvane.core.model.AppManagerStatus;
@@ -152,15 +152,14 @@ class AppInvitationAcceptTest {
 
         // Now user can log in
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/login")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(clientA.getClientId())
-                                                        .email(email)
-                                                        .password(chosenPassword)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        clientA.getClientId(),
+                                                        email,
+                                                        chosenPassword))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty());

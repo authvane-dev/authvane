@@ -5,9 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.*;
 import com.authvane.core.repository.*;
@@ -214,15 +215,11 @@ class RevocationMatrixTest {
     }
 
     private TokenResponse login(User user, Client client, String clientSecret) throws Exception {
-        AppLoginRequest req =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(user.getEmail())
-                        .password("Secret123!")
-                        .build();
+        PasswordGrantRequest req =
+                new PasswordGrantRequest(client.getClientId(), user.getEmail(), "Secret123!");
 
         var builder =
-                post("/v1/{appSlug}/auth/login", app.getSlug())
+                post("/v1/{appSlug}/auth/token", app.getSlug())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req));
 
@@ -243,14 +240,11 @@ class RevocationMatrixTest {
 
     private TokenResponse refresh(TokenResponse tokens, Client client, String clientSecret)
             throws Exception {
-        AppRefreshRequest req =
-                AppRefreshRequest.builder()
-                        .clientId(client.getClientId())
-                        .refreshToken(tokens.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest req =
+                new RefreshTokenGrantRequest(client.getClientId(), tokens.getRefreshToken());
 
         var builder =
-                post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                post("/v1/{appSlug}/auth/token", app.getSlug())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req));
 
@@ -289,14 +283,12 @@ class RevocationMatrixTest {
                 .andExpect(status().isNoContent());
 
         // Refreshing session 1A fails
-        AppRefreshRequest refreshReq1A =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(session1A.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq1A =
+                new RefreshTokenGrantRequest(
+                        publicClient.getClientId(), session1A.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -324,14 +316,12 @@ class RevocationMatrixTest {
                 app.getSlug(), new PasswordResetConfirmRequest(resetToken, "NewPass1234!"));
 
         // Refreshing session 1A fails
-        AppRefreshRequest refreshReq1A =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(session1A.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq1A =
+                new RefreshTokenGrantRequest(
+                        publicClient.getClientId(), session1A.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -357,14 +347,12 @@ class RevocationMatrixTest {
                 com.authvane.core.service.TenantAccessLevel.APP_MANAGER);
 
         // Refreshing session 1A returns 401 invalid_grant because tokens are revoked
-        AppRefreshRequest refreshReq1A =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(session1A.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq1A =
+                new RefreshTokenGrantRequest(
+                        publicClient.getClientId(), session1A.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -386,14 +374,12 @@ class RevocationMatrixTest {
         tenantManagementService.disableTenant(app.getId(), appManager.getId(), tenant1.getId());
 
         // Refreshing session in Tenant 1 fails
-        AppRefreshRequest refreshReq1A =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(session1A.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq1A =
+                new RefreshTokenGrantRequest(
+                        publicClient.getClientId(), session1A.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1A)))
                 .andExpect(status().isUnauthorized())
@@ -416,14 +402,12 @@ class RevocationMatrixTest {
                 app.getId(), appManager.getId(), publicClient.getClientId());
 
         // Refreshing via disabled public client fails
-        AppRefreshRequest pubReq =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(publicSession.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest pubReq =
+                new RefreshTokenGrantRequest(
+                        publicClient.getClientId(), publicSession.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(pubReq)))
                 .andExpect(status().isUnauthorized());

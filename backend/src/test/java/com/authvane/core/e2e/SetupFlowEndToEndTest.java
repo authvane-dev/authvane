@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.authvane.core.dto.AcceptInvitationRequest;
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRegisterRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.ClientCreatedResponse;
 import com.authvane.core.dto.CreateClientRequest;
 import com.authvane.core.dto.CreateRoleRequest;
@@ -382,16 +382,12 @@ class SetupFlowEndToEndTest {
                 .andExpect(status().isNoContent());
 
         // TM logs in using the console client
-        AppLoginRequest tmLoginReq =
-                AppLoginRequest.builder()
-                        .email(tmEmail)
-                        .password(tmPassword)
-                        .clientId("console_" + appSlug)
-                        .build();
+        PasswordGrantRequest tmLoginReq =
+                new PasswordGrantRequest("console_" + appSlug, tmEmail, tmPassword);
 
         MvcResult tmLoginRes =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/login", appSlug)
+                                post("/v1/{appSlug}/auth/token", appSlug)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(tmLoginReq)))
                         .andExpect(status().isOk())
@@ -491,16 +487,12 @@ class SetupFlowEndToEndTest {
                 .andExpect(status().isNoContent());
 
         // User logs in
-        AppLoginRequest userLoginReq =
-                AppLoginRequest.builder()
-                        .email(userEmail)
-                        .password(userPassword)
-                        .clientId(pubClientId)
-                        .build();
+        PasswordGrantRequest userLoginReq =
+                new PasswordGrantRequest(pubClientId, userEmail, userPassword);
 
         MvcResult userLoginRes =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/login", appSlug)
+                                post("/v1/{appSlug}/auth/token", appSlug)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(userLoginReq)))
                         .andExpect(status().isOk())
@@ -564,10 +556,10 @@ class SetupFlowEndToEndTest {
 
         // End user refresh request must now fail
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", appSlug)
+                        post("/v1/{appSlug}/auth/token", appSlug)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"refreshToken\":\""
+                                        "{\"grantType\":\"refresh_token\",\"refreshToken\":\""
                                                 + userRefreshToken
                                                 + "\",\"clientId\":\""
                                                 + pubClientId

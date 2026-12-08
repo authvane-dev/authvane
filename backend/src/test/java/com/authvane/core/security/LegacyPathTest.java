@@ -34,7 +34,7 @@ class LegacyPathTest {
                         });
 
         mockMvc.perform(
-                        post("/acme/auth/login")
+                        post("/acme/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{}"))
                 .andExpect(

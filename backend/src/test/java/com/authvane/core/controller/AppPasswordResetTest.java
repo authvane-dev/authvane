@@ -8,9 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.authvane.core.dto.AppForgotPasswordRequest;
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -264,15 +264,14 @@ class AppPasswordResetTest {
         // Log in user 1 and user 2 to get sessions
         MvcResult res1 =
                 mockMvc.perform(
-                                post("/v1/" + app1.getSlug() + "/auth/login")
+                                post("/v1/" + app1.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        AppLoginRequest.builder()
-                                                                .clientId(client1.getClientId())
-                                                                .email(sharedEmail)
-                                                                .password(initialPassword)
-                                                                .build())))
+                                                        new PasswordGrantRequest(
+                                                                client1.getClientId(),
+                                                                sharedEmail,
+                                                                initialPassword))))
                         .andExpect(status().isOk())
                         .andReturn();
         TokenResponse tokens1 =
@@ -281,15 +280,14 @@ class AppPasswordResetTest {
 
         MvcResult res2 =
                 mockMvc.perform(
-                                post("/v1/" + app2.getSlug() + "/auth/login")
+                                post("/v1/" + app2.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        AppLoginRequest.builder()
-                                                                .clientId(client2.getClientId())
-                                                                .email(sharedEmail)
-                                                                .password(initialPassword)
-                                                                .build())))
+                                                        new PasswordGrantRequest(
+                                                                client2.getClientId(),
+                                                                sharedEmail,
+                                                                initialPassword))))
                         .andExpect(status().isOk())
                         .andReturn();
         TokenResponse tokens2 =
@@ -327,52 +325,48 @@ class AppPasswordResetTest {
 
         // App 1: Old session is revoked
         mockMvc.perform(
-                        post("/v1/" + app1.getSlug() + "/auth/refresh")
+                        post("/v1/" + app1.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppRefreshRequest.builder()
-                                                        .clientId(client1.getClientId())
-                                                        .refreshToken(tokens1.getRefreshToken())
-                                                        .build())))
+                                                new RefreshTokenGrantRequest(
+                                                        client1.getClientId(),
+                                                        tokens1.getRefreshToken()))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
 
         // App 1: New password works
         mockMvc.perform(
-                        post("/v1/" + app1.getSlug() + "/auth/login")
+                        post("/v1/" + app1.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client1.getClientId())
-                                                        .email(sharedEmail)
-                                                        .password(newPassword)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client1.getClientId(),
+                                                        sharedEmail,
+                                                        newPassword))))
                 .andExpect(status().isOk());
 
         // App 2: Account unaffected! Initial password still works and old session is still valid!
         mockMvc.perform(
-                        post("/v1/" + app2.getSlug() + "/auth/refresh")
+                        post("/v1/" + app2.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppRefreshRequest.builder()
-                                                        .clientId(client2.getClientId())
-                                                        .refreshToken(tokens2.getRefreshToken())
-                                                        .build())))
+                                                new RefreshTokenGrantRequest(
+                                                        client2.getClientId(),
+                                                        tokens2.getRefreshToken()))))
                 .andExpect(status().isOk());
 
         mockMvc.perform(
-                        post("/v1/" + app2.getSlug() + "/auth/login")
+                        post("/v1/" + app2.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(client2.getClientId())
-                                                        .email(sharedEmail)
-                                                        .password(initialPassword)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        client2.getClientId(),
+                                                        sharedEmail,
+                                                        initialPassword))))
                 .andExpect(status().isOk());
     }
 

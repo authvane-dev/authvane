@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.authvane.core.dto.AcceptInvitationRequest;
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
 import com.authvane.core.dto.InviteUserRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.UpdateUserRequest;
 import com.authvane.core.model.*;
 import com.authvane.core.repository.*;
@@ -198,13 +198,12 @@ class UserManagementTest {
         assertThat(activeUser.getStatus()).isEqualTo(UserStatus.ACTIVE);
 
         // Login with accepted credentials
-        AppLoginRequest loginRequest = new AppLoginRequest();
-        loginRequest.setEmail(newUserEmail);
-        loginRequest.setPassword("Password123!");
-        loginRequest.setClientId(mobileClient.getClientId());
+        PasswordGrantRequest loginRequest =
+                new PasswordGrantRequest(
+                        mobileClient.getClientId(), newUserEmail, "Password123!");
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/login", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
@@ -249,14 +248,13 @@ class UserManagementTest {
                                 .emailVerifiedAt(Instant.now())
                                 .build());
 
-        AppLoginRequest loginRequest = new AppLoginRequest();
-        loginRequest.setEmail(user.getEmail());
-        loginRequest.setPassword("Password123!");
-        loginRequest.setClientId(mobileClient.getClientId());
+        PasswordGrantRequest loginRequest =
+                new PasswordGrantRequest(
+                        mobileClient.getClientId(), user.getEmail(), "Password123!");
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/token", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())
@@ -279,12 +277,11 @@ class UserManagementTest {
         assertThat(disabledUser.getStatus()).isEqualTo(UserStatus.DISABLED);
 
         // Attempt token refresh
-        AppRefreshRequest refreshReq = new AppRefreshRequest();
-        refreshReq.setRefreshToken(refreshToken);
-        refreshReq.setClientId(mobileClient.getClientId());
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(mobileClient.getClientId(), refreshToken);
 
         mockMvc.perform(
-                        post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                        post("/v1/{appSlug}/auth/token", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized());

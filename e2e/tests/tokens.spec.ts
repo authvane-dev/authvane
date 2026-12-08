@@ -94,7 +94,7 @@ test('TOK-02 refreshes an expired access token silently in both consoles', async
     (url) => url.pathname === `/api/v1/apps/${ctx.app.id}/tenants/${tenant.id}/users`,
   );
   const refreshTenantReqPromise = page.waitForRequest(
-    (req) => req.url().includes(`/v1/${ctx.app.slug}/auth/refresh`) && req.method() === 'POST',
+    (req) => req.url().includes(`/v1/${ctx.app.slug}/auth/token`) && req.method() === 'POST',
   );
 
   const mainNav = page.getByRole('navigation', { name: 'Main' });
@@ -116,7 +116,7 @@ test('TOK-03 serializes token refresh across browser tabs', async ({ browser, ap
   const context = await browser.newContext();
   const sentRefreshTokens: string[] = [];
   context.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith(`/v1/${ctx.app.slug}/auth/refresh`)) {
+    if (request.method() === 'POST' && request.url().endsWith(`/v1/${ctx.app.slug}/auth/token`)) {
       sentRefreshTokens.push((request.postDataJSON() as { refreshToken: string }).refreshToken);
     }
   });

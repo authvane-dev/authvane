@@ -75,7 +75,7 @@ class CorsConfigurationTest {
 
     @Test
     @DisplayName(
-            "Preflight from app public client allowed origin and console origin to /v1/{appSlug}/auth/login passes")
+            "Preflight from app public client allowed origin and console origin to /v1/{appSlug}/auth/token passes")
     void testAppAuthCorsPreflight() throws Exception {
         clientRepository.save(
                 Client.builder()
@@ -90,7 +90,7 @@ class CorsConfigurationTest {
 
         // Allowed client origin succeeds
         mockMvc.perform(
-                        options("/v1/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/token")
                                 .header(HttpHeaders.ORIGIN, clientOrigin)
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
@@ -99,7 +99,7 @@ class CorsConfigurationTest {
         // Console origin also succeeds
         String consoleOrigin = authvaneProperties.getConsoleOrigin();
         mockMvc.perform(
-                        options("/v1/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/token")
                                 .header(HttpHeaders.ORIGIN, consoleOrigin)
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
@@ -107,7 +107,7 @@ class CorsConfigurationTest {
 
         // Unauthorized origin rejected
         mockMvc.perform(
-                        options("/v1/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/token")
                                 .header(HttpHeaders.ORIGIN, unauthorizedOrigin)
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());
@@ -138,7 +138,7 @@ class CorsConfigurationTest {
                         .build());
 
         mockMvc.perform(
-                        options("/v1/" + app.getSlug() + "/auth/login")
+                        options("/v1/" + app.getSlug() + "/auth/token")
                                 .header(HttpHeaders.ORIGIN, "https://inactive.client.com")
                                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden());

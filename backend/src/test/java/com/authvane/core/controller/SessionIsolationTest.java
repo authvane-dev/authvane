@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -182,30 +183,28 @@ class SessionIsolationTest {
     void testSessionIsolationScenarios() throws Exception {
         // 1. Password of account in A is invalid in App B
         mockMvc.perform(
-                        post("/v1/" + appB.getSlug() + "/auth/login")
+                        post("/v1/" + appB.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppLoginRequest.builder()
-                                                        .clientId(clientB.getClientId())
-                                                        .email(sharedEmail)
-                                                        .password(passwordA)
-                                                        .build())))
+                                                new PasswordGrantRequest(
+                                                        clientB.getClientId(),
+                                                        sharedEmail,
+                                                        passwordA))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_credentials"));
 
         // Login to App A
         MvcResult resA =
                 mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        AppLoginRequest.builder()
-                                                                .clientId(clientA.getClientId())
-                                                                .email(sharedEmail)
-                                                                .password(passwordA)
-                                                                .build())))
+                                                        new PasswordGrantRequest(
+                                                                clientA.getClientId(),
+                                                                sharedEmail,
+                                                                passwordA))))
                         .andExpect(status().isOk())
                         .andReturn();
         TokenResponse tokensA =
@@ -215,15 +214,14 @@ class SessionIsolationTest {
         // Login to App B
         MvcResult resB =
                 mockMvc.perform(
-                                post("/v1/" + appB.getSlug() + "/auth/login")
+                                post("/v1/" + appB.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 objectMapper.writeValueAsString(
-                                                        AppLoginRequest.builder()
-                                                                .clientId(clientB.getClientId())
-                                                                .email(sharedEmail)
-                                                                .password(passwordB)
-                                                                .build())))
+                                                        new PasswordGrantRequest(
+                                                                clientB.getClientId(),
+                                                                sharedEmail,
+                                                                passwordB))))
                         .andExpect(status().isOk())
                         .andReturn();
         TokenResponse tokensB =
@@ -240,14 +238,13 @@ class SessionIsolationTest {
 
         // 3. Refresh token issued in A cannot be used in B
         mockMvc.perform(
-                        post("/v1/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppRefreshRequest.builder()
-                                                        .clientId(clientB.getClientId())
-                                                        .refreshToken(tokensA.getRefreshToken())
-                                                        .build())))
+                                                new RefreshTokenGrantRequest(
+                                                        clientB.getClientId(),
+                                                        tokensA.getRefreshToken()))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
 
@@ -272,14 +269,13 @@ class SessionIsolationTest {
 
         // Refresh in A still succeeds!
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppRefreshRequest.builder()
-                                                        .clientId(clientA.getClientId())
-                                                        .refreshToken(tokensA.getRefreshToken())
-                                                        .build())))
+                                                new RefreshTokenGrantRequest(
+                                                        clientA.getClientId(),
+                                                        tokensA.getRefreshToken()))))
                 .andExpect(status().isOk());
     }
 }

@@ -8,8 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.InviteTenantManagerRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.model.*;
 import com.authvane.core.model.AppManagerStatus;
 import com.authvane.core.model.AuditEventType;
@@ -160,16 +160,13 @@ class TenantManagerManagementTest {
         userRepository.save(invitedUser);
 
         // Login with console client
-        AppLoginRequest loginRequest =
-                AppLoginRequest.builder()
-                        .email(newEmail)
-                        .password("Password123!")
-                        .clientId(consoleClient.getClientId())
-                        .build();
+        PasswordGrantRequest loginRequest =
+                new PasswordGrantRequest(
+                        consoleClient.getClientId(), newEmail, "Password123!");
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/token", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())

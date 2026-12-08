@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.*;
 import com.authvane.core.model.AppManagerStatus;
@@ -164,14 +164,13 @@ class UserRoleTest {
                                 .build());
 
         // Regular user logs in
-        AppLoginRequest loginReq = new AppLoginRequest();
-        loginReq.setEmail(regularUser.getEmail());
-        loginReq.setPassword("Password123!");
-        loginReq.setClientId(mobileClient.getClientId());
+        PasswordGrantRequest loginReq =
+                new PasswordGrantRequest(
+                        mobileClient.getClientId(), regularUser.getEmail(), "Password123!");
 
         MvcResult loginResult =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/login", app.getSlug())
+                                post("/v1/{appSlug}/auth/token", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginReq)))
                         .andExpect(status().isOk())
@@ -196,13 +195,13 @@ class UserRoleTest {
                 .andExpect(status().isNoContent());
 
         // Refresh token
-        AppRefreshRequest refreshReq = new AppRefreshRequest();
-        refreshReq.setRefreshToken(tokenResp.getRefreshToken());
-        refreshReq.setClientId(mobileClient.getClientId());
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(
+                        mobileClient.getClientId(), tokenResp.getRefreshToken());
 
         MvcResult refreshResult =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                                post("/v1/{appSlug}/auth/token", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq)))
                         .andExpect(status().isOk())
@@ -227,13 +226,13 @@ class UserRoleTest {
                 .andExpect(status().isNoContent());
 
         // Refresh token again
-        AppRefreshRequest secondRefreshReq = new AppRefreshRequest();
-        secondRefreshReq.setRefreshToken(refreshedResp.getRefreshToken());
-        secondRefreshReq.setClientId(mobileClient.getClientId());
+        RefreshTokenGrantRequest secondRefreshReq =
+                new RefreshTokenGrantRequest(
+                        mobileClient.getClientId(), refreshedResp.getRefreshToken());
 
         MvcResult secondRefreshResult =
                 mockMvc.perform(
-                                post("/v1/{appSlug}/auth/refresh", app.getSlug())
+                                post("/v1/{appSlug}/auth/token", app.getSlug())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(secondRefreshReq)))
                         .andExpect(status().isOk())

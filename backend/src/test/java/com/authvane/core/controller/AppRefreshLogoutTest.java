@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
 import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
@@ -150,16 +151,12 @@ class AppRefreshLogoutTest {
     }
 
     private TokenResponse loginUserA(Client client) throws Exception {
-        AppLoginRequest request =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(userA.getEmail())
-                        .password(userPassword)
-                        .build();
+        PasswordGrantRequest request =
+                new PasswordGrantRequest(client.getClientId(), userA.getEmail(), userPassword);
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -191,15 +188,13 @@ class AppRefreshLogoutTest {
         userRoleRepository.save(new UserRole(userA, newRole, tenantA));
 
         // Call refresh
-        AppRefreshRequest refreshReq =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(initialTokens.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(
+                        clientA1.getClientId(), initialTokens.getRefreshToken());
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/refresh")
+                                post("/v1/" + appA.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq)))
                         .andExpect(status().isOk())
@@ -223,14 +218,11 @@ class AppRefreshLogoutTest {
     void testCrossAppRefreshRejected() throws Exception {
         TokenResponse tokens = loginUserA(clientA1);
 
-        AppRefreshRequest refreshReq =
-                AppRefreshRequest.builder()
-                        .clientId(clientB.getClientId())
-                        .refreshToken(tokens.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(clientB.getClientId(), tokens.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())
@@ -242,14 +234,13 @@ class AppRefreshLogoutTest {
     void testClientMismatchRejected() throws Exception {
         TokenResponse tokens = loginUserA(clientA1);
 
-        AppRefreshRequest refreshReq =
-                AppRefreshRequest.builder()
-                        .clientId(clientA2.getClientId()) // different client within same app
-                        .refreshToken(tokens.getRefreshToken())
-                        .build();
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(
+                        clientA2.getClientId(), // different client within same app
+                        tokens.getRefreshToken());
 
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())
@@ -275,10 +266,13 @@ class AppRefreshLogoutTest {
                 .andExpect(status().isNoContent());
 
         // Attempting to refresh should fail
+        RefreshTokenGrantRequest refreshAfterLogoutReq =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), tokens.getRefreshToken());
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(logoutReq)))
+                                .content(
+                                        objectMapper.writeValueAsString(refreshAfterLogoutReq)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
     }

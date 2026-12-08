@@ -191,11 +191,16 @@ export class BrehonApi {
     data: { clientId: string; email: string; password: string },
     origin?: string,
   ): Promise<APIResponse> {
-    return this.send('POST', `/v1/${appSlug}/auth/login`, { data, origin });
+    return this.send('POST', `/v1/${appSlug}/auth/token`, {
+      data: { grantType: 'password', ...data },
+      origin,
+    });
   }
 
   appRefresh(appSlug: string, clientId: string, refreshToken: string): Promise<APIResponse> {
-    return this.send('POST', `/v1/${appSlug}/auth/refresh`, { data: { clientId, refreshToken } });
+    return this.send('POST', `/v1/${appSlug}/auth/token`, {
+      data: { grantType: 'refresh_token', clientId, refreshToken },
+    });
   }
 
   appLogout(appSlug: string, clientId: string, refreshToken: string): Promise<APIResponse> {

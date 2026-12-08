@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.*;
 import com.authvane.core.repository.*;
@@ -123,16 +123,12 @@ class AppRefreshReuseDetectionTest {
     }
 
     private TokenResponse loginUserA(Client client) throws Exception {
-        AppLoginRequest request =
-                AppLoginRequest.builder()
-                        .clientId(client.getClientId())
-                        .email(userA.getEmail())
-                        .password(userPassword)
-                        .build();
+        PasswordGrantRequest request =
+                new PasswordGrantRequest(client.getClientId(), userA.getEmail(), userPassword);
 
         MvcResult result =
                 mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/login")
+                                post("/v1/" + appA.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(request)))
                         .andExpect(status().isOk())
@@ -145,21 +141,18 @@ class AppRefreshReuseDetectionTest {
     @Test
     @DisplayName("Reused refresh token revokes whole family over HTTP")
     void reusedRefreshTokenRevokesWholeFamilyOverHttp() throws Exception {
-        // 1. POST /{appSlug}/auth/login -> get T1
+        // 1. POST /{appSlug}/auth/token (password) -> get T1
         TokenResponse loginResp = loginUserA(clientA1);
         String t1 = loginResp.getRefreshToken();
         assertNotNull(t1);
 
-        // 2. POST /{appSlug}/auth/refresh with T1 -> get T2
-        AppRefreshRequest refreshReq1 =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(t1)
-                        .build();
+        // 2. POST /{appSlug}/auth/token (refresh_token) with T1 -> get T2
+        RefreshTokenGrantRequest refreshReq1 =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), t1);
 
         MvcResult result2 =
                 mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/refresh")
+                                post("/v1/" + appA.getSlug() + "/auth/token")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(refreshReq1)))
                         .andExpect(status().isOk())
@@ -174,21 +167,18 @@ class AppRefreshReuseDetectionTest {
 
         // 3. Re-refresh with T1 -> 401, code = invalid_grant
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq1)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
 
         // 4. Refresh with T2 -> 401, code = invalid_grant
-        AppRefreshRequest refreshReq2 =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(t2)
-                        .build();
+        RefreshTokenGrantRequest refreshReq2 =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), t2);
 
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq2)))
                 .andExpect(status().isUnauthorized())
@@ -230,29 +220,23 @@ class AppRefreshReuseDetectionTest {
         TokenResponse loginResp = loginUserA(clientA1);
         String t1 = loginResp.getRefreshToken();
 
-        // Send App A token to App B refresh endpoint with Client B -> 401
-        AppRefreshRequest refreshReqB =
-                AppRefreshRequest.builder()
-                        .clientId(clientB.getClientId())
-                        .refreshToken(t1)
-                        .build();
+        // Send App A token to App B token endpoint with Client B -> 401
+        RefreshTokenGrantRequest refreshReqB =
+                new RefreshTokenGrantRequest(clientB.getClientId(), t1);
 
         mockMvc.perform(
-                        post("/v1/" + appB.getSlug() + "/auth/refresh")
+                        post("/v1/" + appB.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReqB)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
 
         // Successfully refresh same token at App A endpoint
-        AppRefreshRequest refreshReqA =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(t1)
-                        .build();
+        RefreshTokenGrantRequest refreshReqA =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), t1);
 
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReqA)))
                 .andExpect(status().isOk())
@@ -270,14 +254,11 @@ class AppRefreshReuseDetectionTest {
         userA.setStatus(UserStatus.DISABLED);
         userRepository.saveAndFlush(userA);
 
-        AppRefreshRequest refreshReq =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(t1)
-                        .build();
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), t1);
 
         mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/refresh")
+                        post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(refreshReq)))
                 .andExpect(status().isUnauthorized())

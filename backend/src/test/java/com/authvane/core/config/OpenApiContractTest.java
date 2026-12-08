@@ -36,9 +36,9 @@ class OpenApiContractTest {
                 .andExpect(
                         jsonPath("$.components.securitySchemes.clientBasicAuth.scheme")
                                 .value("basic"))
-                // 3. POST /v1/{appSlug}/auth/login, POST /v1/platform/auth/login, GET
+                // 3. POST /v1/{appSlug}/auth/token, POST /v1/platform/auth/login, GET
                 // /{appSlug}/.well-known/jwks.json security is empty list
-                .andExpect(jsonPath("$.paths['/v1/{appSlug}/auth/login'].post.security", empty()))
+                .andExpect(jsonPath("$.paths['/v1/{appSlug}/auth/token'].post.security", empty()))
                 .andExpect(jsonPath("$.paths['/v1/platform/auth/login'].post.security", empty()))
                 .andExpect(
                         jsonPath(

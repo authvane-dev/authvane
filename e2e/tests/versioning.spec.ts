@@ -20,8 +20,13 @@ test('VER-01 rejects unversioned authentication and service paths', async ({ pag
   });
   expect(res1.status()).toBeGreaterThanOrEqual(400);
 
-  const res2 = await api.send('POST', `/${ctx.app.slug}/auth/login`, {
-    data: { clientId: client.clientId, email: ctx.owner.email, password: ctx.owner.password },
+  const res2 = await api.send('POST', `/${ctx.app.slug}/auth/token`, {
+    data: {
+      grantType: 'password',
+      clientId: client.clientId,
+      email: ctx.owner.email,
+      password: ctx.owner.password,
+    },
   });
   expect(res2.status()).toBeGreaterThanOrEqual(400);
 
