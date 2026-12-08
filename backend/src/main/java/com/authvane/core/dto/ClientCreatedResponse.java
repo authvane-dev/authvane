@@ -21,6 +21,7 @@ public class ClientCreatedResponse {
     private String name;
     private ClientType clientType;
     private List<String> allowedOrigins;
+    private List<String> allowedRedirectUris;
     private boolean builtIn;
     private ClientStatus status;
     private Instant createdAt;

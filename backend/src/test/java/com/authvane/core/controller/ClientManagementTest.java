@@ -275,4 +275,153 @@ class ClientManagementTest {
                                 .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    @DisplayName(
+            "Task 9: Valid allowedRedirectUris are stored unchanged; PATCH without field preserves list")
+    void testAllowedRedirectUrisCreateAndPartialUpdate() throws Exception {
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-redir-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("Redirect")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Redirect App",
+                        "redir-app-" + UUID.randomUUID().toString().substring(0, 8));
+        String token = issuePlatformToken(owner);
+
+        List<String> uris =
+                List.of(
+                        "http://localhost:4201/auth/callback/",
+                        "http://127.0.0.1:8080/cb?mode=federated",
+                        "https://app.example.com/auth/callback");
+
+        String createBody =
+                objectMapper.writeValueAsString(
+                        java.util.Map.of(
+                                "name", "Federated SPA",
+                                "clientType", "PUBLIC",
+                                "allowedOrigins", List.of("http://localhost:4201"),
+                                "allowedRedirectUris", uris));
+
+        String createdJson =
+                mockMvc.perform(
+                                post("/api/v1/apps/{appId}/clients", app.getId())
+                                        .header(HttpHeaders.AUTHORIZATION, token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(createBody))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.allowedRedirectUris", hasSize(3)))
+                        .andExpect(
+                                jsonPath("$.allowedRedirectUris[0]")
+                                        .value("http://localhost:4201/auth/callback/"))
+                        .andExpect(
+                                jsonPath("$.allowedRedirectUris[1]")
+                                        .value("http://127.0.0.1:8080/cb?mode=federated"))
+                        .andExpect(
+                                jsonPath("$.allowedRedirectUris[2]")
+                                        .value("https://app.example.com/auth/callback"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        String clientId = objectMapper.readTree(createdJson).get("clientId").asText();
+
+        // Update name only without allowedRedirectUris -> preserves existing list
+        mockMvc.perform(
+                        patch("/api/v1/apps/{appId}/clients/{clientId}", app.getId(), clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"Renamed SPA\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Renamed SPA"))
+                .andExpect(jsonPath("$.allowedRedirectUris", hasSize(3)))
+                .andExpect(
+                        jsonPath("$.allowedRedirectUris[0]")
+                                .value("http://localhost:4201/auth/callback/"));
+
+        // Update allowedRedirectUris explicitly to a new list
+        mockMvc.perform(
+                        patch("/api/v1/apps/{appId}/clients/{clientId}", app.getId(), clientId)
+                                .header(HttpHeaders.AUTHORIZATION, token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                java.util.Map.of(
+                                                        "allowedRedirectUris",
+                                                        List.of("https://app.example.com/v2/cb")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.allowedRedirectUris", hasSize(1)))
+                .andExpect(
+                        jsonPath("$.allowedRedirectUris[0]").value("https://app.example.com/v2/cb"));
+    }
+
+    @Test
+    @DisplayName("Task 9: Invalid allowedRedirectUris are rejected with 400 validation_failed")
+    void testInvalidAllowedRedirectUrisRejected() throws Exception {
+        AppManager owner =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("owner-redir-inv-" + UUID.randomUUID() + "@example.com")
+                                .firstName("Owner")
+                                .lastName("RedirectInv")
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        App app =
+                appProvisioningService.createApp(
+                        owner.getId(),
+                        "Redirect Inv App",
+                        "redir-inv-" + UUID.randomUUID().toString().substring(0, 8));
+        String token = issuePlatformToken(owner);
+
+        List<String> invalidUris =
+                List.of(
+                        "http://example.com/callback",
+                        "https://example.com/callback#frag",
+                        "https://example.com/callback#",
+                        "/relative/callback",
+                        "https://example.com/" + "a".repeat(1990));
+
+        for (String badUri : invalidUris) {
+            String body =
+                    objectMapper.writeValueAsString(
+                            java.util.Map.of(
+                                    "name", "Invalid Redirect Client",
+                                    "clientType", "CONFIDENTIAL",
+                                    "allowedRedirectUris", List.of(badUri)));
+            mockMvc.perform(
+                            post("/api/v1/apps/{appId}/clients", app.getId())
+                                    .header(HttpHeaders.AUTHORIZATION, token)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("urn:authvane:error:validation_failed"));
+        }
+
+        // >20 redirect URIs rejected
+        List<String> twentyOne =
+                java.util.stream.IntStream.range(0, 21)
+                        .mapToObj(i -> "https://example.com/cb-" + i)
+                        .toList();
+        String tooManyBody =
+                objectMapper.writeValueAsString(
+                        java.util.Map.of(
+                                "name", "Too Many Redirects",
+                                "clientType", "CONFIDENTIAL",
+                                "allowedRedirectUris", twentyOne));
+        mockMvc.perform(
+                        post("/api/v1/apps/{appId}/clients", app.getId())
+                                .header(HttpHeaders.AUTHORIZATION, token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(tooManyBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:authvane:error:validation_failed"));
+    }
 }

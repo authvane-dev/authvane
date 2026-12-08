@@ -17,4 +17,7 @@ public class UpdateClientRequest {
     private String name;
 
     private List<@ValidOrigin String> allowedOrigins;
+
+    @Size(max = 20)
+    private List<@ValidRedirectUri String> allowedRedirectUris;
 }

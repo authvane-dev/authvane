@@ -23,4 +23,13 @@ public class CreateClientRequest {
     @NotNull private ClientType clientType;
 
     private List<@ValidOrigin String> allowedOrigins;
+
+    @Size(max = 20)
+    private List<@ValidRedirectUri String> allowedRedirectUris;
+
+    public CreateClientRequest(String name, ClientType clientType, List<String> allowedOrigins) {
+        this.name = name;
+        this.clientType = clientType;
+        this.allowedOrigins = allowedOrigins;
+    }
 }

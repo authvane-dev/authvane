@@ -92,6 +92,11 @@ public class ClientManagementServiceImpl implements ClientManagementService {
             }
         }
 
+        List<String> redirectUris =
+                request.getAllowedRedirectUris() != null
+                        ? request.getAllowedRedirectUris().stream().distinct().toList()
+                        : new ArrayList<>();
+
         String clientId = clientIdGenerator.generateUniqueClientId();
 
         Client client =
@@ -102,6 +107,7 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                         .clientType(request.getClientType())
                         .clientSecretHash(secretHash)
                         .allowedOrigins(origins)
+                        .allowedRedirectUris(redirectUris)
                         .builtIn(false)
                         .status(ClientStatus.ACTIVE)
                         .build();
@@ -135,6 +141,7 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 .name(saved.getName())
                 .clientType(saved.getClientType())
                 .allowedOrigins(saved.getAllowedOrigins())
+                .allowedRedirectUris(saved.getAllowedRedirectUris())
                 .builtIn(saved.isBuiltIn())
                 .status(saved.getStatus())
                 .createdAt(saved.getCreatedAt())
@@ -169,6 +176,16 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                             .distinct()
                             .toList();
             client.setAllowedOrigins(normalized);
+        }
+
+        if (request.getAllowedRedirectUris() != null) {
+            if (client.isBuiltIn()) {
+                throw new ApiException(
+                        ErrorCode.BUILT_IN_CLIENT,
+                        "Cannot modify allowed redirect URIs of built-in client");
+            }
+            client.setAllowedRedirectUris(
+                    request.getAllowedRedirectUris().stream().distinct().toList());
         }
 
         Client updated = clientRepository.saveAndFlush(client);
@@ -354,6 +371,7 @@ public class ClientManagementServiceImpl implements ClientManagementService {
                 .name(client.getName())
                 .clientType(client.getClientType())
                 .allowedOrigins(client.getAllowedOrigins())
+                .allowedRedirectUris(client.getAllowedRedirectUris())
                 .builtIn(client.isBuiltIn())
                 .status(client.getStatus())
                 .createdAt(client.getCreatedAt())
