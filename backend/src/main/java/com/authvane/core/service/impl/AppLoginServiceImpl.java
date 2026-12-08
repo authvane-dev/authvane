@@ -56,6 +56,7 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
     private final AuditEventService auditEventService;
+    private final UserSessionIssuanceSupport userSessionIssuanceSupport;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -138,8 +139,6 @@ public class AppLoginServiceImpl implements AppLoginService {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
 
-        List<String> roleNames = userRoleRepository.findRoleNamesByUserId(user.getId());
-        Tenant tenant = user.getTenant();
         Client clientEntity =
                 clientRepository
                         .findById(authClient.id())
@@ -148,30 +147,20 @@ public class AppLoginServiceImpl implements AppLoginService {
                                         new ApiException(
                                                 ErrorCode.INVALID_CLIENT, "Client not found"));
 
-        String rawRefreshToken =
-                refreshTokenService.startSession(
-                        new SessionSubject.UserSession(
-                                user.getId(), app.getId(), tenant.getId(), clientEntity.getId()));
-
-        IssuedAccessToken accessToken =
-                accessTokenIssuer.issueForUser(user, app, tenant, clientEntity, roleNames);
-
-        auditEventService.recordInNewTransaction(
-                app.getId(),
-                tenant.getId(),
-                AuditEventType.LOGIN_SUCCEEDED,
-                AuditTargetType.USER,
-                user.getId(),
-                Map.of("email", normalizedEmail, "ip", ipKey));
+        TokenResponse response =
+                userSessionIssuanceSupport
+                        .issueSession(
+                                user,
+                                app,
+                                clientEntity,
+                                null,
+                                "PASSWORD",
+                                Map.of("email", normalizedEmail, "ip", ipKey))
+                        .tokenResponse();
 
         log.info("User id={} successfully logged in to app slug={}", user.getId(), appSlug);
 
-        return new TokenResponse(
-                accessToken.tokenValue(),
-                rawRefreshToken,
-                "Bearer",
-                accessToken.expiresInSeconds(),
-                authvaneProperties.getTokens().getRefreshTokenTtl().toSeconds());
+        return response;
     }
 
     @Transactional(readOnly = true)

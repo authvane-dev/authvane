@@ -11,17 +11,26 @@ import io.swagger.v3.oas.annotations.media.Schema;
         property = "grantType")
 @JsonSubTypes({
     @JsonSubTypes.Type(value = PasswordGrantRequest.class, name = "password"),
-    @JsonSubTypes.Type(value = RefreshTokenGrantRequest.class, name = "refresh_token")
+    @JsonSubTypes.Type(value = RefreshTokenGrantRequest.class, name = "refresh_token"),
+    @JsonSubTypes.Type(value = AuthorizationCodeGrantRequest.class, name = "authorization_code")
 })
 @Schema(
         description = "Token request payload discriminated by grantType",
         discriminatorProperty = "grantType",
         discriminatorMapping = {
             @DiscriminatorMapping(value = "password", schema = PasswordGrantRequest.class),
-            @DiscriminatorMapping(value = "refresh_token", schema = RefreshTokenGrantRequest.class)
+            @DiscriminatorMapping(value = "refresh_token", schema = RefreshTokenGrantRequest.class),
+            @DiscriminatorMapping(
+                    value = "authorization_code",
+                    schema = AuthorizationCodeGrantRequest.class)
         },
-        oneOf = {PasswordGrantRequest.class, RefreshTokenGrantRequest.class})
-public sealed interface TokenRequest permits PasswordGrantRequest, RefreshTokenGrantRequest {
+        oneOf = {
+            PasswordGrantRequest.class,
+            RefreshTokenGrantRequest.class,
+            AuthorizationCodeGrantRequest.class
+        })
+public sealed interface TokenRequest
+        permits PasswordGrantRequest, RefreshTokenGrantRequest, AuthorizationCodeGrantRequest {
 
     String clientId();
 }

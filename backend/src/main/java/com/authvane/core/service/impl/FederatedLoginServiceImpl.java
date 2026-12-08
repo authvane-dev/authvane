@@ -3,7 +3,9 @@ package com.authvane.core.service.impl;
 import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.controller.ApiException;
 import com.authvane.core.controller.ErrorCode;
+import com.authvane.core.dto.AuthorizationCodeGrantRequest;
 import com.authvane.core.dto.IdentityProviderSummaryResponse;
+import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppStatus;
 import com.authvane.core.model.AuditEventType;
@@ -13,13 +15,19 @@ import com.authvane.core.model.ClientStatus;
 import com.authvane.core.model.FederatedLoginAttempt;
 import com.authvane.core.model.FederatedLoginAttemptStatus;
 import com.authvane.core.model.IdentityProvider;
+import com.authvane.core.model.RevocationReason;
+import com.authvane.core.model.TenantStatus;
 import com.authvane.core.model.User;
+import com.authvane.core.model.UserStatus;
 import com.authvane.core.repository.AppRepository;
 import com.authvane.core.repository.ClientRepository;
 import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.IdentityProviderRepository;
+import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.service.AppResolverService;
 import com.authvane.core.service.AuditEventService;
+import com.authvane.core.service.AuthenticatedClient;
+import com.authvane.core.service.ClientAuthenticatorService;
 import com.authvane.core.service.ExternalIdentity;
 import com.authvane.core.service.FederatedAccountResolver;
 import com.authvane.core.service.FederatedIdentityVerificationException;
@@ -62,6 +70,9 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
     private final ClientRepository clientRepository;
     private final IdentityProviderRepository identityProviderRepository;
     private final FederatedLoginAttemptRepository attemptRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final ClientAuthenticatorService clientAuthenticator;
+    private final UserSessionIssuanceSupport userSessionIssuanceSupport;
     private final SecureTokenService secureTokenService;
     private final KeyEncryptionService keyEncryptionService;
     private final IdentityProviderHttpClient identityProviderHttpClient;
@@ -300,6 +311,108 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
 
         return buildClientSuccessRedirect(
                 claimed.clientRedirectUri(), authvaneCode, claimed.clientState());
+    }
+
+    @Override
+    @Transactional(noRollbackFor = ApiException.class)
+    public TokenResponse exchangeAuthorizationCode(
+            String appSlug,
+            AuthorizationCodeGrantRequest request,
+            String authorizationHeader,
+            String originHeader,
+            String clientIp) {
+        String ipKey = clientIp != null ? clientIp : "unknown";
+        App app = appResolver.requireActiveBySlug(appSlug);
+        AuthenticatedClient authClient =
+                clientAuthenticator.authenticate(
+                        app.getId(), request.clientId(), authorizationHeader, originHeader);
+
+        Instant now = clock.instant();
+        String codeHash = secureTokenService.sha256Hex(request.code().trim());
+        FederatedLoginAttempt attempt =
+                attemptRepository
+                        .findByExchangeCodeHashForUpdate(codeHash)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_GRANT,
+                                                "Invalid or expired authorization code"));
+
+        if (!attempt.getApp().getId().equals(app.getId())) {
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Invalid or expired authorization code");
+        }
+
+        if (attempt.getStatus() == FederatedLoginAttemptStatus.EXCHANGED) {
+            if (attempt.getRefreshTokenFamilyId() != null) {
+                refreshTokenRepository.revokeByFamilyId(
+                        attempt.getRefreshTokenFamilyId(), RevocationReason.REUSE_DETECTED, now);
+                auditEventService.recordInNewTransaction(
+                        app.getId(),
+                        attempt.getUser() != null && attempt.getUser().getTenant() != null
+                                ? attempt.getUser().getTenant().getId()
+                                : null,
+                        AuditEventType.REFRESH_TOKEN_REUSE_DETECTED,
+                        AuditTargetType.SESSION,
+                        attempt.getRefreshTokenFamilyId(),
+                        Map.of("reason", "AUTHORIZATION_CODE_REUSE"));
+            }
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Authorization code has already been used");
+        }
+
+        if (attempt.getStatus() != FederatedLoginAttemptStatus.AUTHENTICATED
+                || attempt.getExchangeExpiresAt() == null
+                || !attempt.getExchangeExpiresAt().isAfter(now)) {
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Invalid or expired authorization code");
+        }
+
+        if (!attempt.getClient().getId().equals(authClient.id())
+                || !attempt.getClientRedirectUri().equals(request.redirectUri())) {
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Invalid or expired authorization code");
+        }
+
+        String computedChallenge = sha256Base64Url(request.codeVerifier());
+        if (!MessageDigest.isEqual(
+                computedChallenge.getBytes(StandardCharsets.US_ASCII),
+                attempt.getClientCodeChallenge().getBytes(StandardCharsets.US_ASCII))) {
+            throw new ApiException(
+                    ErrorCode.INVALID_GRANT, "Invalid or expired authorization code");
+        }
+
+        User user = attempt.getUser();
+        if (user == null
+                || user.getStatus() != UserStatus.ACTIVE
+                || user.getTenant() == null
+                || user.getTenant().getStatus() != TenantStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.INVALID_GRANT, "Account cannot sign in");
+        }
+
+        Client clientEntity =
+                clientRepository
+                        .findById(authClient.id())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CLIENT, "Client not found"));
+
+        IdentityProvider provider = attempt.getIdentityProvider();
+        UserSessionIssuanceSupport.IssuedUserSession issued =
+                userSessionIssuanceSupport.issueSession(
+                        user,
+                        app,
+                        clientEntity,
+                        provider.getId(),
+                        provider.getAlias(),
+                        Map.of("ip", ipKey));
+
+        attempt.setRefreshTokenFamilyId(issued.familyId());
+        attempt.setStatus(FederatedLoginAttemptStatus.EXCHANGED);
+        attemptRepository.save(attempt);
+
+        return issued.tokenResponse();
     }
 
     private ClaimedAttempt claimPendingAttempt(

@@ -1,10 +1,12 @@
 package com.authvane.core.service.impl;
 
+import com.authvane.core.dto.AuthorizationCodeGrantRequest;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.service.AppLoginService;
+import com.authvane.core.service.FederatedLoginService;
 import com.authvane.core.service.TokenGrantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 public class TokenGrantServiceImpl implements TokenGrantService {
 
     private final AppLoginService appLoginService;
+    private final FederatedLoginService federatedLoginService;
 
     @Override
     public TokenResponse issue(
@@ -33,6 +36,9 @@ public class TokenGrantServiceImpl implements TokenGrantService {
             case RefreshTokenGrantRequest refreshGrant ->
                     appLoginService.refresh(
                             appSlug, refreshGrant, authorizationHeader, originHeader);
+            case AuthorizationCodeGrantRequest authCodeGrant ->
+                    federatedLoginService.exchangeAuthorizationCode(
+                            appSlug, authCodeGrant, authorizationHeader, originHeader, clientIp);
         };
     }
 }

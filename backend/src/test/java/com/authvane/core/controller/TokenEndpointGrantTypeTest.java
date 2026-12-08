@@ -9,6 +9,7 @@ import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppManager;
 import com.authvane.core.model.AppManagerStatus;
+import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.Client;
 import com.authvane.core.model.ClientStatus;
 import com.authvane.core.model.ClientType;
@@ -18,6 +19,7 @@ import com.authvane.core.model.User;
 import com.authvane.core.model.UserRole;
 import com.authvane.core.model.UserStatus;
 import com.authvane.core.repository.AppManagerRepository;
+import com.authvane.core.repository.AuditEventRepository;
 import com.authvane.core.repository.ClientRepository;
 import com.authvane.core.repository.RoleRepository;
 import com.authvane.core.repository.UserRepository;
@@ -49,6 +51,7 @@ class TokenEndpointGrantTypeTest {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private AppManagerRepository appManagerRepository;
     @Autowired private ClientRepository clientRepository;
+    @Autowired private AuditEventRepository auditEventRepository;
     @Autowired private RoleRepository roleRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private UserRoleRepository userRoleRepository;
@@ -161,6 +164,17 @@ class TokenEndpointGrantTypeTest {
         assertEquals(app.getId().toString(), jwt.getJWTClaimsSet().getStringClaim("app_id"));
         assertEquals(tenant.getId().toString(), jwt.getJWTClaimsSet().getStringClaim("tenant_id"));
         assertTrue(jwt.getJWTClaimsSet().getStringListClaim("roles").contains("MEMBER"));
+
+        var loginEvent =
+                auditEventRepository.findByAppIdOrderByCreatedAtDesc(app.getId()).stream()
+                        .filter(
+                                e ->
+                                        AuditEventType.LOGIN_SUCCEEDED
+                                                .name()
+                                                .equals(e.getEventType()))
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals("PASSWORD", loginEvent.getDetails().get("method"));
     }
 
     @Test

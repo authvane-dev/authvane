@@ -1,6 +1,8 @@
 package com.authvane.core.service;
 
+import com.authvane.core.dto.AuthorizationCodeGrantRequest;
 import com.authvane.core.dto.IdentityProviderSummaryResponse;
+import com.authvane.core.dto.TokenResponse;
 import java.net.URI;
 import java.util.List;
 
@@ -25,4 +27,11 @@ public interface FederatedLoginService {
             String state,
             String error,
             String errorDescription);
+
+    TokenResponse exchangeAuthorizationCode(
+            String appSlug,
+            AuthorizationCodeGrantRequest request,
+            String authorizationHeader,
+            String originHeader,
+            String clientIp);
 }
