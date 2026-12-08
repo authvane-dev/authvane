@@ -287,3 +287,47 @@ test('CLI-08 checks the Origin header for a public client', async ({ api }) => {
   );
   await expectOk(noOriginRes);
 });
+
+test('CLI-09 configures and updates allowed redirect URIs on a client', async ({ page, api }) => {
+  const ctx = await createOwnerWithApp(api);
+  const clientName = uniqueName('Federated SPA');
+
+  await openWithPlatformSession(
+    page,
+    ctx.owner.tokens.refreshToken,
+    `/admin/apps/${ctx.app.id}/clients`,
+  );
+  await page.getByRole('button', { name: 'Register client', exact: true }).click();
+
+  const registerDialog = page.getByRole('dialog', { name: 'Register client', exact: true });
+  await registerDialog.getByLabel('Client name', { exact: true }).fill(clientName);
+  await registerDialog.getByLabel('Client type', { exact: true }).selectOption('PUBLIC');
+  await registerDialog.getByLabel('Allowed origins', { exact: true }).fill(PUBLIC_CLIENT_ORIGIN);
+  await registerDialog
+    .getByLabel('Allowed redirect URIs', { exact: true })
+    .fill('http://localhost:4201/auth/callback\nhttps://app.example.com/auth/callback');
+  await registerDialog.getByRole('button', { name: 'Register client', exact: true }).click();
+  await expectToast(page, 'Client created.');
+
+  // Edit client and update redirect URIs
+  await chooseRowAction(page, `Actions for ${clientName}`, 'Edit');
+  const editDialog = page.getByRole('dialog', { name: 'Edit client', exact: true });
+  await expect(editDialog.getByLabel('Allowed redirect URIs', { exact: true })).toHaveValue(
+    'http://localhost:4201/auth/callback\nhttps://app.example.com/auth/callback',
+  );
+  await editDialog
+    .getByLabel('Allowed redirect URIs', { exact: true })
+    .fill('http://localhost:4201/auth/callback');
+  await editDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expectToast(page, 'Client updated.');
+
+  const clientsRes = await api.get(
+    `/api/v1/apps/${ctx.app.id}/clients?size=100`,
+    ctx.owner.tokens.accessToken,
+  );
+  const body = (await clientsRes.json()) as {
+    content: Array<{ name: string; allowedRedirectUris?: string[] }>;
+  };
+  const updated = body.content.find((c) => c.name === clientName);
+  expect(updated?.allowedRedirectUris).toEqual(['http://localhost:4201/auth/callback']);
+});
