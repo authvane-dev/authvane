@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { IdentityProviderSummary } from '../../../core/auth/auth.models';
 import {
   ButtonDirective,
   CardComponent,
@@ -114,6 +115,31 @@ import { environment } from '../../../../environments/environment';
                 }
               </button>
             </form>
+
+            @if (providers().length > 0) {
+              <div class="relative my-5">
+                <div class="absolute inset-0 flex items-center">
+                  <span class="w-full border-t"></span>
+                </div>
+                <div class="relative flex justify-center text-xs uppercase">
+                  <span class="bg-card px-2 text-muted-foreground">or continue with</span>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                @for (provider of providers(); track provider.alias) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    class="w-full"
+                    (click)="startFederatedSignIn(provider.alias)"
+                  >
+                    Sign in with {{ provider.displayName }}
+                  </button>
+                }
+              </div>
+            }
           </app-card-content>
 
           <app-card-footer class="flex flex-col gap-2 border-t pt-4 text-center text-sm text-muted-foreground">
@@ -130,17 +156,36 @@ import { environment } from '../../../../environments/environment';
     </div>
   `,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   email = '';
   password = '';
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
+  providers = signal<IdentityProviderSummary[]>([]);
 
   appSlug = environment.appSlug;
   tenantSlug = environment.tenantSlug;
+
+  ngOnInit(): void {
+    const queryError = this.route.snapshot.queryParamMap.get('error');
+    if (queryError) {
+      this.errorMessage.set(queryError);
+    }
+
+    this.authService.listProviders().subscribe({
+      next: (list) => this.providers.set(list || []),
+      error: () => this.providers.set([]),
+    });
+  }
+
+  startFederatedSignIn(providerAlias: string): void {
+    this.errorMessage.set(null);
+    this.authService.startFederatedLogin(providerAlias);
+  }
 
   onSubmit(): void {
     if (!this.email || !this.password) return;

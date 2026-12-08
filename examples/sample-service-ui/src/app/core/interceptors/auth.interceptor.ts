@@ -12,6 +12,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isAuthEndpoint = req.url.includes('/auth/token') ||
                          req.url.includes('/auth/register') ||
                          req.url.includes('/auth/logout') ||
+                         req.url.includes('/auth/providers') ||
                          req.url.includes('/public/ping');
 
   if (token && !isAuthEndpoint) {

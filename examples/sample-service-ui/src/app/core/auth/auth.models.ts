@@ -18,7 +18,24 @@ export interface RefreshTokenGrantRequest {
   refreshToken: string;
 }
 
-export type TokenRequest = PasswordGrantRequest | RefreshTokenGrantRequest;
+export interface AuthorizationCodeGrantRequest {
+  grantType: 'authorization_code';
+  clientId: string;
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}
+
+export type TokenRequest =
+  | PasswordGrantRequest
+  | RefreshTokenGrantRequest
+  | AuthorizationCodeGrantRequest;
+
+export interface IdentityProviderSummary {
+  alias: string;
+  displayName: string;
+  providerType: 'GOOGLE' | 'OIDC';
+}
 
 export interface AppRegisterRequest {
   clientId: string;

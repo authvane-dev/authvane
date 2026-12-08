@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './features/auth/login/login.component';
+import { CallbackComponent } from './features/auth/callback/callback.component';
 import { RegisterComponent } from './features/auth/register/register.component';
 import { LayoutComponent } from './layout/layout.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
@@ -14,6 +15,10 @@ export const routes: Routes = [
   {
     path: 'register',
     component: RegisterComponent,
+  },
+  {
+    path: 'auth/callback',
+    component: CallbackComponent,
   },
   {
     path: '',

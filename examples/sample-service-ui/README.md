@@ -31,8 +31,12 @@ Built with:
 1. **Authentication Flow (Authvane)**:
    - **Register**: `POST /v1/{appSlug}/auth/register` (Registers tenant user under tenant slug).
    - **Login**: `POST /v1/{appSlug}/auth/token` with `grantType: "password"` (Returns RS256-signed JWT Access Token and single-use Refresh Token).
+   - **Federated Sign-In**:
+     - `GET /v1/{appSlug}/auth/providers?client_id=...` (Lists enabled identity providers for the application).
+     - `GET /v1/{appSlug}/auth/federated/{providerAlias}/authorize` (Starts the OIDC Authorization Code + PKCE S256 redirect flow).
+     - `POST /v1/{appSlug}/auth/token` with `grantType: "authorization_code"` (Redeems the short-lived callback code for Authvane tokens).
    - **Refresh**: `POST /v1/{appSlug}/auth/token` with `grantType: "refresh_token"` (Automatically refreshed by Angular HTTP Interceptor on 401 errors).
-   - **Logout**: `POST /v1/{appSlug}/auth/logout` (Revokes the active refresh token and clears session state).
+   - **Logout**: `POST /v1/{appSlug}/auth/logout` (Revokes the active refresh token, clears session state, and navigates to `providerLogoutUrl` if returned).
 
 2. **Resource Consumption (Spring Boot Sample Service)**:
    - `GET /public/ping`: Public unauthenticated health check.
@@ -77,3 +81,25 @@ The application will launch on `http://localhost:4201`.
 ```bash
 npm run build
 ```
+
+---
+
+## Federated Sign-In Setup (Google OAuth)
+
+To enable **Sign in with Google** in the Sample Service UI:
+
+1. **Configure the Client in the Authvane Console**
+   - Open your application -> **Clients**, edit the client matching `CLIENT_ID`, and ensure:
+     - **Allowed origins** includes `http://localhost:4201`.
+     - **Allowed redirect URIs** includes both:
+       - `http://localhost:4201/auth/callback` (federated sign-in callback)
+       - `http://localhost:4201/login` (post-logout redirect URI)
+
+2. **Create a Google OAuth 2.0 Client**
+   - In Google Cloud Console -> **APIs & Services -> Credentials**, create a **Web application** OAuth 2.0 Client ID.
+   - Add the Authvane callback URL shown in the Authvane Console (for example, `http://localhost:8080/v1/{appSlug}/auth/federated/google/callback`) to Google's **Authorized redirect URIs**.
+
+3. **Add the Identity Provider in Authvane**
+   - Open **Identity providers** -> **Add provider** -> select the **Google** template.
+   - Click **Load from discovery**, enter your Google Client ID and Client Secret, verify the `Enabled` switch is on, and save.
+   - Ensure self-registration is enabled on the target tenant (`TENANT_SLUG`) if first-time federated users should be registered automatically.
