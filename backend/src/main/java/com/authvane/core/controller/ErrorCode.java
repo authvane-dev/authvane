@@ -70,6 +70,14 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN,
             "self_registration_disabled",
             "Self-registration is disabled for this tenant"),
+    ACCOUNT_EXISTS_USE_PASSWORD(
+            HttpStatus.CONFLICT,
+            "account_exists_use_password",
+            "Account Exists With Password"),
+    REGISTRATION_REQUIRED(
+            HttpStatus.FORBIDDEN,
+            "registration_required",
+            "Registration Requires Tenant Selection"),
     IDENTITY_PROVIDER_IN_USE(
             HttpStatus.CONFLICT,
             "identity_provider_in_use",

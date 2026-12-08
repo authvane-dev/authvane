@@ -5,14 +5,10 @@ import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.model.App;
 import com.authvane.core.model.Tenant;
-import com.authvane.core.model.TenantStatus;
 import com.authvane.core.model.User;
-import com.authvane.core.model.UserRole;
 import com.authvane.core.model.UserStatus;
 import com.authvane.core.model.VerificationTokenType;
-import com.authvane.core.repository.TenantRepository;
 import com.authvane.core.repository.UserRepository;
-import com.authvane.core.repository.UserRoleRepository;
 import com.authvane.core.service.AppRegistrationService;
 import com.authvane.core.service.AppResolverService;
 import com.authvane.core.service.ClientAuthenticatorService;
@@ -38,9 +34,8 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
 
     private final AppResolverService appResolver;
     private final ClientAuthenticatorService clientAuthenticator;
-    private final TenantRepository tenantRepository;
+    private final SelfRegistrationSupport selfRegistrationSupport;
     private final UserRepository userRepository;
-    private final UserRoleRepository userRoleRepository;
     private final VerificationTokenService verificationTokenService;
     private final PasswordService passwordService;
     private final EmailLinkService emailLinkBuilder;
@@ -59,16 +54,8 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
                 app.getId(), request.getClientId(), authorizationHeader, originHeader);
 
         Tenant tenant =
-                tenantRepository
-                        .findByAppIdAndSlug(app.getId(), request.getTenantSlug())
-                        .orElseThrow(
-                                () -> new ApiException(ErrorCode.NOT_FOUND, "Tenant not found"));
-
-        if (tenant.getStatus() == TenantStatus.INACTIVE || !tenant.isSelfRegistrationEnabled()) {
-            throw new ApiException(
-                    ErrorCode.SELF_REGISTRATION_DISABLED,
-                    "Self-registration is disabled for this tenant");
-        }
+                selfRegistrationSupport.requireSelfRegistrationTenant(
+                        app.getId(), request.getTenantSlug());
 
         String normalizedEmail =
                 request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
@@ -76,23 +63,16 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
                 userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
 
         if (existingUser.isEmpty()) {
-            User newUser =
-                    User.builder()
-                            .app(app)
-                            .tenant(tenant)
-                            .email(normalizedEmail)
-                            .passwordHash(passwordService.hash(request.getPassword()))
-                            .firstName(request.getFirstName())
-                            .lastName(request.getLastName())
-                            .status(UserStatus.PENDING_VERIFICATION)
-                            .build();
-
-            User savedUser = userRepository.save(newUser);
-
-            if (tenant.getDefaultRole() != null) {
-                UserRole userRole = new UserRole(savedUser, tenant.getDefaultRole(), tenant);
-                userRoleRepository.save(userRole);
-            }
+            User savedUser =
+                    selfRegistrationSupport.createRegisteredUser(
+                            app,
+                            tenant,
+                            normalizedEmail,
+                            passwordService.hash(request.getPassword()),
+                            request.getFirstName(),
+                            request.getLastName(),
+                            UserStatus.PENDING_VERIFICATION,
+                            null);
 
             String rawToken =
                     verificationTokenService.issue(
