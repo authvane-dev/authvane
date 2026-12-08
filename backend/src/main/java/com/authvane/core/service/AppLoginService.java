@@ -1,6 +1,7 @@
 package com.authvane.core.service;
 
 import com.authvane.core.dto.AppLogoutRequest;
+import com.authvane.core.dto.LogoutResponse;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
@@ -19,7 +20,7 @@ public interface AppLoginService {
             String authorizationHeader,
             String originHeader);
 
-    void logout(
+    LogoutResponse logout(
             String appSlug,
             AppLogoutRequest request,
             String authorizationHeader,

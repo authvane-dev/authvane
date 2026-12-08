@@ -277,7 +277,7 @@ class RevocationMatrixTest {
                         post("/v1/{appSlug}/auth/logout", app.getSlug())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(logoutReq)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
         // Refreshing session 1A fails
         RefreshTokenGrantRequest refreshReq1A =

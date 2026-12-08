@@ -203,8 +203,19 @@ export class BrehonApi {
     });
   }
 
-  appLogout(appSlug: string, clientId: string, refreshToken: string): Promise<APIResponse> {
-    return this.send('POST', `/v1/${appSlug}/auth/logout`, { data: { clientId, refreshToken } });
+  appLogout(
+    appSlug: string,
+    clientId: string,
+    refreshToken: string,
+    postLogoutRedirectUri?: string,
+  ): Promise<APIResponse> {
+    return this.send('POST', `/v1/${appSlug}/auth/logout`, {
+      data: {
+        clientId,
+        refreshToken,
+        ...(postLogoutRedirectUri ? { postLogoutRedirectUri } : {}),
+      },
+    });
   }
 
   appForgotPassword(appSlug: string, clientId: string, email: string): Promise<APIResponse> {

@@ -4,6 +4,7 @@ import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.controller.ApiException;
 import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.AppLogoutRequest;
+import com.authvane.core.dto.LogoutResponse;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
@@ -11,12 +12,15 @@ import com.authvane.core.model.App;
 import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.AuditTargetType;
 import com.authvane.core.model.Client;
+import com.authvane.core.model.IdentityProvider;
+import com.authvane.core.model.RefreshToken;
 import com.authvane.core.model.RevocationReason;
 import com.authvane.core.model.Tenant;
 import com.authvane.core.model.TenantStatus;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserStatus;
 import com.authvane.core.repository.ClientRepository;
+import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.UserRepository;
 import com.authvane.core.repository.UserRoleRepository;
 import com.authvane.core.service.AccessTokenIssuerService;
@@ -29,7 +33,9 @@ import com.authvane.core.service.IssuedAccessToken;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.RefreshTokenService;
 import com.authvane.core.service.RotationResult;
+import com.authvane.core.service.SecureTokenService;
 import com.authvane.core.service.SessionSubject;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -50,6 +56,8 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final AppResolverService appResolver;
     private final ClientAuthenticatorService clientAuthenticator;
     private final ClientRepository clientRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final SecureTokenService secureTokenService;
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final PasswordService passwordService;
@@ -217,17 +225,73 @@ public class AppLoginServiceImpl implements AppLoginService {
     }
 
     @Transactional
-    public void logout(
+    public LogoutResponse logout(
             String appSlug,
             AppLogoutRequest request,
             String authorizationHeader,
             String originHeader) {
 
         App app = appResolver.requireActiveBySlug(appSlug);
-        clientAuthenticator.authenticate(
-                app.getId(), request.clientId(), authorizationHeader, originHeader);
+        AuthenticatedClient authClient =
+                clientAuthenticator.authenticate(
+                        app.getId(), request.clientId(), authorizationHeader, originHeader);
+
+        Client clientEntity =
+                clientRepository
+                        .findById(authClient.id())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.INVALID_CLIENT, "Client not found"));
+
+        String postLogoutRedirectUri = request.postLogoutRedirectUri();
+        if (postLogoutRedirectUri != null && !postLogoutRedirectUri.isBlank()) {
+            if (clientEntity.getAllowedRedirectUris() == null
+                    || !clientEntity.getAllowedRedirectUris().contains(postLogoutRedirectUri)) {
+                throw new ApiException(
+                        ErrorCode.VALIDATION_FAILED, "Invalid postLogoutRedirectUri");
+            }
+        }
+
+        String providerLogoutUrl =
+                resolveProviderLogoutUrl(app.getId(), request.refreshToken(), postLogoutRedirectUri);
 
         refreshTokenService.revokeSession(
                 request.refreshToken(), RevocationReason.LOGOUT, app.getId());
+
+        return new LogoutResponse(providerLogoutUrl);
+    }
+
+    private String resolveProviderLogoutUrl(
+            UUID appId, String rawRefreshToken, String postLogoutRedirectUri) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            return null;
+        }
+        String tokenHash = secureTokenService.sha256Hex(rawRefreshToken.trim());
+        Optional<RefreshToken> tokenOpt =
+                refreshTokenRepository
+                        .findByTokenHash(tokenHash)
+                        .filter(
+                                token ->
+                                        token.getUser() != null
+                                                && token.getApp() != null
+                                                && token.getApp().getId().equals(appId));
+        if (tokenOpt.isEmpty()) {
+            return null;
+        }
+        IdentityProvider provider = tokenOpt.get().getIdentityProvider();
+        if (provider == null
+                || provider.getEndSessionEndpoint() == null
+                || provider.getEndSessionEndpoint().isBlank()) {
+            return null;
+        }
+        org.springframework.web.util.UriComponentsBuilder builder =
+                org.springframework.web.util.UriComponentsBuilder.fromUriString(
+                                provider.getEndSessionEndpoint())
+                        .queryParam("client_id", provider.getClientId());
+        if (postLogoutRedirectUri != null && !postLogoutRedirectUri.isBlank()) {
+            builder.queryParam("post_logout_redirect_uri", postLogoutRedirectUri);
+        }
+        return builder.encode(StandardCharsets.UTF_8).build().toUriString();
     }
 }

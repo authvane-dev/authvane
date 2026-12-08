@@ -256,11 +256,11 @@ class AppRefreshLogoutTest {
         AppLogoutRequest logoutReq =
                 new AppLogoutRequest(clientA1.getClientId(), tokens.getRefreshToken());
 
-        mockMvc.perform(
-                        post("/v1/" + appA.getSlug() + "/auth/logout")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(logoutReq)))
-                .andExpect(status().isNoContent());
+                mockMvc.perform(
+                                post("/v1/" + appA.getSlug() + "/auth/logout")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(logoutReq)))
+                        .andExpect(status().isOk());
 
         // Attempting to refresh should fail
         RefreshTokenGrantRequest refreshAfterLogoutReq =

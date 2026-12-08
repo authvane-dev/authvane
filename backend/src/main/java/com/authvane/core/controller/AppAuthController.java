@@ -4,6 +4,7 @@ import com.authvane.core.dto.AcceptInvitationRequest;
 import com.authvane.core.dto.AppForgotPasswordRequest;
 import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.AppRegisterRequest;
+import com.authvane.core.dto.LogoutResponse;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
 import com.authvane.core.dto.TokenRequest;
 import com.authvane.core.dto.TokenResponse;
@@ -87,14 +88,14 @@ public class AppAuthController {
 
     @PostMapping("/logout")
     @Operation(summary = "Log out app user session", operationId = "appLogout")
-    public ResponseEntity<Void> logout(
+    public ResponseEntity<LogoutResponse> logout(
             @PathVariable String appSlug,
             @Valid @RequestBody AppLogoutRequest request,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                     String authorizationHeader,
             @RequestHeader(value = "Origin", required = false) String originHeader) {
-        appLoginService.logout(appSlug, request, authorizationHeader, originHeader);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                appLoginService.logout(appSlug, request, authorizationHeader, originHeader));
     }
 
     @PostMapping("/password/forgot")

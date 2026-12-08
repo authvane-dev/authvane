@@ -264,7 +264,7 @@ class SessionIsolationTest {
                                                 new AppLogoutRequest(
                                                         clientB.getClientId(),
                                                         tokensB.getRefreshToken()))))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
         // Refresh in A still succeeds!
         mockMvc.perform(

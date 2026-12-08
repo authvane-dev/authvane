@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, of, throwError } from 'rxjs';
+import { Observable, tap, catchError, map, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AppLogoutRequest,
@@ -9,6 +9,7 @@ import {
   PasswordGrantRequest,
   RefreshTokenGrantRequest,
   TokenResponse,
+  LogoutResponse,
 } from './auth.models';
 
 export interface DecodedToken {
@@ -111,17 +112,20 @@ export class AuthService {
     const url = `${environment.uaaBaseUrl}/v1/${environment.appSlug}/auth/logout`;
 
     const logout$ = storedRefresh
-      ? this.http.post<void>(url, {
-          clientId: environment.clientId,
-          refreshToken: storedRefresh,
-        } as AppLogoutRequest).pipe(catchError(() => of(undefined)))
-      : of(undefined);
+      ? this.http
+          .post<LogoutResponse>(url, {
+            clientId: environment.clientId,
+            refreshToken: storedRefresh,
+          } as AppLogoutRequest)
+          .pipe(catchError(() => of({ providerLogoutUrl: null })))
+      : of({ providerLogoutUrl: null });
 
     return logout$.pipe(
       tap(() => {
         this.clearSession();
         this.router.navigate(['/login']);
-      })
+      }),
+      map(() => void 0)
     );
   }
 

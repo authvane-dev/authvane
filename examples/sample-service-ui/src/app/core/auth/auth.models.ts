@@ -32,4 +32,9 @@ export interface AppRegisterRequest {
 export interface AppLogoutRequest {
   clientId?: string;
   refreshToken: string;
+  postLogoutRedirectUri?: string;
+}
+
+export interface LogoutResponse {
+  providerLogoutUrl?: string | null;
 }
