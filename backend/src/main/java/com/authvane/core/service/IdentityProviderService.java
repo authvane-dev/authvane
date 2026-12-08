@@ -1,6 +1,8 @@
 package com.authvane.core.service;
 
 import com.authvane.core.dto.CreateIdentityProviderRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryResponse;
 import com.authvane.core.dto.IdentityProviderResponse;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.UpdateIdentityProviderRequest;
@@ -23,4 +25,7 @@ public interface IdentityProviderService {
             UpdateIdentityProviderRequest request);
 
     void deleteProvider(UUID appId, UUID callerManagerId, UUID providerId);
+
+    IdentityProviderDiscoveryResponse discover(
+            UUID appId, IdentityProviderDiscoveryRequest request);
 }

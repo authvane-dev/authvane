@@ -2,6 +2,8 @@ package com.authvane.core.controller;
 
 import com.authvane.core.config.security.AppManagerPrincipal;
 import com.authvane.core.dto.CreateIdentityProviderRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryResponse;
 import com.authvane.core.dto.IdentityProviderResponse;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.UpdateIdentityProviderRequest;
@@ -100,6 +102,19 @@ public class IdentityProviderController {
                 identityProviderService.updateProvider(
                         appId, principal.appManagerId(), providerId, request);
         return ResponseEntity.ok(response);
+    }
+
+    @Access(AccessRule.APP_MEMBER)
+    @PostMapping("/discovery")
+    @Operation(
+            summary = "Load OpenID Connect discovery metadata for an issuer",
+            operationId = "discoverIdentityProvider")
+    @ApiResponse(responseCode = "200", description = "Discovery metadata loaded")
+    @ApiResponse(responseCode = "400", description = "Invalid issuer or discovery failure")
+    public ResponseEntity<IdentityProviderDiscoveryResponse> discover(
+            @PathVariable("appId") UUID appId,
+            @Valid @RequestBody IdentityProviderDiscoveryRequest request) {
+        return ResponseEntity.ok(identityProviderService.discover(appId, request));
     }
 
     @Access(AccessRule.APP_MEMBER)

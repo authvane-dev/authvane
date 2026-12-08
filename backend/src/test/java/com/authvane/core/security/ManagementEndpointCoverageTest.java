@@ -416,6 +416,9 @@ class ManagementEndpointCoverageTest {
             return null;
         }
 
+        if (pattern.endsWith("/identity-providers/discovery") && method == RequestMethod.POST) {
+            return "{\"issuer\":\"https://idp.example.com\"}";
+        }
         if (pattern.endsWith("/identity-providers") && method == RequestMethod.POST) {
             return "{\"alias\":\"cov-oidc\",\"displayName\":\"Coverage OIDC\",\"providerType\":\"OIDC\",\"issuer\":\"https://idp.example.com\",\"authorizationEndpoint\":\"https://idp.example.com/auth\",\"tokenEndpoint\":\"https://idp.example.com/token\",\"jwksUri\":\"https://idp.example.com/jwks\",\"clientId\":\"cov-client\",\"clientSecret\":\"cov-secret\",\"enabled\":false}";
         }

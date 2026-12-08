@@ -4,6 +4,8 @@ import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.controller.ApiException;
 import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.CreateIdentityProviderRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryRequest;
+import com.authvane.core.dto.IdentityProviderDiscoveryResponse;
 import com.authvane.core.dto.IdentityProviderResponse;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.ProviderUrlValidator;
@@ -16,8 +18,11 @@ import com.authvane.core.repository.AppRepository;
 import com.authvane.core.repository.IdentityProviderRepository;
 import com.authvane.core.repository.UserIdentityRepository;
 import com.authvane.core.service.AuditEventService;
+import com.authvane.core.service.IdentityProviderCommunicationException;
+import com.authvane.core.service.IdentityProviderHttpClient;
 import com.authvane.core.service.IdentityProviderService;
 import com.authvane.core.service.KeyEncryptionService;
+import com.authvane.core.service.OidcDiscoveryDocument;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -44,6 +49,7 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
     private final KeyEncryptionService keyEncryptionService;
     private final AuditEventService auditEventService;
     private final AuthvaneProperties authvaneProperties;
+    private final IdentityProviderHttpClient identityProviderHttpClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -262,6 +268,42 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
                 AuditTargetType.IDENTITY_PROVIDER,
                 providerId,
                 Map.of("alias", alias));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public IdentityProviderDiscoveryResponse discover(
+            UUID appId, IdentityProviderDiscoveryRequest request) {
+        requireApp(appId);
+        String issuer = request.issuer().trim();
+        if (!ProviderUrlValidator.isValidProviderUrl(issuer, false)) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Issuer must be a valid HTTPS URL");
+        }
+
+        String base = issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
+        String discoveryUrl = base + "/.well-known/openid-configuration";
+
+        OidcDiscoveryDocument doc;
+        try {
+            doc = identityProviderHttpClient.fetchDiscovery(discoveryUrl);
+        } catch (IdentityProviderCommunicationException ex) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Could not load the discovery document");
+        }
+
+        if (!issuer.equals(doc.issuer())) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED,
+                    "Discovery document issuer does not match the requested issuer");
+        }
+
+        return new IdentityProviderDiscoveryResponse(
+                doc.issuer(),
+                doc.authorizationEndpoint(),
+                doc.tokenEndpoint(),
+                doc.jwksUri(),
+                doc.endSessionEndpoint());
     }
 
     private App requireApp(UUID appId) {
