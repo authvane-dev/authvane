@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
@@ -253,11 +253,8 @@ class AppRefreshLogoutTest {
         TokenResponse tokens = loginUserA(clientA1);
 
         // Perform logout
-        AppRefreshRequest logoutReq =
-                AppRefreshRequest.builder()
-                        .clientId(clientA1.getClientId())
-                        .refreshToken(tokens.getRefreshToken())
-                        .build();
+        AppLogoutRequest logoutReq =
+                new AppLogoutRequest(clientA1.getClientId(), tokens.getRefreshToken());
 
         mockMvc.perform(
                         post("/v1/" + appA.getSlug() + "/auth/logout")

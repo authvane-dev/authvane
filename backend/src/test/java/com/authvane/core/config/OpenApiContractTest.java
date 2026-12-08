@@ -37,8 +37,11 @@ class OpenApiContractTest {
                         jsonPath("$.components.securitySchemes.clientBasicAuth.scheme")
                                 .value("basic"))
                 // 3. POST /v1/{appSlug}/auth/token, POST /v1/platform/auth/login, GET
-                // /{appSlug}/.well-known/jwks.json security is empty list
+                // /{appSlug}/.well-known/jwks.json security is empty list; removed /auth/login
+                // and /auth/refresh are absent
                 .andExpect(jsonPath("$.paths['/v1/{appSlug}/auth/token'].post.security", empty()))
+                .andExpect(jsonPath("$.paths['/v1/{appSlug}/auth/login']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/v1/{appSlug}/auth/refresh']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/v1/platform/auth/login'].post.security", empty()))
                 .andExpect(
                         jsonPath(

@@ -331,4 +331,34 @@ class TokenEndpointGrantTypeTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("validation_failed"));
     }
+
+    @Test
+    @DisplayName("Removed /auth/login and /auth/refresh endpoints return 404")
+    void testRemovedLoginAndRefreshReturn404() throws Exception {
+        mockMvc.perform(
+                        post("/v1/" + app.getSlug() + "/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of(
+                                                        "clientId",
+                                                        client.getClientId(),
+                                                        "email",
+                                                        user.getEmail(),
+                                                        "password",
+                                                        password))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(
+                        post("/v1/" + app.getSlug() + "/auth/refresh")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of(
+                                                        "clientId",
+                                                        client.getClientId(),
+                                                        "refreshToken",
+                                                        "some-token"))))
+                .andExpect(status().isNotFound());
+    }
 }

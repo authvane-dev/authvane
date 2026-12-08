@@ -3,8 +3,9 @@ package com.authvane.core.service.impl;
 import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.controller.ApiException;
 import com.authvane.core.controller.ErrorCode;
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AuditEventType;
@@ -61,7 +62,7 @@ public class AppLoginServiceImpl implements AppLoginService {
 
     public TokenResponse login(
             String appSlug,
-            AppLoginRequest request,
+            PasswordGrantRequest request,
             String authorizationHeader,
             String originHeader,
             String clientIp) {
@@ -71,14 +72,14 @@ public class AppLoginServiceImpl implements AppLoginService {
         App app = appResolver.requireActiveBySlug(appSlug);
         AuthenticatedClient authClient =
                 clientAuthenticator.authenticate(
-                        app.getId(), request.getClientId(), authorizationHeader, originHeader);
+                        app.getId(), request.clientId(), authorizationHeader, originHeader);
 
         String normalizedEmail =
-                request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+                request.email() != null ? request.email().trim().toLowerCase() : "";
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
         String storedHash = userOpt.map(User::getPasswordHash).orElse(null);
-        boolean passwordMatches = passwordService.matchesOrDummy(request.getPassword(), storedHash);
+        boolean passwordMatches = passwordService.matchesOrDummy(request.password(), storedHash);
 
         if (!passwordMatches || userOpt.isEmpty()) {
             auditEventService.recordInNewTransaction(
@@ -176,18 +177,18 @@ public class AppLoginServiceImpl implements AppLoginService {
     @Transactional(readOnly = true)
     public TokenResponse refresh(
             String appSlug,
-            AppRefreshRequest request,
+            RefreshTokenGrantRequest request,
             String authorizationHeader,
             String originHeader) {
 
         App app = appResolver.requireActiveBySlug(appSlug);
         AuthenticatedClient authClient =
                 clientAuthenticator.authenticate(
-                        app.getId(), request.getClientId(), authorizationHeader, originHeader);
+                        app.getId(), request.clientId(), authorizationHeader, originHeader);
 
         RotationResult rotationResult =
                 refreshTokenService.rotate(
-                        request.getRefreshToken(), authClient.clientId(), app.getId());
+                        request.refreshToken(), authClient.clientId(), app.getId());
 
         SessionSubject.UserSession us = (SessionSubject.UserSession) rotationResult.subject();
 
@@ -229,15 +230,15 @@ public class AppLoginServiceImpl implements AppLoginService {
     @Transactional
     public void logout(
             String appSlug,
-            AppRefreshRequest request,
+            AppLogoutRequest request,
             String authorizationHeader,
             String originHeader) {
 
         App app = appResolver.requireActiveBySlug(appSlug);
         clientAuthenticator.authenticate(
-                app.getId(), request.getClientId(), authorizationHeader, originHeader);
+                app.getId(), request.clientId(), authorizationHeader, originHeader);
 
         refreshTokenService.revokeSession(
-                request.getRefreshToken(), RevocationReason.LOGOUT, app.getId());
+                request.refreshToken(), RevocationReason.LOGOUT, app.getId());
     }
 }

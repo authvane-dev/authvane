@@ -1,26 +1,27 @@
 package com.authvane.core.service;
 
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
+import com.authvane.core.dto.PasswordGrantRequest;
+import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
 
 public interface AppLoginService {
-    public TokenResponse login(
+    TokenResponse login(
             String appSlug,
-            AppLoginRequest request,
+            PasswordGrantRequest request,
             String authorizationHeader,
             String originHeader,
             String clientIp);
 
-    public TokenResponse refresh(
+    TokenResponse refresh(
             String appSlug,
-            AppRefreshRequest request,
+            RefreshTokenGrantRequest request,
             String authorizationHeader,
             String originHeader);
 
-    public void logout(
+    void logout(
             String appSlug,
-            AppRefreshRequest request,
+            AppLogoutRequest request,
             String authorizationHeader,
             String originHeader);
 }

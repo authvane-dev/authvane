@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenResponse;
@@ -261,10 +261,9 @@ class SessionIsolationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                AppRefreshRequest.builder()
-                                                        .clientId(clientB.getClientId())
-                                                        .refreshToken(tokensB.getRefreshToken())
-                                                        .build())))
+                                                new AppLogoutRequest(
+                                                        clientB.getClientId(),
+                                                        tokensB.getRefreshToken()))))
                 .andExpect(status().isNoContent());
 
         // Refresh in A still succeeds!

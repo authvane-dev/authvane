@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
@@ -270,11 +270,8 @@ class RevocationMatrixTest {
         TokenResponse session1B = login(user1B, publicClient, null);
 
         // User 1A logs out
-        AppRefreshRequest logoutReq =
-                AppRefreshRequest.builder()
-                        .clientId(publicClient.getClientId())
-                        .refreshToken(session1A.getRefreshToken())
-                        .build();
+        AppLogoutRequest logoutReq =
+                new AppLogoutRequest(publicClient.getClientId(), session1A.getRefreshToken());
 
         mockMvc.perform(
                         post("/v1/{appSlug}/auth/logout", app.getSlug())

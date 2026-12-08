@@ -2,8 +2,7 @@ package com.authvane.core.controller;
 
 import com.authvane.core.dto.AcceptInvitationRequest;
 import com.authvane.core.dto.AppForgotPasswordRequest;
-import com.authvane.core.dto.AppLoginRequest;
-import com.authvane.core.dto.AppRefreshRequest;
+import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
 import com.authvane.core.dto.TokenRequest;
@@ -86,42 +85,11 @@ public class AppAuthController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/login")
-    @Operation(summary = "Log in as App user", operationId = "appLogin")
-    public ResponseEntity<TokenResponse> login(
-            @PathVariable String appSlug,
-            @Valid @RequestBody AppLoginRequest request,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                    String authorizationHeader,
-            @RequestHeader(value = "Origin", required = false) String originHeader,
-            HttpServletRequest servletRequest) {
-        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
-        TokenResponse response =
-                appLoginService.login(
-                        appSlug, request, authorizationHeader, originHeader, clientIp);
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/refresh")
-    @Operation(
-            summary = "Rotate refresh token and issue new app access token",
-            operationId = "appRefresh")
-    public ResponseEntity<TokenResponse> refresh(
-            @PathVariable String appSlug,
-            @Valid @RequestBody AppRefreshRequest request,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
-                    String authorizationHeader,
-            @RequestHeader(value = "Origin", required = false) String originHeader) {
-        TokenResponse response =
-                appLoginService.refresh(appSlug, request, authorizationHeader, originHeader);
-        return ResponseEntity.ok(response);
-    }
-
     @PostMapping("/logout")
     @Operation(summary = "Log out app user session", operationId = "appLogout")
     public ResponseEntity<Void> logout(
             @PathVariable String appSlug,
-            @Valid @RequestBody AppRefreshRequest request,
+            @Valid @RequestBody AppLogoutRequest request,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                     String authorizationHeader,
             @RequestHeader(value = "Origin", required = false) String originHeader) {
