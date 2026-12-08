@@ -54,15 +54,16 @@ describe('PlatformAppDetailComponent', () => {
     expect(mockStore.load).toHaveBeenCalledWith('app-1');
   });
 
-  it('should render 8 navigation items in order in nav[aria-label="Application sections"]', () => {
+  it('should render 9 navigation items in order in nav[aria-label="Application sections"]', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = compiled.querySelectorAll('nav[aria-label="Application sections"] a');
-    expect(links.length).toBe(8);
+    expect(links.length).toBe(9);
 
     const labels = Array.from(links).map((l) => l.textContent?.trim());
     expect(labels).toEqual([
       'Managers',
       'Clients',
+      'Identity providers',
       'Permissions',
       'Role templates',
       'Tenants',

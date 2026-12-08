@@ -1,0 +1,138 @@
+<div class="space-y-6">
+  <app-section-header
+    title="Identity providers"
+    description="External OpenID Connect providers for federated user sign-in."
+  >
+    <button hlmBtn size="sm" (click)="openCreateDialog()">
+      <svg [lucideIcon]="Plus" class="mr-2 h-4 w-4"></svg>
+      Add provider
+    </button>
+  </app-section-header>
+
+  @if (loading()) {
+    <app-loading-state message="Loading identity providers" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Couldn't load identity providers"
+      [message]="errorMessage()!"
+      (retry)="loadProviders()"
+    />
+  } @else if (providers().length === 0) {
+    <app-empty-state
+      message="No identity providers configured yet."
+      hint="Add a Google or custom OIDC provider to let users sign in with an external account."
+    />
+  } @else {
+    <div class="hidden md:block rounded-md border bg-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table hlmTable>
+          <thead hlmTableHeader>
+            <tr hlmTableRow>
+              <th hlmTableHead>Display name</th>
+              <th hlmTableHead>Alias</th>
+              <th hlmTableHead>Type</th>
+              <th hlmTableHead>Status</th>
+              <th hlmTableHead>Linked users</th>
+              <th hlmTableHead class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody hlmTableBody>
+            @for (p of providers(); track p.id) {
+              <tr hlmTableRow>
+                <td hlmTableCell class="font-medium text-foreground">
+                  {{ p.displayName }}
+                </td>
+                <td hlmTableCell>
+                  <span class="font-mono text-[13px] text-foreground">{{ p.alias }}</span>
+                </td>
+                <td hlmTableCell>
+                  <span hlmBadge variant="outline">{{ providerTypeLabel(p) }}</span>
+                </td>
+                <td hlmTableCell>
+                  <app-status-badge kind="client" [status]="p.enabled ? 'ACTIVE' : 'INACTIVE'" />
+                </td>
+                <td hlmTableCell class="text-muted-foreground tabular-nums">
+                  {{ p.linkedUserCount ?? 0 }}
+                </td>
+                <td hlmTableCell class="text-right">
+                  <app-row-actions
+                    [actions]="providerActions(p)"
+                    [label]="'Actions for ' + p.displayName"
+                    [sheetTitle]="p.displayName || 'Identity provider'"
+                    [sheetSubtitle]="p.alias || ''"
+                    (selected)="onProviderAction(p, $event)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="providers"
+        itemLabelSingular="provider"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+
+    <div class="md:hidden space-y-3">
+      @for (p of providers(); track p.id) {
+        <div class="rounded-lg border bg-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-medium text-foreground">{{ p.displayName }}</div>
+              <div class="font-mono text-[13px] text-muted-foreground">{{ p.alias }}</div>
+            </div>
+            <app-row-actions
+              [actions]="providerActions(p)"
+              [label]="'Actions for ' + p.displayName"
+              [sheetTitle]="p.displayName || 'Identity provider'"
+              [sheetSubtitle]="p.alias || ''"
+              (selected)="onProviderAction(p, $event)"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span hlmBadge variant="outline">{{ providerTypeLabel(p) }}</span>
+            <app-status-badge kind="client" [status]="p.enabled ? 'ACTIVE' : 'INACTIVE'" />
+            <span class="text-xs text-muted-foreground">
+              Linked users: {{ p.linkedUserCount ?? 0 }}
+            </span>
+          </div>
+        </div>
+      }
+
+      <app-pagination
+        [page]="page()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        itemLabel="providers"
+        itemLabelSingular="provider"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+  }
+
+  <app-identity-provider-form-dialog
+    [open]="formOpen()"
+    (openChange)="formOpen.set($event)"
+    [mode]="formMode()"
+    [provider]="selectedProvider()"
+    [appSlug]="store.app()?.slug || ''"
+    [busy]="formBusy()"
+    [errorMessage]="formError()"
+    (submitted)="onFormSubmit($event)"
+  />
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    [title]="confirmTitle()"
+    [description]="confirmDescription()"
+    [variant]="confirmVariant()"
+    (confirmed)="onConfirm()"
+  />
+</div>

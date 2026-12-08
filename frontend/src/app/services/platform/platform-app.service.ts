@@ -4,6 +4,7 @@ import {
   AppManagementService,
   AppManagerManagementService,
   ClientManagementService,
+  IdentityProviderManagementService,
   PermissionCatalogManagementService,
   SigningKeysManagementService,
 } from '../../core/api/api/api';
@@ -14,12 +15,15 @@ import {
   ClientSecretResponse,
   CreateAppRequest,
   CreateClientRequest,
+  CreateIdentityProviderRequest,
   CreatePermissionRequest,
+  IdentityProviderResponse,
   InviteManagerRequest,
   ManagerResponse,
   Pageable,
   PagedResponseAppSummaryResponse,
   PagedResponseClientResponse,
+  PagedResponseIdentityProviderResponse,
   PagedResponseManagerResponse,
   PagedResponsePermissionResponse,
   PagedResponseSigningKeyResponse,
@@ -27,6 +31,7 @@ import {
   SigningKeyResponse,
   UpdateAppRequest,
   UpdateClientRequest,
+  UpdateIdentityProviderRequest,
   UpdatePermissionRequest,
 } from '../../core/api/model/models';
 
@@ -38,6 +43,7 @@ export class PlatformAppService {
   private signingKeysApi = inject(SigningKeysManagementService);
   private appManagerApi = inject(AppManagerManagementService);
   private clientApi = inject(ClientManagementService);
+  private identityProviderApi = inject(IdentityProviderManagementService);
   private permissionApi = inject(PermissionCatalogManagementService);
 
   // App CRUD
@@ -122,6 +128,33 @@ export class PlatformAppService {
 
   deleteClient(appId: string, clientId: string): Observable<void> {
     return this.clientApi.deleteClient(appId, clientId);
+  }
+
+  // Identity Providers
+  listIdentityProviders(
+    appId: string,
+    pageable: Pageable,
+  ): Observable<PagedResponseIdentityProviderResponse> {
+    return this.identityProviderApi.listIdentityProviders(appId, pageable);
+  }
+
+  createIdentityProvider(
+    appId: string,
+    request: CreateIdentityProviderRequest,
+  ): Observable<IdentityProviderResponse> {
+    return this.identityProviderApi.createIdentityProvider(appId, request);
+  }
+
+  updateIdentityProvider(
+    appId: string,
+    providerId: string,
+    request: UpdateIdentityProviderRequest,
+  ): Observable<IdentityProviderResponse> {
+    return this.identityProviderApi.updateIdentityProvider(appId, providerId, request);
+  }
+
+  deleteIdentityProvider(appId: string, providerId: string): Observable<void> {
+    return this.identityProviderApi.deleteIdentityProvider(appId, providerId);
   }
 
   // Permissions Catalog

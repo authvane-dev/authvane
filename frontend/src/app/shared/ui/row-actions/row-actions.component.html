@@ -27,6 +27,7 @@
           class="flex min-h-11 items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent disabled:opacity-50"
           [class.text-danger]="action.danger"
           [disabled]="action.disabled"
+          [attr.title]="action.tooltip || null"
           (click)="choose(action)"
         >
           <svg [lucideIcon]="action.icon" [size]="16" aria-hidden="true"></svg>
@@ -64,6 +65,7 @@
           class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus:bg-accent disabled:opacity-50"
           [class.text-danger]="action.danger"
           [cdkMenuItemDisabled]="!!action.disabled"
+          [attr.title]="action.tooltip || null"
           (cdkMenuItemTriggered)="choose(action)"
         >
           <svg [lucideIcon]="action.icon" [size]="16" aria-hidden="true"></svg>

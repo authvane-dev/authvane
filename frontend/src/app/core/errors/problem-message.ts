@@ -34,6 +34,8 @@ export const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
   built_in_role: 'Built-in roles cannot be renamed or deleted.',
   tenant_manager_role_restricted: 'The Tenant Manager role can only be managed by an App Manager.',
   self_registration_disabled: 'Self-registration is disabled for this tenant.',
+  identity_provider_in_use:
+    'This identity provider has linked users. Remove or migrate linked users before deleting it.',
   internal_error: 'An unexpected server error occurred. Please try again later.',
 };
 

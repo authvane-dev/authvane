@@ -1,0 +1,250 @@
+<app-dialog
+  [isOpen]="open()"
+  (isOpenChange)="open.set($event)"
+  [title]="mode() === 'create' ? 'Add identity provider' : 'Edit identity provider'"
+  [description]="
+    mode() === 'create'
+      ? 'Configure an OpenID Connect identity provider for user sign-in.'
+      : 'Update provider endpoints and credentials.'
+  "
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+    @if (errorMessage()) {
+      <app-alert tone="error" title="Couldn't save identity provider">{{ errorMessage() }}</app-alert>
+    }
+
+    @if (mode() === 'create') {
+      <div class="space-y-1.5">
+        <span class="text-sm font-medium text-foreground">Template</span>
+        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Provider template">
+          <button
+            type="button"
+            hlmBtn
+            [variant]="form.get('providerType')?.value === 'GOOGLE' ? 'default' : 'outline'"
+            size="sm"
+            (click)="applyTemplate('GOOGLE')"
+          >
+            Google
+          </button>
+          <button
+            type="button"
+            hlmBtn
+            [variant]="form.get('providerType')?.value === 'OIDC' ? 'default' : 'outline'"
+            size="sm"
+            (click)="applyTemplate('OIDC')"
+          >
+            Custom OIDC
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <span class="text-muted-foreground block text-xs">Type</span>
+          <span class="font-medium text-foreground">
+            {{ provider()?.providerType === 'GOOGLE' ? 'Google' : 'Custom OIDC' }}
+          </span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block text-xs">Alias</span>
+          <span class="font-mono text-foreground">{{ provider()?.alias }}</span>
+        </div>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div hlmFormField>
+        <label hlmLabel for="idp-display-name">Display name</label>
+        <input
+          hlmInput
+          id="idp-display-name"
+          type="text"
+          formControlName="displayName"
+          placeholder="e.g. Google"
+          class="w-full"
+        />
+      </div>
+
+      @if (mode() === 'create') {
+        <div hlmFormField>
+          <label hlmLabel for="idp-alias">Alias</label>
+          <input
+            hlmInput
+            id="idp-alias"
+            type="text"
+            formControlName="alias"
+            placeholder="e.g. google"
+            class="w-full font-mono text-[13px]"
+          />
+          @if (form.get('alias')?.touched && form.get('alias')?.hasError('pattern')) {
+            <p hlmFormError>Use lowercase letters, digits, and single hyphens only.</p>
+          } @else {
+            <p hlmFormHint>Used in the callback and authorize URLs.</p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="rounded-md border bg-muted/40 p-3 space-y-1">
+      <div class="text-xs font-medium text-muted-foreground">Callback URL</div>
+      <div class="flex items-center justify-between gap-2">
+        <code class="text-xs font-mono text-foreground break-all">{{ callbackUrl() }}</code>
+        <app-copy-button [value]="callbackUrl()" label="Copy callback URL" />
+      </div>
+    </div>
+
+    <div hlmFormField>
+      <label hlmLabel for="idp-issuer">Issuer URL</label>
+      <input
+        hlmInput
+        id="idp-issuer"
+        type="url"
+        formControlName="issuer"
+        placeholder="https://accounts.google.com"
+        class="w-full font-mono text-[13px]"
+      />
+    </div>
+
+    <div hlmFormField>
+      <label hlmLabel for="idp-authorization-endpoint">Authorization endpoint</label>
+      <input
+        hlmInput
+        id="idp-authorization-endpoint"
+        type="url"
+        formControlName="authorizationEndpoint"
+        placeholder="https://accounts.google.com/o/oauth2/v2/auth"
+        class="w-full font-mono text-[13px]"
+      />
+    </div>
+
+    <div hlmFormField>
+      <label hlmLabel for="idp-token-endpoint">Token endpoint</label>
+      <input
+        hlmInput
+        id="idp-token-endpoint"
+        type="url"
+        formControlName="tokenEndpoint"
+        placeholder="https://oauth2.googleapis.com/token"
+        class="w-full font-mono text-[13px]"
+      />
+    </div>
+
+    <div hlmFormField>
+      <label hlmLabel for="idp-jwks-uri">JWKS URL</label>
+      <input
+        hlmInput
+        id="idp-jwks-uri"
+        type="url"
+        formControlName="jwksUri"
+        placeholder="https://www.googleapis.com/oauth2/v3/certs"
+        class="w-full font-mono text-[13px]"
+      />
+    </div>
+
+    <div hlmFormField>
+      <label hlmLabel for="idp-end-session-endpoint">End session endpoint (optional)</label>
+      <input
+        hlmInput
+        id="idp-end-session-endpoint"
+        type="url"
+        formControlName="endSessionEndpoint"
+        placeholder="https://idp.example.com/logout"
+        class="w-full font-mono text-[13px]"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div hlmFormField>
+        <label hlmLabel for="idp-client-id">Client ID</label>
+        <input
+          hlmInput
+          id="idp-client-id"
+          type="text"
+          formControlName="clientId"
+          class="w-full font-mono text-[13px]"
+        />
+      </div>
+
+      <div hlmFormField>
+        <label hlmLabel for="idp-client-secret">Client secret</label>
+        @if (mode() === 'edit' && !replacingSecret()) {
+          <div class="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 min-h-9">
+            <span hlmBadge variant="outline">
+              {{ provider()?.clientSecretSet ? 'Secret is set' : 'No secret set' }}
+            </span>
+            <button type="button" hlmBtn variant="outline" size="sm" (click)="startReplaceSecret()">
+              Replace
+            </button>
+          </div>
+          <p hlmFormHint>Leave unchanged to keep the stored secret.</p>
+        } @else {
+          <div class="flex items-center gap-2">
+            <input
+              hlmInput
+              id="idp-client-secret"
+              type="password"
+              autocomplete="new-password"
+              formControlName="clientSecret"
+              placeholder="Enter client secret"
+              class="w-full font-mono text-[13px]"
+            />
+            @if (mode() === 'edit') {
+              <button type="button" hlmBtn variant="outline" size="sm" (click)="cancelReplaceSecret()">
+                Cancel
+              </button>
+            }
+          </div>
+          <p hlmFormHint>Write-only. Never shown again after saving.</p>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div hlmFormField>
+        <label hlmLabel for="idp-scopes">Scopes</label>
+        <input
+          hlmInput
+          id="idp-scopes"
+          type="text"
+          formControlName="scopes"
+          placeholder="openid email profile"
+          class="w-full font-mono text-[13px]"
+        />
+      </div>
+
+      <div hlmFormField>
+        <label hlmLabel for="idp-email-verified-claim">Email verified claim</label>
+        <input
+          hlmInput
+          id="idp-email-verified-claim"
+          type="text"
+          formControlName="emailVerifiedClaim"
+          placeholder="email_verified"
+          class="w-full font-mono text-[13px]"
+        />
+        <p hlmFormHint>
+          Only users whose ID token contains this claim as boolean true can sign in or auto-link an account.
+        </p>
+      </div>
+    </div>
+
+    <div class="pt-1">
+      <app-switch label="Enabled" [(checked)]="enabledControl" />
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        (click)="open.set(false)"
+        [disabled]="busy()"
+      >
+        Cancel
+      </button>
+      <button type="submit" hlmBtn [disabled]="busy() || form.invalid">
+        {{ busy() ? 'Saving…' : mode() === 'create' ? 'Add provider' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+</app-dialog>

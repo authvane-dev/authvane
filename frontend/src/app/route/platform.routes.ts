@@ -156,6 +156,14 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
               ),
           },
           {
+            path: 'identity-providers',
+            title: 'Identity providers',
+            loadComponent: () =>
+              import('../features/platform/admin/apps/identity-providers/platform-app-identity-providers.component').then(
+                (m) => m.PlatformAppIdentityProvidersComponent,
+              ),
+          },
+          {
             path: 'permissions',
             title: 'Permissions',
             loadComponent: () =>

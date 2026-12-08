@@ -13,6 +13,7 @@ export interface RowAction {
   icon: LucideIcon;
   danger?: boolean;
   disabled?: boolean;
+  tooltip?: string;
   separatorBefore?: boolean;
 }
 

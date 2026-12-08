@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import {
   LucideAppWindow as AppWindow,
   LucideBuilding2 as Building2,
+  LucideGlobe as Globe,
   LucideKeyRound as KeyRound,
   LucideLayers as Layers,
   LucideScrollText as ScrollText,
@@ -54,6 +55,12 @@ export class PlatformAppDetailComponent {
     return [
       { path: 'managers', label: 'Managers', icon: Users, link: [...base, 'managers'] },
       { path: 'clients', label: 'Clients', icon: AppWindow, link: [...base, 'clients'] },
+      {
+        path: 'identity-providers',
+        label: 'Identity providers',
+        icon: Globe,
+        link: [...base, 'identity-providers'],
+      },
       {
         path: 'permissions',
         label: 'Permissions',
