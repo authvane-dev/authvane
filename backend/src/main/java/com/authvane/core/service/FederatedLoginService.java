@@ -17,4 +17,12 @@ public interface FederatedLoginService {
             String codeChallengeMethod,
             String state,
             String tenantSlug);
+
+    URI callback(
+            String appSlug,
+            String providerAlias,
+            String code,
+            String state,
+            String error,
+            String errorDescription);
 }

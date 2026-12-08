@@ -1,5 +1,6 @@
 package com.authvane.core.service.impl;
 
+import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.service.ExpiredTokenCleanupService;
@@ -24,11 +25,13 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final VerificationTokenRepository verificationTokenRepository;
+    private final FederatedLoginAttemptRepository federatedLoginAttemptRepository;
     private final Clock clock;
     private final ScheduledJobLockService scheduledJobLock;
 
     private static final int BATCH_SIZE = 1000;
     private static final Duration RETENTION_PERIOD = Duration.ofDays(7);
+    private static final Duration FEDERATED_ATTEMPT_RETENTION = Duration.ofHours(24);
 
     @Scheduled(cron = "${authvane.cleanup.cron:0 0 3 * * *}")
     @Transactional
@@ -42,11 +45,15 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
 
         int totalRefreshTokensDeleted = cleanupExpiredRefreshTokens(threshold);
         int totalVerificationTokensDeleted = cleanupExpiredVerificationTokens(threshold);
+        int totalFederatedAttemptsDeleted =
+                federatedLoginAttemptRepository.deleteCreatedBefore(
+                        clock.instant().minus(FEDERATED_ATTEMPT_RETENTION));
 
         log.info(
-                "Expired tokens cleanup completed. Deleted {} refresh tokens and {} verification tokens",
+                "Expired tokens cleanup completed. Deleted {} refresh tokens, {} verification tokens, and {} federated login attempts",
                 totalRefreshTokensDeleted,
-                totalVerificationTokensDeleted);
+                totalVerificationTokensDeleted,
+                totalFederatedAttemptsDeleted);
     }
 
     public int cleanupExpiredRefreshTokens(Instant threshold) {

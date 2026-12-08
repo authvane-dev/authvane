@@ -19,6 +19,17 @@ public interface FederatedLoginAttemptRepository
 
     Optional<FederatedLoginAttempt> findByStateHash(String stateHash);
 
+    @Query(
+            """
+        SELECT a FROM FederatedLoginAttempt a
+        JOIN FETCH a.app
+        JOIN FETCH a.identityProvider
+        JOIN FETCH a.client
+        WHERE a.stateHash = :stateHash
+    """)
+    Optional<FederatedLoginAttempt> findWithDetailsByStateHash(
+            @Param("stateHash") String stateHash);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM FederatedLoginAttempt a WHERE a.exchangeCodeHash = :exchangeCodeHash")
     Optional<FederatedLoginAttempt> findByExchangeCodeHashForUpdate(

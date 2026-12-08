@@ -6,36 +6,55 @@ import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.IdentityProviderSummaryResponse;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AppStatus;
+import com.authvane.core.model.AuditEventType;
+import com.authvane.core.model.AuditTargetType;
 import com.authvane.core.model.Client;
 import com.authvane.core.model.ClientStatus;
 import com.authvane.core.model.FederatedLoginAttempt;
 import com.authvane.core.model.FederatedLoginAttemptStatus;
 import com.authvane.core.model.IdentityProvider;
+import com.authvane.core.model.User;
 import com.authvane.core.repository.AppRepository;
 import com.authvane.core.repository.ClientRepository;
 import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.IdentityProviderRepository;
 import com.authvane.core.service.AppResolverService;
+import com.authvane.core.service.AuditEventService;
+import com.authvane.core.service.ExternalIdentity;
+import com.authvane.core.service.FederatedAccountResolver;
+import com.authvane.core.service.FederatedIdentityVerificationException;
+import com.authvane.core.service.FederatedIdentityVerifier;
 import com.authvane.core.service.FederatedLoginService;
+import com.authvane.core.service.IdentityProviderCommunicationException;
+import com.authvane.core.service.IdentityProviderHttpClient;
 import com.authvane.core.service.KeyEncryptionService;
 import com.authvane.core.service.SecureTokenService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FederatedLoginServiceImpl implements FederatedLoginService {
 
     private static final long ATTEMPT_TTL_SECONDS = 600L;
+    private static final long EXCHANGE_CODE_TTL_SECONDS = 60L;
     private static final String DEFAULT_SCOPES = "openid email profile";
 
     private final AppResolverService appResolver;
@@ -45,8 +64,14 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
     private final FederatedLoginAttemptRepository attemptRepository;
     private final SecureTokenService secureTokenService;
     private final KeyEncryptionService keyEncryptionService;
+    private final IdentityProviderHttpClient identityProviderHttpClient;
+    private final FederatedIdentityVerifier federatedIdentityVerifier;
+    private final FederatedAccountResolver federatedAccountResolver;
+    private final AuditEventService auditEventService;
+    private final ObjectMapper objectMapper;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
 
     @Override
     @Transactional(readOnly = true)
@@ -185,6 +210,253 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                 .toUri();
     }
 
+    @Override
+    public URI callback(
+            String appSlug,
+            String providerAlias,
+            String code,
+            String state,
+            String error,
+            String errorDescription) {
+        if (state == null || state.isBlank()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Invalid callback state");
+        }
+
+        ClaimedAttempt claimed =
+                transactionTemplate.execute(
+                        status -> claimPendingAttempt(appSlug, providerAlias, state));
+        if (claimed == null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Invalid callback state");
+        }
+
+        if (error != null && !error.isBlank()) {
+            String mapped = "access_denied".equals(error) ? "access_denied" : "provider_error";
+            recordFailure(claimed, mapped);
+            return buildClientErrorRedirect(
+                    claimed.clientRedirectUri(), mapped, claimed.clientState());
+        }
+
+        if (code == null || code.isBlank()) {
+            recordFailure(claimed, "provider_error");
+            return buildClientErrorRedirect(
+                    claimed.clientRedirectUri(), "provider_error", claimed.clientState());
+        }
+
+        ExternalIdentity identity;
+        try {
+            String callbackUrl = buildCallbackUrl(appSlug, claimed.providerAlias());
+            String tokenResponseJson =
+                    identityProviderHttpClient.exchangeCode(
+                            claimed.tokenEndpoint(),
+                            code,
+                            callbackUrl,
+                            claimed.providerClientId(),
+                            claimed.providerClientSecret(),
+                            claimed.providerCodeVerifier());
+            String idToken = extractIdToken(tokenResponseJson);
+            identity =
+                    federatedIdentityVerifier.verifyIdToken(
+                            idToken,
+                            claimed.issuer(),
+                            claimed.providerClientId(),
+                            claimed.providerNonce(),
+                            claimed.jwksUri(),
+                            claimed.emailVerifiedClaim());
+        } catch (IdentityProviderCommunicationException e) {
+            log.warn(
+                    "Federated provider communication failure for appSlug={}, providerAlias={}",
+                    appSlug,
+                    providerAlias);
+            recordFailure(claimed, "provider_error");
+            return buildClientErrorRedirect(
+                    claimed.clientRedirectUri(), "provider_error", claimed.clientState());
+        } catch (FederatedIdentityVerificationException e) {
+            log.warn(
+                    "Federated ID token verification failed for appSlug={}, providerAlias={}, reason={}",
+                    appSlug,
+                    providerAlias,
+                    e.getReason());
+            recordFailure(claimed, e.getReason());
+            return buildClientErrorRedirect(
+                    claimed.clientRedirectUri(), e.getReason(), claimed.clientState());
+        }
+
+        String authvaneCode;
+        try {
+            authvaneCode =
+                    transactionTemplate.execute(
+                            status -> completeAuthenticatedAttempt(claimed, identity));
+        } catch (ApiException e) {
+            String errorCode = e.getErrorCode().getCode();
+            log.info(
+                    "Federated account resolution rejected sign-in for appSlug={}, providerAlias={}, error={}",
+                    appSlug,
+                    providerAlias,
+                    errorCode);
+            recordFailure(claimed, errorCode);
+            return buildClientErrorRedirect(
+                    claimed.clientRedirectUri(), errorCode, claimed.clientState());
+        }
+
+        return buildClientSuccessRedirect(
+                claimed.clientRedirectUri(), authvaneCode, claimed.clientState());
+    }
+
+    private ClaimedAttempt claimPendingAttempt(
+            String appSlug, String providerAlias, String rawState) {
+        String stateHash = secureTokenService.sha256Hex(rawState);
+        FederatedLoginAttempt attempt =
+                attemptRepository
+                        .findWithDetailsByStateHash(stateHash)
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.VALIDATION_FAILED,
+                                                "Invalid callback state"));
+
+        App app = attempt.getApp();
+        IdentityProvider provider = attempt.getIdentityProvider();
+        Instant now = clock.instant();
+
+        if (!app.getSlug().equals(appSlug)
+                || app.getStatus() != AppStatus.ACTIVE
+                || !provider.getAlias().equals(providerAlias)
+                || !attempt.getExpiresAt().isAfter(now)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Invalid or expired attempt");
+        }
+
+        int updated =
+                attemptRepository.transitionStatusIfExpectedAndNotExpired(
+                        attempt.getId(),
+                        FederatedLoginAttemptStatus.PENDING,
+                        FederatedLoginAttemptStatus.CALLBACK_RECEIVED,
+                        now);
+        if (updated == 0) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Login attempt is no longer pending");
+        }
+
+        String clientSecret = null;
+        if (provider.getClientSecretEncrypted() != null
+                && !provider.getClientSecretEncrypted().isBlank()) {
+            byte[] secretBytes =
+                    keyEncryptionService.decrypt(
+                            provider.getClientSecretEncrypted(),
+                            "identity-provider:" + app.getId() + ":" + provider.getAlias());
+            clientSecret = new String(secretBytes, StandardCharsets.UTF_8);
+        }
+
+        byte[] verifierBytes =
+                keyEncryptionService.decrypt(
+                        attempt.getProviderCodeVerifierEncrypted(),
+                        "federated-attempt:" + app.getId() + ":" + provider.getId());
+        String codeVerifier = new String(verifierBytes, StandardCharsets.UTF_8);
+
+        return new ClaimedAttempt(
+                attempt.getId(),
+                app.getId(),
+                provider.getId(),
+                provider.getAlias(),
+                provider.getIssuer(),
+                provider.getTokenEndpoint(),
+                provider.getJwksUri(),
+                provider.getClientId(),
+                clientSecret,
+                provider.getEmailVerifiedClaim(),
+                attempt.getProviderNonce(),
+                codeVerifier,
+                attempt.getClientRedirectUri(),
+                attempt.getClientState(),
+                attempt.getTenantSlug());
+    }
+
+    private String completeAuthenticatedAttempt(ClaimedAttempt claimed, ExternalIdentity identity) {
+        App app =
+                appRepository
+                        .findById(claimed.appId())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND, "Application not found"));
+        IdentityProvider provider =
+                identityProviderRepository
+                        .findById(claimed.providerId())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.NOT_FOUND,
+                                                "Identity provider not found"));
+        FederatedLoginAttempt attempt =
+                attemptRepository
+                        .findById(claimed.attemptId())
+                        .orElseThrow(
+                                () ->
+                                        new ApiException(
+                                                ErrorCode.VALIDATION_FAILED,
+                                                "Login attempt not found"));
+
+        User user =
+                federatedAccountResolver.resolveOrCreateUser(
+                        app, provider, identity, claimed.tenantSlug());
+
+        String exchangeCode = secureTokenService.generate256BitToken();
+        attempt.setUser(user);
+        attempt.setExchangeCodeHash(secureTokenService.sha256Hex(exchangeCode));
+        attempt.setExchangeExpiresAt(clock.instant().plusSeconds(EXCHANGE_CODE_TTL_SECONDS));
+        attempt.setStatus(FederatedLoginAttemptStatus.AUTHENTICATED);
+        attemptRepository.save(attempt);
+        return exchangeCode;
+    }
+
+    private void recordFailure(ClaimedAttempt claimed, String errorCode) {
+        transactionTemplate.executeWithoutResult(
+                status ->
+                        attemptRepository
+                                .findById(claimed.attemptId())
+                                .ifPresent(
+                                        attempt -> {
+                                            attempt.setStatus(FederatedLoginAttemptStatus.FAILED);
+                                            attemptRepository.save(attempt);
+                                        }));
+        auditEventService.recordInNewTransaction(
+                claimed.appId(),
+                null,
+                AuditEventType.FEDERATED_LOGIN_FAILED,
+                AuditTargetType.IDENTITY_PROVIDER,
+                claimed.providerId(),
+                Map.of(
+                        "providerAlias",
+                        claimed.providerAlias(),
+                        "error",
+                        errorCode));
+    }
+
+    private String extractIdToken(String tokenResponseJson) {
+        try {
+            JsonNode node = objectMapper.readTree(tokenResponseJson);
+            JsonNode idTokenNode = node.get("id_token");
+            if (idTokenNode == null || idTokenNode.isNull() || idTokenNode.asText().isBlank()) {
+                throw new FederatedIdentityVerificationException(
+                        FederatedIdentityVerificationException.INVALID_PROVIDER_RESPONSE,
+                        "ID token missing from provider token response");
+            }
+            return idTokenNode.asText();
+        } catch (FederatedIdentityVerificationException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IdentityProviderCommunicationException("Invalid JSON in token response", e);
+        }
+    }
+
+    private URI buildClientSuccessRedirect(String redirectUri, String code, String state) {
+        UriComponentsBuilder builder =
+                UriComponentsBuilder.fromUriString(redirectUri).queryParam("code", code);
+        if (state != null && !state.isBlank()) {
+            builder.queryParam("state", state);
+        }
+        return builder.encode(StandardCharsets.UTF_8).build().toUri();
+    }
+
     private URI buildClientErrorRedirect(String redirectUri, String error, String state) {
         UriComponentsBuilder builder =
                 UriComponentsBuilder.fromUriString(redirectUri).queryParam("error", error);
@@ -212,4 +484,21 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }
     }
+
+    private record ClaimedAttempt(
+            UUID attemptId,
+            UUID appId,
+            UUID providerId,
+            String providerAlias,
+            String issuer,
+            String tokenEndpoint,
+            String jwksUri,
+            String providerClientId,
+            String providerClientSecret,
+            String emailVerifiedClaim,
+            String providerNonce,
+            String providerCodeVerifier,
+            String clientRedirectUri,
+            String clientState,
+            String tenantSlug) {}
 }

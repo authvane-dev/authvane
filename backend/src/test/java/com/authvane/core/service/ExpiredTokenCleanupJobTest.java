@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.service.impl.ExpiredTokenCleanupServiceImpl;
@@ -28,6 +29,8 @@ class ExpiredTokenCleanupJobTest {
 
     @Mock private VerificationTokenRepository verificationTokenRepository;
 
+    @Mock private FederatedLoginAttemptRepository federatedLoginAttemptRepository;
+
     @Mock private ScheduledJobLockService scheduledJobLock;
 
     private MutableClock clock;
@@ -40,6 +43,7 @@ class ExpiredTokenCleanupJobTest {
                 new ExpiredTokenCleanupServiceImpl(
                         refreshTokenRepository,
                         verificationTokenRepository,
+                        federatedLoginAttemptRepository,
                         clock,
                         scheduledJobLock);
     }
@@ -63,11 +67,14 @@ class ExpiredTokenCleanupJobTest {
                 .thenReturn(mockVerificationIds)
                 .thenReturn(Collections.emptyList());
         when(verificationTokenRepository.deleteByIds(mockVerificationIds)).thenReturn(1);
+        when(federatedLoginAttemptRepository.deleteCreatedBefore(any())).thenReturn(3);
 
         cleanupJob.cleanupExpiredTokens();
 
         verify(refreshTokenRepository).deleteByIds(mockRefreshIds);
         verify(verificationTokenRepository).deleteByIds(mockVerificationIds);
+        verify(federatedLoginAttemptRepository)
+                .deleteCreatedBefore(clock.instant().minus(Duration.ofHours(24)));
     }
 
     @Test
@@ -80,5 +87,6 @@ class ExpiredTokenCleanupJobTest {
 
         verifyNoInteractions(refreshTokenRepository);
         verifyNoInteractions(verificationTokenRepository);
+        verifyNoInteractions(federatedLoginAttemptRepository);
     }
 }

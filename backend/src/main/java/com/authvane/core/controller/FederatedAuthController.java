@@ -54,6 +54,25 @@ public class FederatedAuthController {
                         codeChallengeMethod,
                         state,
                         tenantSlug);
+        return redirectResponse(location);
+    }
+
+    @Operation(summary = "Handle OIDC callback from external identity provider")
+    @GetMapping("/federated/{providerAlias}/callback")
+    public ResponseEntity<Void> callback(
+            @PathVariable String appSlug,
+            @PathVariable String providerAlias,
+            @RequestParam(value = "code", required = false) String code,
+            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "error", required = false) String error,
+            @RequestParam(value = "error_description", required = false) String errorDescription) {
+        URI location =
+                federatedLoginService.callback(
+                        appSlug, providerAlias, code, state, error, errorDescription);
+        return redirectResponse(location);
+    }
+
+    private static ResponseEntity<Void> redirectResponse(URI location) {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .location(location)
                 .cacheControl(CacheControl.noStore())
