@@ -392,7 +392,7 @@ class FederatedLogoutTest {
                         eq(idp.getClientId()),
                         eq(rawSecret),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + idToken + "\"}");
+                .thenReturn(idToken);
 
         MvcResult cb =
                 mockMvc.perform(

@@ -394,7 +394,7 @@ class TokenEndpointAuthorizationCodeTest {
                         eq("rp-token-client"),
                         eq("tok-provider-secret"),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + idToken + "\"}");
+                .thenReturn(idToken);
 
         MvcResult cbRes =
                 mockMvc.perform(

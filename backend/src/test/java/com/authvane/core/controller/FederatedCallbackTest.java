@@ -190,7 +190,7 @@ class FederatedCallbackTest {
                         eq("rp-client-id"),
                         eq(TEST_SECRET),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + idToken + "\"}");
+                .thenReturn(idToken);
 
         MvcResult res =
                 mockMvc.perform(
@@ -330,7 +330,7 @@ class FederatedCallbackTest {
                         anyString(),
                         anyString(),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + unverifiedJwt + "\"}");
+                .thenReturn(unverifiedJwt);
         assertErrorRedirect(
                 unverified.internalState(), "code-unv", null, "st-unverified", "email_not_verified");
 
@@ -352,7 +352,7 @@ class FederatedCallbackTest {
                         anyString(),
                         anyString(),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + badNonceJwt + "\"}");
+                .thenReturn(badNonceJwt);
         assertErrorRedirect(
                 badNonce.internalState(), "code-bn", null, "st-badnonce", "invalid_provider_response");
 
@@ -382,7 +382,7 @@ class FederatedCallbackTest {
                         anyString(),
                         anyString(),
                         anyString()))
-                .thenReturn("{\"id_token\":\"" + pwConflictJwt + "\"}");
+                .thenReturn(pwConflictJwt);
         assertErrorRedirect(
                 pwConflict.internalState(), "code-pw", null, "st-pw", "account_exists_use_password");
 

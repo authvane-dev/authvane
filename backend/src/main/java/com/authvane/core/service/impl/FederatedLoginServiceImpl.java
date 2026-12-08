@@ -37,8 +37,6 @@ import com.authvane.core.service.IdentityProviderCommunicationException;
 import com.authvane.core.service.IdentityProviderHttpClient;
 import com.authvane.core.service.KeyEncryptionService;
 import com.authvane.core.service.SecureTokenService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -79,7 +77,6 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
     private final FederatedIdentityVerifier federatedIdentityVerifier;
     private final FederatedAccountResolver federatedAccountResolver;
     private final AuditEventService auditEventService;
-    private final ObjectMapper objectMapper;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -256,7 +253,7 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
         ExternalIdentity identity;
         try {
             String callbackUrl = buildCallbackUrl(appSlug, claimed.providerAlias());
-            String tokenResponseJson =
+            String idToken =
                     identityProviderHttpClient.exchangeCode(
                             claimed.tokenEndpoint(),
                             code,
@@ -264,7 +261,11 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                             claimed.providerClientId(),
                             claimed.providerClientSecret(),
                             claimed.providerCodeVerifier());
-            String idToken = extractIdToken(tokenResponseJson);
+            if (idToken == null || idToken.isBlank()) {
+                throw new FederatedIdentityVerificationException(
+                        FederatedIdentityVerificationException.INVALID_PROVIDER_RESPONSE,
+                        "ID token missing from provider token response");
+            }
             identity =
                     federatedIdentityVerifier.verifyIdToken(
                             idToken,
@@ -275,9 +276,10 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                             claimed.emailVerifiedClaim());
         } catch (IdentityProviderCommunicationException e) {
             log.warn(
-                    "Federated provider communication failure for appSlug={}, providerAlias={}",
+                    "Federated provider communication failure for appSlug={}, providerAlias={}, reason={}",
                     appSlug,
-                    providerAlias);
+                    providerAlias,
+                    e.getMessage());
             recordFailure(claimed, "provider_error");
             return buildClientErrorRedirect(
                     claimed.clientRedirectUri(), "provider_error", claimed.clientState());
@@ -542,23 +544,6 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                         claimed.providerAlias(),
                         "error",
                         errorCode));
-    }
-
-    private String extractIdToken(String tokenResponseJson) {
-        try {
-            JsonNode node = objectMapper.readTree(tokenResponseJson);
-            JsonNode idTokenNode = node.get("id_token");
-            if (idTokenNode == null || idTokenNode.isNull() || idTokenNode.asText().isBlank()) {
-                throw new FederatedIdentityVerificationException(
-                        FederatedIdentityVerificationException.INVALID_PROVIDER_RESPONSE,
-                        "ID token missing from provider token response");
-            }
-            return idTokenNode.asText();
-        } catch (FederatedIdentityVerificationException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IdentityProviderCommunicationException("Invalid JSON in token response", e);
-        }
     }
 
     private URI buildClientSuccessRedirect(String redirectUri, String code, String state) {
