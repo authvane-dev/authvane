@@ -37,6 +37,8 @@ class RefreshTokenServiceTest {
 
     @Autowired private AppManagerRepository appManagerRepository;
 
+    @Autowired private IdentityProviderRepository identityProviderRepository;
+
     @Autowired private AuditEventRepository auditEventRepository;
 
     @Autowired private SessionStateCheckerService sessionStateChecker;
@@ -242,6 +244,7 @@ class RefreshTokenServiceTest {
                         appRepository,
                         tenantRepository,
                         clientRepository,
+                        identityProviderRepository,
                         appManagerRepository,
                         secureTokenGenerator,
                         sessionStateChecker,
@@ -477,5 +480,57 @@ class RefreshTokenServiceTest {
                 assertThrows(
                         ApiException.class, () -> refreshTokenService.rotate(token, null, null));
         assertEquals(ErrorCode.INVALID_GRANT, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Rotation preserves identityProviderId across rotated refresh tokens")
+    void rotationPreservesIdentityProviderId() {
+        TestContext ctx = setupContext();
+        IdentityProvider provider =
+                identityProviderRepository.saveAndFlush(
+                        IdentityProvider.builder()
+                                .app(ctx.app)
+                                .alias("google")
+                                .displayName("Google")
+                                .providerType(IdentityProviderType.GOOGLE)
+                                .issuer("https://accounts.google.com")
+                                .authorizationEndpoint(
+                                        "https://accounts.google.com/o/oauth2/v2/auth")
+                                .tokenEndpoint("https://oauth2.googleapis.com/token")
+                                .jwksUri("https://www.googleapis.com/oauth2/v3/certs")
+                                .clientId("google-client-id")
+                                .clientSecretEncrypted("enc-secret")
+                                .enabled(true)
+                                .build());
+
+        SessionSubject.UserSession subject =
+                new SessionSubject.UserSession(
+                        ctx.user.getId(),
+                        ctx.app.getId(),
+                        ctx.tenant.getId(),
+                        ctx.client.getId(),
+                        provider.getId());
+
+        String initialToken = refreshTokenService.startSession(subject);
+        RefreshToken initialEntity =
+                refreshTokenRepository
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(initialToken))
+                        .orElseThrow();
+        assertNotNull(initialEntity.getIdentityProvider());
+        assertEquals(provider.getId(), initialEntity.getIdentityProvider().getId());
+
+        RotationResult rotated =
+                refreshTokenService.rotate(initialToken, ctx.client.getClientId(), ctx.app.getId());
+        SessionSubject.UserSession rotatedSubject =
+                assertInstanceOf(SessionSubject.UserSession.class, rotated.subject());
+        assertEquals(provider.getId(), rotatedSubject.identityProviderId());
+
+        RefreshToken rotatedEntity =
+                refreshTokenRepository
+                        .findByTokenHash(
+                                secureTokenGenerator.sha256Hex(rotated.rawRefreshToken()))
+                        .orElseThrow();
+        assertNotNull(rotatedEntity.getIdentityProvider());
+        assertEquals(provider.getId(), rotatedEntity.getIdentityProvider().getId());
     }
 }

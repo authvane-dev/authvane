@@ -62,6 +62,10 @@ public class RefreshToken extends BaseCreatedAtEntity {
     @JoinColumn(name = "client_id")
     private Client client;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "identity_provider_id")
+    private IdentityProvider identityProvider;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 

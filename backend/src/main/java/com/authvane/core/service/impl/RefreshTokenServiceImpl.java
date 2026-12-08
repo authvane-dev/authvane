@@ -39,6 +39,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final AppRepository appRepository;
     private final TenantRepository tenantRepository;
     private final ClientRepository clientRepository;
+    private final IdentityProviderRepository identityProviderRepository;
     private final AppManagerRepository appManagerRepository;
     private final SecureTokenService secureTokenGenerator;
     private final SessionStateCheckerService sessionStateChecker;
@@ -199,6 +200,11 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             Instant sessionStartedAt,
             Instant expiresAt) {
         if (subject instanceof SessionSubject.UserSession userSession) {
+            IdentityProvider providerRef =
+                    userSession.identityProviderId() != null
+                            ? identityProviderRepository.getReferenceById(
+                                    userSession.identityProviderId())
+                            : null;
             return RefreshToken.builder()
                     .familyId(familyId)
                     .sessionStartedAt(sessionStartedAt)
@@ -207,6 +213,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     .app(appRepository.getReferenceById(userSession.appId()))
                     .tenant(tenantRepository.getReferenceById(userSession.tenantId()))
                     .client(clientRepository.getReferenceById(userSession.clientId()))
+                    .identityProvider(providerRef)
                     .expiresAt(expiresAt)
                     .build();
         } else if (subject instanceof SessionSubject.AppManagerSession managerSession) {
@@ -224,11 +231,16 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private SessionSubject extractSubject(RefreshToken token) {
         if (token.getUser() != null) {
+            UUID providerId =
+                    token.getIdentityProvider() != null
+                            ? token.getIdentityProvider().getId()
+                            : null;
             return new SessionSubject.UserSession(
                     token.getUser().getId(),
                     token.getApp().getId(),
                     token.getTenant().getId(),
-                    token.getClient().getId());
+                    token.getClient().getId(),
+                    providerId);
         } else if (token.getAppManager() != null) {
             return new SessionSubject.AppManagerSession(token.getAppManager().getId());
         }

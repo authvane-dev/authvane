@@ -59,6 +59,11 @@ public class Client extends BaseAuditableEntity {
     @Builder.Default
     private List<String> allowedOrigins = new ArrayList<>();
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "allowed_redirect_uris")
+    @Builder.Default
+    private List<String> allowedRedirectUris = new ArrayList<>();
+
     @Column(name = "is_built_in", nullable = false)
     @Builder.Default
     private boolean builtIn = false;
