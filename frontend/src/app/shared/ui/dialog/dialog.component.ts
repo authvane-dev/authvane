@@ -14,7 +14,7 @@ import { LucideDynamicIcon, LucideX as X } from '@lucide/angular';
 import { ButtonDirective } from '../button/button.directive';
 import { cn } from '../core/utils';
 
-export type DialogSize = 'sm' | 'md' | 'lg';
+export type DialogSize = 'sm' | 'md' | 'lg' | 'xl';
 export type DialogPlacement = 'center' | 'bottom';
 
 let nextDialogId = 0;
@@ -23,6 +23,7 @@ const SIZE_CLASSES: Record<DialogSize, string> = {
   sm: 'md:max-w-[480px]',
   md: 'md:max-w-[560px]',
   lg: 'md:max-w-[640px]',
+  xl: 'md:max-w-[780px]',
 };
 
 @Component({

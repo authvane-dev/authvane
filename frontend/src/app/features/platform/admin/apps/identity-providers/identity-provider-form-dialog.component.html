@@ -1,6 +1,7 @@
 <app-dialog
   [isOpen]="open()"
   (isOpenChange)="open.set($event)"
+  size="xl"
   [title]="mode() === 'create' ? 'Add identity provider' : 'Edit identity provider'"
   [description]="
     mode() === 'create'
@@ -8,247 +9,287 @@
       : 'Update provider endpoints and credentials.'
   "
 >
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
     @if (errorMessage()) {
       <app-alert tone="error" title="Couldn't save identity provider">{{ errorMessage() }}</app-alert>
     }
 
-    @if (mode() === 'create') {
-      <div class="space-y-1.5">
-        <span class="text-sm font-medium text-foreground">Template</span>
-        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Provider template">
-          <button
-            type="button"
-            hlmBtn
-            [variant]="form.get('providerType')?.value === 'GOOGLE' ? 'default' : 'outline'"
-            size="sm"
-            (click)="applyTemplate('GOOGLE')"
-          >
-            Google
-          </button>
-          <button
-            type="button"
-            hlmBtn
-            [variant]="form.get('providerType')?.value === 'OIDC' ? 'default' : 'outline'"
-            size="sm"
-            (click)="applyTemplate('OIDC')"
-          >
-            Custom OIDC
-          </button>
-        </div>
-      </div>
-    } @else {
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <span class="text-muted-foreground block text-xs">Type</span>
-          <span class="font-medium text-foreground">
-            {{ provider()?.providerType === 'GOOGLE' ? 'Google' : 'Custom OIDC' }}
-          </span>
-        </div>
-        <div>
-          <span class="text-muted-foreground block text-xs">Alias</span>
-          <span class="font-mono text-foreground">{{ provider()?.alias }}</span>
-        </div>
-      </div>
-    }
-
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div hlmFormField>
-        <label hlmLabel for="idp-display-name">Display name</label>
-        <input
-          hlmInput
-          id="idp-display-name"
-          type="text"
-          formControlName="displayName"
-          placeholder="e.g. Google"
-          class="w-full"
-        />
-      </div>
+    <!-- General -->
+    <section class="space-y-4">
+      <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">General</div>
 
       @if (mode() === 'create') {
-        <div hlmFormField>
-          <label hlmLabel for="idp-alias">Alias</label>
-          <input
-            hlmInput
-            id="idp-alias"
-            type="text"
-            formControlName="alias"
-            placeholder="e.g. google"
-            class="w-full font-mono text-[13px]"
-          />
-          @if (form.get('alias')?.touched && form.get('alias')?.hasError('pattern')) {
-            <p hlmFormError>Use lowercase letters, digits, and single hyphens only.</p>
-          } @else {
-            <p hlmFormHint>Used in the callback and authorize URLs.</p>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="rounded-md border bg-muted/40 p-3 space-y-1">
-      <div class="text-xs font-medium text-muted-foreground">Callback URL</div>
-      <div class="flex items-center justify-between gap-2">
-        <code class="text-xs font-mono text-foreground break-all">{{ callbackUrl() }}</code>
-        <app-copy-button [value]="callbackUrl()" label="Copy callback URL" />
-      </div>
-    </div>
-
-    <div hlmFormField>
-      <label hlmLabel for="idp-issuer">Issuer URL</label>
-      <div class="flex flex-col gap-2 sm:flex-row">
-        <input
-          hlmInput
-          id="idp-issuer"
-          type="url"
-          formControlName="issuer"
-          placeholder="https://accounts.google.com"
-          class="w-full font-mono text-[13px]"
-        />
-        <button
-          type="button"
-          hlmBtn
-          variant="outline"
-          size="sm"
-          class="shrink-0"
-          [disabled]="discoveryBusy() || !form.get('issuer')?.value"
-          (click)="loadFromDiscovery()"
-        >
-          {{ discoveryBusy() ? 'Loading…' : 'Load from discovery' }}
-        </button>
-      </div>
-      @if (discoveryError()) {
-        <app-alert tone="error" title="Could not load discovery document">{{ discoveryError() }}</app-alert>
-      }
-    </div>
-
-    <div hlmFormField>
-      <label hlmLabel for="idp-authorization-endpoint">Authorization endpoint</label>
-      <input
-        hlmInput
-        id="idp-authorization-endpoint"
-        type="url"
-        formControlName="authorizationEndpoint"
-        placeholder="https://accounts.google.com/o/oauth2/v2/auth"
-        class="w-full font-mono text-[13px]"
-      />
-    </div>
-
-    <div hlmFormField>
-      <label hlmLabel for="idp-token-endpoint">Token endpoint</label>
-      <input
-        hlmInput
-        id="idp-token-endpoint"
-        type="url"
-        formControlName="tokenEndpoint"
-        placeholder="https://oauth2.googleapis.com/token"
-        class="w-full font-mono text-[13px]"
-      />
-    </div>
-
-    <div hlmFormField>
-      <label hlmLabel for="idp-jwks-uri">JWKS URL</label>
-      <input
-        hlmInput
-        id="idp-jwks-uri"
-        type="url"
-        formControlName="jwksUri"
-        placeholder="https://www.googleapis.com/oauth2/v3/certs"
-        class="w-full font-mono text-[13px]"
-      />
-    </div>
-
-    <div hlmFormField>
-      <label hlmLabel for="idp-end-session-endpoint">End session endpoint (optional)</label>
-      <input
-        hlmInput
-        id="idp-end-session-endpoint"
-        type="url"
-        formControlName="endSessionEndpoint"
-        placeholder="https://idp.example.com/logout"
-        class="w-full font-mono text-[13px]"
-      />
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div hlmFormField>
-        <label hlmLabel for="idp-client-id">Client ID</label>
-        <input
-          hlmInput
-          id="idp-client-id"
-          type="text"
-          formControlName="clientId"
-          class="w-full font-mono text-[13px]"
-        />
-      </div>
-
-      <div hlmFormField>
-        <label hlmLabel for="idp-client-secret">Client secret</label>
-        @if (mode() === 'edit' && !replacingSecret()) {
-          <div class="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5 min-h-9">
-            <span hlmBadge variant="outline">
-              {{ provider()?.clientSecretSet ? 'Secret is set' : 'No secret set' }}
-            </span>
-            <button type="button" hlmBtn variant="outline" size="sm" (click)="startReplaceSecret()">
-              Replace
+        <div class="space-y-1.5">
+          <span class="text-sm font-medium text-foreground">Template</span>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Provider template">
+            <button
+              type="button"
+              hlmBtn
+              [variant]="form.get('providerType')?.value === 'GOOGLE' ? 'default' : 'outline'"
+              size="sm"
+              (click)="applyTemplate('GOOGLE')"
+            >
+              Google
+            </button>
+            <button
+              type="button"
+              hlmBtn
+              [variant]="form.get('providerType')?.value === 'OIDC' ? 'default' : 'outline'"
+              size="sm"
+              (click)="applyTemplate('OIDC')"
+            >
+              Custom OIDC
             </button>
           </div>
-          <p hlmFormHint>Leave unchanged to keep the stored secret.</p>
-        } @else {
-          <div class="flex items-center gap-2">
+        </div>
+
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <div hlmFormField>
+            <label hlmLabel for="idp-display-name">Display name</label>
             <input
               hlmInput
-              id="idp-client-secret"
-              type="password"
-              autocomplete="new-password"
-              formControlName="clientSecret"
-              placeholder="Enter client secret"
+              id="idp-display-name"
+              type="text"
+              formControlName="displayName"
+              placeholder="e.g. Google"
+              class="w-full"
+            />
+          </div>
+
+          <div hlmFormField>
+            <label hlmLabel for="idp-alias">Alias</label>
+            <input
+              hlmInput
+              id="idp-alias"
+              type="text"
+              formControlName="alias"
+              placeholder="e.g. google"
               class="w-full font-mono text-[13px]"
             />
-            @if (mode() === 'edit') {
-              <button type="button" hlmBtn variant="outline" size="sm" (click)="cancelReplaceSecret()">
-                Cancel
-              </button>
+            @if (form.get('alias')?.touched && form.get('alias')?.hasError('pattern')) {
+              <p hlmFormError>Use lowercase letters, digits, and single hyphens only.</p>
+            } @else {
+              <p hlmFormHint>Used in the callback and authorize URLs.</p>
             }
           </div>
-          <p hlmFormHint>Write-only. Never shown again after saving.</p>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <div hlmFormField>
+            <label hlmLabel for="idp-display-name">Display name</label>
+            <input
+              hlmInput
+              id="idp-display-name"
+              type="text"
+              formControlName="displayName"
+              placeholder="e.g. Google"
+              class="w-full"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+            <div>
+              <span class="block text-xs text-muted-foreground">Type</span>
+              <span class="font-medium text-foreground">
+                {{ provider()?.providerType === 'GOOGLE' ? 'Google' : 'Custom OIDC' }}
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-muted-foreground">Alias</span>
+              <span class="font-mono text-foreground">{{ provider()?.alias }}</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="space-y-1 rounded-md border bg-muted/40 p-3">
+        <div class="text-xs font-medium text-muted-foreground">Callback URL</div>
+        <div class="flex items-center justify-between gap-2">
+          <code class="break-all font-mono text-xs text-foreground">{{ callbackUrl() }}</code>
+          <app-copy-button [value]="callbackUrl()" label="Copy callback URL" />
+        </div>
+      </div>
+    </section>
+
+    <!-- OpenID Connect endpoints -->
+    <section class="space-y-4 border-t border-border pt-5">
+      <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        OpenID Connect endpoints
+      </div>
+
+      <div hlmFormField>
+        <label hlmLabel for="idp-issuer">Issuer URL</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <input
+            hlmInput
+            id="idp-issuer"
+            type="url"
+            formControlName="issuer"
+            placeholder="https://accounts.google.com"
+            class="w-full font-mono text-[13px]"
+          />
+          <button
+            type="button"
+            hlmBtn
+            variant="outline"
+            size="sm"
+            class="shrink-0"
+            [disabled]="discoveryBusy() || !form.get('issuer')?.value"
+            (click)="loadFromDiscovery()"
+          >
+            {{ discoveryBusy() ? 'Loading…' : 'Load from discovery' }}
+          </button>
+        </div>
+        @if (discoveryError()) {
+          <app-alert tone="error" title="Could not load discovery document">{{ discoveryError() }}</app-alert>
         }
       </div>
-    </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div hlmFormField>
-        <label hlmLabel for="idp-scopes">Scopes</label>
-        <input
-          hlmInput
-          id="idp-scopes"
-          type="text"
-          formControlName="scopes"
-          placeholder="openid email profile"
-          class="w-full font-mono text-[13px]"
-        />
+      <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        <div hlmFormField>
+          <label hlmLabel for="idp-authorization-endpoint">Authorization endpoint</label>
+          <input
+            hlmInput
+            id="idp-authorization-endpoint"
+            type="url"
+            formControlName="authorizationEndpoint"
+            placeholder="https://accounts.google.com/o/oauth2/v2/auth"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="idp-token-endpoint">Token endpoint</label>
+          <input
+            hlmInput
+            id="idp-token-endpoint"
+            type="url"
+            formControlName="tokenEndpoint"
+            placeholder="https://oauth2.googleapis.com/token"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="idp-jwks-uri">JWKS URL</label>
+          <input
+            hlmInput
+            id="idp-jwks-uri"
+            type="url"
+            formControlName="jwksUri"
+            placeholder="https://www.googleapis.com/oauth2/v3/certs"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="idp-end-session-endpoint">End session endpoint (optional)</label>
+          <input
+            hlmInput
+            id="idp-end-session-endpoint"
+            type="url"
+            formControlName="endSessionEndpoint"
+            placeholder="https://idp.example.com/logout"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Client credentials -->
+    <section class="space-y-4 border-t border-border pt-5">
+      <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Client credentials
       </div>
 
-      <div hlmFormField>
-        <label hlmLabel for="idp-email-verified-claim">Email verified claim</label>
-        <input
-          hlmInput
-          id="idp-email-verified-claim"
-          type="text"
-          formControlName="emailVerifiedClaim"
-          placeholder="email_verified"
-          class="w-full font-mono text-[13px]"
-        />
-        <p hlmFormHint>
-          Only users whose ID token contains this claim as boolean true can sign in or auto-link an account.
-        </p>
+      <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        <div hlmFormField>
+          <label hlmLabel for="idp-client-id">Client ID</label>
+          <input
+            hlmInput
+            id="idp-client-id"
+            type="text"
+            formControlName="clientId"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="idp-client-secret">Client secret</label>
+          @if (mode() === 'edit' && !replacingSecret()) {
+            <div class="flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 py-1.5">
+              <span hlmBadge variant="outline">
+                {{ provider()?.clientSecretSet ? 'Secret is set' : 'No secret set' }}
+              </span>
+              <button type="button" hlmBtn variant="outline" size="sm" (click)="startReplaceSecret()">
+                Replace
+              </button>
+            </div>
+            <p hlmFormHint>Leave unchanged to keep the stored secret.</p>
+          } @else {
+            <div class="flex items-center gap-2">
+              <input
+                hlmInput
+                id="idp-client-secret"
+                type="password"
+                autocomplete="new-password"
+                formControlName="clientSecret"
+                placeholder="Enter client secret"
+                class="w-full font-mono text-[13px]"
+              />
+              @if (mode() === 'edit') {
+                <button type="button" hlmBtn variant="outline" size="sm" (click)="cancelReplaceSecret()">
+                  Cancel
+                </button>
+              }
+            </div>
+            <p hlmFormHint>Write-only. Never shown again after saving.</p>
+          }
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="pt-1">
-      <app-switch label="Enabled" [(checked)]="enabledControl" />
-    </div>
+    <!-- Claims & access -->
+    <section class="space-y-4 border-t border-border pt-5">
+      <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Claims &amp; access
+      </div>
 
-    <div class="flex justify-end gap-2 pt-2">
+      <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        <div hlmFormField>
+          <label hlmLabel for="idp-scopes">Scopes</label>
+          <input
+            hlmInput
+            id="idp-scopes"
+            type="text"
+            formControlName="scopes"
+            placeholder="openid email profile"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="idp-email-verified-claim">Email verified claim</label>
+          <input
+            hlmInput
+            id="idp-email-verified-claim"
+            type="text"
+            formControlName="emailVerifiedClaim"
+            placeholder="email_verified"
+            class="w-full font-mono text-[13px]"
+          />
+          <p hlmFormHint>
+            Only users whose ID token contains this claim as boolean true can sign in or auto-link an account.
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-md border bg-muted/20 px-3.5 py-2.5">
+        <app-switch label="Enabled" [(checked)]="enabledControl" />
+      </div>
+    </section>
+
+    <div class="flex justify-end gap-2 border-t border-border pt-4">
       <button
         type="button"
         hlmBtn
