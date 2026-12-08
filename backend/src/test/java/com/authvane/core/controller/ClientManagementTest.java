@@ -402,7 +402,7 @@ class ClientManagementTest {
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content(body))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.type").value("urn:authvane:error:validation_failed"));
+                    .andExpect(jsonPath("$.code").value("validation_failed"));
         }
 
         // >20 redirect URIs rejected
@@ -422,6 +422,6 @@ class ClientManagementTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(tooManyBody))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("urn:authvane:error:validation_failed"));
+                .andExpect(jsonPath("$.code").value("validation_failed"));
     }
 }
