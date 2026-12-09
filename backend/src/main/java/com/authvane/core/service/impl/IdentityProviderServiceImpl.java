@@ -30,18 +30,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class IdentityProviderServiceImpl implements IdentityProviderService {
 
     private static final String DEFAULT_SCOPES = "openid email profile";
     private static final String DEFAULT_EMAIL_VERIFIED_CLAIM = "email_verified";
+    private static final String WELL_KNOWN_SUFFIX = "/.well-known/openid-configuration";
 
     private final AppRepository appRepository;
     private final IdentityProviderRepository identityProviderRepository;
@@ -275,24 +278,35 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
     public IdentityProviderDiscoveryResponse discover(
             UUID appId, IdentityProviderDiscoveryRequest request) {
         requireApp(appId);
-        String issuer = request.issuer().trim();
-        if (!ProviderUrlValidator.isValidProviderUrl(issuer, false)) {
+        String input = request.issuer().trim();
+        if (!ProviderUrlValidator.isValidProviderUrl(input, false)) {
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED, "Issuer must be a valid HTTPS URL");
         }
 
-        String base = issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
-        String discoveryUrl = base + "/.well-known/openid-configuration";
+        String normalizedIssuer =
+                input.endsWith(WELL_KNOWN_SUFFIX)
+                        ? input.substring(0, input.length() - WELL_KNOWN_SUFFIX.length())
+                        : input;
+        String base =
+                normalizedIssuer.endsWith("/")
+                        ? normalizedIssuer.substring(0, normalizedIssuer.length() - 1)
+                        : normalizedIssuer;
+        String discoveryUrl = base + WELL_KNOWN_SUFFIX;
 
         OidcDiscoveryDocument doc;
         try {
             doc = identityProviderHttpClient.fetchDiscovery(discoveryUrl);
         } catch (IdentityProviderCommunicationException ex) {
+            log.warn(
+                    "OIDC discovery failed for discoveryUrl={}, reason={}",
+                    discoveryUrl,
+                    ex.getMessage());
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED, "Could not load the discovery document");
         }
 
-        if (!issuer.equals(doc.issuer())) {
+        if (!normalizedIssuer.equals(doc.issuer())) {
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED,
                     "Discovery document issuer does not match the requested issuer");
