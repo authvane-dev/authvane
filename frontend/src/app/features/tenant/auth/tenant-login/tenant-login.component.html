@@ -51,11 +51,23 @@
       </div>
     </div>
 
+    @if (turnstileError()) {
+      <app-alert tone="error" title="Bot verification error">
+        {{ turnstileError() }}
+      </app-alert>
+    }
+
+    <app-turnstile
+      action="login"
+      (tokenChange)="turnstileToken.set($event)"
+      (widgetError)="turnstileError.set($event)"
+    />
+
     <button
       hlmBtn
       type="submit"
       class="w-full"
-      [disabled]="form.invalid || loading()"
+      [disabled]="form.invalid || loading() || (turnstileEnabled() && !turnstileToken())"
       [attr.aria-busy]="loading()"
     >
       @if (loading()) {

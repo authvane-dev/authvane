@@ -67,6 +67,10 @@ export class TenantUserService {
     return this.userApi.enableUser(appId, tenantId, userId);
   }
 
+  unlockUser(appId: string, tenantId: string, userId: string): Observable<void> {
+    return this.userApi.unlockUser(appId, tenantId, userId);
+  }
+
   resendInvitation(appId: string, tenantId: string, userId: string): Observable<void> {
     return this.userApi.resendInvitation(appId, tenantId, userId);
   }

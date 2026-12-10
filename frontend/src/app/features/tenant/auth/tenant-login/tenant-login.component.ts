@@ -1,10 +1,12 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TenantAuthService } from '../../../../services/tenant';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { consoleClientId } from '../../../../core/auth/console-client';
 import { problemMessage } from '../../../../core/errors/problem-message';
+import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   AlertComponent,
   ButtonDirective,
@@ -28,6 +30,7 @@ import {
     FormFieldComponent,
     PasswordToggleComponent,
     SpinnerComponent,
+    TurnstileComponent,
   ],
   templateUrl: './tenant-login.component.html',
 })
@@ -41,6 +44,10 @@ export class TenantLoginComponent implements OnInit {
   readonly appSlug = input.required<string>();
   loading = signal(false);
   errorMessage = signal<string | null>(null);
+  turnstileToken = signal<string | null>(null);
+  turnstileError = signal<string | null>(null);
+  readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  private readonly turnstile = viewChild(TurnstileComponent);
 
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -55,7 +62,11 @@ export class TenantLoginComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.form.invalid || this.loading()) {
+    if (
+      this.form.invalid ||
+      this.loading() ||
+      (this.turnstileEnabled() && !this.turnstileToken())
+    ) {
       return;
     }
 
@@ -63,11 +74,14 @@ export class TenantLoginComponent implements OnInit {
     const email = this.form.value.email!.trim().toLowerCase();
     const password = this.form.value.password!;
     const clientId = consoleClientId(slug);
+    const turnstileToken = this.turnstileToken() || undefined;
 
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.tenantAuthService.login(slug, { email, password, clientId }).subscribe({
+    this.tenantAuthService
+      .login(slug, { email, password, clientId, ...(turnstileToken ? { turnstileToken } : {}) })
+      .subscribe({
       next: (tokens) => {
         if (!tokens.accessToken) {
           this.loading.set(false);
@@ -105,6 +119,7 @@ export class TenantLoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.turnstile()?.reset();
         this.errorMessage.set(problemMessage(err, 'Invalid email or password.'));
       },
     });

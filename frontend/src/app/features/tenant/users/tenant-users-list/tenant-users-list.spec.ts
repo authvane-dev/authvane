@@ -25,6 +25,7 @@ describe('TenantUsersListComponent', () => {
     updateUser: ReturnType<typeof vi.fn>;
     disableUser: ReturnType<typeof vi.fn>;
     enableUser: ReturnType<typeof vi.fn>;
+    unlockUser: ReturnType<typeof vi.fn>;
     deleteUser: ReturnType<typeof vi.fn>;
     assignRole: ReturnType<typeof vi.fn>;
     revokeRole: ReturnType<typeof vi.fn>;
@@ -128,6 +129,7 @@ describe('TenantUsersListComponent', () => {
       updateUser: vi.fn().mockReturnValue(of(mockUserDetail)),
       disableUser: vi.fn().mockReturnValue(of(undefined)),
       enableUser: vi.fn().mockReturnValue(of(undefined)),
+      unlockUser: vi.fn().mockReturnValue(of(undefined)),
       deleteUser: vi.fn().mockReturnValue(of(undefined)),
       assignRole: vi.fn().mockReturnValue(of(undefined)),
       revokeRole: vi.fn().mockReturnValue(of(undefined)),
@@ -257,5 +259,30 @@ describe('TenantUsersListComponent', () => {
     const emailInput = fixture.nativeElement.querySelector('#editEmail') as HTMLInputElement;
     expect(emailInput).toBeTruthy();
     expect(emailInput.readOnly).toBe(true);
+  });
+
+  it('9. shows Locked badge and Unlock account only for locked users and unlocks on click', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    // Unlocked user has no Locked badge and no Unlock account action
+    component.selectedUser.set(mockUserDetail);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Unlock account');
+
+    // Locked user shows Locked badge and Unlock account action
+    component.selectedUser.set({
+      ...mockUserDetail,
+      lockedUntil: '2026-12-10T18:00:00Z',
+    });
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Locked');
+    expect(compiled.textContent).toContain('Unlock account');
+
+    component.onUnlockUser();
+    expect(mockUserService.unlockUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
+    expect(mockUserService.getUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
   });
 });

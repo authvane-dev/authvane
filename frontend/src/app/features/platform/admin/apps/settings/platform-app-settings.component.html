@@ -172,6 +172,90 @@
     </div>
   </form>
 
+  <!-- Bot Protection Card -->
+  <div class="rounded-xl border bg-card p-6 space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-foreground">Bot protection</h2>
+      <p class="text-sm text-muted-foreground">
+        Require a Cloudflare Turnstile check on registration, sign-in and forgot-password requests
+        from your own apps. The Authvane console uses its own keys.
+      </p>
+    </div>
+
+    @if (turnstileError()) {
+      <app-alert tone="error" title="Couldn't update bot protection">
+        {{ turnstileError() }}
+      </app-alert>
+    }
+
+    @if (store.app()?.turnstileEnabled) {
+      <div class="space-y-4">
+        <div class="rounded-lg border bg-background p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">Site key</div>
+            <div class="font-mono text-[13px] text-foreground break-all">
+              {{ store.app()?.turnstileSiteKey }}
+            </div>
+          </div>
+          <div class="shrink-0">
+            <app-copy-button
+              [value]="store.app()?.turnstileSiteKey || ''"
+              label="Copy site key"
+            />
+          </div>
+        </div>
+
+        <p class="text-sm text-muted-foreground">
+          The secret key is stored encrypted and can't be shown.
+        </p>
+
+        <div class="flex justify-end pt-2 border-t">
+          <button
+            hlmBtn
+            variant="danger-outline"
+            type="button"
+            [disabled]="removingTurnstile()"
+            (click)="showTurnstileRemoveConfirm.set(true)"
+          >
+            {{ removingTurnstile() ? 'Turning off…' : 'Turn off' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <form [formGroup]="turnstileForm" (ngSubmit)="onEnableTurnstile()" class="space-y-4">
+        <div hlmFormField>
+          <label hlmLabel for="turnstile-site-key">Site key</label>
+          <input
+            hlmInput
+            id="turnstile-site-key"
+            type="text"
+            formControlName="siteKey"
+            placeholder="0x4AAAAAAA..."
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div hlmFormField>
+          <label hlmLabel for="turnstile-secret-key">Secret key</label>
+          <input
+            hlmInput
+            id="turnstile-secret-key"
+            type="password"
+            formControlName="secretKey"
+            placeholder="••••••••••••"
+            class="w-full font-mono text-[13px]"
+          />
+        </div>
+
+        <div class="flex justify-end pt-2 border-t">
+          <button hlmBtn type="submit" [disabled]="turnstileForm.invalid || savingTurnstile()">
+            {{ savingTurnstile() ? 'Turning on…' : 'Turn on' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+
   <!-- Danger Zone for Primary Owner -->
   @if (store.isPrimaryOwner()) {
     <app-danger-zone
@@ -228,4 +312,15 @@
   [busy]="disabling()"
   [errorMessage]="disableError()"
   (confirmed)="onConfirmDisable()"
+/>
+
+<app-confirm-dialog
+  [(open)]="showTurnstileRemoveConfirm"
+  title="Turn off bot protection"
+  description="Your application's Turnstile keys will be removed and requests from your own apps will no longer require a Turnstile token."
+  confirmLabel="Turn off"
+  variant="destructive"
+  [busy]="removingTurnstile()"
+  [errorMessage]="turnstileError()"
+  (confirmed)="onConfirmRemoveTurnstile()"
 />

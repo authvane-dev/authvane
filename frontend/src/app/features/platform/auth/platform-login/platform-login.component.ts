@@ -1,8 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
+import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   AlertComponent,
   ButtonDirective,
@@ -26,6 +28,7 @@ import {
     FormFieldComponent,
     PasswordToggleComponent,
     SpinnerComponent,
+    TurnstileComponent,
   ],
   templateUrl: './platform-login.component.html',
 })
@@ -38,6 +41,10 @@ export class PlatformLoginComponent {
   loading = signal(false);
   errorMessage = signal<string | null>(null);
   notVerifiedWarning = signal(false);
+  turnstileToken = signal<string | null>(null);
+  turnstileError = signal<string | null>(null);
+  readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  private readonly turnstile = viewChild(TurnstileComponent);
 
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,7 +52,7 @@ export class PlatformLoginComponent {
   });
 
   onSubmit(): void {
-    if (this.loginForm.invalid) {
+    if (this.loginForm.invalid || (this.turnstileEnabled() && !this.turnstileToken())) {
       return;
     }
 
@@ -55,25 +62,29 @@ export class PlatformLoginComponent {
 
     const email = this.loginForm.value.email!;
     const password = this.loginForm.value.password!;
+    const turnstileToken = this.turnstileToken() || undefined;
 
-    this.authService.login({ email, password }).subscribe({
-      next: () => {
-        this.loading.set(false);
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'];
-        if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/platform/login')) {
-          this.router.navigateByUrl(returnUrl);
-        } else {
-          this.router.navigate(['/admin/apps']);
-        }
-      },
-      error: (err) => {
-        this.loading.set(false);
-        if (problemCode(err) === 'account_not_verified') {
-          this.notVerifiedWarning.set(true);
-        } else {
-          this.errorMessage.set(problemMessage(err, 'Invalid email or password.'));
-        }
-      },
-    });
+    this.authService
+      .login({ email, password, ...(turnstileToken ? { turnstileToken } : {}) })
+      .subscribe({
+        next: () => {
+          this.loading.set(false);
+          const returnUrl = this.route.snapshot.queryParams['returnUrl'];
+          if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/platform/login')) {
+            this.router.navigateByUrl(returnUrl);
+          } else {
+            this.router.navigate(['/admin/apps']);
+          }
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.turnstile()?.reset();
+          if (problemCode(err) === 'account_not_verified') {
+            this.notVerifiedWarning.set(true);
+          } else {
+            this.errorMessage.set(problemMessage(err, 'Invalid email or password.'));
+          }
+        },
+      });
   }
 }

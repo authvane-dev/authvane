@@ -81,6 +81,16 @@ export class PlatformAppSettingsComponent {
   enabling = signal(false);
   enableError = signal<string | null>(null);
 
+  savingTurnstile = signal(false);
+  removingTurnstile = signal(false);
+  showTurnstileRemoveConfirm = signal(false);
+  turnstileError = signal<string | null>(null);
+
+  turnstileForm = this.fb.group({
+    siteKey: ['', [Validators.required, Validators.maxLength(100)]],
+    secretKey: ['', [Validators.required, Validators.maxLength(200)]],
+  });
+
   settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: ['', [Validators.maxLength(255)]],
@@ -169,6 +179,57 @@ export class PlatformAppSettingsComponent {
       error: (err) => {
         this.enabling.set(false);
         this.enableError.set(problemMessage(err, 'Failed to enable application.'));
+      },
+    });
+  }
+
+  onEnableTurnstile(): void {
+    if (this.turnstileForm.invalid || !this.store.appId()) {
+      return;
+    }
+
+    const siteKey = (this.turnstileForm.value.siteKey ?? '').trim();
+    const secretKey = (this.turnstileForm.value.secretKey ?? '').trim();
+    if (!siteKey || !secretKey) {
+      return;
+    }
+
+    this.savingTurnstile.set(true);
+    this.turnstileError.set(null);
+
+    this.appService.configureTurnstile(this.store.appId(), { siteKey, secretKey }).subscribe({
+      next: () => {
+        this.savingTurnstile.set(false);
+        this.turnstileForm.reset({ siteKey: '', secretKey: '' });
+        this.toast.show({ variant: 'success', description: 'Bot protection turned on.' });
+        this.store.reload();
+      },
+      error: (err) => {
+        this.savingTurnstile.set(false);
+        this.turnstileError.set(problemMessage(err, 'Failed to turn on bot protection.'));
+      },
+    });
+  }
+
+  onConfirmRemoveTurnstile(): void {
+    if (!this.store.appId()) {
+      return;
+    }
+
+    this.removingTurnstile.set(true);
+    this.turnstileError.set(null);
+
+    this.appService.removeTurnstile(this.store.appId()).subscribe({
+      next: () => {
+        this.removingTurnstile.set(false);
+        this.showTurnstileRemoveConfirm.set(false);
+        this.toast.show({ variant: 'success', description: 'Bot protection turned off.' });
+        this.store.reload();
+      },
+      error: (err) => {
+        this.removingTurnstile.set(false);
+        this.showTurnstileRemoveConfirm.set(false);
+        this.turnstileError.set(problemMessage(err, 'Failed to turn off bot protection.'));
       },
     });
   }

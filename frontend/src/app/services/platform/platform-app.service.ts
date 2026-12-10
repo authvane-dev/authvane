@@ -10,6 +10,7 @@ import {
 } from '../../core/api/api/api';
 import {
   AppResponse,
+  AppTurnstileRequest,
   ClientCreatedResponse,
   ClientResponse,
   ClientSecretResponse,
@@ -71,6 +72,14 @@ export class PlatformAppService {
 
   disableApp(appId: string): Observable<void> {
     return this.appApi.disableApp(appId);
+  }
+
+  configureTurnstile(appId: string, request: AppTurnstileRequest): Observable<void> {
+    return this.appApi.configureTurnstile(appId, request);
+  }
+
+  removeTurnstile(appId: string): Observable<void> {
+    return this.appApi.removeTurnstile(appId);
   }
 
   // Signing Keys

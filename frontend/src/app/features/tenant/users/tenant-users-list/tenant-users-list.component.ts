@@ -102,6 +102,7 @@ export class TenantUsersListComponent implements OnInit {
 
   loading = signal<boolean>(true);
   actionLoading = signal<boolean>(false);
+  unlocking = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
   searchQuery = signal<string>('');
@@ -373,6 +374,37 @@ export class TenantUsersListComponent implements OnInit {
         error: (err) => {
           this.actionLoading.set(false);
           this.errorMessage.set(problemMessage(err, 'Failed to disable user.'));
+        },
+      });
+  }
+
+  getLockedTooltip(lockedUntil?: string | null): string {
+    if (!lockedUntil) return '';
+    return `Password sign-in is locked until ${new Date(lockedUntil).toLocaleString()}.`;
+  }
+
+  onUnlockUser(): void {
+    const u = this.selectedUser();
+    if (!u) return;
+
+    this.unlocking.set(true);
+    this.actionLoading.set(true);
+    this.tenantUserService
+      .unlockUser(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
+      .subscribe({
+        next: () => {
+          this.unlocking.set(false);
+          this.openDetailModal(u.id!);
+          this.loadUsers();
+          this.toast.show({
+            variant: 'success',
+            description: 'Account unlocked.',
+          });
+        },
+        error: (err) => {
+          this.unlocking.set(false);
+          this.actionLoading.set(false);
+          this.errorMessage.set(problemMessage(err, 'Failed to unlock account.'));
         },
       });
   }

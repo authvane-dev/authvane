@@ -13,9 +13,12 @@ describe('PlatformAppSettingsComponent', () => {
   let fixture: ComponentFixture<PlatformAppSettingsComponent>;
   let store: AppDetailStore;
   let appService: {
+    getApp: ReturnType<typeof vi.fn>;
     updateApp: ReturnType<typeof vi.fn>;
     disableApp: ReturnType<typeof vi.fn>;
     enableApp: ReturnType<typeof vi.fn>;
+    configureTurnstile: ReturnType<typeof vi.fn>;
+    removeTurnstile: ReturnType<typeof vi.fn>;
   };
   let toast: { show: ReturnType<typeof vi.fn> };
   let clipboardSpy: { copy: ReturnType<typeof vi.fn> };
@@ -34,9 +37,12 @@ describe('PlatformAppSettingsComponent', () => {
 
   beforeEach(async () => {
     appService = {
+      getApp: vi.fn().mockReturnValue(of(initialApp)),
       updateApp: vi.fn().mockReturnValue(of({ ...initialApp, name: 'Updated App' })),
       disableApp: vi.fn().mockReturnValue(of(void 0)),
       enableApp: vi.fn().mockReturnValue(of(void 0)),
+      configureTurnstile: vi.fn().mockReturnValue(of(void 0)),
+      removeTurnstile: vi.fn().mockReturnValue(of(void 0)),
     };
     toast = { show: vi.fn() };
     clipboardSpy = { copy: vi.fn().mockReturnValue(true) };
@@ -158,5 +164,38 @@ describe('PlatformAppSettingsComponent', () => {
     const slugInput = fixture.nativeElement.querySelector('#app-slug') as HTMLInputElement;
     console.log('SLUG INPUT CLASS:', slugInput?.className);
     expect(slugInput).toBeTruthy();
+  });
+
+  it('11. Bot protection card turns keys on, clears secret, and turns keys off', () => {
+    const secretInput = fixture.nativeElement.querySelector(
+      '#turnstile-secret-key',
+    ) as HTMLInputElement;
+    expect(secretInput).toBeTruthy();
+    expect(secretInput.type).toBe('password');
+
+    component.turnstileForm.setValue({
+      siteKey: '1x00000000000000000000AA',
+      secretKey: '1x0000000000000000000000000000000AA',
+    });
+    component.onEnableTurnstile();
+
+    expect(appService.configureTurnstile).toHaveBeenCalledWith('app-1', {
+      siteKey: '1x00000000000000000000AA',
+      secretKey: '1x0000000000000000000000000000000AA',
+    });
+    expect(component.turnstileForm.value.secretKey).toBe('');
+
+    store.setApp({
+      ...initialApp,
+      turnstileEnabled: true,
+      turnstileSiteKey: '1x00000000000000000000AA',
+    });
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('1x00000000000000000000AA');
+    expect(compiled.textContent).toContain("The secret key is stored encrypted and can't be shown.");
+
+    component.onConfirmRemoveTurnstile();
+    expect(appService.removeTurnstile).toHaveBeenCalledWith('app-1');
   });
 });

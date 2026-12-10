@@ -1,9 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
+import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   AlertComponent,
   ButtonDirective,
@@ -29,6 +31,7 @@ import {
     FormHintComponent,
     PasswordToggleComponent,
     SpinnerComponent,
+    TurnstileComponent,
   ],
   templateUrl: './platform-signup.component.html',
 })
@@ -42,6 +45,10 @@ export class PlatformSignupComponent {
   submitted = signal(false);
   submittedEmail = signal('');
   errorMessage = signal<string | null>(null);
+  turnstileToken = signal<string | null>(null);
+  turnstileError = signal<string | null>(null);
+  readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  private readonly turnstile = viewChild(TurnstileComponent);
   isSlugManuallyEdited = false;
 
   signupForm = this.fb.group({
@@ -67,7 +74,7 @@ export class PlatformSignupComponent {
   }
 
   onSubmit(): void {
-    if (this.signupForm.invalid) {
+    if (this.signupForm.invalid || (this.turnstileEnabled() && !this.turnstileToken())) {
       return;
     }
 
@@ -75,6 +82,7 @@ export class PlatformSignupComponent {
     this.errorMessage.set(null);
 
     const val = this.signupForm.value;
+    const turnstileToken = this.turnstileToken() || undefined;
     const request = {
       firstName: val.firstName!,
       lastName: val.lastName!,
@@ -82,6 +90,7 @@ export class PlatformSignupComponent {
       password: val.password!,
       appName: val.appName!,
       appSlug: val.appSlug!,
+      ...(turnstileToken ? { turnstileToken } : {}),
     };
 
     this.authService.signup(request).subscribe({
@@ -92,6 +101,7 @@ export class PlatformSignupComponent {
       },
       error: (err) => {
         this.loading.set(false);
+        this.turnstile()?.reset();
         this.errorMessage.set(problemMessage(err, 'Signup failed. Please try again.'));
       },
     });

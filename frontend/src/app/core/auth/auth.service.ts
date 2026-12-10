@@ -71,8 +71,11 @@ export class AuthService {
   /**
    * Platform Forgot Password.
    */
-  forgotPassword(email: string): Observable<void> {
-    return this.platformAuthApi.forgotPassword({ email });
+  forgotPassword(email: string, turnstileToken?: string): Observable<void> {
+    return this.platformAuthApi.forgotPassword({
+      email,
+      ...(turnstileToken ? { turnstileToken } : {}),
+    });
   }
 
   /**

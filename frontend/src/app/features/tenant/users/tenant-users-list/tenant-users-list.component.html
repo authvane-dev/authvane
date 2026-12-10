@@ -115,7 +115,18 @@
                 </div>
               </td>
               <td hlmTableCell>
-                <app-status-badge kind="user" [status]="user.status" />
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <app-status-badge kind="user" [status]="user.status" />
+                  @if (user.lockedUntil) {
+                    <span
+                      hlmBadge
+                      variant="destructive"
+                      [title]="getLockedTooltip(user.lockedUntil)"
+                    >
+                      Locked
+                    </span>
+                  }
+                </div>
               </td>
               <td hlmTableCell class="text-right">
                 <button
@@ -172,8 +183,17 @@
                 <span class="text-xs text-muted-foreground">No roles</span>
               }
             </div>
-            <div>
+            <div class="flex flex-wrap items-center gap-1.5">
               <app-status-badge kind="user" [status]="user.status" />
+              @if (user.lockedUntil) {
+                <span
+                  hlmBadge
+                  variant="destructive"
+                  [title]="getLockedTooltip(user.lockedUntil)"
+                >
+                  Locked
+                </span>
+              }
             </div>
           </div>
         </div>
@@ -213,8 +233,17 @@
     @if (selectedUser()) {
       <div class="space-y-6">
         <!-- Status Badge -->
-        <div>
+        <div class="flex flex-wrap items-center gap-1.5">
           <app-status-badge kind="user" [status]="selectedUser()!.status" />
+          @if (selectedUser()?.lockedUntil) {
+            <span
+              hlmBadge
+              variant="destructive"
+              [title]="getLockedTooltip(selectedUser()?.lockedUntil)"
+            >
+              Locked
+            </span>
+          }
         </div>
 
         <!-- Invited State Banner -->
@@ -314,6 +343,22 @@
         <!-- Danger Zone or Managed Info -->
         @if (canModifyStatus()) {
           <app-danger-zone title="Danger zone">
+            @if (selectedUser()?.lockedUntil) {
+              <app-danger-zone-item
+                title="Unlock account"
+                description="Too many wrong passwords. Unlocking lets them try again right away."
+              >
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  (click)="onUnlockUser()"
+                  [disabled]="actionLoading()"
+                >
+                  {{ unlocking() ? 'Unlocking…' : 'Unlock account' }}
+                </button>
+              </app-danger-zone-item>
+            }
             @if (selectedUser()?.status !== 'DISABLED') {
               <app-danger-zone-item
                 title="Disable user"

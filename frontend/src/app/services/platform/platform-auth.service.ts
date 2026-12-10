@@ -21,8 +21,8 @@ export class PlatformAuthService {
     return this.authService.signupPlatform(request);
   }
 
-  forgotPassword(email: string): Observable<void> {
-    return this.authService.forgotPassword(email);
+  forgotPassword(email: string, turnstileToken?: string): Observable<void> {
+    return this.authService.forgotPassword(email, turnstileToken);
   }
 
   resetPassword(token: string, newPassword: string): Observable<void> {
