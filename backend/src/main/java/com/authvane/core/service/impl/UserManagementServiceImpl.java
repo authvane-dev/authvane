@@ -22,6 +22,7 @@ import com.authvane.core.repository.UserRoleRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.repository.projection.UserRoleAssignmentInfo;
 import com.authvane.core.service.AuditEventService;
+import com.authvane.core.service.LoginLockoutService;
 import com.authvane.core.service.PiiMasking;
 import com.authvane.core.service.TenantAccessLevel;
 import com.authvane.core.service.UserInvitationService;
@@ -53,6 +54,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final VerificationTokenRepository verificationTokenRepository;
     private final UserInvitationService userInvitationService;
     private final AuditEventService auditEventService;
+    private final LoginLockoutService loginLockoutService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -78,6 +80,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                     .add(new RoleSummary(info.roleId(), info.roleName(), info.roleDescription()));
         }
 
+        Instant now = clock.instant();
         List<UserListItem> items =
                 page.getContent().stream()
                         .map(
@@ -85,7 +88,8 @@ public class UserManagementServiceImpl implements UserManagementService {
                                         UserListItem.from(
                                                 user,
                                                 rolesByUser.getOrDefault(
-                                                        user.getId(), Collections.emptyList())))
+                                                        user.getId(), Collections.emptyList()),
+                                                now))
                         .toList();
 
         return PagedResponse.of(page, items);
@@ -105,7 +109,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleName(),
                                                 info.roleDescription()))
                         .toList();
-        return UserDetailResponse.from(user, roles);
+        return UserDetailResponse.from(user, roles, clock.instant());
     }
 
     @Transactional
@@ -157,7 +161,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleDescription()))
                         .toList();
 
-        return UserDetailResponse.from(user, roles);
+        return UserDetailResponse.from(user, roles, clock.instant());
     }
 
     @Transactional
@@ -197,7 +201,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleDescription()))
                         .toList();
 
-        return UserDetailResponse.from(user, roles);
+        return UserDetailResponse.from(user, roles, clock.instant());
     }
 
     @Transactional
@@ -279,6 +283,31 @@ public class UserManagementServiceImpl implements UserManagementService {
                 userId,
                 PiiMasking.maskEmail(user.getEmail()),
                 user.getStatus(),
+                appId,
+                tenantId);
+    }
+
+    @Transactional
+    public void unlockUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel) {
+        User user = findUserInTenant(appId, tenantId, userId);
+
+        boolean isTenantManager =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
+                        .isPresent();
+        if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN, "Only App Manager can unlock a Tenant Manager");
+        }
+
+        loginLockoutService.clearUser(user, appId, tenantId, "MANUAL");
+        userRepository.save(user);
+
+        log.info(
+                "Unlocked user id={} email={} in app={} tenant={}",
+                userId,
+                PiiMasking.maskEmail(user.getEmail()),
                 appId,
                 tenantId);
     }

@@ -25,5 +25,7 @@ public interface UserManagementService {
 
     public void enableUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
 
+    public void unlockUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
+
     public void deleteUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
 }

@@ -24,12 +24,17 @@ public class UserDetailResponse {
     private String lastName;
     private UserStatus status;
     private Instant emailVerifiedAt;
+    private Instant lockedUntil;
     private Map<String, Object> metadata;
     private Instant createdAt;
     private Instant updatedAt;
     private List<RoleSummary> roles;
 
-    public static UserDetailResponse from(User user, List<RoleSummary> roles) {
+    public static UserDetailResponse from(User user, List<RoleSummary> roles, Instant now) {
+        Instant activeLockedUntil =
+                user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)
+                        ? user.getLockedUntil()
+                        : null;
         return UserDetailResponse.builder()
                 .id(user.getId())
                 .appId(user.getApp() != null ? user.getApp().getId() : null)
@@ -39,6 +44,7 @@ public class UserDetailResponse {
                 .lastName(user.getLastName())
                 .status(user.getStatus())
                 .emailVerifiedAt(user.getEmailVerifiedAt())
+                .lockedUntil(activeLockedUntil)
                 .metadata(user.getMetadata())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())

@@ -36,6 +36,7 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
     private final AuditEventService auditEventService;
+    private final LoginLockoutService loginLockoutService;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -45,10 +46,27 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
         Optional<AppManager> managerOpt = appManagerRepository.findByEmail(normalizedEmail);
+        if (managerOpt.isPresent()
+                && loginLockoutService.isLocked(managerOpt.get().getLockedUntil())) {
+            passwordService.matchesOrDummy(request.getPassword(), null);
+            auditEventService.recordInNewTransaction(
+                    null,
+                    null,
+                    AuditEventType.LOGIN_FAILED,
+                    AuditTargetType.APP_MANAGER,
+                    managerOpt.get().getId(),
+                    Map.of("email", normalizedEmail, "ip", ipKey, "reason", "ACCOUNT_LOCKED"));
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
+        }
+
         String storedHash = managerOpt.map(AppManager::getPasswordHash).orElse(null);
         boolean passwordMatches = passwordService.matchesOrDummy(request.getPassword(), storedHash);
 
         if (!passwordMatches || managerOpt.isEmpty()) {
+            if (managerOpt.isPresent()) {
+                loginLockoutService.recordAppManagerFailure(
+                        managerOpt.get().getId(), normalizedEmail, ipKey);
+            }
             auditEventService.recordInNewTransaction(
                     null,
                     null,
@@ -76,6 +94,17 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
                                                 ErrorCode.INVALID_CREDENTIALS,
                                                 "Invalid email or password"));
 
+        if (loginLockoutService.isLocked(manager.getLockedUntil())) {
+            auditEventService.recordInNewTransaction(
+                    null,
+                    null,
+                    AuditEventType.LOGIN_FAILED,
+                    AuditTargetType.APP_MANAGER,
+                    manager.getId(),
+                    Map.of("email", normalizedEmail, "ip", ipKey, "reason", "ACCOUNT_LOCKED"));
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
+        }
+
         if (manager.getStatus() == AppManagerStatus.PENDING_VERIFICATION) {
             throw new ApiException(
                     ErrorCode.ACCOUNT_NOT_VERIFIED, "Account email is not verified yet");
@@ -84,6 +113,8 @@ public class PlatformLoginServiceImpl implements PlatformLoginService {
         if (manager.getStatus() == AppManagerStatus.DISABLED) {
             throw new ApiException(ErrorCode.ACCOUNT_DISABLED, "Account has been disabled");
         }
+
+        loginLockoutService.recordAppManagerSuccess(manager);
 
         String rawRefreshToken =
                 refreshTokenService.startSession(

@@ -23,6 +23,7 @@ public class UserResponse {
     private String lastName;
     private UserStatus status;
     private Instant emailVerifiedAt;
+    private Instant lockedUntil;
     private Map<String, Object> metadata;
     private Set<RoleResponse> roles;
     private Instant createdAt;

@@ -9,6 +9,8 @@ import com.authvane.core.dto.VerifyEmailRequest;
 import com.authvane.core.model.App;
 import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.AuditTargetType;
+import com.authvane.core.model.MailThrottleCategory;
+import com.authvane.core.model.MailThrottleScope;
 import com.authvane.core.model.RevocationReason;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserStatus;
@@ -21,8 +23,10 @@ import com.authvane.core.service.AuditEventService;
 import com.authvane.core.service.ClientAuthenticatorService;
 import com.authvane.core.service.EmailLinkService;
 import com.authvane.core.service.EmailLinkType;
+import com.authvane.core.service.LoginLockoutService;
 import com.authvane.core.service.MailMessage;
 import com.authvane.core.service.MailService;
+import com.authvane.core.service.MailThrottleService;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.VerificationOwner;
 import com.authvane.core.service.VerificationTokenService;
@@ -48,6 +52,8 @@ public class AppAccountServiceImpl implements AppAccountService {
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
     private final AuditEventService auditEventService;
+    private final LoginLockoutService loginLockoutService;
+    private final MailThrottleService mailThrottleService;
     private final Clock clock;
 
     @Transactional
@@ -67,6 +73,12 @@ public class AppAccountServiceImpl implements AppAccountService {
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
         if (userOpt.isPresent() && userOpt.get().getStatus() == UserStatus.ACTIVE) {
+            if (!mailThrottleService.tryAcquire(
+                    MailThrottleScope.app(app.getId()),
+                    MailThrottleCategory.PASSWORD_RESET,
+                    normalizedEmail)) {
+                return;
+            }
             User user = userOpt.get();
             String rawToken =
                     verificationTokenService.issue(
@@ -132,6 +144,11 @@ public class AppAccountServiceImpl implements AppAccountService {
         }
 
         user.setPasswordHash(passwordService.hash(request.getNewPassword()));
+        loginLockoutService.clearUser(
+                user,
+                app.getId(),
+                user.getTenant() != null ? user.getTenant().getId() : null,
+                "PASSWORD_RESET");
         userRepository.save(user);
 
         refreshTokenRepository.revokeByUserId(

@@ -30,6 +30,7 @@ import com.authvane.core.service.AuditEventService;
 import com.authvane.core.service.AuthenticatedClient;
 import com.authvane.core.service.ClientAuthenticatorService;
 import com.authvane.core.service.IssuedAccessToken;
+import com.authvane.core.service.LoginLockoutService;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.RefreshTokenService;
 import com.authvane.core.service.RotationResult;
@@ -64,6 +65,7 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final RefreshTokenService refreshTokenService;
     private final AccessTokenIssuerService accessTokenIssuer;
     private final AuditEventService auditEventService;
+    private final LoginLockoutService loginLockoutService;
     private final UserSessionIssuanceSupport userSessionIssuanceSupport;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
@@ -87,10 +89,26 @@ public class AppLoginServiceImpl implements AppLoginService {
                 request.email() != null ? request.email().trim().toLowerCase() : "";
 
         Optional<User> userOpt = userRepository.findByAppIdAndEmail(app.getId(), normalizedEmail);
+        if (userOpt.isPresent() && loginLockoutService.isLocked(userOpt.get().getLockedUntil())) {
+            passwordService.matchesOrDummy(request.password(), null);
+            auditEventService.recordInNewTransaction(
+                    app.getId(),
+                    null,
+                    AuditEventType.LOGIN_FAILED,
+                    AuditTargetType.USER,
+                    userOpt.get().getId(),
+                    Map.of("email", normalizedEmail, "ip", ipKey, "reason", "ACCOUNT_LOCKED"));
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
+        }
+
         String storedHash = userOpt.map(User::getPasswordHash).orElse(null);
         boolean passwordMatches = passwordService.matchesOrDummy(request.password(), storedHash);
 
         if (!passwordMatches || userOpt.isEmpty()) {
+            if (userOpt.isPresent()) {
+                loginLockoutService.recordUserFailure(
+                        app.getId(), userOpt.get().getId(), normalizedEmail, ipKey);
+            }
             auditEventService.recordInNewTransaction(
                     app.getId(),
                     null,
@@ -132,6 +150,17 @@ public class AppLoginServiceImpl implements AppLoginService {
                                                 ErrorCode.INVALID_CREDENTIALS,
                                                 "Invalid email or password"));
 
+        if (loginLockoutService.isLocked(user.getLockedUntil())) {
+            auditEventService.recordInNewTransaction(
+                    app.getId(),
+                    null,
+                    AuditEventType.LOGIN_FAILED,
+                    AuditTargetType.USER,
+                    user.getId(),
+                    Map.of("email", normalizedEmail, "ip", ipKey, "reason", "ACCOUNT_LOCKED"));
+            throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
+        }
+
         if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
             throw new ApiException(
                     ErrorCode.ACCOUNT_NOT_VERIFIED, "Account email is not verified yet");
@@ -146,6 +175,8 @@ public class AppLoginServiceImpl implements AppLoginService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
+
+        loginLockoutService.recordUserSuccess(user);
 
         Client clientEntity =
                 clientRepository
@@ -254,7 +285,8 @@ public class AppLoginServiceImpl implements AppLoginService {
         }
 
         String providerLogoutUrl =
-                resolveProviderLogoutUrl(app.getId(), request.refreshToken(), postLogoutRedirectUri);
+                resolveProviderLogoutUrl(
+                        app.getId(), request.refreshToken(), postLogoutRedirectUri);
 
         refreshTokenService.revokeSession(
                 request.refreshToken(), RevocationReason.LOGOUT, app.getId());

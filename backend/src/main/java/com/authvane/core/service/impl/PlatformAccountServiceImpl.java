@@ -9,6 +9,8 @@ import com.authvane.core.model.AppMembership;
 import com.authvane.core.model.AppMembershipStatus;
 import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.AuditTargetType;
+import com.authvane.core.model.MailThrottleCategory;
+import com.authvane.core.model.MailThrottleScope;
 import com.authvane.core.model.RevocationReason;
 import com.authvane.core.model.VerificationTokenType;
 import com.authvane.core.repository.AppManagerRepository;
@@ -42,6 +44,8 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
     private final AuditEventService auditEventService;
+    private final LoginLockoutService loginLockoutService;
+    private final MailThrottleService mailThrottleService;
     private final Clock clock;
 
     /**
@@ -138,6 +142,12 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
 
         Optional<AppManager> managerOpt = appManagerRepository.findByEmail(normalizedEmail);
         if (managerOpt.isPresent() && managerOpt.get().getStatus() == AppManagerStatus.ACTIVE) {
+            if (!mailThrottleService.tryAcquire(
+                    MailThrottleScope.platform(),
+                    MailThrottleCategory.PASSWORD_RESET,
+                    normalizedEmail)) {
+                return;
+            }
             AppManager manager = managerOpt.get();
             String rawToken =
                     verificationTokenService.issue(
@@ -187,6 +197,7 @@ public class PlatformAccountServiceImpl implements PlatformAccountService {
         }
 
         manager.setPasswordHash(passwordService.hash(newPassword));
+        loginLockoutService.clearAppManager(manager, "PASSWORD_RESET");
         appManagerRepository.save(manager);
 
         // Revoke all existing refresh tokens for this manager

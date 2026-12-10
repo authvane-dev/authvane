@@ -115,6 +115,16 @@ public class UserController {
     }
 
     @Access(AccessRule.TENANT_ACCESS)
+    @PostMapping("/{userId}/unlock")
+    @Operation(summary = "Unlock user password sign-in")
+    public ResponseEntity<Void> unlockUser(
+            @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
+        TenantAccessLevel accessLevel = tenantAccessGuard.require(appId, tenantId);
+        userManagementService.unlockUser(appId, tenantId, userId, accessLevel);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Access(AccessRule.TENANT_ACCESS)
     @DeleteMapping("/{userId}")
     @Operation(summary = "Delete user and associated tokens/roles")
     public ResponseEntity<Void> deleteUser(

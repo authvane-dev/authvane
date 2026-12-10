@@ -21,10 +21,15 @@ public class UserListItem {
     private String lastName;
     private UserStatus status;
     private Instant emailVerifiedAt;
+    private Instant lockedUntil;
     private Instant createdAt;
     private List<RoleSummary> roles;
 
-    public static UserListItem from(User user, List<RoleSummary> roles) {
+    public static UserListItem from(User user, List<RoleSummary> roles, Instant now) {
+        Instant activeLockedUntil =
+                user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)
+                        ? user.getLockedUntil()
+                        : null;
         return UserListItem.builder()
                 .id(user.getId())
                 .email(user.getEmail())
@@ -32,6 +37,7 @@ public class UserListItem {
                 .lastName(user.getLastName())
                 .status(user.getStatus())
                 .emailVerifiedAt(user.getEmailVerifiedAt())
+                .lockedUntil(activeLockedUntil)
                 .createdAt(user.getCreatedAt())
                 .roles(roles != null ? roles : List.of())
                 .build();

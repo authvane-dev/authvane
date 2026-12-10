@@ -9,6 +9,7 @@ import com.authvane.core.model.App;
 import com.authvane.core.model.Tenant;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserStatus;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -94,6 +95,11 @@ public class UserMapper implements BaseMapper<User, UserResponse> {
                                 .collect(Collectors.toSet())
                         : new HashSet<>();
 
+        Instant activeLockedUntil =
+                user.getLockedUntil() != null && user.getLockedUntil().isAfter(Instant.now())
+                        ? user.getLockedUntil()
+                        : null;
+
         return UserResponse.builder()
                 .id(user.getId())
                 .appId(user.getApp() != null ? user.getApp().getId() : null)
@@ -103,6 +109,7 @@ public class UserMapper implements BaseMapper<User, UserResponse> {
                 .lastName(user.getLastName())
                 .status(user.getStatus())
                 .emailVerifiedAt(user.getEmailVerifiedAt())
+                .lockedUntil(activeLockedUntil)
                 .metadata(user.getMetadata())
                 .roles(roles)
                 .createdAt(user.getCreatedAt())
