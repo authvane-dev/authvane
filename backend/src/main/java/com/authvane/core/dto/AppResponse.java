@@ -21,6 +21,8 @@ public class AppResponse {
     private String verifyEmailUrl;
     private String resetPasswordUrl;
     private String acceptInvitationUrl;
+    private String turnstileSiteKey;
+    private boolean turnstileEnabled;
     private AppStatus status;
     private boolean primaryOwner;
     private Instant createdAt;

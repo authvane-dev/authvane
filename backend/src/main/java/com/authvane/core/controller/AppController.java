@@ -2,6 +2,7 @@ package com.authvane.core.controller;
 
 import com.authvane.core.dto.AppResponse;
 import com.authvane.core.dto.AppSummaryResponse;
+import com.authvane.core.dto.AppTurnstileRequest;
 import com.authvane.core.dto.CreateAppRequest;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.UpdateAppRequest;
@@ -75,6 +76,23 @@ public class AppController {
     @Operation(summary = "Enable app (Primary Owner only)")
     public ResponseEntity<Void> enableApp(@PathVariable UUID appId) {
         appManagementService.enableApp(appId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Access(AccessRule.APP_MEMBER)
+    @PutMapping("/{appId}/turnstile")
+    @Operation(summary = "Configure Cloudflare Turnstile keys for an app")
+    public ResponseEntity<Void> configureTurnstile(
+            @PathVariable UUID appId, @Valid @RequestBody AppTurnstileRequest request) {
+        appManagementService.configureTurnstile(appId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Access(AccessRule.APP_MEMBER)
+    @DeleteMapping("/{appId}/turnstile")
+    @Operation(summary = "Remove Cloudflare Turnstile keys for an app")
+    public ResponseEntity<Void> removeTurnstile(@PathVariable UUID appId) {
+        appManagementService.removeTurnstile(appId);
         return ResponseEntity.noContent().build();
     }
 }

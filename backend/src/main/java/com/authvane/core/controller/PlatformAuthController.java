@@ -8,9 +8,11 @@ import com.authvane.core.dto.PlatformSignupRequest;
 import com.authvane.core.dto.RefreshTokenRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.dto.VerifyEmailRequest;
+import com.authvane.core.model.TurnstileAction;
 import com.authvane.core.service.PlatformAccountService;
 import com.authvane.core.service.PlatformLoginService;
 import com.authvane.core.service.PlatformSignupService;
+import com.authvane.core.service.TurnstileGuardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,13 +34,17 @@ public class PlatformAuthController {
     private final PlatformSignupService platformSignupService;
     private final PlatformLoginService platformLoginService;
     private final PlatformAccountService platformAccountService;
+    private final TurnstileGuardService turnstileGuardService;
     private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/signup")
     @Operation(summary = "Register new App Manager and initial App")
     public ResponseEntity<Void> signup(
             @Valid @RequestBody PlatformSignupRequest request, HttpServletRequest servletRequest) {
-        platformSignupService.signup(request, clientIpResolver.resolveClientIp(servletRequest));
+        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        turnstileGuardService.verifyPlatform(
+                TurnstileAction.SIGNUP, request.getTurnstileToken(), clientIp);
+        platformSignupService.signup(request, clientIp);
         return ResponseEntity.accepted().build();
     }
 
@@ -53,9 +59,10 @@ public class PlatformAuthController {
     @Operation(summary = "Log in as App Manager")
     public ResponseEntity<TokenResponse> login(
             @Valid @RequestBody PlatformLoginRequest request, HttpServletRequest servletRequest) {
-        TokenResponse response =
-                platformLoginService.login(
-                        request, clientIpResolver.resolveClientIp(servletRequest));
+        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        turnstileGuardService.verifyPlatform(
+                TurnstileAction.LOGIN, request.getTurnstileToken(), clientIp);
+        TokenResponse response = platformLoginService.login(request, clientIp);
         return ResponseEntity.ok(response);
     }
 
@@ -77,8 +84,10 @@ public class PlatformAuthController {
     @Operation(summary = "Request password reset email")
     public ResponseEntity<Void> forgotPassword(
             @Valid @RequestBody PasswordResetRequest request, HttpServletRequest servletRequest) {
-        platformAccountService.forgotPassword(
-                request.getEmail(), clientIpResolver.resolveClientIp(servletRequest));
+        String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        turnstileGuardService.verifyPlatform(
+                TurnstileAction.FORGOT_PASSWORD, request.getTurnstileToken(), clientIp);
+        platformAccountService.forgotPassword(request.getEmail(), clientIp);
         return ResponseEntity.accepted().build();
     }
 

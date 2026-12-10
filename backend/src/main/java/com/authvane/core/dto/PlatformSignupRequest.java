@@ -33,4 +33,7 @@ public class PlatformSignupRequest {
     @NotBlank
     @Size(min = 3, max = 63)
     private String appSlug;
+
+    @Size(max = 2048)
+    private String turnstileToken;
 }

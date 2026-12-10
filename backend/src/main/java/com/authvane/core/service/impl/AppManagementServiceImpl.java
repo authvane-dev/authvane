@@ -1,8 +1,12 @@
 package com.authvane.core.service.impl;
 
+import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.config.security.AppManagerPrincipal;
+import com.authvane.core.controller.ApiException;
+import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.AppResponse;
 import com.authvane.core.dto.AppSummaryResponse;
+import com.authvane.core.dto.AppTurnstileRequest;
 import com.authvane.core.dto.CreateAppRequest;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.UpdateAppRequest;
@@ -23,6 +27,8 @@ import com.authvane.core.service.AppProvisioningService;
 import com.authvane.core.service.AuditEventService;
 import com.authvane.core.service.EmailLinkService;
 import com.authvane.core.service.EmailLinkType;
+import com.authvane.core.service.KeyEncryptionService;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +53,8 @@ public class AppManagementServiceImpl implements AppManagementService {
     private final AuditEventService auditEventService;
     private final EmailLinkService emailLinkBuilder;
     private final AppIssuerStatusService appIssuerStatus;
+    private final KeyEncryptionService keyEncryptionService;
+    private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -177,9 +185,70 @@ public class AppManagementServiceImpl implements AppManagementService {
                 membership.getAppManager().getId());
     }
 
+    @Override
+    @Transactional
+    public void configureTurnstile(UUID appId, AppTurnstileRequest request) {
+        AppMembership membership = appAccessGuard.requireMember(appId);
+        String instanceSecret = authvaneProperties.getTurnstile().getSecretKey();
+        if (instanceSecret == null || instanceSecret.isBlank()) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Configure the instance Turnstile keys first.");
+        }
+
+        String siteKey = request.getSiteKey().trim();
+        String secretKey = request.getSecretKey().trim();
+        if (siteKey.isEmpty() || secretKey.isEmpty()) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Site key and secret key are required.");
+        }
+        if (siteKey.length() > 100 || secretKey.length() > 200) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Turnstile key exceeds max length");
+        }
+
+        App app = membership.getApp();
+        app.setTurnstileSiteKey(siteKey);
+        app.setTurnstileSecretKeyEncrypted(
+                keyEncryptionService.encrypt(
+                        secretKey.getBytes(StandardCharsets.UTF_8),
+                        TurnstileGuardServiceImpl.associatedDataForApp(app.getId())));
+        appRepository.save(app);
+
+        auditEventService.record(
+                appId,
+                null,
+                AuditEventType.APP_UPDATED,
+                AuditTargetType.APP,
+                appId,
+                Map.of("turnstile", "ENABLED"));
+    }
+
+    @Override
+    @Transactional
+    public void removeTurnstile(UUID appId) {
+        AppMembership membership = appAccessGuard.requireMember(appId);
+        App app = membership.getApp();
+        boolean wasEnabled =
+                app.getTurnstileSiteKey() != null || app.getTurnstileSecretKeyEncrypted() != null;
+        app.setTurnstileSiteKey(null);
+        app.setTurnstileSecretKeyEncrypted(null);
+        appRepository.save(app);
+
+        if (wasEnabled) {
+            auditEventService.record(
+                    appId,
+                    null,
+                    AuditEventType.APP_UPDATED,
+                    AuditTargetType.APP,
+                    appId,
+                    Map.of("turnstile", "DISABLED"));
+        }
+    }
+
     private AppResponse toAppResponse(App app, boolean primaryOwner) {
         String base = app.getEmailLinkBaseUrl();
         String slug = app.getSlug();
+        boolean turnstileEnabled =
+                app.getTurnstileSiteKey() != null && app.getTurnstileSecretKeyEncrypted() != null;
         return AppResponse.builder()
                 .id(app.getId())
                 .slug(slug)
@@ -191,6 +260,8 @@ public class AppManagementServiceImpl implements AppManagementService {
                         emailLinkBuilder.urlForApp(slug, base, EmailLinkType.RESET_PASSWORD))
                 .acceptInvitationUrl(
                         emailLinkBuilder.urlForApp(slug, base, EmailLinkType.ACCEPT_INVITATION))
+                .turnstileSiteKey(app.getTurnstileSiteKey())
+                .turnstileEnabled(turnstileEnabled)
                 .status(app.getStatus())
                 .primaryOwner(primaryOwner)
                 .createdAt(app.getCreatedAt())

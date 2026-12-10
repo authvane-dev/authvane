@@ -2,6 +2,7 @@ package com.authvane.core.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,4 +30,7 @@ public class AppRegisterRequest {
 
     private String firstName;
     private String lastName;
+
+    @Size(max = 2048)
+    private String turnstileToken;
 }

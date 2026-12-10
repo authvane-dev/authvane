@@ -2,6 +2,7 @@ package com.authvane.core.service;
 
 import com.authvane.core.dto.AppResponse;
 import com.authvane.core.dto.AppSummaryResponse;
+import com.authvane.core.dto.AppTurnstileRequest;
 import com.authvane.core.dto.CreateAppRequest;
 import com.authvane.core.dto.PagedResponse;
 import com.authvane.core.dto.UpdateAppRequest;
@@ -20,4 +21,8 @@ public interface AppManagementService {
     public void disableApp(UUID appId);
 
     public void enableApp(UUID appId);
+
+    public void configureTurnstile(UUID appId, AppTurnstileRequest request);
+
+    public void removeTurnstile(UUID appId);
 }

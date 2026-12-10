@@ -5,14 +5,17 @@ import com.authvane.core.dto.AppForgotPasswordRequest;
 import com.authvane.core.dto.AppLogoutRequest;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.dto.LogoutResponse;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
 import com.authvane.core.dto.TokenRequest;
 import com.authvane.core.dto.TokenResponse;
 import com.authvane.core.dto.VerifyEmailRequest;
+import com.authvane.core.model.TurnstileAction;
 import com.authvane.core.service.AppAccountService;
 import com.authvane.core.service.AppLoginService;
 import com.authvane.core.service.AppRegistrationService;
 import com.authvane.core.service.TokenGrantService;
+import com.authvane.core.service.TurnstileGuardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -42,6 +45,7 @@ public class AppAuthController {
     private final AppAccountService appAccountService;
     private final AppRegistrationService appRegistrationService;
     private final TokenGrantService tokenGrantService;
+    private final TurnstileGuardService turnstileGuardService;
     private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/register")
@@ -54,6 +58,12 @@ public class AppAuthController {
             @RequestHeader(value = "Origin", required = false) String originHeader,
             HttpServletRequest servletRequest) {
         String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        turnstileGuardService.verifyApp(
+                appSlug,
+                request.getClientId(),
+                TurnstileAction.REGISTER,
+                request.getTurnstileToken(),
+                clientIp);
         appRegistrationService.register(
                 appSlug, request, authorizationHeader, originHeader, clientIp);
         return ResponseEntity.accepted().build();
@@ -80,6 +90,14 @@ public class AppAuthController {
             @RequestHeader(value = "Origin", required = false) String originHeader,
             HttpServletRequest servletRequest) {
         String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        if (request instanceof PasswordGrantRequest passwordGrantRequest) {
+            turnstileGuardService.verifyApp(
+                    appSlug,
+                    passwordGrantRequest.clientId(),
+                    TurnstileAction.LOGIN,
+                    passwordGrantRequest.turnstileToken(),
+                    clientIp);
+        }
         TokenResponse response =
                 tokenGrantService.issue(
                         appSlug, request, authorizationHeader, originHeader, clientIp);
@@ -110,6 +128,12 @@ public class AppAuthController {
             @RequestHeader(value = "Origin", required = false) String originHeader,
             HttpServletRequest servletRequest) {
         String clientIp = clientIpResolver.resolveClientIp(servletRequest);
+        turnstileGuardService.verifyApp(
+                appSlug,
+                request.getClientId(),
+                TurnstileAction.FORGOT_PASSWORD,
+                request.getTurnstileToken(),
+                clientIp);
         appAccountService.forgotPassword(
                 appSlug, request, authorizationHeader, originHeader, clientIp);
         return ResponseEntity.accepted().build();

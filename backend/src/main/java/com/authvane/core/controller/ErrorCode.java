@@ -71,17 +71,14 @@ public enum ErrorCode {
             "self_registration_disabled",
             "Self-registration is disabled for this tenant"),
     ACCOUNT_EXISTS_USE_PASSWORD(
-            HttpStatus.CONFLICT,
-            "account_exists_use_password",
-            "Account Exists With Password"),
+            HttpStatus.CONFLICT, "account_exists_use_password", "Account Exists With Password"),
     REGISTRATION_REQUIRED(
             HttpStatus.FORBIDDEN,
             "registration_required",
             "Registration Requires Tenant Selection"),
     IDENTITY_PROVIDER_IN_USE(
-            HttpStatus.CONFLICT,
-            "identity_provider_in_use",
-            "Identity Provider Is In Use"),
+            HttpStatus.CONFLICT, "identity_provider_in_use", "Identity Provider Is In Use"),
+    TURNSTILE_FAILED(HttpStatus.BAD_REQUEST, "turnstile_failed", "Bot Verification Failed"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;

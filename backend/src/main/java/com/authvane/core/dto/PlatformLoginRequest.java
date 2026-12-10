@@ -19,4 +19,11 @@ public class PlatformLoginRequest {
     @NotBlank
     @Size(max = 128)
     private String password;
+
+    @Size(max = 2048)
+    private String turnstileToken;
+
+    public PlatformLoginRequest(String email, String password) {
+        this(email, password, null);
+    }
 }
