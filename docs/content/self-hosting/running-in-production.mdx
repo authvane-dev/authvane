@@ -51,6 +51,25 @@ Configure IP-based request throttling on sensitive endpoints:
 5. `POST /v1/platform/auth/signup`: Protect platform registration.
 6. `POST /v1/platform/auth/password/forgot`: Protect platform password recovery.
 
+## Account lockout, email throttling and Turnstile
+
+Authvane complements your gateway's IP-based rate limits with three account-level protections backed by PostgreSQL so they work consistently across multiple backend instances:
+
+- **Login lockout:** Repeated wrong passwords for a single account lock that account's password sign-in regardless of how many source IP addresses are used. Each consecutive lockout doubles in duration up to `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION`. Locked accounts return the same `401 invalid_credentials` response with equalized password-hashing timing to prevent account enumeration. Password reset and manual unlock in the tenant console restore access immediately, and federated sign-in is unaffected.
+- **Per-recipient email throttling:** Public endpoints that send email to a caller-supplied address (`PASSWORD_RESET` and `ACCOUNT_EXISTS`) send at most `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` messages per recipient per scope within `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW`, while still returning the same `202` response.
+- **Cloudflare Turnstile:** Protects signup, registration, password login, and forgot-password endpoints against automated bots.
+
+### Creating Turnstile keys for the console
+
+1. In the Cloudflare dashboard, open **Turnstile → Add widget**.
+2. Add the hostname of your Authvane console (`AUTHVANE_CONSOLE_ORIGIN`, without scheme or path).
+3. Copy the **Site Key** into `AUTHVANE_TURNSTILE_SITE_KEY` (passed only to the frontend container) and the **Secret Key** into `AUTHVANE_TURNSTILE_SECRET_KEY` (passed only to the backend container).
+4. Once instance keys are configured, App Managers can optionally add separate Turnstile keys per application in **App Settings → Bot protection** for their own application UIs.
+
+### Fail-open trade-off
+
+Turnstile fails closed by default (`AUTHVANE_TURNSTILE_FAIL_OPEN=false`). If Cloudflare's siteverify endpoint is unreachable or returns a 5xx error, protected forms will reject submissions until connectivity recovers. If you prefer availability over bot filtering during a Cloudflare outage, set `AUTHVANE_TURNSTILE_FAIL_OPEN=true`; login lockout and email throttling continue protecting accounts while fail-open is active, and tokens explicitly rejected by Cloudflare remain blocked.
+
 ## Client IP and trusted proxies
 
 `ClientIpResolver` determines the client's actual IP address by inspecting the `X-Forwarded-For` header.

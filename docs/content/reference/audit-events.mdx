@@ -31,8 +31,10 @@ Below is the enumeration of audit event types defined in `com.authvane.core.mode
 ### Authentication & sessions
 
 1. `LOGIN_SUCCEEDED` — Recorded when an App Manager or user successfully authenticates (`details.method` records `PASSWORD` or the federated provider alias) — Target: `USER` or `APP_MANAGER`
-2. `LOGIN_FAILED` — Recorded when an authentication attempt fails due to invalid credentials — Target: `USER` or `APP_MANAGER`
-3. `FEDERATED_LOGIN_FAILED` — Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason) — Target: `IDENTITY_PROVIDER`
+2. `LOGIN_FAILED` — Recorded when an authentication attempt fails due to invalid credentials (`details.reason` is set to `ACCOUNT_LOCKED` when the attempt hit an active login lockout) — Target: `USER` or `APP_MANAGER`
+3. `ACCOUNT_LOCKED` — Recorded when repeated failed password attempts trigger a login lockout (`details` includes `email`, `ip`, `lockedUntil`, `lockoutCount`) — Target: `USER` or `APP_MANAGER`
+4. `ACCOUNT_UNLOCKED` — Recorded when an active login lockout is cleared (`details.reason` is `PASSWORD_RESET` or `MANUAL`) — Target: `USER` or `APP_MANAGER`
+5. `FEDERATED_LOGIN_FAILED` — Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason) — Target: `IDENTITY_PROVIDER`
 4. `IDENTITY_LINKED` — Recorded when an external provider subject is linked to a user (`details.userCreated` indicates whether a new user was created) — Target: `USER`
 5. `PASSWORD_CHANGED` — Recorded when a password is reset or updated — Target: `USER` or `APP_MANAGER`
 6. `REFRESH_TOKEN_REUSE_DETECTED` — Recorded when a previously consumed refresh token is presented (or an authorization code is reused), triggering security revocation — Target: `SESSION`
@@ -58,7 +60,7 @@ Below is the enumeration of audit event types defined in `com.authvane.core.mode
 ### Applications & tenants
 
 17. `APP_CREATED` — Recorded when a new application is registered — Target: `APP`
-18. `APP_UPDATED` — Recorded when application settings or base URLs are updated — Target: `APP`
+18. `APP_UPDATED` — Recorded when application settings, base URLs, or Turnstile bot protection keys (`details.turnstile` set to `ENABLED` or `DISABLED`) are updated — Target: `APP`
 19. `APP_ENABLED` — Recorded when a disabled application is re-enabled — Target: `APP`
 20. `APP_DISABLED` — Recorded when an application is disabled, halting all user logins — Target: `APP`
 21. `TENANT_CREATED` — Recorded when a new tenant directory is provisioned — Target: `TENANT`

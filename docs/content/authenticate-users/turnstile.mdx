@@ -1,0 +1,69 @@
+---
+title: Add Turnstile to your sign-in forms
+description: Integrate Cloudflare Turnstile bot protection with Authvane's app registration, sign-in, and forgot-password endpoints.
+sidebar_position: 8
+---
+
+Authvane supports [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) to protect public authentication endpoints from automated bots.
+
+## Two key levels
+
+Authvane uses two separate Turnstile key levels so the management console and your own applications stay decoupled:
+
+1. **Instance keys** (`AUTHVANE_TURNSTILE_SITE_KEY` and `AUTHVANE_TURNSTILE_SECRET_KEY`): Configured by the self-hoster via environment variables. These protect platform forms (`/platform/login`, `/platform/signup`, `/platform/forgot-password`) and the Tenant console's built-in client (`console_<appSlug>`).
+2. **Per-app keys**: Configured by an App Manager in **App Settings → Bot protection** (or `PUT /api/v1/apps/{appId}/turnstile`). These protect your application's own UIs when calling:
+   - `POST /v1/{appSlug}/auth/register` (recommended action: `register`)
+   - `POST /v1/{appSlug}/auth/token` with `grantType: "password"` (recommended action: `login`)
+   - `POST /v1/{appSlug}/auth/password/forgot` (recommended action: `forgot_password`)
+
+Other endpoints (`verify-email`, `password/reset`, `invitation/accept`, `refresh_token`, `authorization_code`, `logout`, and federated sign-in) do not require a Turnstile token.
+
+## Render the widget in your app UI
+
+1. Include Cloudflare's Turnstile script with explicit rendering:
+
+```html
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+```
+
+2. If your app sends a Content Security Policy (CSP), allow `https://challenges.cloudflare.com` in both `script-src` and `frame-src`.
+
+3. Render the widget with your app's Turnstile site key and recommended action, and capture the single-use token:
+
+```javascript
+let turnstileToken = null;
+const widgetId = window.turnstile.render('#turnstile-container', {
+  sitekey: 'YOUR_APP_TURNSTILE_SITE_KEY',
+  action: 'login',
+  callback: (token) => {
+    turnstileToken = token;
+  },
+  'expired-callback': () => {
+    turnstileToken = null;
+    window.turnstile.reset(widgetId);
+  },
+});
+```
+
+4. Include `turnstileToken` in the JSON body of your request, and reset the widget after any failed attempt (Turnstile tokens are single-use):
+
+```javascript
+const response = await fetch('https://auth-api.example.com/v1/my-app/auth/token', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    grantType: 'password',
+    clientId: 'my-web-client',
+    email,
+    password,
+    turnstileToken,
+  }),
+});
+
+if (!response.ok) {
+  turnstileToken = null;
+  window.turnstile.reset(widgetId);
+}
+```
+
+If verification fails, Authvane returns `400 Bad Request` with `code: "turnstile_failed"`.

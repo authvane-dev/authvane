@@ -26,7 +26,7 @@ Authvane is a modern, developer-first, headless IAM solution designed for multi-
 - **Headless & Stateless**: Clean, RESTful APIs without server-side session cookies or server-rendered login templates.
 - **Asymmetric Signing & Multi-App Isolation**: Dedicated RS256 signing key pairs per App property with automatic key rotation.
 - **Refresh Token Rotation**: Single-use refresh tokens backed by automatic reuse detection and instantaneous cascade revocation.
-- **Strict Security Primitives**: Argon2id password hashing via Spring Security, AES-256 key encryption at rest, and rate-limiting.
+- **Strict Security Primitives**: Argon2id password hashing via Spring Security, AES-256 key encryption at rest, account lockout, per-recipient email throttling and Cloudflare Turnstile support.
 - **Contract-Driven Monorepo**: Code-first OpenAPI schema generation guarantees 100% type synchronization between backend and frontend.
 - **Complete Docker Orchestration**: One-command local setup powering PostgreSQL, Mailpit, Backend API, and Frontend Console.
 

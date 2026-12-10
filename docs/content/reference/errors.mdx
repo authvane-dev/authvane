@@ -73,7 +73,8 @@ The following list contains error codes defined in `com.authvane.core.controller
 29. `slug_taken` — 409 Conflict — Returned when an application or tenant slug is already registered. The client application should prompt the user to select a distinct slug.
 30. `tenant_manager_role_restricted` — 403 Forbidden — Returned when a caller attempts to assign or revoke the `TENANT_MANAGER` role via general tenant role assignment endpoints. The caller must use the dedicated platform tenant manager assignment endpoints instead.
 31. `tenant_must_be_inactive` — 409 Conflict — Returned when attempting to delete an active tenant. The client application must disable the tenant before initiating deletion.
-32. `unauthorized` — 401 Unauthorized — Returned when request authentication is missing, expired, or invalid. The client application should obtain a fresh token or redirect to the login screen.
+32. `turnstile_failed` — 400 Bad Request — Returned when Cloudflare Turnstile bot verification fails because the token is missing, invalid, expired, has a mismatched action, or siteverify could not be reached while fail-open is disabled.
+33. `unauthorized` — 401 Unauthorized — Returned when request authentication is missing, expired, or invalid. The client application should obtain a fresh token or redirect to the login screen.
 33. `unsupported_grant_type` — 400 Bad Request — Returned when `/v1/{appSlug}/auth/token` receives an unsupported or missing `grantType`.
 34. `validation_failed` — 400 Bad Request — Returned when request body parameters fail Jakarta validation constraints. The client application should inspect the `errors` object and highlight invalid form fields.
 

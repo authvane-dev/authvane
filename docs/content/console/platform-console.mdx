@@ -35,7 +35,8 @@ To view or adjust settings for an existing application:
    - **Application name**: Update the display name.
    - **Email link base URL**: Specify the root URL (e.g. `https://app.example.com`) used when generating email verification, invitation, and password reset links for end users.
 4. Click "Save changes".
-5. **Disable an App**: In the "Danger Zone" section of the Settings tab, you can disable the application by clicking "Disable application". When an application is disabled, all authentication endpoints, user logins, and token refresh requests for that application are immediately rejected with an `ACCOUNT_DISABLED` or `FORBIDDEN` status. You can re-enable the application later by clicking "Enable application".
+5. **Bot protection (Cloudflare Turnstile)**: Under the **Email links** card, the **Bot protection** card lets App Managers configure per-app Cloudflare Turnstile keys (`Site key` and `Secret key`) to require bot verification on registration, sign-in, and forgot-password requests from the application's own UIs. Instance Turnstile keys must be configured first. The secret key is stored encrypted and never displayed again; click **Turn off** to remove the app's keys.
+6. **Disable an App**: In the "Danger Zone" section of the Settings tab, you can disable the application by clicking "Disable application". When an application is disabled, all authentication endpoints, user logins, and token refresh requests for that application are immediately rejected with an `ACCOUNT_DISABLED` or `FORBIDDEN` status. You can re-enable the application later by clicking "Enable application".
 
 ## Manage App Managers
 

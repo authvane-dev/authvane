@@ -91,12 +91,47 @@ Authvane uses standard Spring Boot externalized configuration. Every property de
 49. `FRONTEND_API_URL`: Example `https://auth-api.example.com`. Public origin of the backend API called by the frontend console (read by the frontend container at startup; must be a valid origin without a path or trailing slash). The console's Content Security Policy (CSP) `connect-src` directive is dynamically generated from this value.
 50. `FRONTEND_PRODUCTION`: Example `true`. Boolean flag (`true` or `false`) indicating production mode for the console runtime bundle.
 
+## Account protection
+
+All account protection settings have built-in defaults and can be overridden with environment variables. Invalid values (such as zero or negative durations, a maximum lock shorter than the base lock, or a throttle retention shorter than the window) stop startup with the offending variable name.
+
+### Login lockout
+
+1. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_ENABLED` (`authvane.security.login-lockout.enabled`): Default `true`. Enables or disables per-account password login lockout.
+2. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_FAILED_ATTEMPTS` (`authvane.security.login-lockout.max-failed-attempts`): Default `10` (minimum `3`). Number of wrong passwords within the failure window that triggers a lockout.
+3. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_FAILURE_WINDOW` (`authvane.security.login-lockout.failure-window`): Default `15m`. Sliding window during which consecutive failed password attempts accumulate.
+4. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION` (`authvane.security.login-lockout.base-duration`): Default `15m`. Duration of the first lockout; each consecutive lockout doubles this duration.
+5. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION` (`authvane.security.login-lockout.max-duration`): Default `24h`. Maximum cap for exponential lockout duration. Must be greater than or equal to `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION`.
+
+### Email throttling
+
+6. `AUTHVANE_SECURITY_MAIL_THROTTLE_ENABLED` (`authvane.security.mail-throttle.enabled`): Default `true`. Enables or disables per-recipient email throttling for forgot-password and account-exists emails.
+7. `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` (`authvane.security.mail-throttle.max-per-recipient`): Default `3` (minimum `1`). Maximum number of emails of the same category sent to the same recipient within the window.
+8. `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW` (`authvane.security.mail-throttle.window`): Default `1h`. Time window for counting throttled emails per recipient and scope.
+9. `AUTHVANE_SECURITY_MAIL_THROTTLE_RETENTION` (`authvane.security.mail-throttle.retention`): Default `24h`. How long throttle event rows are kept before daily cleanup. Must be greater than or equal to `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW`.
+
+## Turnstile
+
+1. `AUTHVANE_TURNSTILE_SECRET_KEY` (`authvane.turnstile.secret-key`): Default empty. Instance Cloudflare Turnstile secret key passed only to the backend, protecting platform forms and the console's tenant forms. Leave empty to disable Turnstile for these forms.
+2. `AUTHVANE_TURNSTILE_SITE_KEY`: Default empty. Instance Cloudflare Turnstile site key passed only to the frontend console container and rendered into `env.js`. Leave empty to hide the widget.
+3. `AUTHVANE_TURNSTILE_SITEVERIFY_URL` (`authvane.turnstile.siteverify-url`): Default `https://challenges.cloudflare.com/turnstile/v0/siteverify`. Verification endpoint URL; must use `https`.
+4. `AUTHVANE_TURNSTILE_CONNECT_TIMEOUT` (`authvane.turnstile.connect-timeout`): Default `3s`. TCP connection timeout for siteverify calls.
+5. `AUTHVANE_TURNSTILE_READ_TIMEOUT` (`authvane.turnstile.read-timeout`): Default `5s`. HTTP read timeout for siteverify calls.
+6. `AUTHVANE_TURNSTILE_FAIL_OPEN` (`authvane.turnstile.fail-open`): Default `false`. When `true`, requests are allowed if Cloudflare cannot be reached or returns a non-2xx error. Tokens explicitly rejected by Cloudflare are always refused.
+
+## Cleanup
+
+1. `AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION` (`authvane.cleanup.expired-token-retention`): Default `7d`. Retention period before expired refresh and verification tokens are purged.
+2. `AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION` (`authvane.cleanup.federated-attempt-retention`): Default `24h`. Retention period before completed or expired federated login attempts are purged.
+3. `AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION` (`authvane.cleanup.failed-mail-retention`): Default `30d`. Retention period before permanently failed mail outbox messages are purged.
+4. `AUTHVANE_CLEANUP_BATCH_SIZE` (`authvane.cleanup.batch-size`): Default `1000` (minimum `100`). Batch size for token cleanup deletes.
+5. `AUTHVANE_CLEANUP_CRON` (`authvane.cleanup.cron`): Default `0 0 3 * * *`. Cron expression for the daily cleanup job.
+
 ## Advanced settings
 
 The following properties have internal defaults and can be optionally overridden:
 
-1. `authvane.cleanup.cron` (`AUTHVANE_CLEANUP_CRON`): Default `0 0 3 * * *`. Cron expression for purging expired refresh and verification tokens.
-2. `authvane.cleanup.audit-retention-cron` (`AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON`): Default `0 15 4 * * *`. Cron expression for purging audit events older than retention period.
+1. `authvane.cleanup.audit-retention-cron` (`AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON`): Default `0 15 4 * * *`. Cron expression for purging audit events older than retention period.
 3. `authvane.cleanup.unverified-signups-cron` (`AUTHVANE_CLEANUP_UNVERIFIED_SIGNUPS_CRON`): Default `0 0 2 * * *`. Cron expression for purging unverified user registrations older than 7 days.
 4. `authvane.signing-key.retirement-cron` (`AUTHVANE_SIGNING_KEY_RETIREMENT_CRON`): Default `0 */15 * * * *`. Cron expression for retiring obsolete signing keys.
 5. `authvane.mail.outbox.dispatcher-enabled` (`AUTHVANE_MAIL_OUTBOX_DISPATCHER_ENABLED`): Default `true`. Enable or disable background email dispatcher thread.
