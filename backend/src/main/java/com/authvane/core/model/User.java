@@ -69,6 +69,20 @@ public class User extends BaseAuditableEntity {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Column(name = "failed_login_count", nullable = false)
+    @Builder.Default
+    private int failedLoginCount = 0;
+
+    @Column(name = "failed_login_window_started_at")
+    private Instant failedLoginWindowStartedAt;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @Column(name = "lockout_count", nullable = false)
+    @Builder.Default
+    private int lockoutCount = 0;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata")
     @Builder.Default

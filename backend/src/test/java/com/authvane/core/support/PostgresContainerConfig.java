@@ -12,13 +12,14 @@ public class PostgresContainerConfig {
             new PostgreSQLContainer<>("postgres:16")
                     .withDatabaseName("authvane")
                     .withUsername("authvane")
-                    .withPassword("authvane");
+                    .withPassword("authvane")
+                    .withCommand("postgres", "-c", "max_connections=300");
 
     static {
         POSTGRES.start();
     }
 
-    @Bean
+    @Bean(destroyMethod = "")
     @ServiceConnection
     public PostgreSQLContainer<?> postgresContainer() {
         return POSTGRES;

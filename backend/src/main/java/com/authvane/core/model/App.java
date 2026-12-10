@@ -41,6 +41,12 @@ public class App extends BaseAuditableEntity {
     @Column(name = "email_link_base_url", length = 500)
     private String emailLinkBaseUrl;
 
+    @Column(name = "turnstile_site_key", length = 100)
+    private String turnstileSiteKey;
+
+    @Column(name = "turnstile_secret_key_encrypted", columnDefinition = "text")
+    private String turnstileSecretKeyEncrypted;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default
