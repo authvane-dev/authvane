@@ -26,10 +26,62 @@ public class AuthvaneProperties {
 
     private Audit audit = new Audit();
 
+    private Security security = new Security();
+
+    private Turnstile turnstile = new Turnstile();
+
+    private Cleanup cleanup = new Cleanup();
+
     @Getter
     @Setter
     public static class Audit {
         private Duration retention = Duration.ofDays(365);
+    }
+
+    @Getter
+    @Setter
+    public static class Security {
+        private LoginLockout loginLockout = new LoginLockout();
+        private MailThrottle mailThrottle = new MailThrottle();
+    }
+
+    @Getter
+    @Setter
+    public static class LoginLockout {
+        private boolean enabled = true;
+        private int maxFailedAttempts = 10;
+        private Duration failureWindow = Duration.ofMinutes(15);
+        private Duration baseDuration = Duration.ofMinutes(15);
+        private Duration maxDuration = Duration.ofHours(24);
+    }
+
+    @Getter
+    @Setter
+    public static class MailThrottle {
+        private boolean enabled = true;
+        private int maxPerRecipient = 3;
+        private Duration window = Duration.ofHours(1);
+        private Duration retention = Duration.ofHours(24);
+    }
+
+    @Getter
+    @Setter
+    public static class Turnstile {
+        private String secretKey = "";
+        private String siteverifyUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+        private Duration connectTimeout = Duration.ofSeconds(3);
+        private Duration readTimeout = Duration.ofSeconds(5);
+        private boolean failOpen = false;
+    }
+
+    @Getter
+    @Setter
+    public static class Cleanup {
+        private Duration expiredTokenRetention = Duration.ofDays(7);
+        private Duration federatedAttemptRetention = Duration.ofHours(24);
+        private Duration failedMailRetention = Duration.ofDays(30);
+        private int batchSize = 1000;
+        private String cron = "0 0 3 * * *";
     }
 
     @Getter

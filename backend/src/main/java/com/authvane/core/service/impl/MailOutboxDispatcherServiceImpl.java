@@ -1,5 +1,6 @@
 package com.authvane.core.service.impl;
 
+import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.model.MailOutboxMessage;
 import com.authvane.core.model.MailOutboxStatus;
 import com.authvane.core.repository.MailOutboxRepository;
@@ -26,12 +27,12 @@ public class MailOutboxDispatcherServiceImpl implements MailOutboxDispatcherServ
     private static final int BATCH_SIZE = 20;
     private static final Duration BASE_BACKOFF = Duration.ofSeconds(30);
     private static final Duration MAX_BACKOFF = Duration.ofHours(1);
-    private static final Duration FAILED_RETENTION = Duration.ofDays(30);
     private static final int MAX_ERROR_LENGTH = 1000;
 
     private final MailOutboxRepository mailOutboxRepository;
     private final MailDeliveryService mailDeliveryService;
     private final MailOutboxPayloadService payloadService;
+    private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
 
     @Override
@@ -55,7 +56,8 @@ public class MailOutboxDispatcherServiceImpl implements MailOutboxDispatcherServ
     @Override
     @Transactional
     public int purgeFailed() {
-        Instant threshold = clock.instant().minus(FAILED_RETENTION);
+        Instant threshold =
+                clock.instant().minus(authvaneProperties.getCleanup().getFailedMailRetention());
         return mailOutboxRepository.deleteByStatusCreatedBefore(MailOutboxStatus.FAILED, threshold);
     }
 

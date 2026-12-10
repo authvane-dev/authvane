@@ -81,6 +81,30 @@ authvane:
     platform-name: ${AUTHVANE_MAIL_PLATFORM_NAME}
   audit:
     retention: ${AUTHVANE_AUDIT_RETENTION}
+  security:
+    login-lockout:
+      enabled: ${AUTHVANE_SECURITY_LOGIN_LOCKOUT_ENABLED:true}
+      max-failed-attempts: ${AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_FAILED_ATTEMPTS:10}
+      failure-window: ${AUTHVANE_SECURITY_LOGIN_LOCKOUT_FAILURE_WINDOW:15m}
+      base-duration: ${AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION:15m}
+      max-duration: ${AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION:24h}
+    mail-throttle:
+      enabled: ${AUTHVANE_SECURITY_MAIL_THROTTLE_ENABLED:true}
+      max-per-recipient: ${AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT:3}
+      window: ${AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW:1h}
+      retention: ${AUTHVANE_SECURITY_MAIL_THROTTLE_RETENTION:24h}
+  turnstile:
+    secret-key: ${AUTHVANE_TURNSTILE_SECRET_KEY:}
+    siteverify-url: ${AUTHVANE_TURNSTILE_SITEVERIFY_URL:https://challenges.cloudflare.com/turnstile/v0/siteverify}
+    connect-timeout: ${AUTHVANE_TURNSTILE_CONNECT_TIMEOUT:3s}
+    read-timeout: ${AUTHVANE_TURNSTILE_READ_TIMEOUT:5s}
+    fail-open: ${AUTHVANE_TURNSTILE_FAIL_OPEN:false}
+  cleanup:
+    expired-token-retention: ${AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION:7d}
+    federated-attempt-retention: ${AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION:24h}
+    failed-mail-retention: ${AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION:30d}
+    batch-size: ${AUTHVANE_CLEANUP_BATCH_SIZE:1000}
+    cron: ${AUTHVANE_CLEANUP_CRON:0 0 3 * * *}
 
 springdoc:
   api-docs:

@@ -4,7 +4,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.repository.FederatedLoginAttemptRepository;
+import com.authvane.core.repository.MailThrottleEventRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.service.impl.ExpiredTokenCleanupServiceImpl;
@@ -31,6 +33,8 @@ class ExpiredTokenCleanupJobTest {
 
     @Mock private FederatedLoginAttemptRepository federatedLoginAttemptRepository;
 
+    @Mock private MailThrottleEventRepository mailThrottleEventRepository;
+
     @Mock private ScheduledJobLockService scheduledJobLock;
 
     private MutableClock clock;
@@ -44,6 +48,8 @@ class ExpiredTokenCleanupJobTest {
                         refreshTokenRepository,
                         verificationTokenRepository,
                         federatedLoginAttemptRepository,
+                        mailThrottleEventRepository,
+                        new AuthvaneProperties(),
                         clock,
                         scheduledJobLock);
     }
@@ -74,6 +80,8 @@ class ExpiredTokenCleanupJobTest {
         verify(refreshTokenRepository).deleteByIds(mockRefreshIds);
         verify(verificationTokenRepository).deleteByIds(mockVerificationIds);
         verify(federatedLoginAttemptRepository)
+                .deleteCreatedBefore(clock.instant().minus(Duration.ofHours(24)));
+        verify(mailThrottleEventRepository)
                 .deleteCreatedBefore(clock.instant().minus(Duration.ofHours(24)));
     }
 
