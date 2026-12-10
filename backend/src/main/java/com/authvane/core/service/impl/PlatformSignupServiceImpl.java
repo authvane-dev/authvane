@@ -6,6 +6,8 @@ import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.PlatformSignupRequest;
 import com.authvane.core.model.AppManager;
 import com.authvane.core.model.AppManagerStatus;
+import com.authvane.core.model.MailThrottleCategory;
+import com.authvane.core.model.MailThrottleScope;
 import com.authvane.core.model.VerificationTokenType;
 import com.authvane.core.repository.AppManagerRepository;
 import com.authvane.core.repository.AppRepository;
@@ -36,6 +38,7 @@ public class PlatformSignupServiceImpl implements PlatformSignupService {
     private final VerificationTokenService verificationTokenService;
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
+    private final MailThrottleService mailThrottleService;
     private final AuthvaneProperties authvaneProperties;
 
     @Transactional
@@ -94,6 +97,13 @@ public class PlatformSignupServiceImpl implements PlatformSignupService {
         } else {
             // Equalize response time with the new-account branch, which hashes the password
             passwordService.hash(request.getPassword());
+
+            if (!mailThrottleService.tryAcquire(
+                    MailThrottleScope.platform(),
+                    MailThrottleCategory.ACCOUNT_EXISTS,
+                    normalizedEmail)) {
+                return;
+            }
 
             // Account already exists: Send notification email without exposing state
             String consoleOrigin =

@@ -1,9 +1,9 @@
 package com.authvane.core.service.impl;
 
-import com.authvane.core.controller.ApiException;
-import com.authvane.core.controller.ErrorCode;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.model.App;
+import com.authvane.core.model.MailThrottleCategory;
+import com.authvane.core.model.MailThrottleScope;
 import com.authvane.core.model.Tenant;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserStatus;
@@ -16,6 +16,7 @@ import com.authvane.core.service.EmailLinkService;
 import com.authvane.core.service.EmailLinkType;
 import com.authvane.core.service.MailMessage;
 import com.authvane.core.service.MailService;
+import com.authvane.core.service.MailThrottleService;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.PiiMasking;
 import com.authvane.core.service.VerificationOwner;
@@ -40,6 +41,7 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
     private final PasswordService passwordService;
     private final EmailLinkService emailLinkBuilder;
     private final MailService mailSender;
+    private final MailThrottleService mailThrottleService;
 
     @Transactional
     public void register(
@@ -110,6 +112,13 @@ public class AppRegistrationServiceImpl implements AppRegistrationService {
         } else {
             // Equalize response time with the new-account branch, which hashes the password
             passwordService.hash(request.getPassword());
+
+            if (!mailThrottleService.tryAcquire(
+                    MailThrottleScope.app(app.getId()),
+                    MailThrottleCategory.ACCOUNT_EXISTS,
+                    normalizedEmail)) {
+                return;
+            }
 
             String loginUrl = emailLinkBuilder.loginUrlForApp(app.getSlug());
             String resetPasswordUrl =
