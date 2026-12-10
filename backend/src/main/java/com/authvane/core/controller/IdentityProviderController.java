@@ -51,15 +51,12 @@ public class IdentityProviderController {
     public ResponseEntity<PagedResponse<IdentityProviderResponse>> listIdentityProviders(
             @PathVariable("appId") UUID appId, @PageableDefault(size = 20) Pageable pageable) {
         Pageable validatedPageable = PageRequests.fixedSort(pageable, PROVIDERS_SORT);
-        return ResponseEntity.ok(
-                identityProviderService.listProviders(appId, validatedPageable));
+        return ResponseEntity.ok(identityProviderService.listProviders(appId, validatedPageable));
     }
 
     @Access(AccessRule.APP_MEMBER)
     @GetMapping("/{providerId}")
-    @Operation(
-            summary = "Get an identity provider by ID",
-            operationId = "getIdentityProvider")
+    @Operation(summary = "Get an identity provider by ID", operationId = "getIdentityProvider")
     @ApiResponse(responseCode = "200", description = "Identity provider found")
     @ApiResponse(responseCode = "404", description = "Identity provider not found")
     public ResponseEntity<IdentityProviderResponse> getIdentityProvider(
@@ -80,16 +77,13 @@ public class IdentityProviderController {
             @Valid @RequestBody CreateIdentityProviderRequest request) {
         AppManagerPrincipal principal = appAccessGuard.getCurrentAppManagerPrincipal();
         IdentityProviderResponse response =
-                identityProviderService.createProvider(
-                        appId, principal.appManagerId(), request);
+                identityProviderService.createProvider(appId, principal.appManagerId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Access(AccessRule.APP_MEMBER)
     @PatchMapping("/{providerId}")
-    @Operation(
-            summary = "Update an identity provider",
-            operationId = "updateIdentityProvider")
+    @Operation(summary = "Update an identity provider", operationId = "updateIdentityProvider")
     @ApiResponse(responseCode = "200", description = "Identity provider updated")
     @ApiResponse(responseCode = "400", description = "Invalid request")
     @ApiResponse(responseCode = "404", description = "Identity provider not found")
@@ -119,9 +113,7 @@ public class IdentityProviderController {
 
     @Access(AccessRule.APP_MEMBER)
     @DeleteMapping("/{providerId}")
-    @Operation(
-            summary = "Delete an identity provider",
-            operationId = "deleteIdentityProvider")
+    @Operation(summary = "Delete an identity provider", operationId = "deleteIdentityProvider")
     @ApiResponse(responseCode = "204", description = "Identity provider deleted")
     @ApiResponse(responseCode = "404", description = "Identity provider not found")
     @ApiResponse(responseCode = "409", description = "Identity provider has linked users")

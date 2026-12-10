@@ -28,11 +28,7 @@ public class TokenGrantServiceImpl implements TokenGrantService {
         return switch (request) {
             case PasswordGrantRequest passwordGrant ->
                     appLoginService.login(
-                            appSlug,
-                            passwordGrant,
-                            authorizationHeader,
-                            originHeader,
-                            clientIp);
+                            appSlug, passwordGrant, authorizationHeader, originHeader, clientIp);
             case RefreshTokenGrantRequest refreshGrant ->
                     appLoginService.refresh(
                             appSlug, refreshGrant, authorizationHeader, originHeader);

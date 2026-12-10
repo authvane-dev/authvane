@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class AuthvaneJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
+public class AuthvaneJwtAuthenticationConverter
+        implements Converter<Jwt, AbstractAuthenticationToken> {
 
     private final IssuerUriService issuerUris;
 

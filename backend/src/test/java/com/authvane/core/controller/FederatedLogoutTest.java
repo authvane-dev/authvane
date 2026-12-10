@@ -122,8 +122,7 @@ class FederatedLogoutTest {
                                 .build());
 
         Role memberRole =
-                roleRepository.save(
-                        Role.builder().app(app).tenant(tenant).name("MEMBER").build());
+                roleRepository.save(Role.builder().app(app).tenant(tenant).name("MEMBER").build());
         tenant.setDefaultRole(memberRole);
         tenant = tenantRepository.save(tenant);
 
@@ -172,7 +171,8 @@ class FederatedLogoutTest {
                                 .displayName("Google")
                                 .providerType(IdentityProviderType.GOOGLE)
                                 .issuer(oidcProvider.getIssuer())
-                                .authorizationEndpoint("https://accounts.google.com/o/oauth2/v2/auth")
+                                .authorizationEndpoint(
+                                        "https://accounts.google.com/o/oauth2/v2/auth")
                                 .tokenEndpoint("https://oauth2.googleapis.com/token")
                                 .jwksUri(
                                         "https://idp.logout.example.com/.well-known/jwks.json?g="
@@ -265,8 +265,7 @@ class FederatedLogoutTest {
                                                         "clientId", client.getClientId(),
                                                         "refreshToken",
                                                                 googleTokens.getRefreshToken(),
-                                                        "postLogoutRedirectUri",
-                                                                POST_LOGOUT_URI))))
+                                                        "postLogoutRedirectUri", POST_LOGOUT_URI))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.providerLogoutUrl", nullValue()));
 
@@ -347,8 +346,8 @@ class FederatedLogoutTest {
                 .andExpect(status().isOk());
     }
 
-    private TokenResponse signInFederated(
-            IdentityProvider idp, String rawSecret, String email) throws Exception {
+    private TokenResponse signInFederated(IdentityProvider idp, String rawSecret, String email)
+            throws Exception {
         byte[] digest =
                 MessageDigest.getInstance("SHA-256")
                         .digest(CODE_VERIFIER.getBytes(StandardCharsets.US_ASCII));

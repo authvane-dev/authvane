@@ -256,11 +256,11 @@ class AppRefreshLogoutTest {
         AppLogoutRequest logoutReq =
                 new AppLogoutRequest(clientA1.getClientId(), tokens.getRefreshToken());
 
-                mockMvc.perform(
-                                post("/v1/" + appA.getSlug() + "/auth/logout")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(objectMapper.writeValueAsString(logoutReq)))
-                        .andExpect(status().isOk());
+        mockMvc.perform(
+                        post("/v1/" + appA.getSlug() + "/auth/logout")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(logoutReq)))
+                .andExpect(status().isOk());
 
         // Attempting to refresh should fail
         RefreshTokenGrantRequest refreshAfterLogoutReq =
@@ -268,8 +268,7 @@ class AppRefreshLogoutTest {
         mockMvc.perform(
                         post("/v1/" + appA.getSlug() + "/auth/token")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        objectMapper.writeValueAsString(refreshAfterLogoutReq)))
+                                .content(objectMapper.writeValueAsString(refreshAfterLogoutReq)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("invalid_grant"));
     }

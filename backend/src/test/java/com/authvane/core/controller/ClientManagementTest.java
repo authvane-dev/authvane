@@ -305,10 +305,14 @@ class ClientManagementTest {
         String createBody =
                 objectMapper.writeValueAsString(
                         java.util.Map.of(
-                                "name", "Federated SPA",
-                                "clientType", "PUBLIC",
-                                "allowedOrigins", List.of("http://localhost:4201"),
-                                "allowedRedirectUris", uris));
+                                "name",
+                                "Federated SPA",
+                                "clientType",
+                                "PUBLIC",
+                                "allowedOrigins",
+                                List.of("http://localhost:4201"),
+                                "allowedRedirectUris",
+                                uris));
 
         String createdJson =
                 mockMvc.perform(
@@ -359,7 +363,8 @@ class ClientManagementTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowedRedirectUris", hasSize(1)))
                 .andExpect(
-                        jsonPath("$.allowedRedirectUris[0]").value("https://app.example.com/v2/cb"));
+                        jsonPath("$.allowedRedirectUris[0]")
+                                .value("https://app.example.com/v2/cb"));
     }
 
     @Test

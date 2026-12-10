@@ -4,7 +4,9 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.net.URI;
 
-/** Validates client redirect URIs (absolute, no fragment, HTTPS or localhost HTTP, <= 2000 chars). */
+/**
+ * Validates client redirect URIs (absolute, no fragment, HTTPS or localhost HTTP, <= 2000 chars).
+ */
 public class RedirectUriValidator implements ConstraintValidator<ValidRedirectUri, String> {
 
     private static final int MAX_LENGTH = 2000;

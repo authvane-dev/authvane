@@ -72,7 +72,8 @@ class IdentityProviderDiscoveryTest {
     @Test
     @DisplayName("Valid HTTPS issuer returns discovery endpoints without saving a provider")
     void validIssuerReturnsDiscoveryEndpoints() throws Exception {
-        when(httpClient.fetchDiscovery("https://accounts.google.com/.well-known/openid-configuration"))
+        when(httpClient.fetchDiscovery(
+                        "https://accounts.google.com/.well-known/openid-configuration"))
                 .thenReturn(
                         new OidcDiscoveryDocument(
                                 "https://accounts.google.com",
@@ -93,18 +94,17 @@ class IdentityProviderDiscoveryTest {
                 .andExpect(
                         jsonPath("$.authorizationEndpoint")
                                 .value("https://accounts.google.com/o/oauth2/v2/auth"))
+                .andExpect(jsonPath("$.tokenEndpoint").value("https://oauth2.googleapis.com/token"))
                 .andExpect(
-                        jsonPath("$.tokenEndpoint")
-                                .value("https://oauth2.googleapis.com/token"))
-                .andExpect(
-                        jsonPath("$.jwksUri")
-                                .value("https://www.googleapis.com/oauth2/v3/certs"))
+                        jsonPath("$.jwksUri").value("https://www.googleapis.com/oauth2/v3/certs"))
                 .andExpect(jsonPath("$.endSessionEndpoint").doesNotExist());
 
         verify(httpClient)
                 .fetchDiscovery("https://accounts.google.com/.well-known/openid-configuration");
         org.junit.jupiter.api.Assertions.assertTrue(
-                identityProviderRepository.findAllByAppIdOrderByCreatedAtAsc(app.getId()).isEmpty());
+                identityProviderRepository
+                        .findAllByAppIdOrderByCreatedAtAsc(app.getId())
+                        .isEmpty());
     }
 
     @Test

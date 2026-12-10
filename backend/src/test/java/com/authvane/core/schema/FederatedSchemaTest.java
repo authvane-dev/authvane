@@ -95,7 +95,8 @@ class FederatedSchemaTest {
     }
 
     @Test
-    @DisplayName("User identity enforces unique subject per provider and one link per user/provider")
+    @DisplayName(
+            "User identity enforces unique subject per provider and one link per user/provider")
     void userIdentityConstraints() {
         App app = createApp();
         Tenant tenant =
@@ -176,7 +177,8 @@ class FederatedSchemaTest {
                                 .build());
 
         Client reloaded = clientRepository.findById(client.getId()).orElseThrow();
-        assertEquals(List.of("https://app.example.com/callback"), reloaded.getAllowedRedirectUris());
+        assertEquals(
+                List.of("https://app.example.com/callback"), reloaded.getAllowedRedirectUris());
 
         IdentityProvider provider =
                 identityProviderRepository.saveAndFlush(

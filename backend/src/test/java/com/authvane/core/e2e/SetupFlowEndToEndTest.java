@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.authvane.core.dto.AcceptInvitationRequest;
 import com.authvane.core.dto.AppRegisterRequest;
-import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.ClientCreatedResponse;
 import com.authvane.core.dto.CreateClientRequest;
 import com.authvane.core.dto.CreateRoleRequest;
@@ -16,6 +15,7 @@ import com.authvane.core.dto.CreateRoleTemplateRequest;
 import com.authvane.core.dto.CreateTenantRequest;
 import com.authvane.core.dto.InviteTenantManagerRequest;
 import com.authvane.core.dto.PagedResponse;
+import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PermissionResponse;
 import com.authvane.core.dto.PermissionSyncItem;
 import com.authvane.core.dto.PermissionSyncRequest;

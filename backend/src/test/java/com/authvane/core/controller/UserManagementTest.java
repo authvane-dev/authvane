@@ -199,8 +199,7 @@ class UserManagementTest {
 
         // Login with accepted credentials
         PasswordGrantRequest loginRequest =
-                new PasswordGrantRequest(
-                        mobileClient.getClientId(), newUserEmail, "Password123!");
+                new PasswordGrantRequest(mobileClient.getClientId(), newUserEmail, "Password123!");
 
         mockMvc.perform(
                         post("/v1/{appSlug}/auth/token", app.getSlug())

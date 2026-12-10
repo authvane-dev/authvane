@@ -19,7 +19,6 @@ import com.authvane.core.model.Client;
 import com.authvane.core.model.ClientStatus;
 import com.authvane.core.model.ClientType;
 import com.authvane.core.model.FederatedLoginAttempt;
-import com.authvane.core.model.FederatedLoginAttemptStatus;
 import com.authvane.core.model.IdentityProvider;
 import com.authvane.core.model.IdentityProviderType;
 import com.authvane.core.model.Role;
@@ -150,7 +149,8 @@ class TokenEndpointAuthorizationCodeTest {
                 clientRepository.save(
                         Client.builder()
                                 .app(app)
-                                .clientId("cl_other_" + UUID.randomUUID().toString().substring(0, 8))
+                                .clientId(
+                                        "cl_other_" + UUID.randomUUID().toString().substring(0, 8))
                                 .name("Other SPA")
                                 .clientType(ClientType.PUBLIC)
                                 .allowedOrigins(List.of(ORIGIN))
@@ -239,11 +239,7 @@ class TokenEndpointAuthorizationCodeTest {
         List<AuditEvent> events = auditEventRepository.findByAppIdOrderByCreatedAtDesc(app.getId());
         AuditEvent loginEvent =
                 events.stream()
-                        .filter(
-                                e ->
-                                        AuditEventType.LOGIN_SUCCEEDED
-                                                .name()
-                                                .equals(e.getEventType()))
+                        .filter(e -> AuditEventType.LOGIN_SUCCEEDED.name().equals(e.getEventType()))
                         .findFirst()
                         .orElseThrow();
         assertEquals("corp-oidc", loginEvent.getDetails().get("method"));
@@ -255,7 +251,10 @@ class TokenEndpointAuthorizationCodeTest {
     void testInvalidAuthorizationCodeRejections() throws Exception {
         String codeWrongVerifier = obtainExchangeCode("badv@example.com");
         assertInvalidGrant(
-                publicClient.getClientId(), codeWrongVerifier, "wrong-verifier-value", REDIRECT_URI);
+                publicClient.getClientId(),
+                codeWrongVerifier,
+                "wrong-verifier-value",
+                REDIRECT_URI);
 
         String codeWrongRedirect = obtainExchangeCode("badr@example.com");
         assertInvalidGrant(
@@ -265,14 +264,11 @@ class TokenEndpointAuthorizationCodeTest {
                 "https://spa.example.com/other");
 
         String codeWrongClient = obtainExchangeCode("badc@example.com");
-        assertInvalidGrant(
-                otherClient.getClientId(), codeWrongClient, CODE_VERIFIER, REDIRECT_URI);
+        assertInvalidGrant(otherClient.getClientId(), codeWrongClient, CODE_VERIFIER, REDIRECT_URI);
 
         String expiredCode = obtainExchangeCode("expc@example.com");
         FederatedLoginAttempt attempt =
-                attemptRepository
-                        .findAll()
-                        .stream()
+                attemptRepository.findAll().stream()
                         .filter(
                                 a ->
                                         secureTokenService

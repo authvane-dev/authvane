@@ -38,7 +38,8 @@ class AuditEventServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should increment authvane.audit.events counter with platform scope when appId is null")
+    @DisplayName(
+            "Should increment authvane.audit.events counter with platform scope when appId is null")
     void testRecordAuditEventWithNullAppId() {
         when(actorContextService.getCurrentActor()).thenReturn("SYSTEM");
 
@@ -61,7 +62,8 @@ class AuditEventServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should increment authvane.audit.events counter with app scope when appId is present")
+    @DisplayName(
+            "Should increment authvane.audit.events counter with app scope when appId is present")
     void testRecordAuditEventWithAppId() {
         when(actorContextService.getCurrentActor()).thenReturn("USER");
         UUID appId = UUID.randomUUID();

@@ -76,9 +76,7 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
                                                 app.getSlug(),
                                                 countsByProvider.getOrDefault(p.getId(), 0L)))
                         .toList();
-        Page<IdentityProvider> page =
-                new PageImpl<>(
-                        all.subList(start, end), pageable, all.size());
+        Page<IdentityProvider> page = new PageImpl<>(all.subList(start, end), pageable, all.size());
         return PagedResponse.of(page, pageContent);
     }
 
@@ -188,8 +186,7 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
                     requireValidUrl(request.authorizationEndpoint(), "authorizationEndpoint"));
         }
         if (request.tokenEndpoint() != null) {
-            provider.setTokenEndpoint(
-                    requireValidUrl(request.tokenEndpoint(), "tokenEndpoint"));
+            provider.setTokenEndpoint(requireValidUrl(request.tokenEndpoint(), "tokenEndpoint"));
         }
         if (request.jwksUri() != null) {
             provider.setJwksUri(requireValidUrl(request.jwksUri(), "jwksUri"));
@@ -204,8 +201,7 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
         }
         if (request.clientId() != null) {
             if (request.clientId().isBlank()) {
-                throw new ApiException(
-                        ErrorCode.VALIDATION_FAILED, "Client ID must not be blank");
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Client ID must not be blank");
             }
             provider.setClientId(request.clientId().trim());
         }
@@ -280,8 +276,7 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
         requireApp(appId);
         String input = request.issuer().trim();
         if (!ProviderUrlValidator.isValidProviderUrl(input, false)) {
-            throw new ApiException(
-                    ErrorCode.VALIDATION_FAILED, "Issuer must be a valid HTTPS URL");
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Issuer must be a valid HTTPS URL");
         }
 
         String normalizedIssuer =
@@ -347,18 +342,13 @@ public class IdentityProviderServiceImpl implements IdentityProviderService {
 
     private static String normalizeScopes(String scopes) {
         return String.join(
-                " ",
-                Arrays.stream(scopes.trim().split("\\s+"))
-                        .filter(s -> !s.isEmpty())
-                        .toList());
+                " ", Arrays.stream(scopes.trim().split("\\s+")).filter(s -> !s.isEmpty()).toList());
     }
 
     private static void validateScopesContainOpenId(String scopes) {
-        boolean hasOpenId =
-                Arrays.stream(scopes.split("\\s+")).anyMatch("openid"::equals);
+        boolean hasOpenId = Arrays.stream(scopes.split("\\s+")).anyMatch("openid"::equals);
         if (!hasOpenId) {
-            throw new ApiException(
-                    ErrorCode.VALIDATION_FAILED, "Scopes must include 'openid'");
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Scopes must include 'openid'");
         }
     }
 

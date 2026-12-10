@@ -71,7 +71,8 @@ public class FederatedAccountResolverImpl implements FederatedAccountResolver {
                 return existingUser;
             }
 
-            // Rule 3 & 4: PENDING_VERIFICATION or INVITED -> activate, clear password, invalidate tokens, link
+            // Rule 3 & 4: PENDING_VERIFICATION or INVITED -> activate, clear password, invalidate
+            // tokens, link
             if (existingUser.getStatus() == UserStatus.PENDING_VERIFICATION
                     || existingUser.getStatus() == UserStatus.INVITED) {
                 Instant now = clock.instant();
@@ -96,7 +97,8 @@ public class FederatedAccountResolverImpl implements FederatedAccountResolver {
         }
 
         Tenant tenant =
-                selfRegistrationSupport.requireSelfRegistrationTenant(app.getId(), tenantSlug.trim());
+                selfRegistrationSupport.requireSelfRegistrationTenant(
+                        app.getId(), tenantSlug.trim());
         User createdUser =
                 selfRegistrationSupport.createRegisteredUser(
                         app,

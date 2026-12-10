@@ -527,8 +527,7 @@ class RefreshTokenServiceTest {
 
         RefreshToken rotatedEntity =
                 refreshTokenRepository
-                        .findByTokenHash(
-                                secureTokenGenerator.sha256Hex(rotated.rawRefreshToken()))
+                        .findByTokenHash(secureTokenGenerator.sha256Hex(rotated.rawRefreshToken()))
                         .orElseThrow();
         assertNotNull(rotatedEntity.getIdentityProvider());
         assertEquals(provider.getId(), rotatedEntity.getIdentityProvider().getId());

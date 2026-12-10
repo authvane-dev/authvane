@@ -112,7 +112,8 @@ class OidcIdTokenVerifierTest {
                         verifier.verifyIdToken(
                                 badSig, ISSUER, CLIENT_ID, NONCE, JWKS_URI, "email_verified"));
 
-        String algNone = provider.unsignedIdToken("sub-1", "ada@example.com", NONCE, CLIENT_ID, NOW);
+        String algNone =
+                provider.unsignedIdToken("sub-1", "ada@example.com", NONCE, CLIENT_ID, NOW);
         assertReason(
                 "invalid_provider_response",
                 () ->
@@ -128,7 +129,8 @@ class OidcIdTokenVerifierTest {
     }
 
     @Test
-    @DisplayName("Rejects wrong issuer, wrong audience, multi-aud wrong azp, expired, future iat, and wrong nonce")
+    @DisplayName(
+            "Rejects wrong issuer, wrong audience, multi-aud wrong azp, expired, future iat, and wrong nonce")
     void testRejectsInvalidClaims() {
         // Wrong iss
         String wrongIss =
@@ -315,12 +317,7 @@ class OidcIdTokenVerifierTest {
                 "email_not_verified",
                 () ->
                         verifier.verifyIdToken(
-                                stringClaim,
-                                ISSUER,
-                                CLIENT_ID,
-                                NONCE,
-                                JWKS_URI,
-                                "email_verified"));
+                                stringClaim, ISSUER, CLIENT_ID, NONCE, JWKS_URI, "email_verified"));
 
         // custom claim name
         String customClaim =
@@ -340,12 +337,7 @@ class OidcIdTokenVerifierTest {
                         NOW.plusSeconds(300));
         ExternalIdentity identity =
                 verifier.verifyIdToken(
-                        customClaim,
-                        ISSUER,
-                        CLIENT_ID,
-                        NONCE,
-                        JWKS_URI,
-                        "verified_primary_email");
+                        customClaim, ISSUER, CLIENT_ID, NONCE, JWKS_URI, "verified_primary_email");
         assertEquals("ada@example.com", identity.email());
     }
 

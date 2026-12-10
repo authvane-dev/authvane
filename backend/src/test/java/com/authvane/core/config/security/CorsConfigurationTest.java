@@ -145,7 +145,8 @@ class CorsConfigurationTest {
     }
 
     @Test
-    @DisplayName("Preflight and GET to /v1/{appSlug}/auth/providers allowed for public client origin")
+    @DisplayName(
+            "Preflight and GET to /v1/{appSlug}/auth/providers allowed for public client origin")
     void testFederatedProvidersListCorsPreflight() throws Exception {
         clientRepository.save(
                 Client.builder()

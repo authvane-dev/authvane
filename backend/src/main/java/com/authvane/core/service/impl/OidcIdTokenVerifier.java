@@ -170,11 +170,7 @@ public class OidcIdTokenVerifier implements FederatedIdentityVerifier {
         KeyType expectedType = JWSAlgorithm.RS256.equals(alg) ? KeyType.RSA : KeyType.EC;
         return jwkSet.getKeys().stream()
                 .filter(k -> expectedType.equals(k.getKeyType()))
-                .filter(
-                        k ->
-                                kid == null
-                                        || kid.isBlank()
-                                        || Objects.equals(kid, k.getKeyID()))
+                .filter(k -> kid == null || kid.isBlank() || Objects.equals(kid, k.getKeyID()))
                 .toList();
     }
 

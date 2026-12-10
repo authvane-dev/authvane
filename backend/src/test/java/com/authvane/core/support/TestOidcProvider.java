@@ -18,7 +18,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 /** Test helper that mints signed/unsigned OIDC ID tokens and serves JWKS JSON. */
 public class TestOidcProvider {
@@ -105,9 +104,7 @@ public class TestOidcProvider {
             if (expiresAt != null) claims.expirationTime(Date.from(expiresAt));
 
             JWSHeader header =
-                    new JWSHeader.Builder(JWSAlgorithm.RS256)
-                            .keyID(signingKey.getKeyID())
-                            .build();
+                    new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.getKeyID()).build();
             SignedJWT jwt = new SignedJWT(header, claims.build());
             jwt.sign(new RSASSASigner(signingKey));
             return jwt.serialize();
@@ -116,7 +113,8 @@ public class TestOidcProvider {
         }
     }
 
-    public String unsignedIdToken(String subject, String email, String nonce, String audience, Instant now) {
+    public String unsignedIdToken(
+            String subject, String email, String nonce, String audience, Instant now) {
         JWTClaimsSet claims =
                 new JWTClaimsSet.Builder()
                         .issuer(issuer)
@@ -131,7 +129,8 @@ public class TestOidcProvider {
         return new PlainJWT(claims).serialize();
     }
 
-    public String hmacIdToken(String subject, String email, String nonce, String audience, Instant now) {
+    public String hmacIdToken(
+            String subject, String email, String nonce, String audience, Instant now) {
         try {
             JWTClaimsSet claims =
                     new JWTClaimsSet.Builder()
@@ -145,7 +144,9 @@ public class TestOidcProvider {
                             .expirationTime(Date.from(now.plusSeconds(300)))
                             .build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
-            jwt.sign(new MACSigner("0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
+            jwt.sign(
+                    new MACSigner(
+                            "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
             return jwt.serialize();
         } catch (JOSEException e) {
             throw new IllegalStateException(e);

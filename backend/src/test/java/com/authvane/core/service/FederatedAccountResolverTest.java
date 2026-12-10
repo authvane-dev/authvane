@@ -122,7 +122,8 @@ class FederatedAccountResolverTest {
                                 .displayName("Google")
                                 .providerType(IdentityProviderType.GOOGLE)
                                 .issuer("https://accounts.google.com")
-                                .authorizationEndpoint("https://accounts.google.com/o/oauth2/v2/auth")
+                                .authorizationEndpoint(
+                                        "https://accounts.google.com/o/oauth2/v2/auth")
                                 .tokenEndpoint("https://oauth2.googleapis.com/token")
                                 .jwksUri("https://www.googleapis.com/oauth2/v3/certs")
                                 .clientId("google-client")
@@ -134,7 +135,8 @@ class FederatedAccountResolverTest {
     }
 
     @Test
-    @DisplayName("Rule 1: Existing (provider, subject) link signs in linked user even if email changed")
+    @DisplayName(
+            "Rule 1: Existing (provider, subject) link signs in linked user even if email changed")
     void testRule1ExistingLinkBySubject() {
         User user =
                 userRepository.save(
@@ -163,7 +165,8 @@ class FederatedAccountResolverTest {
     }
 
     @Test
-    @DisplayName("Rule 2: Existing ACTIVE user with password rejects with account_exists_use_password")
+    @DisplayName(
+            "Rule 2: Existing ACTIVE user with password rejects with account_exists_use_password")
     void testRule2ActivePasswordAccountRejected() {
         userRepository.save(
                 User.builder()
@@ -189,7 +192,8 @@ class FederatedAccountResolverTest {
     }
 
     @Test
-    @DisplayName("Rule 3: Existing PENDING_VERIFICATION user links, clears password, activates, and invalidates verification token")
+    @DisplayName(
+            "Rule 3: Existing PENDING_VERIFICATION user links, clears password, activates, and invalidates verification token")
     void testRule3PendingVerificationUserActivatedAndTokensInvalidated() {
         User pending =
                 userRepository.save(
@@ -210,7 +214,8 @@ class FederatedAccountResolverTest {
                 resolver.resolveOrCreateUser(
                         app,
                         provider,
-                        new ExternalIdentity("pending-sub", "pending@example.com", "Ada", "Lovelace"),
+                        new ExternalIdentity(
+                                "pending-sub", "pending@example.com", "Ada", "Lovelace"),
                         null);
 
         assertEquals(pending.getId(), resolved.getId());
@@ -233,7 +238,8 @@ class FederatedAccountResolverTest {
     }
 
     @Test
-    @DisplayName("Rule 4: Existing INVITED user activates, links identity, and invalidates invitation token")
+    @DisplayName(
+            "Rule 4: Existing INVITED user activates, links identity, and invalidates invitation token")
     void testRule4InvitedUserAcceptedAndTokensInvalidated() {
         User invited =
                 userRepository.save(
@@ -253,7 +259,8 @@ class FederatedAccountResolverTest {
                 resolver.resolveOrCreateUser(
                         app,
                         provider,
-                        new ExternalIdentity("invited-sub", "invited@example.com", "Grace", "Hopper"),
+                        new ExternalIdentity(
+                                "invited-sub", "invited@example.com", "Grace", "Hopper"),
                         null);
 
         assertEquals(invited.getId(), resolved.getId());
@@ -271,7 +278,8 @@ class FederatedAccountResolverTest {
     }
 
     @Test
-    @DisplayName("Rule 5: New user requires tenant_slug, checks self-registration, creates ACTIVE passwordless user with default role and IDENTITY_LINKED(userCreated=true)")
+    @DisplayName(
+            "Rule 5: New user requires tenant_slug, checks self-registration, creates ACTIVE passwordless user with default role and IDENTITY_LINKED(userCreated=true)")
     void testRule5NewUserRegistrationAndMissingTenantSlug() {
         ApiException missingTenantEx =
                 assertThrows(
@@ -281,7 +289,10 @@ class FederatedAccountResolverTest {
                                         app,
                                         provider,
                                         new ExternalIdentity(
-                                                "new-sub-1", "brandnew@example.com", "Linus", "Torvalds"),
+                                                "new-sub-1",
+                                                "brandnew@example.com",
+                                                "Linus",
+                                                "Torvalds"),
                                         null));
         assertEquals(ErrorCode.REGISTRATION_REQUIRED, missingTenantEx.getErrorCode());
 
@@ -293,7 +304,10 @@ class FederatedAccountResolverTest {
                                         app,
                                         provider,
                                         new ExternalIdentity(
-                                                "new-sub-2", "brandnew@example.com", "Linus", "Torvalds"),
+                                                "new-sub-2",
+                                                "brandnew@example.com",
+                                                "Linus",
+                                                "Torvalds"),
                                         noSelfRegTenant.getSlug()));
         assertEquals(ErrorCode.SELF_REGISTRATION_DISABLED, closedEx.getErrorCode());
 
@@ -301,7 +315,8 @@ class FederatedAccountResolverTest {
                 resolver.resolveOrCreateUser(
                         app,
                         provider,
-                        new ExternalIdentity("new-sub-3", "BrandNew@example.com", "Linus", "Torvalds"),
+                        new ExternalIdentity(
+                                "new-sub-3", "BrandNew@example.com", "Linus", "Torvalds"),
                         tenant.getSlug());
 
         assertEquals("brandnew@example.com", created.getEmail());
@@ -375,7 +390,10 @@ class FederatedAccountResolverTest {
                                         app,
                                         provider,
                                         new ExternalIdentity(
-                                                "inactive-t-sub", "inactivet@example.com", "A", "B"),
+                                                "inactive-t-sub",
+                                                "inactivet@example.com",
+                                                "A",
+                                                "B"),
                                         null));
         assertEquals(ErrorCode.ACCOUNT_DISABLED, inactiveTenantEx.getErrorCode());
     }
@@ -386,7 +404,9 @@ class FederatedAccountResolverTest {
                 events.stream()
                         .filter(
                                 e ->
-                                        AuditEventType.IDENTITY_LINKED.name().equals(e.getEventType())
+                                        AuditEventType.IDENTITY_LINKED
+                                                        .name()
+                                                        .equals(e.getEventType())
                                                 && userId.equals(e.getTargetId()))
                         .findFirst()
                         .orElseThrow(

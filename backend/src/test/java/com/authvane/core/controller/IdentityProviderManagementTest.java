@@ -17,7 +17,6 @@ import com.authvane.core.model.AppManagerStatus;
 import com.authvane.core.model.AuditEvent;
 import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.IdentityProvider;
-import com.authvane.core.model.IdentityProviderType;
 import com.authvane.core.model.Tenant;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserIdentity;
@@ -129,7 +128,8 @@ class IdentityProviderManagementTest {
     }
 
     @Test
-    @DisplayName("CRUD lifecycle encrypts secret, hides secret in responses, preserves secret on partial PATCH, and writes audit events")
+    @DisplayName(
+            "CRUD lifecycle encrypts secret, hides secret in responses, preserves secret on partial PATCH, and writes audit events")
     void crudLifecycle() throws Exception {
         String rawSecret = "super-secret-value-1";
         MvcResult createResult =
@@ -157,8 +157,7 @@ class IdentityProviderManagementTest {
                         .andExpect(content().string(not(containsString(rawSecret))))
                         .andReturn();
 
-        JsonNode created =
-                objectMapper.readTree(createResult.getResponse().getContentAsString());
+        JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
         UUID providerId = UUID.fromString(created.get("id").asText());
 
         // Stored secret is encrypted with identity-provider:{appId}:{alias}
@@ -239,7 +238,8 @@ class IdentityProviderManagementTest {
     }
 
     @Test
-    @DisplayName("Validation rejects bad alias, remote http URL, scopes without openid, and enabling without secret")
+    @DisplayName(
+            "Validation rejects bad alias, remote http URL, scopes without openid, and enabling without secret")
     void validationErrors() throws Exception {
         // Bad alias
         mockMvc.perform(
@@ -248,8 +248,7 @@ class IdentityProviderManagementTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         objectMapper.writeValueAsString(
-                                                validGooglePayload(
-                                                        "Bad Alias!", "secret", false))))
+                                                validGooglePayload("Bad Alias!", "secret", false))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("validation_failed"));
 
@@ -288,7 +287,8 @@ class IdentityProviderManagementTest {
     }
 
     @Test
-    @DisplayName("Duplicate alias returns 409, cross-app provider returns 404, and linked users block delete with 409 identity_provider_in_use")
+    @DisplayName(
+            "Duplicate alias returns 409, cross-app provider returns 404, and linked users block delete with 409 identity_provider_in_use")
     void conflictAndCrossAppIsolationAndDeleteGuard() throws Exception {
         MvcResult createdRes =
                 mockMvc.perform(

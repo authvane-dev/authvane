@@ -539,11 +539,7 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                 AuditEventType.FEDERATED_LOGIN_FAILED,
                 AuditTargetType.IDENTITY_PROVIDER,
                 claimed.providerId(),
-                Map.of(
-                        "providerAlias",
-                        claimed.providerAlias(),
-                        "error",
-                        errorCode));
+                Map.of("providerAlias", claimed.providerAlias(), "error", errorCode));
     }
 
     private URI buildClientSuccessRedirect(String redirectUri, String code, String state) {

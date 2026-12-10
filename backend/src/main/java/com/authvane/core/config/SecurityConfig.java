@@ -1,10 +1,10 @@
 package com.authvane.core.config;
 
+import com.authvane.core.config.security.AuthvaneCorsConfigurationSource;
+import com.authvane.core.config.security.AuthvaneIssuerAuthenticationManagerResolver;
 import com.authvane.core.config.security.ProblemAccessDeniedHandler;
 import com.authvane.core.config.security.ProblemAuthenticationEntryPoint;
 import com.authvane.core.config.security.ServiceClientAuthenticationFilter;
-import com.authvane.core.config.security.AuthvaneCorsConfigurationSource;
-import com.authvane.core.config.security.AuthvaneIssuerAuthenticationManagerResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

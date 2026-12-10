@@ -37,7 +37,8 @@ public class UnverifiedSignupCleanupServiceImpl implements UnverifiedSignupClean
     private final Clock clock;
     private final ScheduledJobLockService scheduledJobLock;
 
-    @Scheduled(cron = "${authvane.cleanup.unverified-signups-cron:0 0 2 * * *}") // Every night at 02:00
+    @Scheduled(cron = "${authvane.cleanup.unverified-signups-cron:0 0 2 * * *}") // Every night at
+    // 02:00
     @Transactional
     public void run() {
         if (!scheduledJobLock.tryAcquireForCurrentTransaction(

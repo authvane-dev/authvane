@@ -79,7 +79,8 @@ class FederatedAuthorizeTest {
                 clientRepository.save(
                         Client.builder()
                                 .app(app)
-                                .clientId("cl_authz_" + UUID.randomUUID().toString().substring(0, 8))
+                                .clientId(
+                                        "cl_authz_" + UUID.randomUUID().toString().substring(0, 8))
                                 .name("SPA Client")
                                 .clientType(ClientType.PUBLIC)
                                 .allowedOrigins(List.of("https://client.example.com"))
@@ -101,7 +102,8 @@ class FederatedAuthorizeTest {
                                 .displayName("Google")
                                 .providerType(IdentityProviderType.GOOGLE)
                                 .issuer("https://accounts.google.com")
-                                .authorizationEndpoint("https://accounts.google.com/o/oauth2/v2/auth")
+                                .authorizationEndpoint(
+                                        "https://accounts.google.com/o/oauth2/v2/auth")
                                 .tokenEndpoint("https://oauth2.googleapis.com/token")
                                 .jwksUri("https://www.googleapis.com/oauth2/v3/certs")
                                 .clientId("google-client-123")
@@ -157,7 +159,10 @@ class FederatedAuthorizeTest {
             "Authorize returns 400 without Location header for unknown app, client, or unregistered redirect_uri")
     void testAuthorizeRejectsInvalidClientOrRedirectUriWithoutRedirect() throws Exception {
         mockMvc.perform(
-                        get("/v1/{appSlug}/auth/federated/{alias}/authorize", app.getSlug(), "google")
+                        get(
+                                        "/v1/{appSlug}/auth/federated/{alias}/authorize",
+                                        app.getSlug(),
+                                        "google")
                                 .queryParam("client_id", publicClient.getClientId())
                                 .queryParam("redirect_uri", "https://evil.example.com/callback")
                                 .queryParam("code_challenge", VALID_CHALLENGE)
@@ -167,7 +172,10 @@ class FederatedAuthorizeTest {
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
 
         mockMvc.perform(
-                        get("/v1/{appSlug}/auth/federated/{alias}/authorize", "missing-app", "google")
+                        get(
+                                        "/v1/{appSlug}/auth/federated/{alias}/authorize",
+                                        "missing-app",
+                                        "google")
                                 .queryParam("client_id", publicClient.getClientId())
                                 .queryParam("redirect_uri", VALID_REDIRECT)
                                 .queryParam("code_challenge", VALID_CHALLENGE)
@@ -177,7 +185,10 @@ class FederatedAuthorizeTest {
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
 
         mockMvc.perform(
-                        get("/v1/{appSlug}/auth/federated/{alias}/authorize", app.getSlug(), "google")
+                        get(
+                                        "/v1/{appSlug}/auth/federated/{alias}/authorize",
+                                        app.getSlug(),
+                                        "google")
                                 .queryParam("client_id", "unknown-client")
                                 .queryParam("redirect_uri", VALID_REDIRECT)
                                 .queryParam("code_challenge", VALID_CHALLENGE)
@@ -205,11 +216,15 @@ class FederatedAuthorizeTest {
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, containsString(VALID_REDIRECT)))
                 .andExpect(header().string(HttpHeaders.LOCATION, containsString("error=")))
-                .andExpect(header().string(HttpHeaders.LOCATION, containsString("state=st-disabled")));
+                .andExpect(
+                        header().string(HttpHeaders.LOCATION, containsString("state=st-disabled")));
 
         // plain PKCE method rejected via client redirect
         mockMvc.perform(
-                        get("/v1/{appSlug}/auth/federated/{alias}/authorize", app.getSlug(), "google")
+                        get(
+                                        "/v1/{appSlug}/auth/federated/{alias}/authorize",
+                                        app.getSlug(),
+                                        "google")
                                 .queryParam("client_id", publicClient.getClientId())
                                 .queryParam("redirect_uri", VALID_REDIRECT)
                                 .queryParam("code_challenge", VALID_CHALLENGE)
@@ -222,7 +237,10 @@ class FederatedAuthorizeTest {
 
         // Missing state -> redirect with error
         mockMvc.perform(
-                        get("/v1/{appSlug}/auth/federated/{alias}/authorize", app.getSlug(), "google")
+                        get(
+                                        "/v1/{appSlug}/auth/federated/{alias}/authorize",
+                                        app.getSlug(),
+                                        "google")
                                 .queryParam("client_id", publicClient.getClientId())
                                 .queryParam("redirect_uri", VALID_REDIRECT)
                                 .queryParam("code_challenge", VALID_CHALLENGE)
@@ -274,7 +292,10 @@ class FederatedAuthorizeTest {
         assertNotNull(params.get("nonce"));
         assertNotNull(params.get("code_challenge"));
         assertEquals("S256", params.get("code_challenge_method"));
-        assertEquals("openid email profile", java.net.URLDecoder.decode(params.get("scope"), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(
+                "openid email profile",
+                java.net.URLDecoder.decode(
+                        params.get("scope"), java.nio.charset.StandardCharsets.UTF_8));
 
         FederatedLoginAttempt latest =
                 federatedLoginAttemptRepository.findAll().stream()

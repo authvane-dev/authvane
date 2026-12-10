@@ -42,7 +42,10 @@ class SigningKeyServiceTest {
                         new JWSHeader.Builder(JWSAlgorithm.RS256)
                                 .keyID(activeKey.getKeyID())
                                 .build(),
-                        new JWTClaimsSet.Builder().subject("test-subject").issuer("authvane").build());
+                        new JWTClaimsSet.Builder()
+                                .subject("test-subject")
+                                .issuer("authvane")
+                                .build());
 
         JWSSigner signer = new RSASSASigner(activeKey.toRSAPrivateKey());
         signedJWT.sign(signer);

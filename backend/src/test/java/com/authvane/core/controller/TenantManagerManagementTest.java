@@ -48,7 +48,8 @@ class TenantManagerManagementTest {
 
     @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired private com.authvane.core.service.TenantProvisioningService tenantProvisioningService;
+    @Autowired
+    private com.authvane.core.service.TenantProvisioningService tenantProvisioningService;
 
     @Autowired private TenantRepository tenantRepository;
 
@@ -161,8 +162,7 @@ class TenantManagerManagementTest {
 
         // Login with console client
         PasswordGrantRequest loginRequest =
-                new PasswordGrantRequest(
-                        consoleClient.getClientId(), newEmail, "Password123!");
+                new PasswordGrantRequest(consoleClient.getClientId(), newEmail, "Password123!");
 
         MvcResult loginResult =
                 mockMvc.perform(

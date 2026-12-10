@@ -35,7 +35,8 @@ class TenantAccessGuardTest {
 
     @Autowired private AppProvisioningService appProvisioningService;
 
-    @Autowired private com.authvane.core.service.TenantProvisioningService tenantProvisioningService;
+    @Autowired
+    private com.authvane.core.service.TenantProvisioningService tenantProvisioningService;
 
     @Autowired private TenantRepository tenantRepository;
 

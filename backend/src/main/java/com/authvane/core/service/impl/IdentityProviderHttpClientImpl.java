@@ -97,8 +97,7 @@ public class IdentityProviderHttpClientImpl implements IdentityProviderHttpClien
         }
 
         try {
-            TokenExchangePayload payload =
-                    objectMapper.readValue(body, TokenExchangePayload.class);
+            TokenExchangePayload payload = objectMapper.readValue(body, TokenExchangePayload.class);
             if (payload == null || isBlank(payload.idToken())) {
                 throw new IdentityProviderCommunicationException(
                         "Provider token response did not include id_token");

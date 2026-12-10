@@ -157,9 +157,10 @@ class FederatedCallbackTest {
                                 .issuer(oidcProvider.getIssuer())
                                 .authorizationEndpoint("https://idp.callback.example.com/authorize")
                                 .tokenEndpoint("https://idp.callback.example.com/token")
-                                .jwksUri("https://idp.callback.example.com/.well-known/jwks.json"
-                                        + "?k="
-                                        + UUID.randomUUID())
+                                .jwksUri(
+                                        "https://idp.callback.example.com/.well-known/jwks.json"
+                                                + "?k="
+                                                + UUID.randomUUID())
                                 .clientId("rp-client-id")
                                 .clientSecretEncrypted(encryptedSecret)
                                 .scopes("openid email profile")
@@ -202,7 +203,9 @@ class FederatedCallbackTest {
                                         .queryParam("state", authorized.internalState()))
                         .andExpect(status().isFound())
                         .andExpect(
-                                header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                                header().string(
+                                                HttpHeaders.CACHE_CONTROL,
+                                                containsString("no-store")))
                         .andExpect(header().string("Referrer-Policy", "no-referrer"))
                         .andReturn();
 
@@ -271,7 +274,8 @@ class FederatedCallbackTest {
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
 
         AuthorizedAttempt expired = startAuthorize("st-expired", tenant.getSlug());
-        FederatedLoginAttempt entity = attemptRepository.findById(expired.attemptId()).orElseThrow();
+        FederatedLoginAttempt entity =
+                attemptRepository.findById(expired.attemptId()).orElseThrow();
         entity.setExpiresAt(Instant.now().minusSeconds(10));
         attemptRepository.save(entity);
 
@@ -287,7 +291,8 @@ class FederatedCallbackTest {
     }
 
     @Test
-    @DisplayName("Failure paths redirect with documented error codes and audit FEDERATED_LOGIN_FAILED without leaking secrets")
+    @DisplayName(
+            "Failure paths redirect with documented error codes and audit FEDERATED_LOGIN_FAILED without leaking secrets")
     void testFailurePathsMapErrorCodesAndAudit() throws Exception {
         // 1. access_denied from provider
         AuthorizedAttempt denied = startAuthorize("st-denied", tenant.getSlug());
@@ -332,7 +337,11 @@ class FederatedCallbackTest {
                         anyString()))
                 .thenReturn(unverifiedJwt);
         assertErrorRedirect(
-                unverified.internalState(), "code-unv", null, "st-unverified", "email_not_verified");
+                unverified.internalState(),
+                "code-unv",
+                null,
+                "st-unverified",
+                "email_not_verified");
 
         // 5. Wrong nonce -> invalid_provider_response
         AuthorizedAttempt badNonce = startAuthorize("st-badnonce", tenant.getSlug());
@@ -354,7 +363,11 @@ class FederatedCallbackTest {
                         anyString()))
                 .thenReturn(badNonceJwt);
         assertErrorRedirect(
-                badNonce.internalState(), "code-bn", null, "st-badnonce", "invalid_provider_response");
+                badNonce.internalState(),
+                "code-bn",
+                null,
+                "st-badnonce",
+                "invalid_provider_response");
 
         // 6. Active password user -> account_exists_use_password
         userRepository.save(
@@ -384,7 +397,11 @@ class FederatedCallbackTest {
                         anyString()))
                 .thenReturn(pwConflictJwt);
         assertErrorRedirect(
-                pwConflict.internalState(), "code-pw", null, "st-pw", "account_exists_use_password");
+                pwConflict.internalState(),
+                "code-pw",
+                null,
+                "st-pw",
+                "account_exists_use_password");
 
         // Verify all 6 failed attempts audited without secrets
         List<AuditEvent> failedEvents =
@@ -423,7 +440,9 @@ class FederatedCallbackTest {
                 mockMvc.perform(req)
                         .andExpect(status().isFound())
                         .andExpect(
-                                header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                                header().string(
+                                                HttpHeaders.CACHE_CONTROL,
+                                                containsString("no-store")))
                         .andExpect(header().string("Referrer-Policy", "no-referrer"))
                         .andReturn();
 

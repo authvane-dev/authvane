@@ -78,7 +78,8 @@ class IdentityProviderHttpClientImplTest {
     void exchangeCodeSendsFormFieldsAndReturnsIdToken() {
         server.expect(requestTo("https://idp.example.com/token"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
+                .andExpect(
+                        content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(content().string(containsString("grant_type=authorization_code")))
                 .andExpect(content().string(containsString("code=auth-code-123")))
                 .andExpect(
@@ -108,7 +109,8 @@ class IdentityProviderHttpClientImplTest {
     }
 
     @Test
-    @DisplayName("500 response raises IdentityProviderCommunicationException without leaking secrets or body")
+    @DisplayName(
+            "500 response raises IdentityProviderCommunicationException without leaking secrets or body")
     void serverErrorRaisesCommunicationExceptionWithoutLeakingSecrets() {
         server.expect(requestTo("https://idp.example.com/token"))
                 .andExpect(method(HttpMethod.POST))

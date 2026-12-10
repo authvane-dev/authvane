@@ -167,11 +167,7 @@ class TokenEndpointGrantTypeTest {
 
         var loginEvent =
                 auditEventRepository.findByAppIdOrderByCreatedAtDesc(app.getId()).stream()
-                        .filter(
-                                e ->
-                                        AuditEventType.LOGIN_SUCCEEDED
-                                                .name()
-                                                .equals(e.getEventType()))
+                        .filter(e -> AuditEventType.LOGIN_SUCCEEDED.name().equals(e.getEventType()))
                         .findFirst()
                         .orElseThrow();
         assertEquals("PASSWORD", loginEvent.getDetails().get("method"));
