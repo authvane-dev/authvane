@@ -9,12 +9,22 @@ import {
 } from '../support/browser';
 import {
   createOwnerWithApp,
+  createPublicClient,
   createTenant,
   createTenantManager,
   createPermission,
+  registerEndUser,
 } from '../support/scenario';
-import { DEFAULT_PASSWORD } from '../support/env';
-import { expectProblem } from '../support/api';
+import {
+  MAIL_SUBJECTS,
+  countMessages,
+  extractToken,
+  extractTokenLink,
+  waitForLatestMessage,
+  waitForMessages,
+} from '../support/mailpit';
+import { DEFAULT_PASSWORD, PUBLIC_CLIENT_ORIGIN } from '../support/env';
+import { expectOk, expectProblem } from '../support/api';
 
 test('SEC-01 runs the main console flows without CSP violations', async ({ page, api }) => {
   const ctx = await createOwnerWithApp(api);
@@ -130,4 +140,63 @@ test('OBS-03 returns a trace id in problem details', async ({ api }) => {
   const body = (await res.json()) as { traceId?: string };
   expect(body.traceId).toBeTruthy();
   expect(typeof body.traceId).toBe('string');
+});
+
+test('SEC-02 locks app user after 10 wrong passwords and unlocks via password reset', async ({
+  api,
+}) => {
+  const ctx = await createOwnerWithApp(api);
+  const tenant = await createTenant(api, ctx);
+  const client = await createPublicClient(api, ctx);
+  const user = await registerEndUser(api, ctx, tenant, client);
+
+  for (let i = 0; i < 10; i++) {
+    const failed = await api.appLogin(
+      ctx.app.slug,
+      { clientId: client.clientId, email: user.email, password: `WrongPass${i}!` },
+      PUBLIC_CLIENT_ORIGIN,
+    );
+    await expectProblem(failed, 401, 'invalid_credentials');
+  }
+
+  // Correct password is rejected while locked
+  const lockedAttempt = await api.appLogin(
+    ctx.app.slug,
+    { clientId: client.clientId, email: user.email, password: user.password },
+    PUBLIC_CLIENT_ORIGIN,
+  );
+  await expectProblem(lockedAttempt, 401, 'invalid_credentials');
+
+  // Reset password through Mailpit unlocks immediately
+  const forgotRes = await api.appForgotPassword(ctx.app.slug, client.clientId, user.email);
+  expect(forgotRes.status()).toBe(202);
+  const resetMail = await waitForLatestMessage(user.email, MAIL_SUBJECTS.appResetPassword);
+  const resetToken = extractToken(extractTokenLink(resetMail));
+
+  const newPassword = 'UnlockedPassword123!';
+  const resetRes = await api.appResetPassword(ctx.app.slug, resetToken, newPassword);
+  expect(resetRes.status()).toBe(204);
+
+  const afterReset = await api.appLogin(
+    ctx.app.slug,
+    { clientId: client.clientId, email: user.email, password: newPassword },
+    PUBLIC_CLIENT_ORIGIN,
+  );
+  await expectOk(afterReset);
+});
+
+test('SEC-03 throttles forgot-password emails after 3 requests per recipient', async ({ api }) => {
+  const ctx = await createOwnerWithApp(api);
+  const tenant = await createTenant(api, ctx);
+  const client = await createPublicClient(api, ctx);
+  const user = await registerEndUser(api, ctx, tenant, client);
+
+  for (let i = 0; i < 4; i++) {
+    const res = await api.appForgotPassword(ctx.app.slug, client.clientId, user.email);
+    expect(res.status()).toBe(202);
+  }
+
+  await waitForMessages(user.email, MAIL_SUBJECTS.appResetPassword, 3);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  expect(await countMessages(user.email, MAIL_SUBJECTS.appResetPassword)).toBe(3);
 });

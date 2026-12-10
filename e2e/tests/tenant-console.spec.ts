@@ -36,7 +36,11 @@ import {
   extractTokenLink,
   extractToken,
 } from '../support/mailpit';
-import { APP_REFRESH_KEY_PREFIX, DEFAULT_PASSWORD } from '../support/env';
+import {
+  APP_REFRESH_KEY_PREFIX,
+  DEFAULT_PASSWORD,
+  PUBLIC_CLIENT_ORIGIN,
+} from '../support/env';
 
 test('TMC-01 shows clear errors on tenant console sign-in', async ({ page, api }) => {
   const ctx = await createOwnerWithApp(api);
@@ -704,4 +708,49 @@ test('TMC-14 signs out of the tenant console', async ({ page, api }) => {
 
   const token = await readStoredRefreshToken(page, APP_REFRESH_KEY_PREFIX + ctx.app.slug);
   expect(token).toBeNull();
+});
+
+test('TMC-15 shows Locked badge and unlocks a locked user from the tenant console', async ({
+  page,
+  api,
+}) => {
+  const ctx = await createOwnerWithApp(api);
+  const tenant = await createTenant(api, ctx);
+  const client = await createPublicClient(api, ctx);
+  const endUser = await registerEndUser(api, ctx, tenant, client);
+  const tm = await createTenantManager(api, ctx, tenant);
+
+  for (let i = 0; i < 10; i++) {
+    const failed = await api.appLogin(
+      ctx.app.slug,
+      { clientId: client.clientId, email: endUser.email, password: `WrongPass${i}!` },
+      PUBLIC_CLIENT_ORIGIN,
+    );
+    await expectProblem(failed, 401, 'invalid_credentials');
+  }
+
+  await openWithAppSession(
+    page,
+    ctx.app.slug,
+    tm.tokens.refreshToken,
+    `/${ctx.app.slug}/tenant/users`,
+  );
+
+  const row = page.getByRole('row', { name: new RegExp(endUser.email) });
+  await expect(row.getByText('Locked', { exact: true })).toBeVisible();
+
+  await row.getByRole('button', { name: /^Manage / }).click();
+  const modal = dialog(page, 'Manage user');
+  await expect(modal.getByText('Locked', { exact: true })).toBeVisible();
+  await modal.getByRole('button', { name: 'Unlock account', exact: true }).click();
+  await expectToast(page, 'Account unlocked.');
+
+  await expect(modal.getByText('Locked', { exact: true })).toHaveCount(0);
+
+  const loginAfterUnlock = await api.appLogin(
+    ctx.app.slug,
+    { clientId: client.clientId, email: endUser.email, password: endUser.password },
+    PUBLIC_CLIENT_ORIGIN,
+  );
+  await expectOk(loginAfterUnlock);
 });

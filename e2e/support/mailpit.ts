@@ -78,6 +78,10 @@ export async function expectNoMessages(to: string, subject?: string): Promise<vo
   expect(await searchMessages(to, subject)).toHaveLength(0);
 }
 
+export async function countMessages(to: string, subject?: string): Promise<number> {
+  return (await searchMessages(to, subject)).length;
+}
+
 export function extractLinks(message: MailMessage): string[] {
   const links = [...message.HTML.matchAll(/href="([^"]+)"/g)].map((match) =>
     match[1].replace(/&amp;/g, '&'),
