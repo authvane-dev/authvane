@@ -48,6 +48,11 @@ public class App extends BaseAuditableEntity {
     private String turnstileSecretKeyEncrypted;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "mfa_policy", nullable = false, length = 20)
+    @Builder.Default
+    private MfaPolicy mfaPolicy = MfaPolicy.OPTIONAL;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default
     private AppStatus status = AppStatus.ACTIVE;
