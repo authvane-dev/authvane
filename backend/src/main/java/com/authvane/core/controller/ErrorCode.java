@@ -79,6 +79,21 @@ public enum ErrorCode {
     IDENTITY_PROVIDER_IN_USE(
             HttpStatus.CONFLICT, "identity_provider_in_use", "Identity Provider Is In Use"),
     TURNSTILE_FAILED(HttpStatus.BAD_REQUEST, "turnstile_failed", "Bot Verification Failed"),
+    MFA_REQUIRED(HttpStatus.UNAUTHORIZED, "mfa_required", "Multi-Factor Authentication Required"),
+    MFA_ENROLLMENT_REQUIRED(
+            HttpStatus.UNAUTHORIZED,
+            "mfa_enrollment_required",
+            "Multi-Factor Authentication Setup Required"),
+    INVALID_MFA_CODE(HttpStatus.BAD_REQUEST, "invalid_mfa_code", "Invalid Verification Code"),
+    MFA_DISABLED(HttpStatus.FORBIDDEN, "mfa_disabled", "Multi-Factor Authentication Is Disabled"),
+    MFA_ALREADY_ENABLED(
+            HttpStatus.CONFLICT,
+            "mfa_already_enabled",
+            "Multi-Factor Authentication Is Already Enabled"),
+    MFA_REQUIRED_BY_POLICY(
+            HttpStatus.CONFLICT,
+            "mfa_required_by_policy",
+            "Multi-Factor Authentication Is Required By Policy"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;
