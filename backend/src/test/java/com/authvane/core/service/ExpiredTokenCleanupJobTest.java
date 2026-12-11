@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.MailThrottleEventRepository;
+import com.authvane.core.repository.MfaChallengeRepository;
+import com.authvane.core.repository.MfaFactorRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.service.impl.ExpiredTokenCleanupServiceImpl;
@@ -35,6 +37,10 @@ class ExpiredTokenCleanupJobTest {
 
     @Mock private MailThrottleEventRepository mailThrottleEventRepository;
 
+    @Mock private MfaChallengeRepository mfaChallengeRepository;
+
+    @Mock private MfaFactorRepository mfaFactorRepository;
+
     @Mock private ScheduledJobLockService scheduledJobLock;
 
     private MutableClock clock;
@@ -49,6 +55,8 @@ class ExpiredTokenCleanupJobTest {
                         verificationTokenRepository,
                         federatedLoginAttemptRepository,
                         mailThrottleEventRepository,
+                        mfaChallengeRepository,
+                        mfaFactorRepository,
                         new AuthvaneProperties(),
                         clock,
                         scheduledJobLock);
@@ -83,6 +91,12 @@ class ExpiredTokenCleanupJobTest {
                 .deleteCreatedBefore(clock.instant().minus(Duration.ofHours(24)));
         verify(mailThrottleEventRepository)
                 .deleteCreatedBefore(clock.instant().minus(Duration.ofHours(24)));
+        verify(mfaChallengeRepository)
+                .deleteExpiredOrConsumedBatch(clock.instant().minus(Duration.ofHours(24)), 1000);
+        verify(mfaFactorRepository)
+                .deleteExpiredPendingBatch(
+                        clock.instant().minus(Duration.ofHours(24)).minus(Duration.ofMinutes(15)),
+                        1000);
     }
 
     @Test
@@ -96,5 +110,7 @@ class ExpiredTokenCleanupJobTest {
         verifyNoInteractions(refreshTokenRepository);
         verifyNoInteractions(verificationTokenRepository);
         verifyNoInteractions(federatedLoginAttemptRepository);
+        verifyNoInteractions(mfaChallengeRepository);
+        verifyNoInteractions(mfaFactorRepository);
     }
 }

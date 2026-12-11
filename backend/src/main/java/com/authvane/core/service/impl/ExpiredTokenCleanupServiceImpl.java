@@ -3,6 +3,8 @@ package com.authvane.core.service.impl;
 import com.authvane.core.config.AuthvaneProperties;
 import com.authvane.core.repository.FederatedLoginAttemptRepository;
 import com.authvane.core.repository.MailThrottleEventRepository;
+import com.authvane.core.repository.MfaChallengeRepository;
+import com.authvane.core.repository.MfaFactorRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.service.ExpiredTokenCleanupService;
@@ -28,6 +30,8 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
     private final VerificationTokenRepository verificationTokenRepository;
     private final FederatedLoginAttemptRepository federatedLoginAttemptRepository;
     private final MailThrottleEventRepository mailThrottleEventRepository;
+    private final MfaChallengeRepository mfaChallengeRepository;
+    private final MfaFactorRepository mfaFactorRepository;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final ScheduledJobLockService scheduledJobLock;
@@ -56,13 +60,20 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
                                                 .getSecurity()
                                                 .getMailThrottle()
                                                 .getRetention()));
+        Instant mfaChallengeCutoff = clock.instant().minus(cleanup.getMfaChallengeRetention());
+        int totalMfaChallengesDeleted = cleanupExpiredMfaChallenges(mfaChallengeCutoff);
+        Instant pendingFactorCutoff =
+                mfaChallengeCutoff.minus(authvaneProperties.getMfa().getEnrollmentTtl());
+        int totalPendingMfaFactorsDeleted = cleanupExpiredPendingMfaFactors(pendingFactorCutoff);
 
         log.info(
-                "Expired tokens cleanup completed. Deleted {} refresh tokens, {} verification tokens, {} federated login attempts, and {} mail throttle events",
+                "Expired tokens cleanup completed. Deleted {} refresh tokens, {} verification tokens, {} federated login attempts, {} mail throttle events, {} MFA challenges, and {} pending MFA factors",
                 totalRefreshTokensDeleted,
                 totalVerificationTokensDeleted,
                 totalFederatedAttemptsDeleted,
-                totalMailThrottleEventsDeleted);
+                totalMailThrottleEventsDeleted,
+                totalMfaChallengesDeleted,
+                totalPendingMfaFactorsDeleted);
     }
 
     public int cleanupExpiredRefreshTokens(Instant threshold) {
@@ -93,6 +104,30 @@ public class ExpiredTokenCleanupServiceImpl implements ExpiredTokenCleanupServic
                 totalDeleted += verificationTokenRepository.deleteByIds(ids);
             }
         } while (ids.size() == batchSize);
+
+        return totalDeleted;
+    }
+
+    public int cleanupExpiredMfaChallenges(Instant cutoff) {
+        int batchSize = authvaneProperties.getCleanup().getBatchSize();
+        int totalDeleted = 0;
+        int deleted;
+        do {
+            deleted = mfaChallengeRepository.deleteExpiredOrConsumedBatch(cutoff, batchSize);
+            totalDeleted += deleted;
+        } while (deleted == batchSize);
+
+        return totalDeleted;
+    }
+
+    public int cleanupExpiredPendingMfaFactors(Instant cutoff) {
+        int batchSize = authvaneProperties.getCleanup().getBatchSize();
+        int totalDeleted = 0;
+        int deleted;
+        do {
+            deleted = mfaFactorRepository.deleteExpiredPendingBatch(cutoff, batchSize);
+            totalDeleted += deleted;
+        } while (deleted == batchSize);
 
         return totalDeleted;
     }
