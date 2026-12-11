@@ -14,7 +14,9 @@ Tenant Managers authenticate through the application's dedicated tenant portal:
 2. Enter your email address and password.
 3. Click "Sign in".
 4. Authentication is executed against `POST /v1/:appSlug/auth/token` (`grantType: "password"`) using the application's built-in console client (`{appSlug}-console`).
-5. Upon successful authentication, Authvane returns an access token containing your user identity, tenant ID, and assigned roles. The frontend verifies that your account possesses the built-in `TENANT_MANAGER` role and automatically redirects you to the tenant dashboard at `/:appSlug/tenant/overview`.
+5. If two-step verification is enabled on your account, enter a code from your authenticator app or a recovery code. If the application requires MFA and you have not enrolled yet, Authvane redirects you to `/:appSlug/mfa-setup` to scan the QR code, confirm a code, and save your recovery codes.
+6. Upon successful authentication, Authvane returns an access token containing your user identity, tenant ID, and assigned roles. The frontend verifies that your account possesses the built-in `TENANT_MANAGER` role and automatically redirects you to the tenant dashboard at `/:appSlug/tenant/overview`.
+7. **Account security**: Open the account menu in the bottom-left sidebar and click **Account security** (`/:appSlug/tenant/account/security`) to manage your own authenticator app and recovery codes.
 
 ## Manage users
 
@@ -30,6 +32,7 @@ To view and administrate user accounts within your tenant:
 5. **Disable user**: To immediately block a user from accessing your services, open their action menu and select "Disable user". Confirm the action. When a user is disabled, their account is flagged as inactive, and all active refresh tokens and user sessions are instantly revoked.
 6. **Enable user**: To restore an inactive user, select "Enable user" from the action menu. The user can sign in again immediately using their existing credentials.
 7. **Unlock account**: When a user's password sign-in is temporarily locked after repeated wrong passwords, a **Locked** badge appears next to their status badge (hover to see when the lock expires). Open the user's detail dialog and click **Unlock account** in the danger zone to clear the lock immediately.
+8. **Reset two-step verification**: Users who have MFA enabled display an **MFA** badge in the table. If a user loses their authenticator app and recovery codes, open their detail dialog and click **Reset two-step verification** in the danger zone. Authvane removes their factor and recovery codes, records an `MFA_DISABLED` audit event, and sends a notification email. Tenant Managers can reset regular users; only an App Manager can reset another Tenant Manager.
 
 ## Manage roles
 

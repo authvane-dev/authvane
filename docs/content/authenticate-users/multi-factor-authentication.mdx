@@ -1,0 +1,127 @@
+---
+title: Multi-factor authentication
+description: Add TOTP authenticator app and recovery code support to your application sign-in and account security screens.
+sidebar_position: 9
+---
+
+Authvane supports time-based one-time password (TOTP, RFC 6238) multi-factor authentication with single-use recovery codes for both password and federated sign-in.
+
+## Application MFA policies
+
+An App Manager configures MFA per application in **App Settings → Multi-factor authentication** (or via `PATCH /api/v1/apps/{appId}` with `mfaPolicy`):
+
+| Policy | Behavior |
+| :--- | :--- |
+| `OFF` | Users cannot enroll in MFA and are not prompted at sign-in. |
+| `OPTIONAL` *(default)* | Users can turn MFA on and off from their account security screen. Users with MFA enabled are prompted at sign-in. |
+| `REQUIRED` | Users with MFA enabled are prompted at sign-in. Users without MFA are sent through forced setup before tokens are issued, and cannot turn MFA off. |
+
+## Sign-in responses
+
+When you submit credentials to `POST /v1/{appSlug}/auth/token` (`grantType: "password"` or `grantType: "authorization_code"`), Authvane either returns tokens (`200 OK`) or an RFC 9457 Problem Details response (`401 Unauthorized`) when a second factor is needed:
+
+### Returning user with MFA enabled (`mfa_required`)
+
+```json
+{
+  "type": "https://auth.example.com/problems/mfa_required",
+  "title": "MFA Required",
+  "status": 401,
+  "detail": "Multi-factor authentication is required to complete sign-in",
+  "code": "mfa_required",
+  "mfaToken": "opaque-short-lived-challenge-token",
+  "mfaMethods": ["totp", "recovery_code"],
+  "mfaExpiresIn": 300
+}
+```
+
+### User who must enroll (`mfa_enrollment_required`)
+
+Returned when the application's `mfaPolicy` is `REQUIRED` and the user has no active MFA factor:
+
+```json
+{
+  "type": "https://auth.example.com/problems/mfa_enrollment_required",
+  "title": "MFA Enrollment Required",
+  "status": 401,
+  "detail": "Multi-factor authentication setup is required before signing in",
+  "code": "mfa_enrollment_required",
+  "mfaToken": "opaque-short-lived-challenge-token",
+  "mfaExpiresIn": 900
+}
+```
+
+## Complete sign-in with a TOTP or recovery code
+
+Prompt the user for the 6-digit code from their authenticator app (or let them switch to a recovery code) and call `POST /v1/{appSlug}/auth/token` again:
+
+### TOTP grant (`mfa_otp`)
+
+```typescript
+const response = await fetch(`${AUTHVANE_URL}/v1/${appSlug}/auth/token`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    grantType: 'mfa_otp',
+    clientId,
+    mfaToken,
+    code: '123456',
+  }),
+});
+```
+
+### Recovery code grant (`mfa_recovery_code`)
+
+```typescript
+const response = await fetch(`${AUTHVANE_URL}/v1/${appSlug}/auth/token`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    grantType: 'mfa_recovery_code',
+    clientId,
+    mfaToken,
+    recoveryCode: 'ABCDE-FGHIJ',
+  }),
+});
+```
+
+On success (`200 OK`), Authvane returns the standard `accessToken` and `refreshToken` response. If the code is wrong, Authvane returns `401` with `code: "invalid_mfa_code"` and you can let the user retry with the same `mfaToken` until the attempt limit is reached (after which `invalid_grant` is returned and the user must sign in again).
+
+## Forced setup during sign-in
+
+When sign-in returns `code: "mfa_enrollment_required"`:
+
+1. Call `POST /v1/{appSlug}/auth/mfa/totp/setup` with `{ mfaToken }` to generate a pending TOTP secret:
+
+```typescript
+const setup = await fetch(`${AUTHVANE_URL}/v1/${appSlug}/auth/mfa/totp/setup`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ mfaToken }),
+}).then((r) => r.json());
+// { secret, otpauthUri, digits, periodSeconds, algorithm }
+```
+
+2. Render a QR code on the client from `setup.otpauthUri` (for example with `qrcode`) and also display `setup.secret` for users who cannot scan a QR code.
+3. Ask the user for the first code from their authenticator app and submit it to `POST /v1/{appSlug}/auth/token` with `grantType: "mfa_otp"`.
+4. Authvane activates the factor, issues `accessToken` and `refreshToken`, and returns `mfaRecoveryCodes` **once** in the token response. Display the recovery codes with Copy and Download actions and ask the user to confirm they saved them before continuing into your app.
+
+:::caution
+Never log or persist `secret`, `otpauthUri`, `mfaToken`, or `mfaRecoveryCodes`. Authvane stores only an encrypted copy of the TOTP secret and Argon2id hashes of recovery codes; recovery codes are never returned again.
+:::
+
+## Self-service account security endpoints
+
+Signed-in users manage their own MFA using their application `Bearer` access token against `/v1/{appSlug}/account/mfa` (CORS allowed for registered public client origins):
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/v1/{appSlug}/account/mfa` | `GET` | Returns `{ enabled, policy, recoveryCodesRemaining }`. |
+| `/v1/{appSlug}/account/mfa/totp/setup` | `POST` | Starts TOTP enrollment and returns `{ secret, otpauthUri, digits, periodSeconds, algorithm }`. |
+| `/v1/{appSlug}/account/mfa/totp/confirm` | `POST` | Confirms enrollment with `{ code }` and returns `{ recoveryCodes }` once. |
+| `/v1/{appSlug}/account/mfa/recovery-codes/regenerate` | `POST` | Replaces all recovery codes after verifying a current TOTP `{ code }`. |
+| `/v1/{appSlug}/account/mfa` | `DELETE` | Disables MFA after verifying `{ code }` or `{ recoveryCode }` (blocked with `mfa_required_by_policy` when policy is `REQUIRED`). |
+
+## Federated sign-in
+
+Federated OIDC logins follow the same policy rules. After the browser returns from the external provider, exchanging the one-time authorization code (`grantType: "authorization_code"`) returns `mfa_required` or `mfa_enrollment_required` whenever MFA applies. Complete the flow with `mfa_otp` or `mfa_recovery_code` as shown above.

@@ -8,7 +8,7 @@ Authvane issues signed JSON Web Tokens (JWT) for stateless authorization and opa
 
 ## Token response
 
-When authenticating via `POST /v1/{appSlug}/auth/token` (`password`, `authorization_code`, or `refresh_token` grants), Authvane returns a standardized token response:
+When authenticating via `POST /v1/{appSlug}/auth/token` (`password`, `authorization_code`, `mfa_otp`, `mfa_recovery_code`, or `refresh_token` grants), Authvane returns a standardized token response:
 
 ```json
 {
@@ -25,6 +25,7 @@ When authenticating via `POST /v1/{appSlug}/auth/token` (`password`, `authorizat
 - `expires_in` (integer): Lifetime of the access token in seconds (e.g. `600` for 10 minutes).
 - `refresh_token` (string): High-entropy opaque string used to obtain fresh access tokens.
 - `refresh_token_expires_in` (integer): Remaining validity period of the refresh token in seconds.
+- `mfaRecoveryCodes` (array of strings, optional): Returned **once** when a user completes forced MFA enrollment during sign-in (`mfa_otp` grant after `mfa_enrollment_required`). Omitted on all other token responses.
 
 ## Access token header
 
@@ -91,3 +92,5 @@ Token validity windows are configured via environment variables and can be custo
 4. **Email verification token** (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL`): 24 hours (`24h`). Window to verify account email addresses.
 5. **Password reset token** (`AUTHVANE_TOKENS_PASSWORD_RESET_TTL`): 15 minutes (`15m`). Window to complete password recovery.
 6. **Invitation token** (`AUTHVANE_TOKENS_INVITATION_TTL`): 72 hours (`72h`). Window for invited managers and users to accept invitations.
+7. **MFA verification challenge** (`AUTHVANE_MFA_CHALLENGE_TTL`): 5 minutes (`5m`). Window to submit a TOTP or recovery code after primary sign-in.
+8. **MFA enrollment challenge** (`AUTHVANE_MFA_ENROLLMENT_TTL`): 15 minutes (`15m`). Window to complete forced TOTP setup during sign-in.

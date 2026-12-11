@@ -60,11 +60,17 @@ The following table lists every error code defined in `com.authvane.core.control
 | `invalid_client` | `401 Unauthorized` | Returned when client authentication fails due to missing credentials, an unknown `client_id`, or an invalid `client_secret`. |
 | `invalid_credentials` | `401 Unauthorized` | Returned when email/password authentication fails due to incorrect credentials or an active login lockout. Prompt the user to re-enter or reset their password. |
 | `invalid_default_role` | `400 Bad Request` | Returned when setting a tenant default role that does not exist or refers to a restricted role. |
-| `invalid_grant` | `401 Unauthorized` | Returned when a refresh token or authorization code is expired, invalid, revoked, or reused. Discard stored tokens and redirect to sign-in. |
+| `invalid_grant` | `401 Unauthorized` | Returned when a refresh token, authorization code, or MFA challenge token is expired, invalid, revoked, or reused. Discard stored tokens and redirect to sign-in. |
+| `invalid_mfa_code` | `401 Unauthorized` | Returned when a submitted TOTP verification code or recovery code is incorrect or already used. |
 | `invalid_ownership_target` | `409 Conflict` | Returned when the target manager specified for ownership transfer is invalid or already the owner. |
 | `invalid_permission` | `400 Bad Request` | Returned when referencing a permission that does not exist or is inactive. |
 | `invalid_slug` | `400 Bad Request` | Returned when an application or tenant slug violates naming constraints (lowercase letters, numbers, and hyphens). |
 | `invalid_token` | `400 Bad Request` | Returned when an email verification, password reset, or invitation token is malformed, unrecognized, or expired. |
+| `mfa_already_enabled` | `409 Conflict` | Returned when attempting to start TOTP enrollment for an account that already has an active MFA factor. |
+| `mfa_disabled` | `403 Forbidden` | Returned when attempting to enroll in MFA while the platform or application MFA policy is `OFF`. |
+| `mfa_enrollment_required` | `401 Unauthorized` | Returned during sign-in when the MFA policy is `REQUIRED` and the account has no active MFA factor. Includes `mfaToken` and `mfaExpiresIn` extensions to complete forced setup. |
+| `mfa_required` | `401 Unauthorized` | Returned during sign-in when an account with active MFA must complete a second factor. Includes `mfaToken`, `mfaMethods`, and `mfaExpiresIn` extensions. |
+| `mfa_required_by_policy` | `403 Forbidden` | Returned when a user or App Manager attempts to disable their own MFA while the applicable MFA policy is `REQUIRED`. |
 | `not_found` | `404 Not Found` | Returned when the requested resource or endpoint path does not exist. |
 | `origin_not_allowed` | `403 Forbidden` | Returned when a public client dispatches a CORS request from an origin not registered in its allowed origins list. |
 | `owner_cannot_leave` | `409 Conflict` | Returned when the Primary Owner attempts to leave or be removed from an application without transferring ownership first. |

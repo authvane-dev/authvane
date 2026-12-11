@@ -45,6 +45,10 @@ Below is the enumeration of audit event types defined in `com.authvane.core.mode
 | `ACCOUNT_UNLOCKED` | `USER` or `APP_MANAGER` | Recorded when an active login lockout is cleared (`details.reason` is `PASSWORD_RESET` or `MANUAL`). |
 | `FEDERATED_LOGIN_FAILED` | `IDENTITY_PROVIDER` | Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason). |
 | `IDENTITY_LINKED` | `USER` | Recorded when an external provider subject is linked to a user (`details.userCreated` indicates whether a new user was created). |
+| `MFA_ENABLED` | `USER` or `APP_MANAGER` | Recorded when a TOTP MFA factor is confirmed and activated. |
+| `MFA_DISABLED` | `USER` or `APP_MANAGER` | Recorded when MFA is turned off or reset (`details.reason` is `SELF`, `MANAGER_RESET`, or `OPERATOR_RESET`). |
+| `MFA_RECOVERY_CODE_USED` | `USER` or `APP_MANAGER` | Recorded when a single-use recovery code is consumed during sign-in or self-service disable (`details.remaining` records how many unused codes remain). |
+| `MFA_RECOVERY_CODES_REGENERATED` | `USER` or `APP_MANAGER` | Recorded when an account generates a new batch of recovery codes, invalidating all previous codes. |
 | `PASSWORD_CHANGED` | `USER` or `APP_MANAGER` | Recorded when a password is reset or updated. |
 | `REFRESH_TOKEN_REUSE_DETECTED` | `SESSION` | Recorded when a previously consumed refresh token is presented (or an authorization code is reused), triggering security revocation. |
 | `SESSION_REVOKED` | `SESSION` | Recorded when a session or refresh token is explicitly invalidated. |
@@ -75,7 +79,7 @@ Below is the enumeration of audit event types defined in `com.authvane.core.mode
 | Event Type | Target | Description |
 | :--- | :--- | :--- |
 | `APP_CREATED` | `APP` | Recorded when a new application is registered. |
-| `APP_UPDATED` | `APP` | Recorded when application settings, base URLs, or Turnstile bot protection keys (`details.turnstile` set to `ENABLED` or `DISABLED`) are updated. |
+| `APP_UPDATED` | `APP` | Recorded when application settings, base URLs, MFA policy (`details.mfaPolicy`), or Turnstile bot protection keys (`details.turnstile` set to `ENABLED` or `DISABLED`) are updated. |
 | `APP_ENABLED` | `APP` | Recorded when a disabled application is re-enabled. |
 | `APP_DISABLED` | `APP` | Recorded when an application is disabled, halting all user logins. |
 | `TENANT_CREATED` | `TENANT` | Recorded when a new tenant directory is provisioned. |

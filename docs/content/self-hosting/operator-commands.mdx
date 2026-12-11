@@ -1,0 +1,41 @@
+---
+title: Operator commands
+description: Run one-off maintenance and recovery commands directly against the Authvane backend jar or container.
+sidebar_position: 9
+---
+
+Authvane supports one-off operator commands executed directly against the backend container or JAR. When `--authvane.cli.command` (or `AUTHVANE_CLI_COMMAND`) is set, Authvane starts without the HTTP server or background schedulers, runs the command against PostgreSQL, and exits immediately with a standard process exit code.
+
+## Reset an App Manager's MFA (`reset-platform-mfa`)
+
+Use `reset-platform-mfa` if an App Manager loses both their authenticator app and all recovery codes. The command removes the App Manager's active MFA factor and recovery codes, records an `MFA_DISABLED` audit event (`reason: "OPERATOR_RESET"`), and queues a notification email to the account.
+
+### Docker Compose
+
+Run a one-off container alongside your running stack:
+
+```bash
+docker compose run --rm --no-deps backend \
+  --authvane.cli.command=reset-platform-mfa \
+  --authvane.cli.email=admin@example.com
+```
+
+### Standalone JAR
+
+```bash
+java -jar authvane-core.jar \
+  --authvane.cli.command=reset-platform-mfa \
+  --authvane.cli.email=admin@example.com
+```
+
+### Exit codes
+
+| Exit code | Meaning |
+| :--- | :--- |
+| `0` | MFA factor and recovery codes were removed, audit event recorded, and notification email queued. |
+| `1` | Missing `--authvane.cli.email`, no App Manager matches the email, or the account does not have MFA enabled. No changes were made. |
+| `2` | Unknown `--authvane.cli.command` value. |
+
+:::note
+If `AUTHVANE_MFA_PLATFORM_POLICY` is set to `REQUIRED`, the App Manager will be guided through setting up a new authenticator app the next time they sign in.
+:::

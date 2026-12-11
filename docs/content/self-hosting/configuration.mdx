@@ -147,12 +147,33 @@ All account protection settings have built-in defaults and can be overridden wit
 | `AUTHVANE_TURNSTILE_READ_TIMEOUT` | `authvane.turnstile.read-timeout` | `5s` | HTTP read timeout for siteverify calls. |
 | `AUTHVANE_TURNSTILE_FAIL_OPEN` | `authvane.turnstile.fail-open` | `false` | When `true`, requests are allowed if Cloudflare cannot be reached or returns a non-2xx error. Rejected tokens are always refused. |
 
+## Multi-factor authentication
+
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_MFA_PLATFORM_POLICY` | `authvane.mfa.platform-policy` | `OPTIONAL` | Platform-wide MFA policy for App Managers: `OFF`, `OPTIONAL`, or `REQUIRED`. |
+| `AUTHVANE_MFA_ISSUER` | `authvane.mfa.issuer` | `Authvane` | Issuer label embedded in `otpauth://` URIs for platform accounts (apps use their own application name). |
+| `AUTHVANE_MFA_TOTP_ALGORITHM` | `authvane.mfa.totp.algorithm` | `SHA1` | HMAC algorithm for TOTP generation: `SHA1`, `SHA256`, or `SHA512`. |
+| `AUTHVANE_MFA_TOTP_DIGITS` | `authvane.mfa.totp.digits` | `6` | Number of TOTP digits (`6` or `8`). |
+| `AUTHVANE_MFA_TOTP_PERIOD` | `authvane.mfa.totp.period` | `30s` | TOTP time-step duration (`15s`–`120s`). |
+| `AUTHVANE_MFA_TOTP_WINDOW` | `authvane.mfa.totp.window` | `1` | Number of adjacent time steps accepted before and after the current step (`0`–`2`). |
+| `AUTHVANE_MFA_CHALLENGE_TTL` | `authvane.mfa.challenge-ttl` | `5m` | Lifetime of an MFA verification challenge token issued during sign-in (`1m`–`15m`). |
+| `AUTHVANE_MFA_ENROLLMENT_TTL` | `authvane.mfa.enrollment-ttl` | `15m` | Lifetime of a forced MFA enrollment challenge token and pending TOTP setup (`5m`–`30m`). |
+| `AUTHVANE_MFA_CHALLENGE_MAX_ATTEMPTS` | `authvane.mfa.challenge-max-attempts` | `5` | Maximum failed verification attempts per MFA challenge before it is invalidated (`3`–`10`). |
+| `AUTHVANE_MFA_RECOVERY_CODE_COUNT` | `authvane.mfa.recovery-code-count` | `10` | Number of single-use recovery codes generated per enrollment or regeneration (`6`–`16`). |
+| `AUTHVANE_MFA_RECOVERY_CODE_LENGTH` | `authvane.mfa.recovery-code-length` | `10` | Number of characters per recovery code before formatting (`8`–`16`). |
+
+:::warning
+Keep `AUTHVANE_MFA_TOTP_ALGORITHM=SHA1` and `AUTHVANE_MFA_TOTP_DIGITS=6` for maximum authenticator compatibility. Google Authenticator and several iOS authenticator apps ignore `SHA256`/`SHA512` and 8-digit parameters in `otpauth://` URIs and silently default to SHA-1 with 6 digits.
+:::
+
 ## Cleanup
 
 | Environment Variable | Property | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION` | `authvane.cleanup.expired-token-retention` | `7d` | Retention period before expired refresh and verification tokens are purged. |
 | `AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION` | `authvane.cleanup.federated-attempt-retention` | `24h` | Retention period before completed or expired federated login attempts are purged. |
+| `AUTHVANE_CLEANUP_MFA_CHALLENGE_RETENTION` | `authvane.cleanup.mfa-challenge-retention` | `24h` | Retention period before expired or consumed MFA challenges and abandoned pending MFA factors are purged. |
 | `AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION` | `authvane.cleanup.failed-mail-retention` | `30d` | Retention period before permanently failed mail outbox messages are purged. |
 | `AUTHVANE_CLEANUP_BATCH_SIZE` | `authvane.cleanup.batch-size` | `1000` (min `100`) | Batch size for token cleanup deletes. |
 | `AUTHVANE_CLEANUP_CRON` | `authvane.cleanup.cron` | `0 0 3 * * *` | Cron expression for the daily cleanup job. |
