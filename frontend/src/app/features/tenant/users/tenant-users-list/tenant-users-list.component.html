@@ -126,6 +126,9 @@
                       Locked
                     </span>
                   }
+                  @if (user.mfaEnabled) {
+                    <span hlmBadge variant="secondary">MFA</span>
+                  }
                 </div>
               </td>
               <td hlmTableCell class="text-right">
@@ -194,6 +197,9 @@
                   Locked
                 </span>
               }
+              @if (user.mfaEnabled) {
+                <span hlmBadge variant="secondary">MFA</span>
+              }
             </div>
           </div>
         </div>
@@ -243,6 +249,9 @@
             >
               Locked
             </span>
+          }
+          @if (selectedUser()?.mfaEnabled) {
+            <span hlmBadge variant="secondary">MFA</span>
           }
         </div>
 
@@ -356,6 +365,22 @@
                   [disabled]="actionLoading()"
                 >
                   {{ unlocking() ? 'Unlocking…' : 'Unlock account' }}
+                </button>
+              </app-danger-zone-item>
+            }
+            @if (selectedUser()?.mfaEnabled) {
+              <app-danger-zone-item
+                title="Reset two-step verification"
+                description="Use this if they lost their authenticator app and recovery codes. They'll set it up again at their next sign-in if it's required."
+              >
+                <button
+                  hlmBtn
+                  variant="danger-outline"
+                  size="sm"
+                  (click)="onResetUserMfa()"
+                  [disabled]="actionLoading()"
+                >
+                  {{ resettingMfa() ? 'Resetting…' : 'Reset two-step verification' }}
                 </button>
               </app-danger-zone-item>
             }

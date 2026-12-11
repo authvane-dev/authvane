@@ -26,6 +26,7 @@ describe('TenantUsersListComponent', () => {
     disableUser: ReturnType<typeof vi.fn>;
     enableUser: ReturnType<typeof vi.fn>;
     unlockUser: ReturnType<typeof vi.fn>;
+    resetUserMfa: ReturnType<typeof vi.fn>;
     deleteUser: ReturnType<typeof vi.fn>;
     assignRole: ReturnType<typeof vi.fn>;
     revokeRole: ReturnType<typeof vi.fn>;
@@ -130,6 +131,7 @@ describe('TenantUsersListComponent', () => {
       disableUser: vi.fn().mockReturnValue(of(undefined)),
       enableUser: vi.fn().mockReturnValue(of(undefined)),
       unlockUser: vi.fn().mockReturnValue(of(undefined)),
+      resetUserMfa: vi.fn().mockReturnValue(of(undefined)),
       deleteUser: vi.fn().mockReturnValue(of(undefined)),
       assignRole: vi.fn().mockReturnValue(of(undefined)),
       revokeRole: vi.fn().mockReturnValue(of(undefined)),
@@ -283,6 +285,30 @@ describe('TenantUsersListComponent', () => {
 
     component.onUnlockUser();
     expect(mockUserService.unlockUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
+    expect(mockUserService.getUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
+  });
+
+  it('10. shows MFA badge and Reset two-step verification only for MFA-enabled users', () => {
+    fixture.componentRef.setInput('appId', 'app-1');
+    fixture.componentRef.setInput('tenantId', 't-1');
+    fixture.detectChanges();
+
+    // Without MFA
+    component.selectedUser.set({ ...mockUserDetail, mfaEnabled: false });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Reset two-step verification',
+    );
+
+    // With MFA
+    component.selectedUser.set({ ...mockUserDetail, mfaEnabled: true });
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('MFA');
+    expect(compiled.textContent).toContain('Reset two-step verification');
+
+    component.onResetUserMfa();
+    expect(mockUserService.resetUserMfa).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
     expect(mockUserService.getUser).toHaveBeenCalledWith('app-1', 't-1', 'user-1');
   });
 });

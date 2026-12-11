@@ -103,6 +103,7 @@ export class TenantUsersListComponent implements OnInit {
   loading = signal<boolean>(true);
   actionLoading = signal<boolean>(false);
   unlocking = signal<boolean>(false);
+  resettingMfa = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
   searchQuery = signal<string>('');
@@ -405,6 +406,34 @@ export class TenantUsersListComponent implements OnInit {
           this.unlocking.set(false);
           this.actionLoading.set(false);
           this.errorMessage.set(problemMessage(err, 'Failed to unlock account.'));
+        },
+      });
+  }
+
+  onResetUserMfa(): void {
+    const u = this.selectedUser();
+    if (!u) return;
+
+    this.resettingMfa.set(true);
+    this.actionLoading.set(true);
+    this.tenantUserService
+      .resetUserMfa(this.resolvedAppId(), this.resolvedTenantId(), u.id!)
+      .subscribe({
+        next: () => {
+          this.resettingMfa.set(false);
+          this.openDetailModal(u.id!);
+          this.loadUsers();
+          this.toast.show({
+            variant: 'success',
+            description: 'Two-step verification reset.',
+          });
+        },
+        error: (err) => {
+          this.resettingMfa.set(false);
+          this.actionLoading.set(false);
+          this.errorMessage.set(
+            problemMessage(err, 'Failed to reset two-step verification.'),
+          );
         },
       });
   }
