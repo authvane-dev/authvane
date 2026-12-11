@@ -1,0 +1,40 @@
+---
+title: E-posta Bağlantıları
+description: Özel e-posta bağlantısı kök URL'lerini, rota biçimlerini, URL hash token yönetimini ve gönderen markalamasını yapılandırın.
+sidebar_position: 6
+---
+
+Authvane; e-posta doğrulama, parola sıfırlama ve kullanıcı davetleri için sistem e-postaları gönderir. Bu bağlantıları doğrudan kendi istemci uygulamanıza yönlendirebilirsiniz.
+
+## Bağlantı kök URL'sini ayarlama
+
+Varsayılan olarak e-posta işlem bağlantıları yerleşik Authvane yönetim konsoluna yönlendirilir (`http://localhost:4200/{appSlug}/{action}`).
+
+Bağlantıları kendi özel uygulamanıza yönlendirmek için App üzerindeki **Email Link Base URL** (`email_link_base_url`) ayarını yapılandırın:
+
+1. Authvane konsolunu açın ve App'inizi seçin.
+2. **App Settings** bölümüne gidin.
+3. **Email Configuration** altında uygulamanızın herkese açık URL'sini belirtin (örneğin `https://app.example.com`).
+
+## Uygulamanızın karşılaması gereken rotalar
+
+`email_link_base_url` yapılandırıldığında Authvane standart yolları ekleyerek işlem URL'leri üretir ve kriptografik doğrulama token'ını URL **hash fragment** (`#token=...`) içinde iletir:
+
+| E-posta Amacı | İşlem Yolu | Tam URL Biçimi | Hedef API Endpoint'i |
+|---|---|---|---|
+| E-posta Doğrulama | `/verify-email` | `https://app.example.com/verify-email#token=<token>` | [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email) |
+| Parola Sıfırlama | `/reset-password` | `https://app.example.com/reset-password#token=<token>` | [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password) |
+| Davet Kabulü | `/accept-invitation` | `https://app.example.com/accept-invitation#token=<token>` | [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation) |
+| Hesap Zaten Mevcut | `/forgot-password` | `https://app.example.com/forgot-password` | [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password) |
+
+## Token'ı güvenli biçimde işleme
+
+Authvane hassas token'ları bilinçli olarak sorgu parametreleri (query string) yerine URL hash fragment içine yerleştirir:
+
+- **Sunucu loglarına düşmez:** Tarayıcılar hash fragment'larını (`#...`) HTTP istek satırlarında web sunucularına hiçbir zaman iletmez. Web uygulamanız ara CDN'ler, proxy'ler veya ingress controller'lar üzerinden sunulsa bile token sunucu erişim loglarına yazılmaz.
+- **Geçmişi temizleyin:** İstemciniz token'ı `window.location.hash` üzerinden okuduktan hemen sonra, token'ın tarayıcı geçmişi veya ekran görüntüleri üzerinden sızmasını önlemek için `history.replaceState()` ile hash fragment'ını adres çubuğundan temizleyin.
+- **Telemetriyi temizleyin:** İstemci tarafı hata takip araçlarının ve analitik kütüphanelerinin ham hash fragment'larını kaydetmediğinden emin olun.
+
+## Gönderen adı
+
+Bir App adına gönderilen işlemsel e-postalar gönderen adı olarak App'in görünen adını kullanır; giden mesaj adresleri ise sunucu düzeyindeki SMTP ayarlarıyla (`AUTHVANE_MAIL_FROM`) belirlenir.

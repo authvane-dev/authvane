@@ -1,0 +1,79 @@
+---
+title: Kayıt ve E-posta Doğrulama
+description: Kullanıcı kayıt akışları, tenant self-registration ayarları, e-posta doğrulama ve hesap yaşam döngüsü durumları.
+sidebar_position: 2
+---
+
+Authvane, asenkron e-posta doğrulamasıyla desteklenen, tenant bazlı self-service kullanıcı kaydı sunar.
+
+## Başlamadan önce
+
+Kullanıcı kaydı Tenant düzeyinde kontrol edilir:
+
+- Tenant için self-registration açıkça etkinleştirilmiş olmalıdır (`self_registration_enabled = true`).
+- Yeni kayıt olan kullanıcılar tenant'ın varsayılan rolünü otomatik olarak alır. Tenant'ta varsayılan rol yapılandırılmamışsa kullanıcı, bir yönetici rol atayana kadar izinsiz olarak kaydedilir.
+- Kayıt isteği hedef `tenantSlug` değerini belirtmelidir.
+
+## Kullanıcı kaydetme
+
+Kayıt bilgilerini [`POST /v1/{appSlug}/auth/register`](/api/app-register) endpoint'ine gönderin:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "tenantSlug": "northwind",
+    "email": "jane@example.com",
+    "password": "Password123!",
+    "firstName": "Jane",
+    "lastName": "Doe"
+  }'
+```
+
+**Yanıt:** `202 Accepted`
+
+:::note Hesap Keşfi (Anti-Enumeration) Koruması
+Kullanıcı hesaplarının keşfedilmesini önlemek için Authvane, e-posta adresi yeni olsun ya da zaten kayıtlı olsun her durumda `202 Accepted` döner. E-posta adresi zaten mevcutsa Authvane, API yanıtında kullanıcının varlığını ifşa etmeden o adrese giriş ve parola sıfırlama yönergelerini içeren bir "Account Already Exists" bildirim e-postası gönderir. Uygulamanız her kullanıcıya aynı genel onay mesajını göstermelidir.
+:::
+
+Yaygın hata kodları:
+
+| HTTP Durumu | Hata Kodu | Açıklama |
+|---|---|---|
+| `400 Bad Request` | `VALIDATION_ERROR` | Eksik alanlar veya parola uzunluk kurallarının (12–128 karakter) ihlali. |
+| `401 Unauthorized` | `INVALID_CLIENT` | Client ID bilinmiyor veya origin izin verilenler listesinde değil. |
+| `403 Forbidden` | `SELF_REGISTRATION_DISABLED` | Tenant self-registration özelliğini kapatmış veya pasif durumda. |
+| `404 Not Found` | `NOT_FOUND` | Tenant slug bu App altında bulunmuyor. |
+
+## E-posta adresini doğrulama
+
+Kayıt sonrasında Authvane bir e-posta doğrulama bağlantısı üretir ve kullanıcıya gönderir. Bağlantı, uygulamanızın yapılandırılmış doğrulama rotasına işaret eder (bkz. [E-posta bağlantıları](./email-links.mdx)):
+
+```text
+https://app.example.com/verify-email#token=<verification-token>
+```
+
+Uygulamanız token'ı URL hash fragment'ından çıkarır ve [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email) endpoint'ine gönderir:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<verification-token>"
+  }'
+```
+
+**Yanıt:** `204 No Content`
+
+Yaygın hata kodları:
+
+| HTTP Durumu | Hata Kodu | Açıklama |
+|---|---|---|
+| `400 Bad Request` | `INVALID_TOKEN` | Token geçersiz, süresi dolmuş veya daha önce kullanılmış. |
+
+## Hesap durumları
+
+- **`PENDING_VERIFICATION`:** Kendi kaydolan kullanıcılar için başlangıç durumudur. Giriş yapmaya çalışmak `ACCOUNT_NOT_VERIFIED` hata koduyla `401 Unauthorized` döner.
+- **`ACTIVE`:** Doğrulama tamamlandığında hesap durumu `ACTIVE` olur ve kullanıcı giriş yapabilir.
+- **Süresi dolmuş doğrulama token'ları:** E-posta doğrulama token'ları 24 saat sonra geçerliliğini yitirir (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL=24h`). Kayıt doğrulama e-postalarını yeniden göndermek için herkese açık bir endpoint yoktur. Bağlantının süresi doğrulamadan önce dolarsa kullanıcı bir parola sıfırlama bağlantısı isteyebilir (tamamlandığında hesabı da doğrular) veya bir yöneticiyle iletişime geçebilir.

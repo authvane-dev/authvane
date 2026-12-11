@@ -1,0 +1,69 @@
+---
+title: Giriş Formlarına Turnstile Ekleme
+description: Cloudflare Turnstile bot korumasını Authvane'in app kayıt, giriş ve parola sıfırlama endpoint'leriyle entegre edin.
+sidebar_position: 8
+---
+
+Authvane, herkese açık kimlik doğrulama endpoint'lerini otomatik botlara karşı korumak için [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) desteği sunar.
+
+## İki anahtar seviyesi
+
+Authvane, yönetim konsolu ile kendi uygulamalarınızı birbirinden bağımsız tutmak için iki ayrı Turnstile anahtar seviyesi kullanır:
+
+1. **Instance anahtarları** (`AUTHVANE_TURNSTILE_SITE_KEY` ve `AUTHVANE_TURNSTILE_SECRET_KEY`): Self-hoster tarafından ortam değişkenleriyle yapılandırılır. Platform formlarını (`/platform/login`, `/platform/signup`, `/platform/forgot-password`) ve Tenant console'un yerleşik client'ını (`console_<appSlug>`) korur.
+2. **App bazlı anahtarlar**: Bir App Manager tarafından **App Settings → Bot protection** üzerinden (veya `PUT /api/v1/apps/{appId}/turnstile`) yapılandırılır. Uygulamanızın kendi arayüzlerinden şu endpoint'lere yapılan çağrıları korur:
+   - `POST /v1/{appSlug}/auth/register` (önerilen action: `register`)
+   - `grantType: "password"` ile `POST /v1/{appSlug}/auth/token` (önerilen action: `login`)
+   - `POST /v1/{appSlug}/auth/password/forgot` (önerilen action: `forgot_password`)
+
+Diğer endpoint'ler (`verify-email`, `password/reset`, `invitation/accept`, `refresh_token`, `authorization_code`, `logout` ve federated giriş) Turnstile token gerektirmez.
+
+## Uygulama arayüzünüzde widget'ı oluşturma
+
+1. Cloudflare Turnstile betiğini açık (explicit) render moduyla ekleyin:
+
+```html
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+```
+
+2. Uygulamanız Content Security Policy (CSP) başlığı gönderiyorsa hem `script-src` hem de `frame-src` içinde `https://challenges.cloudflare.com` adresine izin verin.
+
+3. Widget'ı uygulamanızın Turnstile site key'i ve önerilen action değeriyle oluşturun ve tek kullanımlık token'ı yakalayın:
+
+```javascript
+let turnstileToken = null;
+const widgetId = window.turnstile.render('#turnstile-container', {
+  sitekey: 'YOUR_APP_TURNSTILE_SITE_KEY',
+  action: 'login',
+  callback: (token) => {
+    turnstileToken = token;
+  },
+  'expired-callback': () => {
+    turnstileToken = null;
+    window.turnstile.reset(widgetId);
+  },
+});
+```
+
+4. `turnstileToken` alanını isteğinizin JSON gövdesine ekleyin ve herhangi bir başarısız denemeden sonra widget'ı sıfırlayın (Turnstile token'ları tek kullanımlıktır):
+
+```javascript
+const response = await fetch('https://auth-api.example.com/v1/my-app/auth/token', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    grantType: 'password',
+    clientId: 'my-web-client',
+    email,
+    password,
+    turnstileToken,
+  }),
+});
+
+if (!response.ok) {
+  turnstileToken = null;
+  window.turnstile.reset(widgetId);
+}
+```
+
+Doğrulama başarısız olursa Authvane `code: "turnstile_failed"` ile `400 Bad Request` döner.

@@ -1,0 +1,81 @@
+---
+title: Genel Bakış
+description: Headless istemci kimlik doğrulama akışlarına, mevcut auth endpoint'lerine, client türlerine ve hata yönetimine genel bakış.
+sidebar_position: 1
+---
+
+Bu bölüm, istemci uygulamalarının — tek sayfalık web uygulamaları (SPA), mobil uygulamalar ve sunucu tarafı arka uç servisleri — kullanıcıları Authvane üzerinden nasıl doğruladığını anlatır.
+
+## Akış nasıl çalışır?
+
+Authvane tamamen headless'tır. Uygulamanız kendi giriş ve kayıt formlarını çizer, kullanıcı kimlik bilgilerini alır ve doğrudan Authvane'in REST API'si ile haberleşir.
+
+Kimlik bilgileri gönderildiğinde Authvane kullanıcıyı doğrular ve kısa ömürlü bir JSON Web Token (JWT) access token ile birlikte tek kullanımlık bir refresh token üretir. İstemciniz bu token'ları saklar, giden API isteklerine `Authorization: Bearer <token>` başlığıyla access token ekler ve access token süresi dolduğunda refresh token'ı döndürür (rotate eder).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Kullanıcı
+    participant App as İstemci Uygulama
+    participant Auth as Authvane Sunucusu
+
+    User->>App: Kimlik bilgilerini gönderir veya federated kodu takas eder
+    App->>Auth: POST /v1/{appSlug}/auth/token
+    Auth-->>App: 200 OK (access token + refresh token)
+    App->>App: Token'ları güvenli biçimde saklar
+    Note over App: Access token süresi dolar (ör. 10dk)
+    App->>Auth: POST /v1/{appSlug}/auth/token (grantType: refresh_token)
+    Auth-->>App: 200 OK (yeni access token + yeni refresh token)
+```
+
+## Tek bakışta endpoint'ler
+
+Tüm kullanıcı kimlik doğrulama endpoint'leri `/v1/{appSlug}/auth/` altında yer alır:
+
+1. [`POST /v1/{appSlug}/auth/register`](/api/app-register): Belirli bir tenant altında yeni bir kullanıcı hesabı kaydeder.
+2. [`POST /v1/{appSlug}/auth/verify-email`](/api/app-verify-email): Bir doğrulama token'ı kullanarak e-posta adresini onaylar.
+3. [`POST /v1/{appSlug}/auth/token`](/api/app-token): Kimlik bilgilerini doğrular (`password`), federated kodu takas eder (`authorization_code`) veya token'ları döndürür (`refresh_token`).
+4. [`GET /v1/{appSlug}/auth/providers`](/api/list-providers): Federated giriş için etkin harici identity provider'ları listeler.
+5. [`GET /v1/{appSlug}/auth/federated/{providerAlias}/authorize`](/api/authorize): OIDC authorization code + PKCE giriş akışını başlatır.
+6. [`POST /v1/{appSlug}/auth/logout`](/api/app-logout): Bir oturumu sonlandırır, mevcut refresh token ailesini iptal eder ve isteğe bağlı olarak provider çıkış URL'si döner.
+7. [`POST /v1/{appSlug}/auth/password/forgot`](/api/app-forgot-password): Parola sıfırlama bağlantısı e-postası ister.
+8. [`POST /v1/{appSlug}/auth/password/reset`](/api/app-reset-password): Geçerli bir sıfırlama token'ı kullanarak yeni parola belirler.
+9. [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation): Yönetici davetini kabul eder ve kullanıcı parolasını belirler.
+
+## Client türünü seçin
+
+Her kimlik doğrulama isteği çağıran client'ı tanımlamalıdır:
+
+- **PUBLIC:** Tek Sayfalık Uygulamalar (SPA) ve mobil uygulamalar. Public client'lar bir secret'ı güvenli biçimde saklayamaz ve `clientId` değerini doğrudan istek JSON gövdesinde gönderir. Tarayıcı istemcileri App'in **allowed origins** listesiyle korunur; listede olmayan web alan adlarından gelen istekler CORS preflight kontrolleri tarafından reddedilir.
+- **CONFIDENTIAL:** Secret saklayabilen sunucu tarafı arka plan işlemleri ve arka uç geçitleri (gateway). Confidential client'lar kimliklerini ya gövdede `clientId` ileterek ya da HTTP Basic Authentication (`Authorization: Basic <base64(clientId:clientSecret)>`) üzerinden doğrular.
+
+## Örnek uygulama
+
+Angular 22 ile eksiksiz bir referans uygulama için depodaki `examples/sample-service-ui/` dizinini inceleyin. Bu örnek şunları gösterir:
+
+- Kayıt ve giriş formları
+- Token saklama ve HTTP interceptor'lar aracılığıyla access token ekleme
+- `401 Unauthorized` yanıtlarında otomatik token rotasyonu
+- Arka uçtaki bir Spring Boot servisinde korunan kaynak endpoint'lerini çağırma
+
+Örnek uygulamayı yerelde çalıştırmak için:
+
+```bash
+cd examples/sample-service-ui
+npm install
+npm start
+```
+
+## Hatalar
+
+Authvane, hata yanıtlarını standart Problem Details spesifikasyonunu (`application/problem+json`) kullanarak biçimlendirir. İstemci uygulamaları insan tarafından okunabilir hata başlıklarını ayrıştırmak yerine makine tarafından okunabilir `code` alanını incelemelidir. Hata kodlarının ve açıklamalarının tam listesi için [Hata referansı](../reference/errors.mdx) sayfasına bakın:
+
+```json
+{
+  "type": "https://auth.example.com/problems/invalid_credentials",
+  "title": "Invalid Credentials",
+  "status": 401,
+  "detail": "Invalid email or password",
+  "code": "invalid_credentials"
+}
+```

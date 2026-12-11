@@ -1,0 +1,124 @@
+---
+title: Giriş ve Oturumlar
+description: Kullanıcı kimlik doğrulaması, JWT access token'lar, refresh token rotasyonu, eşzamanlı yenileme yönetimi ve oturum yaşam döngüsü.
+sidebar_position: 3
+---
+
+Authvane, kalıcı oturumlar için döndürülen refresh token'larla birleştirilmiş imzalı JSON Web Token (JWT) tabanlı durumsuz kimlik doğrulama sağlar.
+
+## Giriş yapma
+
+Kullanıcı kimlik bilgilerini `grantType: "password"` kullanarak [`POST /v1/{appSlug}/auth/token`](/api/app-token) endpoint'i üzerinden doğrulayın:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "grantType": "password",
+    "clientId": "<client-id>",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+**Yanıt:** `200 OK`
+
+```json
+{
+  "accessToken": "<access-token>",
+  "refreshToken": "<refresh-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 600,
+  "refreshExpiresIn": 1209600
+}
+```
+
+:::note Hesap Keşfi (Anti-Enumeration) Koruması
+Authvane hem var olmayan e-posta adresleri hem de yanlış parolalar için `INVALID_CREDENTIALS` ile `401 Unauthorized` döner. Sabit zamanlı parola karşılaştırması, saldırganların yanıt gecikmesinden hesap varlığını çıkarmasını engeller.
+:::
+
+Yaygın hata kodları:
+
+| HTTP Durumu | Hata Kodu | Açıklama |
+|---|---|---|
+| `401 Unauthorized` | `INVALID_CREDENTIALS` | Geçersiz e-posta veya yanlış parola. |
+| `401 Unauthorized` | `ACCOUNT_NOT_VERIFIED` | Hesap e-postası henüz doğrulanmamış. |
+| `403 Forbidden` | `ACCOUNT_DISABLED` | Kullanıcı hesabı veya bağlı olduğu tenant devre dışı/pasif. |
+| `401 Unauthorized` | `INVALID_CLIENT` | Client ID geçersiz veya client origin yetkili değil. |
+
+## Oturumu yenileme
+
+Access token'ın geçerlilik süresi dolmak üzereyken (varsayılan 10 dakika), `grantType: "refresh_token"` ile [`POST /v1/{appSlug}/auth/token`](/api/app-token) üzerinden refresh token'ı döndürün:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "grantType": "refresh_token",
+    "clientId": "<client-id>",
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
+**Yanıt:** `200 OK` (yeni `accessToken` ve yerine geçen `refreshToken` döner).
+
+### Token rotasyonu ve yeniden kullanım tespiti
+
+Refresh token'lar tek kullanımlıktır. Her rotasyonda sunulan token yepyeni bir refresh token ile değiştirilir ve eski token kullanılmış olarak kaydedilir.
+
+Daha önce kullanılmış bir refresh token tekrar gönderilirse Authvane bu durumu olası token hırsızlığı olarak işaretler, tüm oturum ailesini iptal eder ve o oturumu paylaşan tüm cihazlardaki erişimi sonlandırır.
+
+### Rol yayılımı
+
+Yönetim konsolunda yapılan rol değişiklikleri bir sonraki token yenilemesinde geçerli olur ve yeni üretilen access token'daki `roles` ile `role_ids` claim'lerini günceller.
+
+## Eşzamanlı yenilemelerden kaçınma
+
+Refresh token'lar tek kullanımlık olduğundan, aynı token ile eşzamanlı yenileme istekleri göndermek yeniden kullanım tespitini tetikler ve oturumu iptal eder.
+
+İstemci uygulamaları token yenileme çağrılarını sıraya almalıdır:
+- **Merkezi kuyruk:** Bir access token'ın süresi dolduğunda giden API isteklerini tek bir yenileme promise'i arkasında bekletin.
+- **Çok sekmeli web uygulamaları:** Birden fazla tarayıcı sekmesinde çalışırken yenileme isteklerini tarayıcının [Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) (`navigator.locks.request`) özelliğiyle koordine edin. Authvane yönetim konsolu, diğer sekmeler beklerken token rotasyonunu tek bir etkin sekmenin yürütmesi için bu tekniği kullanır.
+
+## Çıkış yapma
+
+[`POST /v1/{appSlug}/auth/logout`](/api/app-logout) endpoint'ini çağırarak bir oturumu sonlandırın:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/logout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientId": "<client-id>",
+    "refreshToken": "<refresh-token>"
+  }'
+```
+
+**Yanıt:** `200 OK`
+
+```json
+{
+  "providerLogoutUrl": null
+}
+```
+
+Çıkış işlemi, verilen refresh token ile ilişkili oturum ailesini geçersiz kılar. `end_session_endpoint` yapılandırılmış federated oturumlarda `providerLogoutUrl`, kullanıcının tarayıcısının yönlendirileceği provider çıkış URL'sini içerir. Diğer cihazlardaki ilgisiz etkin oturumlar açık kalmaya devam eder.
+
+## Oturumlar ne zaman sona erer?
+
+Authvane aşağıdaki durumlarda oturumları sonlandırır:
+
+- **Parola değişiklikleri:** Parola değiştirildiğinde o kullanıcıya ait tüm etkin refresh token'lar iptal edilir.
+- **Hesap devre dışı bırakıldığında:** Bir kullanıcıyı devre dışı bırakmak tüm oturumlarını anında sonlandırır.
+- **Tenant devre dışı bırakıldığında:** Bir tenant'ı pasif duruma almak o tenant'taki tüm kullanıcılar için token yenilemeyi engeller.
+- **App devre dışı bırakıldığında:** Bir App'i devre dışı bırakmak o kapsamdaki tüm işlemleri durdurur.
+- **Client devre dışı bırakıldığında:** Bir istemci uygulamasını iptal etmek onun üzerinden açılmış tüm oturumları geçersiz kılar.
+- **Oturum süresi dolduğunda:** Maksimum oturum ömrünün (varsayılan 90 gün) aşılması.
+
+Bu durumlarda [`POST /v1/{appSlug}/auth/token`](/api/app-token) `invalid_grant` ile `401 Unauthorized` döner. İstemci uygulaması sakladığı token'ları temizlemeli ve kullanıcıyı giriş ekranına yönlendirmelidir.
+
+## Token'ları saklama
+
+- **Access token:** Kısa ömürlüdür (varsayılan 10 dakika) ve bellekte veya uygulama durumunda tutulmalıdır.
+- **Refresh token:** Korunması gereken uzun ömürlü kimlik bilgisidir.
+  - **Mobil:** İşletim sisteminin sunduğu güvenli depolamada saklayın (iOS Keychain, Android EncryptedSharedPreferences / Keystore).
+  - **Web:** Tarayıcı `localStorage` içinde saklanıyorsa Cross-Site Scripting (XSS) risklerini azaltmak için sıkı Content Security Policy (CSP) başlıkları uygulanmalıdır. Uygulamalar kendi tehdit modellerine göre değerlendirme yapmalıdır.
