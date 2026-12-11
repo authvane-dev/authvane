@@ -1,0 +1,74 @@
+---
+title: Tenant Console
+description: Kullanıcıları, rolleri ve ayarları yöneten Tenant Manager'lar için adım adım görev rehberi.
+sidebar_position: 3
+---
+
+Tenant console (`/:appSlug/tenant/...`), Tenant Manager'lar için izole bir yönetim arayüzü sunar. Her tenant kendi kullanıcılarını, rol atamalarını ve kayıt ayarlarını barındıran özerk bir dizin gibi çalışır.
+
+## Giriş yapma
+
+Tenant Manager'lar uygulamanın kendisine özel tenant portalı üzerinden kimlik doğrular:
+
+1. Web tarayıcınızı açın ve `https://<console-domain>/:appSlug/login` adresine gidin.
+2. E-posta adresinizi ve parolanızı girin.
+3. "Sign in" düğmesine tıklayın.
+4. Kimlik doğrulama, uygulamanın yerleşik console client'ı (`{appSlug}-console`) kullanılarak `POST /v1/:appSlug/auth/token` (`grantType: "password"`) üzerinden gerçekleştirilir.
+5. Başarılı doğrulama sonrasında Authvane kullanıcı kimliğinizi, tenant ID'nizi ve atanmış rollerinizi içeren bir access token döner. Frontend, hesabınızın yerleşik `TENANT_MANAGER` rolüne sahip olduğunu doğrular ve sizi otomatik olarak `/:appSlug/tenant/overview` adresindeki tenant panosuna yönlendirir.
+
+## Kullanıcı yönetimi
+
+Tenant'ınızdaki kullanıcı hesaplarını görüntülemek ve yönetmek için:
+
+1. Gezinme kenar çubuğundan "Users & members" öğesine tıklayın veya doğrudan `/:appSlug/tenant/users` adresine gidin.
+2. **Kullanıcı arama**: Sayfanın üst kısmındaki "Search users" alanını kullanarak kullanıcı adına veya e-posta adresine göre filtreleyin. Filtreyi temizlemek için ("X") simgesine tıklayın.
+3. **Kullanıcı davet etme**: Sayfa başlığındaki "Invite user" düğmesine tıklayın.
+   - Davet edilecek kişinin "Email address", "First name" ve "Last name" bilgilerini girin.
+   - İsteğe bağlı olarak kayıt sırasında atanacak bir veya daha fazla başlangıç rolü seçin (ayrılmış `TENANT_MANAGER` rolü bu listede yer almaz).
+   - "Send invitation" düğmesine tıklayın. Authvane bekleyen (pending) bir kullanıcı kaydı oluşturur ve güvenli bir kabul bağlantısı içeren davet e-postası gönderir.
+4. **Daveti yeniden gönderme**: Davetini henüz kabul etmemiş bekleyen kullanıcılar için işlem menüsünü açın ve "Resend invitation" seçeneğine tıklayın. Authvane yeni bir token üretir ve yeni bir davet e-postası gönderir.
+5. **Kullanıcıyı devre dışı bırakma**: Bir kullanıcının servislerinize erişimini anında kesmek için işlem menüsünü açıp "Disable user" seçeneğini seçin ve onaylayın. Kullanıcı devre dışı bırakıldığında hesabı pasif olarak işaretlenir ve tüm etkin refresh token'ları ile oturumları anında iptal edilir.
+6. **Kullanıcıyı etkinleştirme**: Pasif bir kullanıcıyı geri açmak için işlem menüsünden "Enable user" seçeneğini seçin. Kullanıcı mevcut kimlik bilgileriyle hemen yeniden giriş yapabilir.
+7. **Hesap kilidini açma (Unlock account)**: Bir kullanıcının parola ile girişi art arda yanlış parola denemeleri nedeniyle geçici olarak kilitlendiğinde, durum rozetinin yanında bir **Locked** rozeti görünür (kilidin ne zaman kalkacağını görmek için üzerine gelin). Kilidi anında kaldırmak için kullanıcı detay penceresini açın ve danger zone içindeki **Unlock account** düğmesine tıklayın.
+
+## Rol yönetimi
+
+Roller, ince taneli izinleri birden fazla kullanıcıya topluca atanabilecek şekilde gruplar:
+
+1. Gezinme kenar çubuğundan "Roles & permissions" öğesine tıklayın veya `/:appSlug/tenant/roles` adresine gidin.
+2. **Rolleri görüntüleme**: Tablo tüm özel rolleri yerleşik rollerle birlikte listeler. Yerleşik `TENANT_MANAGER` rolü "Built-in" rozetiyle işaretlidir.
+3. **Rol oluşturma**: "Create role" düğmesine tıklayın.
+   - Bir rol adı (ör. `SUPPORT_TIER_1`) ve isteğe bağlı bir açıklama girin. `TENANT_MANAGER` ayrılmış bir sistem rolüdür ve oluşturulamaz.
+   - İzin kataloğundan istenen izinleri seçin.
+   - "Create" düğmesine tıklayın.
+4. **Rol düzenleme**: Herhangi bir özel rolün işlem menüsünü açın ve "Edit role" seçeneğini seçin. Açıklamasını güncelleyebilir ve verdiği izinleri değiştirebilirsiniz. Yerleşik roller düzenlenemez.
+5. **Rol silme**: İşlem menüsünü açıp "Delete role" seçeneğini seçin. Authvane, bir veya daha fazla etkin kullanıcıya atanmış bir rolün silinmesini engeller.
+
+:::note
+Yerleşik `TENANT_MANAGER` rolü Tenant Manager'lar tarafından atanamaz, düzenlenemez veya geri alınamaz. Yalnızca Platform console'daki bir App Manager, Tenant Manager yetkisi verebilir veya kaldırabilir.
+:::
+
+## Kullanıcılara rol atama
+
+Tekil bir kullanıcıya verilen izinleri ve yetkinlikleri güncellemek için:
+
+1. "Users & members" (`/:appSlug/tenant/users`) sayfasına gidin.
+2. Tabloda kullanıcıyı bulun, işlem menüsünü açın ve "Edit roles" seçeneğini seçin.
+3. Rol atama penceresinde kullanılabilir özel rolleri işaretleyin veya işaretini kaldırın. `TENANT_MANAGER` rolünün buradan değiştirilemeyeceğini unutmayın.
+4. "Save roles" düğmesine tıklayın.
+5. **Yayılım**: Rol değişiklikleri veritabanında anında geçerli olur. Kullanıcı bir sonraki sefer `POST /v1/:appSlug/auth/token` (`grantType: "refresh_token"`) üzerinden access token'ını yenilediğinde Authvane veritabanını okur ve güncel `roles` ile `role_ids` claim'lerini içeren yeni bir JWT üretir.
+
+## Tenant ayarları
+
+Tenant'ınız için self-registration ve varsayılan erişim politikalarını yapılandırın:
+
+1. Gezinme kenar çubuğundan "Settings" öğesine tıklayın veya `/:appSlug/tenant/settings` adresine gidin.
+2. **Allow self-registration**:
+   - Son kullanıcıların uygulamanın herkese açık kayıt endpoint'i (`POST /v1/:appSlug/auth/register`) üzerinden kendi başlarına kayıt olabilmesi için "Allow self-registration" seçeneğini işaretleyin.
+   - Herkese açık kayıtları kapatıp her yeni üyenin yönetici tarafından davet edilmesini zorunlu kılmak için işareti kaldırın.
+3. **Default role for new users**:
+   - "Default role for new users" açılır listesinden bir rol seçin (`TENANT_MANAGER` rolü hariç tutulur).
+   - Bu rol, self-registration ile veya açıkça rol belirtilmemiş bir davetle tenant'a katılan tüm kullanıcılara otomatik olarak atanır.
+4. **Client entegrasyonu**:
+   - Salt okunur alanda gösterilen değiştirilemez "Tenant slug" değerini kopyalayın. İstemci uygulamaları kayıt ve tenant çözümleme endpoint'lerini çağırırken bu slug'ı iletir.
+5. Ayarlarınızı kaydetmek için "Save changes" düğmesine tıklayın.

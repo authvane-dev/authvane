@@ -1,0 +1,114 @@
+---
+title: Platform Console
+description: Authvane Platform console kullanan App Manager'lar için adım adım görev rehberi.
+sidebar_position: 2
+---
+
+Platform console (`/admin/...`), App Manager'lar ve Primary Owner'lar için yönetim çalışma alanıdır. Bu rehber temel platform yönetimi iş akışlarını adım adım açıklar.
+
+## Kayıt olma ve giriş yapma
+
+App Manager'lar kendilerine özel platform kimlik doğrulama ekranlarını kullanır:
+
+1. **Kayıt olma (Sign up)**: `/platform/signup` adresine gidin. E-posta adresinizi, adınızı, soyadınızı, parolanızı ve ilk uygulama adını girin. "Create account" düğmesine tıklayın. Authvane hesabınızı oluşturur ve bir e-posta doğrulama bağlantısı gönderir.
+2. **E-posta doğrulama (Verify email)**: Gelen kutunuza ulaşan doğrulama e-postasını açın. `/platform/verify-email?token=...` adresine giden bağlantıya tıklayın. Authvane token'ı doğrular ve hesabınızı etkinleştirir.
+3. **Giriş yapma (Sign in)**: `/platform/login` adresine gidin. E-posta adresinizi ve parolanızı girip "Sign in" düğmesine tıklayın. Başarılı doğrulama sonrasında Authvane bir App Manager access token'ı üretir ve sizi `/admin/apps` sayfasına yönlendirir.
+4. **Parolamı unuttum (Forgot password)**: Erişiminizi kaybederseniz `/platform/login` sayfasındaki "Forgot password" bağlantısına tıklayın veya doğrudan `/platform/forgot-password` adresine gidin. Kayıtlı e-posta adresinizi girip "Send reset link" düğmesine tıklayın. Gelen kutunuzdaki sıfırlama bağlantısını (`/platform/reset-password?token=...`) izleyerek yeni bir parola belirleyin.
+
+## App oluşturma
+
+İlk uygulamanız kayıt sırasında `POST /v1/platform/auth/signup` ile otomatik olarak oluşturulur. Sonraki uygulamaları kaydetmek için:
+
+1. Platform console üst menüsünden "Applications" seçin veya `/admin/apps` adresine gidin.
+2. Sağ üstteki "New application" düğmesine tıklayın.
+3. Açılan pencerede uygulama adı ("Name", ör. `Acme Cloud`) ve URL uyumlu bir "Slug" (ör. `acme-cloud`) girin.
+4. "Create" düğmesine tıklayın. Authvane slug'ın kullanılmadığını ve ayrılmış (reserved) olmadığını doğrular.
+5. Oluşturulduktan sonra uygulama slug'ı değiştirilemez; çünkü client ID'leri, token issuer'ları ve tenant rotaları için kalıcı ad alanını oluşturur.
+
+## App yapılandırma
+
+Mevcut bir uygulamanın ayarlarını görüntülemek veya güncellemek için:
+
+1. `/admin/apps` adresine gidin ve detay görünümünü (`/admin/apps/:appId`) açmak için uygulama adına tıklayın.
+2. "Settings" sekmesini seçin.
+3. Uygulama ayrıntılarını inceleyin ve düzenleyin:
+   - **Application name**: Görünen adı güncelleyin.
+   - **Email link base URL**: Son kullanıcılar için e-posta doğrulama, davet ve parola sıfırlama bağlantıları oluşturulurken kullanılan kök URL'yi (ör. `https://app.example.com`) belirleyin.
+4. "Save changes" düğmesine tıklayın.
+5. **Bot koruması (Cloudflare Turnstile)**: **Email links** kartının altındaki **Bot protection** kartı, App Manager'ların uygulamanın kendi arayüzlerinden gelen kayıt, giriş ve parola sıfırlama isteklerinde bot doğrulaması zorunlu kılmak için uygulama bazlı Cloudflare Turnstile anahtarlarını (`Site key` ve `Secret key`) yapılandırmasını sağlar. Önce sunucu (instance) düzeyinde Turnstile anahtarlarının yapılandırılmış olması gerekir. Secret key şifreli olarak saklanır ve bir daha gösterilmez; uygulamanın anahtarlarını kaldırmak için **Turn off** düğmesine tıklayın.
+6. **App devre dışı bırakma**: Settings sekmesinin "Danger Zone" bölümünde "Disable application" düğmesine tıklayarak uygulamayı devre dışı bırakabilirsiniz. Bir uygulama devre dışı bırakıldığında o uygulamaya ait tüm kimlik doğrulama endpoint'leri, kullanıcı girişleri ve token yenileme istekleri anında `ACCOUNT_DISABLED` veya `FORBIDDEN` durumuyla reddedilir. Uygulamayı daha sonra "Enable application" düğmesine tıklayarak yeniden etkinleştirebilirsiniz.
+
+## App Manager yönetimi
+
+Bir uygulama üzerinde diğer yöneticilerle birlikte çalışmak için:
+
+1. `/admin/apps/:appId` adresini açın ve "Managers" sekmesine tıklayın.
+2. **Yönetici davet etme**: "Invite manager" düğmesine tıklayın. Açılan pencerede yöneticinin e-posta adresini girip "Send invitation" düğmesine tıklayın. Authvane bir davet bağlantısı (`/platform/accept-invitation?token=...`) gönderir.
+3. **Yönetici çıkarma**: Yöneticiler tablosunda ilgili yöneticiyi bulun, işlem menüsünü açın ve "Remove manager" seçeneğini seçin. Onay penceresini onaylayın. Yönetici uygulamaya erişimini anında kaybeder.
+4. **Sahiplik devri (Transfer ownership)**: Sahipliği yalnızca mevcut Primary Owner devredebilir. Tabloda başka bir etkin yöneticiyi bulun, işlem menüsünü açın ve "Transfer ownership" seçeneğini seçin. Onay ifadesini girip onaylayın. Hedef yönetici yeni Primary Owner olurken sizin hesabınız standart App Manager rolüne geçer. Primary Owner'ın önce sahipliği devretmeden uygulamadan ayrılamayacağını veya çıkarılamayacağını unutmayın.
+
+## Client yönetimi
+
+İstemci uygulamalarının (SPA, mobil istemci, arka uç servisi) token isteyebilmesi için önce kaydedilmesi gerekir:
+
+1. `/admin/apps/:appId` adresini açın ve "Clients" sekmesini seçin.
+2. "Register client" düğmesine tıklayın.
+3. Client parametrelerini yapılandırın:
+   - **Name**: Açıklayıcı bir ad (ör. `Web Dashboard` veya `Billing Microservice`).
+   - **Type**: Gizli anahtar saklayamayan SPA veya mobil istemciler için `PUBLIC`, güvenli sunucu tarafı uygulamalar için `CONFIDENTIAL` seçin.
+   - **Allowed origins**: `PUBLIC` client'lar için cross-origin kimlik doğrulama isteklerine izin verilen kesin web origin'lerini (ör. `https://app.example.com`) belirtin.
+4. "Register" düğmesine tıklayın.
+5. **Client Secret gösterimi**: `CONFIDENTIAL` client'lar için Authvane tek seferlik bir pencerede güvenli bir client secret üretir ve gösterir. Bu secret'ı kopyalayıp güvenli bir yerde saklayın; Authvane yalnızca tek yönlü hash'ini saklar ve secret'ı bir daha göstermez.
+6. **Secret rotasyonu**: Bir `CONFIDENTIAL` client'ın kimlik bilgilerini döndürmek için işlem menüsünden "Rotate secret" seçeneğini seçin. Anında yeni bir secret üretilir ve eski secret geçersiz kılınır.
+7. **Yerleşik console client**: Her uygulama, Tenant console tarafından kullanılan yerleşik bir client (`{appSlug}-console`) içerir. Yerleşik client'lar kilit simgesiyle işaretlidir; düzenlenemez, devre dışı bırakılamaz veya silinemez.
+
+## İzin kataloğu yönetimi
+
+İzinler, arka uç servisleriniz tarafından uygulanan ince taneli yetkilendirmeleri tanımlar:
+
+1. `/admin/apps/:appId` adresini açın ve "Permissions" sekmesine tıklayın.
+2. **İzin kaynakları**: İzinler `CODE` (arka uç servisleri tarafından Service API üzerinden otomatik senkronize edilir) veya `MANUAL` (yöneticiler tarafından konsolda oluşturulur) olarak etiketlenir.
+3. **Manuel izin ekleme**: "Create permission" düğmesine tıklayın. Benzersiz bir izin anahtarı (ör. `documents:export`), bir grup adı (ör. `documents`) ve bir açıklama girip "Save" düğmesine tıklayın.
+4. **İzni kullanımdan kaldırma (Deprecate)**: Bir iznin artık yeni rollere atanmaması gerekiyorsa işlem menüsünü açıp "Deprecate" seçeneğini seçin. Kullanımdan kaldırılan izinler mevcut rollerde geçerliliğini korur ancak yeni rollere atanamaz.
+5. **İzin silme**: Bir manuel izni yalnızca herhangi bir etkin rol veya role template tarafından referans verilmiyorsa silebilirsiniz. Kod tarafından yönetilen (`CODE`) izinler manuel olarak düzenlenemez veya silinemez.
+
+## Role template yönetimi
+
+Role template'ler, her yeni tenant oluşturulduğunda otomatik olarak tanımlanan standart roller oluşturmanızı sağlar:
+
+1. `/admin/apps/:appId` adresini açın ve "Role templates" sekmesine tıklayın.
+2. "Create template" düğmesine tıklayın.
+3. Şablon adını (ör. `Viewer` veya `Editor`) ve açıklamasını girin. `TENANT_MANAGER` ayrılmış bir sistem tanımlayıcısıdır ve kullanılamaz.
+4. Katalogdan bu şablonun vereceği izinleri seçin.
+5. "Save template" düğmesine tıklayın.
+6. Role template'lerde yapılan değişikliklerin yalnızca yeni oluşturulan tenant'lara uygulandığını; mevcut tenant'ların kendi bağımsız rol tanımlarını koruduğunu unutmayın.
+
+## Tenant yönetimi
+
+Tenant'lar uygulamanız içindeki izole organizasyonları, çalışma alanlarını veya müşteri ortamlarını temsil eder:
+
+1. `/admin/apps/:appId` adresini açın ve "Tenants" sekmesine tıklayın.
+2. "Create tenant" düğmesine tıklayın. Tenant görünen adını ve URL slug'ını (ör. `acme-corp`) girip "Create" düğmesine tıklayın.
+3. **Tenant Manager atama**: Bir yöneticiye tenant console erişimi vermek için:
+   - Tenant adına tıklayın veya "Manage" seçeneğini seçerek `/admin/apps/:appId/tenants/:tenantId` sayfasını açın.
+   - "Tenant managers" sekmesine tıklayın.
+   - "Assign manager" düğmesine tıklayın. Tenant'taki mevcut bir kullanıcıyı seçin veya yeni bir e-posta adresi davet edin. Authvane yerleşik `TENANT_MANAGER` rolünü atar.
+4. **Tenant devre dışı bırakma**: Tenant'ın "Settings" sekmesinden tenant durumunu devre dışı olarak değiştirebilirsiniz. Devre dışı bırakıldığında bu tenant'a ait tüm kullanıcıların giriş yapması veya token yenilemesi engellenir.
+
+## Signing key rotasyonu
+
+Authvane, JWT access token'larını özel asimetrik RS256 anahtar çiftleriyle imzalar:
+
+1. `/admin/apps/:appId` adresini açın ve "Signing keys" sekmesine tıklayın.
+2. Key ID (`kid`) ve oluşturulma zaman damgalarıyla birlikte etkin ve emekliye ayrılmış (retired) signing key'leri görüntüleyin.
+3. "Rotate signing key" düğmesine tıklayın.
+4. Authvane anında yeni bir RSA-256 anahtar çifti üretir ve yeni üretilen tüm token'lar için etkin olarak işaretler. Önceki etkin anahtar `RETIRED` durumuna geçer ve kaynak sunucuların rotasyon öncesinde üretilmiş token'ları süresi dolana kadar doğrulayabilmesi için uygulamanın JWKS endpoint'inde kalmaya devam eder.
+
+## Audit log inceleme
+
+Platform console, güvenliğe duyarlı tüm işlemlerin kurcalamaya dayanıklı ve yalnızca ekleme yapılabilir (append-only) kaydını tutar:
+
+1. `/admin/apps/:appId` adresini açın ve "Audit events" sekmesini seçin.
+2. Zaman damgası, olay türü, aktör öneki (`APP_MANAGER:<id>`, `USER:<id>`, `CLIENT:<id>`, `SYSTEM`) ve hedef özetini gösteren kayıtlı olayları inceleyin.
+3. Belirli güvenlik olaylarına (ör. `LOGIN_FAILED`, `SIGNING_KEY_ROTATED`, `CLIENT_SECRET_ROTATED`) odaklanmak için olay türü filtresini ve tarih seçicilerini kullanın.
+4. Olay türlerinin ve aktör biçimlerinin tam listesi için [Audit olayları referansı](../reference/audit-events.mdx) sayfasına bakın.

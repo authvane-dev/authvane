@@ -1,0 +1,45 @@
+---
+title: Identity Provider'lar
+description: Platform console üzerinden Google veya özel OpenID Connect (OIDC) provider'larını ve client redirect URI'lerini yapılandırın.
+sidebar_position: 4
+---
+
+App Manager'lar, uygulama bazlı harici identity provider'ları **Applications -> \{App\} -> Identity providers** altında yapılandırır.
+
+## Ön koşullar
+
+Authvane'de bir provider eklemeden önce istemci uygulamanızın callback ve post-logout URI'lerinin kayıtlı olduğundan emin olun:
+
+1. **Applications -> \{App\} -> Clients** sayfasını açın.
+2. Client'ınızı oluşturun veya düzenleyin; **Allowed redirect URIs** altına kesin callback URL'lerini (örneğin `http://localhost:4201/auth/callback` veya `https://app.example.com/auth/callback`) ve varsa `postLogoutRedirectUri` adresini ekleyin.
+3. Redirect URI'leri `https` kullanmalıdır (`http://localhost` ve `http://127.0.0.1` hariç), `#` fragment içermemelidir ve çalışma zamanında karakter karakter birebir eşleşmelidir.
+
+## Google provider ekleme
+
+1. **Applications -> \{App\} -> Identity providers** sayfasına gidin ve **Add provider** düğmesine tıklayın.
+2. **Google** şablonunu seçin veya koruyun. Authvane şu alanları önceden doldurur:
+   - **Alias:** `google`
+   - **Issuer URL:** `https://accounts.google.com`
+   - **Email verified claim:** `email_verified`
+3. Pencerede gösterilen salt okunur **Callback URL** değerini kopyalayın (örneğin `https://auth.example.com/v1/acme/auth/federated/google/callback`).
+4. Google Cloud Console'da (**APIs & Services -> Credentials**) bir **Web application** OAuth 2.0 Client ID oluşturun ve Authvane'in Callback URL'sini **Authorized redirect URI** olarak kaydedin.
+5. Authvane Console penceresine dönün ve authorization, token ve JWKS URL'lerini otomatik doldurmak için **Load from discovery** düğmesine tıklayın (alanlar düzenlenebilir kalır).
+6. Google **Client ID** ve **Client secret** değerlerinizi girin, **Enabled** anahtarını açın ve **Add provider** düğmesine tıklayın.
+
+## Özel OIDC provider ekleme
+
+Herhangi bir standart OpenID Connect provider'ını (Keycloak, Okta, Auth0 veya kurum içi bir kurumsal IdP gibi) bağlamak için **Custom OIDC** şablonunu seçin:
+
+1. Bir **Display name** ve değiştirilemez, URL uyumlu bir **Alias** girin.
+2. **Issuer URL** (`https://...`) girip `/.well-known/openid-configuration` üzerinden endpoint'leri doldurmak için **Load from discovery** düğmesine tıklayın; ya da **Authorization endpoint**, **Token endpoint**, **JWKS URL** ve isteğe bağlı **End session endpoint** alanlarını elle girin.
+3. **Client ID**, **Client secret**, **Scopes** (varsayılan `openid email profile`) ve **Email verified claim** değerlerini yapılandırın.
+
+:::important Email Verified Claim Güvenliği
+Authvane, yalnızca yapılandırılan **Email verified claim** (varsayılan `email_verified`) provider'ın ID token'ında mevcut olduğunda ve boolean `true` değerine eşit olduğunda girişi kabul eder. Eksik claim'ler, `false` veya `"true"` gibi string değerler, hesap ön-ele geçirme (pre-hijacking) saldırılarını önlemek amacıyla `email_not_verified` hatasıyla reddedilir.
+:::
+
+## Provider düzenleme, devre dışı bırakma veya silme
+
+- **Yalnızca yazılabilir secret'lar:** Bir provider düzenlenirken saklanan secret hiçbir zaman geri döndürülmez. Yalnızca provider'ın client secret'ını döndürürken **Secret is set** yanındaki **Replace** düğmesine tıklayın; dokunmadan bırakmak mevcut secret'ı korur.
+- **Değiştirilemez kimlik:** `Alias` ve provider türü oluşturulduktan sonra değiştirilemez.
+- **Devre dışı bırakma vs. silme:** En az bir bağlı kullanıcı hesabına sahip (`Linked users > 0`) provider'lar silinemez (`409 identity_provider_in_use`); yeni federated girişleri durdururken audit geçmişini korumak için provider'ı devre dışı bırakın.
