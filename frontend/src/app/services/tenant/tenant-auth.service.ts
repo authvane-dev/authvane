@@ -4,10 +4,14 @@ import { tap } from 'rxjs/operators';
 import { AppAuthService, MeService } from '../../core/api/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionStore } from '../../core/auth/session-store';
+import { consoleClientId } from '../../core/auth/console-client';
 import {
   AcceptInvitationRequest,
   AppForgotPasswordRequest,
   MeResponse,
+  MfaOtpGrantRequestGrantTypeEnum,
+  MfaRecoveryCodeGrantRequestGrantTypeEnum,
+  MfaSetupResponse,
   PasswordGrantRequest,
   PasswordGrantRequestGrantTypeEnum,
   PasswordResetConfirmRequest,
@@ -44,6 +48,51 @@ export class TenantAuthService {
         }
       }),
     );
+  }
+
+  setupMfa(appSlug: string, mfaToken: string): Observable<MfaSetupResponse> {
+    return this.appAuthApi.appMfaTotpSetup(appSlug, {
+      clientId: consoleClientId(appSlug),
+      mfaToken,
+    });
+  }
+
+  verifyMfaOtp(appSlug: string, mfaToken: string, code: string): Observable<TokenResponse> {
+    return this.appAuthApi
+      .appToken(appSlug, {
+        grantType: MfaOtpGrantRequestGrantTypeEnum.MfaOtp,
+        clientId: consoleClientId(appSlug),
+        mfaToken,
+        code,
+      })
+      .pipe(
+        tap((tokens) => {
+          if (tokens.accessToken && tokens.refreshToken) {
+            this.sessionStore.setAppSession(appSlug, tokens.accessToken, tokens.refreshToken);
+          }
+        }),
+      );
+  }
+
+  verifyMfaRecoveryCode(
+    appSlug: string,
+    mfaToken: string,
+    recoveryCode: string,
+  ): Observable<TokenResponse> {
+    return this.appAuthApi
+      .appToken(appSlug, {
+        grantType: MfaRecoveryCodeGrantRequestGrantTypeEnum.MfaRecoveryCode,
+        clientId: consoleClientId(appSlug),
+        mfaToken,
+        recoveryCode,
+      })
+      .pipe(
+        tap((tokens) => {
+          if (tokens.accessToken && tokens.refreshToken) {
+            this.sessionStore.setAppSession(appSlug, tokens.accessToken, tokens.refreshToken);
+          }
+        }),
+      );
   }
 
   logout(appSlug: string): Observable<void> {

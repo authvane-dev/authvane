@@ -27,6 +27,14 @@ export const TENANT_ROUTES: Routes = [
           ),
       },
       {
+        path: 'mfa-setup',
+        title: 'Set up two-step verification',
+        loadComponent: () =>
+          import('../features/tenant/auth/tenant-mfa-setup/tenant-mfa-setup.component').then(
+            (m) => m.TenantMfaSetupComponent,
+          ),
+      },
+      {
         path: 'forgot-password',
         title: 'Forgot password',
         loadComponent: () =>
