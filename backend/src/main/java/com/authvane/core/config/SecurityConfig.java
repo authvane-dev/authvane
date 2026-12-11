@@ -1,5 +1,6 @@
 package com.authvane.core.config;
 
+import com.authvane.core.config.security.AppUserTokenAuthenticationManagerResolver;
 import com.authvane.core.config.security.AuthvaneCorsConfigurationSource;
 import com.authvane.core.config.security.AuthvaneIssuerAuthenticationManagerResolver;
 import com.authvane.core.config.security.ProblemAccessDeniedHandler;
@@ -8,6 +9,7 @@ import com.authvane.core.config.security.ServiceClientAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -21,12 +23,34 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final AuthvaneIssuerAuthenticationManagerResolver authenticationManagerResolver;
+    private final AppUserTokenAuthenticationManagerResolver
+            appUserTokenAuthenticationManagerResolver;
     private final ProblemAuthenticationEntryPoint authenticationEntryPoint;
     private final ProblemAccessDeniedHandler accessDeniedHandler;
     private final AuthvaneCorsConfigurationSource corsConfigurationSource;
     private final ServiceClientAuthenticationFilter serviceClientAuthenticationFilter;
 
     @Bean
+    @Order(1)
+    public SecurityFilterChain accountSecurityFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/v1/*/account/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                .sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .oauth2ResourceServer(
+                        oauth2 ->
+                                oauth2.authenticationManagerResolver(
+                                                appUserTokenAuthenticationManagerResolver)
+                                        .authenticationEntryPoint(authenticationEntryPoint)
+                                        .accessDeniedHandler(accessDeniedHandler));
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))

@@ -19,7 +19,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 public class AuthvaneCorsConfigurationSource implements CorsConfigurationSource {
 
     private static final Pattern SERVICE_PATH = Pattern.compile("^/v1/[^/]+/service/.*");
-    private static final Pattern AUTH_PATH = Pattern.compile("^/v1/([^/]+)/auth/.*");
+    private static final Pattern AUTH_PATH =
+            Pattern.compile("^/v1/([^/]+)/(?:auth|account)(?:/.*)?$");
 
     private static final List<String> STANDARD_METHODS =
             List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
