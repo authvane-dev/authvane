@@ -100,6 +100,14 @@ export const TENANT_ROUTES: Routes = [
         title: 'Settings',
         component: TenantSettingsComponent,
       },
+      {
+        path: 'account/security',
+        title: 'Account security',
+        loadComponent: () =>
+          import('../features/tenant/account/tenant-account-security.component').then(
+            (m) => m.TenantAccountSecurityComponent,
+          ),
+      },
     ],
   },
 ];

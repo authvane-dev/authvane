@@ -27,10 +27,15 @@ export const authInterceptor: HttpInterceptorFn = (
     return next(req);
   }
 
-  // Only management API calls carry a bearer token. Authentication endpoints
-  // (/v1/platform/auth/**, /v1/{appSlug}/auth/**) authenticate with the request body.
+  // Management API calls and app user account self-service calls (/v1/{appSlug}/account/**)
+  // carry a bearer token. Authentication endpoints authenticate with the request body.
   const path = req.url.substring(basePath.length);
-  const scope = path.startsWith('/api/v1/') ? sessionStore.getActiveScope() : null;
+  const accountMatch = /^\/v1\/([^/]+)\/account(?:\/|$)/.exec(path);
+  const scope = path.startsWith('/api/v1/')
+    ? sessionStore.getActiveScope()
+    : accountMatch
+      ? { kind: 'app' as const, appSlug: decodeURIComponent(accountMatch[1]) }
+      : null;
   if (!scope) {
     return next(req);
   }

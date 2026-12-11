@@ -1,0 +1,137 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Account security"
+    description="Protect your account with an authenticator app and recovery codes."
+  />
+
+  @if (errorMessage()) {
+    <app-alert tone="error" title="Error">
+      {{ errorMessage() }}
+    </app-alert>
+  }
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-12">
+      <app-spinner [size]="24" />
+    </div>
+  } @else if (status(); as s) {
+    <app-card class="max-w-xl p-6">
+      @if (panel() === 'setup' && setupData(); as setup) {
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-foreground">Set up two-step verification</h2>
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="cancelPanel()">
+              Cancel
+            </button>
+          </div>
+          <app-mfa-setup-panel
+            [secret]="setup.secret!"
+            [otpauthUri]="setup.otpauthUri!"
+            [digits]="setup.digits ?? 6"
+            [loading]="actionLoading()"
+            [error]="actionError()"
+            submitLabel="Verify and turn on"
+            submittingLabel="Verifying…"
+            (confirmCode)="confirmSetup($event)"
+          />
+        </div>
+      } @else if (panel() === 'recovery-codes') {
+        <app-mfa-recovery-codes
+          [codes]="recoveryCodes()"
+          (continued)="finishRecoveryCodes()"
+        />
+      } @else if (panel() === 'regenerate') {
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-foreground">Generate new recovery codes</h2>
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="cancelPanel()">
+              Cancel
+            </button>
+          </div>
+          <p class="text-sm text-muted-foreground">
+            Enter a verification code from your authenticator app. Your previous recovery codes
+            will stop working.
+          </p>
+          <app-mfa-code-input
+            [allowRecoveryCode]="false"
+            [loading]="actionLoading()"
+            [error]="actionError()"
+            submitLabel="Generate new codes"
+            submittingLabel="Generating…"
+            (submitted)="submitRegenerate($event)"
+          />
+        </div>
+      } @else if (panel() === 'disable') {
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-foreground">Turn off two-step verification</h2>
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="cancelPanel()">
+              Cancel
+            </button>
+          </div>
+          <p class="text-sm text-muted-foreground">
+            Enter a verification code from your authenticator app or an unused recovery code to
+            confirm.
+          </p>
+          <app-mfa-code-input
+            [allowRecoveryCode]="true"
+            [loading]="actionLoading()"
+            [error]="actionError()"
+            submitLabel="Turn off"
+            submittingLabel="Turning off…"
+            (submitted)="submitDisable($event)"
+            (modeChange)="actionError.set(null)"
+          />
+        </div>
+      } @else {
+        @if (!s.enabled) {
+          <div class="space-y-4">
+            <div class="space-y-1">
+              <h2 class="text-base font-semibold text-foreground">Two-step verification is off.</h2>
+              <p class="text-sm text-muted-foreground">
+                Add an extra layer of security with codes from an authenticator app.
+              </p>
+            </div>
+            @if (s.policy !== 'OFF') {
+              <button
+                hlmBtn
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="startSetup()"
+              >
+                Turn on
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="space-y-4">
+            <div class="space-y-1">
+              <h2 class="text-base font-semibold text-foreground">Two-step verification is on.</h2>
+              <p class="text-sm text-muted-foreground">
+                Recovery codes: {{ s.recoveryCodesRemaining ?? 0 }} left
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button hlmBtn variant="outline" type="button" (click)="openRegenerate()">
+                Generate new recovery codes
+              </button>
+
+              @if (s.policy !== 'REQUIRED') {
+                <button hlmBtn variant="destructive" type="button" (click)="openDisable()">
+                  Turn off
+                </button>
+              }
+            </div>
+
+            @if (s.policy === 'REQUIRED') {
+              <p class="text-sm text-muted-foreground">
+                Your organization requires two-step verification.
+              </p>
+            }
+          </div>
+        }
+      }
+    </app-card>
+  }
+</div>

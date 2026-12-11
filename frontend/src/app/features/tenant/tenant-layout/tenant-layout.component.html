@@ -7,5 +7,6 @@
   [accountLastName]="me()?.lastName"
   [accountEmail]="me()?.email"
   accountRole="Tenant manager"
+  [accountSecurityLink]="['/', appSlug(), 'tenant', 'account', 'security']"
   (signOut)="onSignOut()"
 />
