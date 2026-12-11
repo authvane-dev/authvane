@@ -1,0 +1,256 @@
+---
+title: Spring Connector
+description: Spring Boot 4.1+ MVC uygulamalarında authvane-connector-spring-boot-starter entegrasyon rehberi.
+sidebar_position: 2
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+`authvane-connector-spring-boot-starter` kütüphanesi, Spring Boot 4.1+ kaynak servislerini Authvane ile entegre ederek token doğrulamasını, rol-izin çözümlemesini ve başlangıç katalog senkronizasyonunu otomatikleştirir.
+
+:::note Yalnızca Spring MVC
+Connector, standart Spring MVC (Servlet) web yığınlarını destekler. Reactive Spring WebFlux desteklenmez.
+:::
+
+## Kurulum
+
+Connector Maven Central üzerinde yayımlanır. Starter bağımlılığını projenize ekleyin:
+
+<Tabs>
+<TabItem value="maven" label="Maven" default>
+
+```xml
+<dependency>
+    <groupId>io.github.gunerkaanalkim.authvane</groupId>
+    <artifactId>authvane-connector-spring-boot-starter</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+</TabItem>
+<TabItem value="gradle" label="Gradle">
+
+```kotlin
+implementation("io.github.gunerkaanalkim.authvane:authvane-connector-spring-boot-starter:0.1.0")
+```
+
+</TabItem>
+</Tabs>
+
+### Kaynaktan derleme
+
+Henüz yayımlanmamış değişiklikleri denemek için connector'ı derleyip yerel Maven deponuza (`~/.m2`) kurun:
+
+```bash
+cd connector
+./mvnw install
+```
+
+Kaynaktan derlerken deponun geçerli snapshot sürümüne (ör. `0.1.0-SNAPSHOT`) bağımlılık verin.
+
+## Yapılandırma
+
+Connector'ı `src/main/resources/application.yml` dosyasında yapılandırın:
+
+```yaml
+authvane:
+  connector:
+    base-url: https://auth.example.com
+    app-slug: acme
+    client-id: ${AUTHVANE_CLIENT_ID}
+    client-secret: ${AUTHVANE_CLIENT_SECRET}
+    security:
+      public-paths:
+        - /public/**
+```
+
+### Tüm özellikler referansı
+
+1. `authvane.connector.enabled` (varsayılan: `true`): Connector otomatik yapılandırmasını açar veya kapatır.
+2. `authvane.connector.base-url` (zorunlu): Authvane sunucusunun temel URL'si (ör. `https://auth.example.com`).
+3. `authvane.connector.issuer-uri` (isteğe bağlı): `{baseUrl}/{appSlug}` değerinden farklıysa açık JWT issuer geçersiz kılma değeri.
+4. `authvane.connector.app-slug` (zorunlu): Hedef App'in slug tanımlayıcısı.
+5. `authvane.connector.client-id` (zorunlu): Bu servise atanmış confidential client ID.
+6. `authvane.connector.client-secret` (zorunlu): Confidential client kimlik doğrulaması için client secret.
+7. `authvane.connector.audience` (isteğe bağlı): Access token'larda beklenen audience claim değeri.
+8. `authvane.connector.clock-skew` (varsayılan: `60s`): Token zaman damgası claim'lerini doğrularken tanınan saat farkı toleransı.
+9. `authvane.connector.http.connect-timeout` (varsayılan: `2s`): Authvane'e yapılan HTTP çağrıları için bağlantı zaman aşımı.
+10. `authvane.connector.http.read-timeout` (varsayılan: `5s`): Authvane'e yapılan HTTP çağrıları için okuma zaman aşımı.
+11. `authvane.connector.permission-sync.enabled` (varsayılan: `true`): Başlangıç katalog senkronizasyonunu etkinleştirir.
+12. `authvane.connector.permission-sync.default-group` (varsayılan: `General`): Varsayılan izin grubu adı.
+13. `authvane.connector.permission-sync.initial-backoff` (varsayılan: `2s`): İzin senkronizasyonu için ilk yeniden deneme bekleme süresi.
+14. `authvane.connector.permission-sync.max-backoff` (varsayılan: `5m`): İzin senkronizasyonu için azami yeniden deneme bekleme süresi.
+15. `authvane.connector.permission-cache.default-max-age` (varsayılan: `60s`): `Cache-Control` başlığı dönmediğinde kullanılan yedek önbellek TTL süresi.
+16. `authvane.connector.permission-cache.stale-if-error` (varsayılan: `5m`): Authvane erişilemezken bayat (stale) izinlerin sunulabileceği süre (devre dışı bırakmak için `0` yapın).
+17. `authvane.connector.permission-cache.maximum-size` (varsayılan: `10000`): Yerel önbellekte tutulacak azami rol kümesi girdisi sayısı.
+18. `authvane.connector.security.default-filter-chain` (varsayılan: `true`): Hiçbiri tanımlanmamışsa otomatik olarak bir `SecurityFilterChain` bean'i oluşturur.
+19. `authvane.connector.security.public-paths` (varsayılan: `[]`): Kimlik doğrulamasız erişime izin veren Ant path desenleri.
+
+## İzinleri bildirme
+
+### `@AppPermission`
+
+Gerekli yetkinlikleri zorunlu kılmak için controller metotlarına veya sınıflarına `@AppPermission` ekleyin:
+
+```java
+@GetMapping("/{id}")
+@AppPermission(value = "invoice:read", description = "View invoices")
+public Invoice getInvoice(@PathVariable("id") UUID id) {
+    return store.find(id);
+}
+```
+
+Sınıf düzeyinde tanımlandığında o sınıftaki tüm handler metotlarına uygulanır:
+
+```java
+@RestController
+@RequestMapping("/reports")
+@AppPermission(value = "report:read", group = "Reports", description = "View reports")
+public class ReportController {
+    @GetMapping("/summary")
+    public ReportSummary summary() { ... }
+}
+```
+
+### `@PermissionGroup`
+
+Bir controller içindeki tüm izinler için varsayılan grubu belirler:
+
+```java
+@RestController
+@RequestMapping("/invoices")
+@PermissionGroup("Invoices")
+public class InvoiceController { ... }
+```
+
+Grup öncelik sırası:
+1. `@AppPermission` üzerindeki `group` özelliği
+2. Sınıf düzeyindeki `@PermissionGroup`
+3. Yapılandırılmış `authvane.connector.permission-sync.default-group` (`General`)
+
+### `@AuthenticatedOnly`
+
+Bir endpoint'in geçerli bir access token gerektirdiğini ancak belirli bir izin gerektirmediğini belirtir (sınıf düzeyindeki `@AppPermission` tanımını geçersiz kılar):
+
+```java
+@GetMapping("/me")
+@AuthenticatedOnly
+public AuthvanePrincipal me(@AuthenticationPrincipal AuthvanePrincipal principal) {
+    return principal;
+}
+```
+
+### `@DeclaredPermission`
+
+Web controller yerine iş mantığında programatik olarak kontrol edilen bir yetkinliği bildirir:
+
+```java
+@Component
+@DeclaredPermission(
+        name = "invoice:approve-large",
+        group = "Invoices",
+        description = "Approve invoices above 10,000")
+public class InvoiceStore { ... }
+```
+
+### İzin kuralları
+
+- `^[a-z0-9:._-]+$` desenine uymalıdır (en fazla 150 karakter).
+- Grup adları boş olamaz (en fazla 100 karakter).
+- Açıklamalar en fazla 255 karakter olabilir.
+- Katalog başına en fazla 1000 izin tanımlanabilir.
+- İzin anotasyonu bulunmayan endpoint'ler başlangıçta `WARN` logu yazar ve kimlik doğrulama gerektirir.
+
+## Çağırıcı bilgilerine erişme
+
+Controller metotlarınıza `@AuthenticationPrincipal AuthvanePrincipal principal` enjekte edin:
+
+```java
+@GetMapping("/invoices")
+@AppPermission("invoice:read")
+public List<Invoice> list(@AuthenticationPrincipal AuthvanePrincipal principal) {
+    UUID tenantId = principal.tenantId();
+    UUID userId = principal.userId();
+    return store.list(tenantId);
+}
+```
+
+:::caution Tenant Kapsamını Zorunlu Tutun
+İşlemleri etkin tenant ile sınırlandırmak için her zaman `principal.tenantId()` kullanın. İstemcinin gönderdiği başlıklara veya istek gövdesindeki tenant tanımlayıcılarına asla güvenmeyin.
+:::
+
+## Kod içinde izin kontrolü
+
+İzinleri emredici (imperative) biçimde değerlendirmek için `AuthvanePermissions` enjekte edin:
+
+```java
+if (amount.compareTo(new BigDecimal("10000")) > 0) {
+    authvanePermissions.require("invoice:approve-large");
+}
+```
+
+- `authvanePermissions.has(permission)`: Boolean değer döner.
+- `authvanePermissions.require(permission)`: İzin eksikse Spring Security'nin `AccessDeniedException` istisnasını fırlatır.
+- Bildirilmemiş bir izni değerlendirmek `IllegalArgumentException` fırlatır.
+
+## Kendi güvenlik filtre zincirinizi kullanma
+
+Özel bir `SecurityFilterChain` bean'i tanımlıyorsanız `AuthvaneSecurityConfigurer` uygulamalısınız:
+
+```java
+@Bean
+SecurityFilterChain securityFilterChain(HttpSecurity http, AuthvaneSecurityConfigurer authvane) throws Exception {
+    return authvane.apply(http, rules -> rules.requestMatchers("/internal/health").permitAll()).build();
+}
+```
+
+:::warning Enforcement Guard
+Herhangi bir controller metodunda `@AppPermission` bulunuyorsa ve özel bir filtre zinciri `authvane.apply()` çağrısını yapmadıysa, connector'ın `AuthvaneEnforcementGuard` bileşeni korumasız endpoint'lerin açığa çıkmasını önlemek için başlangıcı bilinçli olarak durdurur.
+:::
+
+## Yanıtlar
+
+Tüm güvenlik hataları Problem Details (`application/problem+json`) biçiminde döner:
+
+- `401 Unauthorized`: Token eksik, süresi dolmuş, imza geçersiz veya yanlış issuer. Kod: `"unauthorized"`.
+- `403 Forbidden`: Token geçerli, ancak çağırıcı gerekli izne sahip değil. Kod: `"forbidden"`.
+- `503 Service Unavailable`: Authvane erişilemez ve geçerli ya da bayat önbellek izni bulunmuyor. Kod: `"authvane_unavailable"`.
+
+## İzin senkronizasyonu
+
+- Uygulama başlangıcını geciktirmeden `ApplicationReadyEvent` üzerinde arka plan daemon iş parçacığında (`authvane-permission-sync`) asenkron çalışır.
+- Ağ hatalarında ve HTTP `408`, `429`, `5xx` yanıtlarında üstel geri çekilme (2s, 4s, 8s, en fazla 5dk) ile otomatik yeniden dener.
+- Deterministik istemci hatalarında (`400`, `401`, `403`, `404`, `409`) asla yeniden denemez.
+- Çevrimdışı testler için `authvane.connector.permission-sync.enabled=false` ile devre dışı bırakılabilir.
+
+## İzin önbellekleme
+
+- Rol ID'leri için izin eşlemeleri, sıralanmış benzersiz rol ID'leriyle anahtarlanarak yerel bellekte önbelleğe alınır.
+- Önbellekler Authvane'in döndüğü `Cache-Control: max-age` başlığına uyar (varsayılan: 60s).
+- HTTP `If-None-Match` kullanarak yeniden doğrular; `304 Not Modified` yanıtı gövde aktarımı olmadan önbelleği yeniler.
+- Authvane kesintisi sırasında `WARN` logları eşliğinde `stale-if-error` süresince (varsayılan: 5 dakika) bayat izinler sunulur.
+- Bir roldeki izin değişiklikleri 60 saniye içinde servislere yansır. Kullanıcı rol değişiklikleri bir sonraki access token yenilemesinde geçerli olur.
+
+## Başlangıç hataları
+
+Uygulama aşağıdaki durumlarda başlamayı reddeder:
+
+1. Zorunlu yapılandırmanın eksik olması (`base-url`, `app-slug`, `client-id`, `client-secret`).
+2. Geçersiz izin adı deseni, boş grup adı veya uzunluk ihlalleri.
+3. Çakışan bildirimler (aynı iznin birden fazla yerde farklı grup veya açıklamalarla bildirilmesi).
+4. Hem `@AppPermission` hem `@AuthenticatedOnly` ile işaretlenmiş bir sınıf veya metot.
+5. Web istek işleyicisi olmayan bir bean veya metoda `@AppPermission` eklenmesi.
+6. Controller'ların `@AppPermission` bildirmesi ancak özel güvenlik filtre zincirinin `AuthvaneSecurityConfigurer` çağrısını unutması.
+
+## Örnek servis
+
+`examples/spring-boot-sample-service/` dizinindeki referans Spring Boot uygulamasını inceleyin:
+
+```bash
+cd examples/spring-boot-sample-service
+AUTHVANE_APP_SLUG=acme \
+AUTHVANE_CLIENT_ID=<client-id> \
+AUTHVANE_CLIENT_SECRET=<client-secret> \
+mvn spring-boot:run
+```

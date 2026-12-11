@@ -1,0 +1,118 @@
+---
+title: Access Token Doğrulama
+description: Manuel JWT doğrulama, JWKS açık anahtarları, imza kontrolleri, issuer doğrulaması ve anahtar rotasyonu.
+sidebar_position: 3
+---
+
+:::tip Spring Boot mu kullanıyorsunuz?
+Spring MVC servisleri token doğrulamasını ve JWKS önbelleklemeyi otomatikleştirmek için [Spring connector](./spring-connector.mdx) kullanabilir.
+:::
+
+Go, Node.js, Python veya Spring dışı Java framework'leriyle yazılmış kaynak servisleri Authvane access token'larını manuel olarak doğrulamalıdır.
+
+## Anahtarlar nereden alınır?
+
+Authvane, her App için etkin asimetrik açık imzalama anahtarlarını (RS256) JSON Web Key Set (JWKS) endpoint'inde yayımlar:
+
+```text
+GET https://auth.example.com/{appSlug}/.well-known/jwks.json
+```
+
+JWKS yolunun App slug'ını (`{appSlug}`) içerdiğine ve `/v1` gibi bir sürüm öneki **içermediğine** dikkat edin.
+
+Örnek JWKS yanıtı:
+
+```json
+{
+    "keys": [
+        {
+            "kty": "RSA",
+            "use": "sig",
+            "alg": "RS256",
+            "kid": "key-2026-11-a",
+            "n": "u1W...sample...N0w",
+            "e": "AQAB"
+        }
+    ]
+}
+```
+
+Servisler bu anahtar kümesini çekip yerelde önbelleğe almalıdır.
+
+## Neleri kontrol etmelisiniz?
+
+`Authorization: Bearer <access-token>` başlığı taşıyan gelen istekleri işlerken aşağıdakileri doğrulayın (tüm claim tanımları için [Token referansı](../reference/tokens.mdx) sayfasına bakın):
+
+1. **Başlık imza algoritması:** `RS256` olmalıdır. `none` veya simetrik HMAC algoritmaları (`HS256`) belirten token'ları reddedin.
+2. **Token türü (`typ`):** `at+jwt` değerine eşit olmalıdır.
+3. **Key ID (`kid`):** Token başlığındaki `kid` ile eşleşen açık anahtarı önbellekteki JWKS içinde bulun. Bulunamazsa reddetmeden önce JWKS'i Authvane'den yenileyin.
+4. **Issuer (`iss`):** App'inizin kanonik issuer URL'si ile eşleşmelidir: `https://auth.example.com/{appSlug}`.
+5. **Geçerlilik süresi (`exp`):** Süresi dolmuş token'ları reddedin (`exp < currentTime`). Küçük bir saat farkına (ör. 60 saniye) izin verin.
+6. **Zorunlu claim'ler:** Payload içinde `sub`, `app_id`, `tenant_id` ve `role_ids` alanlarının bulunduğundan emin olun.
+7. **Audience (`aud`):** `aud` claim'i kullanıcıyı doğrulayan istemci uygulamasının `clientId` değerini yansıtır (kaynak servisinizin ID'sini değil). `aud` doğrulamasını yalnızca erişimi belirli bir istemci uygulama listesiyle kısıtlamak istiyorsanız yapın.
+
+## Platform token'larını reddedin
+
+App Manager'lar platform üzerinden kimlik doğrular. Platform access token'ları ayrı bir platform anahtarıyla imzalanır ve `iss: https://auth.example.com/platform`, `aud: authvane-console` değerlerini taşır. Kaynak servisleri yalnızca kendi App issuer değerini kabul etmeli ve platform token'larını reddetmelidir.
+
+## Anahtar rotasyonu
+
+Authvane signing key'leri düzenli olarak döndürür. Rotasyon sırasında önceki anahtarlar `RETIRING` durumuna geçer ve dolaşımdaki access token'ların süresi dolana kadar doğrulanabilmesi için JWKS'te yayımlanmaya devam eder.
+
+Servisler JWKS anahtarlarını makul bir süre (ör. 24 saat) önbellekte tutmalı, ancak gelen bir token tanınmayan bir `kid` belirttiğinde JWKS'i hemen yeniden çekmelidir.
+
+## Örnekler
+
+### TypeScript / Node.js (`jose`)
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const APP_SLUG = "acme";
+const ISSUER = `https://auth.example.com/${APP_SLUG}`;
+const JWKS_URI = new URL(
+    `https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`,
+);
+
+const JWKS = createRemoteJWKSet(JWKS_URI);
+
+export async function verifyAccessToken(token: string) {
+    const { payload } = await jwtVerify(token, JWKS, {
+        issuer: ISSUER,
+        algorithms: ["RS256"],
+        clockTolerance: "60s",
+        typ: "at+jwt",
+    });
+
+    const tenantId = payload["tenant_id"] as string;
+    const userId = payload.sub as string;
+    const roleIds = payload["role_ids"] as string[];
+
+    return { userId, tenantId, roleIds };
+}
+```
+
+### Java (Spring Security / `NimbusJwtDecoder`)
+
+```java
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.*;
+
+public JwtDecoder createDecoder(String appSlug, String baseUrl) {
+    String jwksUrl = baseUrl + "/" + appSlug + "/.well-known/jwks.json";
+    String expectedIssuer = baseUrl + "/" + appSlug;
+
+    NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwksUrl)
+            .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+            .build();
+
+    OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefaultWithIssuer(expectedIssuer);
+    OAuth2TokenValidator<Jwt> typeValidator = new JwtClaimValidator<String>(
+            "typ",
+            type -> "at+jwt".equals(type));
+
+    jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(defaultValidator, typeValidator));
+    return jwtDecoder;
+}
+```

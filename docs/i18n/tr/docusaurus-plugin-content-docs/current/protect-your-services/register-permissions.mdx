@@ -1,0 +1,88 @@
+---
+title: İzinleri Kaydetme
+description: Servis yetkinliklerini Authvane ile senkronize etme, kod izinlerini bildirme ve sahiplik çakışmalarını yönetme.
+sidebar_position: 4
+---
+
+:::tip Spring Boot mu kullanıyorsunuz?
+Spring MVC servisleri başlangıçta izin kaydını otomatikleştirmek için [Spring connector](./spring-connector.mdx) kullanabilir.
+:::
+
+Kaynak servisleri, yöneticilerin izinleri roller altında gruplayabilmesi için destekledikleri işlemleri Authvane'in merkezi izin kataloğuna bildirir.
+
+## Servisiniz olarak kimlik doğrulama
+
+Servisten servise endpoint'ler, servisinizin `CONFIDENTIAL` client kimlik bilgileriyle HTTP Basic Authentication gerektirir:
+
+```text
+Authorization: Basic <base64(clientId:clientSecret)>
+```
+
+Kimlik bilgisi eksik veya geçersiz secret içeren istekler `invalid_client` ile `401 Unauthorized` döner. Bu endpoint'ler özel arka uç API'leridir ve cross-origin tarayıcı isteklerini reddeder (CORS devre dışıdır).
+
+## Her başlangıçta tam listeyi gönderin
+
+[`PUT /v1/{appSlug}/service/permissions`](/api/set-permissions) endpoint'ini çağırarak izinleri kaydedin:
+
+```bash
+curl -X PUT https://auth.example.com/v1/acme/service/permissions \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "permissions": [
+      {
+        "name": "invoice:read",
+        "group": "Invoices",
+        "description": "Read tenant invoices",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/invoices"
+          }
+        ]
+      },
+      {
+        "name": "invoice:create",
+        "group": "Invoices",
+        "description": "Create new invoices",
+        "endpoints": [
+          {
+            "method": "POST",
+            "path": "/invoices"
+          }
+        ]
+      }
+    ]
+  }'
+```
+
+**Yanıt:** `200 OK`
+
+```json
+{
+  "registered": 2,
+  "updated": 0,
+  "deprecated": 0
+}
+```
+
+Bu işlem idempotent'tir. Servisiniz her açılışında tüm izin listesini göndermelidir.
+
+## Authvane bu listeyle ne yapar?
+
+- **Yeni izinler:** Kataloğa `source = CODE` olarak eklenir, kaydeden client ile ilişkilendirilir ve `ACTIVE` yapılır.
+- **Mevcut izinler:** Açıklamalar, gruplar ve endpoint eşleşmeleri güncellenir.
+- **Kaldırılan izinler:** Bu client tarafından daha önce kaydedilmiş olup yeni listede yer almayan izinler `DEPRECATED` durumuna geçer. Mevcut rol atamaları korunur ancak yöneticiler kullanımdan kaldırılan izinleri yeni rollere atayamaz.
+- **Sahiplik çakışmaları:** Bir izin adı daha önce başka bir client tarafından kaydedilmişse veya bir yönetici tarafından `MANUAL` olarak oluşturulmuşsa, Authvane senkronizasyonu `409 Conflict` ve `PERMISSION_OWNED_BY_OTHER_CLIENT` hata koduyla reddeder.
+
+## İzin adı kuralları
+
+- Adlar `^[a-z0-9:._-]+$` desenine uymalıdır (en fazla 150 karakter).
+- Grup adları boş olamaz (en fazla 100 karakter).
+- Açıklamalar en fazla 255 karakter olabilir.
+- İstek başına en fazla 1000 izin gönderilebilir.
+
+## Yeniden deneme (retry) rehberi
+
+- **Yeniden deneyin:** Ağ zaman aşımları, HTTP `408 Request Timeout`, `429 Too Many Requests` ve `5xx Server Error` durumlarında üstel geri çekilme (exponential backoff, ör. 2s, 4s, 8s, en fazla 5 dakika) ile yeniden deneyin.
+- **Yeniden denemeyin:** İstemci doğrulama hataları (`400`), kimlik doğrulama hataları (`401`), yetkisiz erişim (`403`), bulunamadı (`404`) veya izin çakışmaları (`409`).

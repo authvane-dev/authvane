@@ -1,0 +1,74 @@
+---
+title: İzinleri Çözümleme
+description: Kullanıcı rol ID'leri için etkin izinleri çözümleme, ETag ile yerel önbellekleme ve kesinti yönetimi.
+sidebar_position: 5
+---
+
+:::tip Spring Boot mu kullanıyorsunuz?
+Spring MVC servisleri izin çözümleme, ETag önbellekleme ve stale fallback mekanizmalarını otomatikleştirmek için [Spring connector](./spring-connector.mdx) kullanabilir.
+:::
+
+Kaynak servisleri, çağırıcının rol ID'lerini etkin izin adlarına çözümleyerek kullanıcı yetkilendirmesini değerlendirir.
+
+## Token'dan rol ID'lerini okuyun
+
+Authvane access token'ları rollerle ilgili iki claim içerir:
+
+- `roles`: İnsan tarafından okunabilir rol adları dizisi (ör. `["BILLING_ADMIN", "VIEWER"]`).
+- `role_ids`: Rol UUID dizisi (ör. `["018f...","018f..."]`).
+
+:::warning Rollere Değil, İzinlere Göre Yetkilendirin
+Rol adları tekil tenant'lar içinde yönetilen dinamik etiketlerdir. Tenant A'daki `MANAGER` rolü tam erişim verirken, Tenant B'deki `MANAGER` yalnızca salt okunur yetki verebilir. Arka uç servisleri her zaman `role_ids` değerlerini somut izin adlarına (ör. `invoice:delete`) çözümlemeli ve gerekli izinlerin varlığını doğrulamalıdır.
+:::
+
+## İzinleri sorgulayın
+
+Çağırıcının rol ID'lerini [`GET /v1/{appSlug}/service/role-permissions`](/api/get-role-permissions) endpoint'ine göndererek izinleri sorgulayın:
+
+```bash
+curl -X GET "https://auth.example.com/v1/acme/service/role-permissions?roleIds=018f3a2b-...,018f3a2c-..." \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)"
+```
+
+**Yanıt:** `200 OK`
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: private, max-age=60
+ETag: "8f5a3b2..."
+Content-Type: application/json
+
+{
+  "roles": {
+    "018f3a2b-...": ["invoice:read", "invoice:create"],
+    "018f3a2c-...": ["report:read"]
+  }
+}
+```
+
+Yanıt, rol ID'lerini atanmış etkin izin adlarıyla eşleyen bir harita döner. Kullanıcının etkin izinleri, sahip olduğu tüm rollerdeki izin listelerinin birleşimidir.
+
+## Sonucu önbelleğe alın
+
+Düşük gecikme sağlamak için servisler rol-izin eşlemelerini yerelde önbelleğe almalıdır:
+
+- **Önbellek anahtarı:** Benzersiz rol UUID kümesini sıralayıp birleştirin (ör. `roleA,roleB`). Aynı rol kümesine sahip kullanıcılar aynı önbellek girdisini paylaşır.
+- **Önbellek TTL:** `Cache-Control: max-age=60` başlığına uyun (varsayılan 60 saniye).
+- **Koşullu yeniden doğrulama:** Önbellek girdisinin süresi dolduğunda, önbellekteki `ETag` değerini `If-None-Match` başlığında göndererek koşullu bir HTTP isteği yapın:
+
+```bash
+curl -X GET "https://auth.example.com/v1/acme/service/role-permissions?roleIds=..." \
+  -H "Authorization: Basic $(echo -n '<client-id>:<client-secret>' | base64)" \
+  -H "If-None-Match: \"8f5a3b2...\""
+```
+
+İzinler değişmemişse Authvane boş gövdeli `304 Not Modified` döner ve veri transferi yapmadan önbellek girdisini yeniler.
+
+## Değişiklikler servisinize ne kadar hızlı ulaşır?
+
+- **Rol izin düzenlemeleri:** Bir yönetici bir role atanmış izinleri değiştirdiğinde değişiklikler 60 saniyelik önbellek TTL süresi içinde servislere yansır.
+- **Kullanıcı rol atamaları:** Bir yönetici kullanıcıya rol atadığında veya kaldırdığında değişiklik, kullanıcının bir sonraki access token yenilemesinde (varsayılan olarak her 10 dakikada bir) `role_ids` claim'ini günceller.
+
+## Authvane erişilemez olduğunda
+
+Authvane geçici bir ağ sorunu veya kesinti yaşarsa servisler `stale-if-error` yedek mekanizması uygulayabilir: bir uyarı loglarken belirli bir tolerans penceresi (ör. 5 dakika) boyunca süresi dolmuş önbellekteki izinleri sunmaya devam edin. Önbellekte izin yoksa veya tolerans penceresi dolduysa servis fail-closed davranmalı ve `503 Service Unavailable` dönmelidir.
