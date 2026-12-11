@@ -1,0 +1,47 @@
+---
+title: Giriş
+description: Authvane nedir, headless modeli nasıl çalışır ve bu dokümantasyona nereden başlamalısınız.
+slug: /
+sidebar_position: 1
+---
+
+Authvane, çok kiracılı (multi-tenant) bir kimlik ve erişim yönetimi (IAM) sunucusudur. Tek bir Authvane sunucusu birden fazla App'e hizmet verebilir ve her App kendi izole Tenant'larını, kullanıcılarını, rollerini ve izinlerini barındırır.
+
+## Authvane nasıl çalışır?
+
+Authvane tamamen headless bir mimariye sahiptir. Barındırılan (hosted) giriş sayfaları sunmaz, kullanıcı tarayıcılarını kimlik akışları üzerinden yönlendirmez ve sunucu tarafında oturum çerezleri tutmaz. İstemci uygulamaları kendi kullanıcı arayüzlerini oluşturur ve durumsuz (stateless) REST API'yi doğrudan çağırır.
+
+Kimlik doğrulama başarılı olduğunda uygulama, imzalanmış bir JSON Web Token (JWT) olarak kısa ömürlü bir access token ile birlikte tek kullanımlık bir refresh token alır. Arka uç kaynak servisleri, access token'ı App'in JSON Web Key Set (JWKS) açık anahtarlarını kullanarak çevrimdışı (offline) doğrular ve kullanıcı izinlerini doğrudan Authvane'den alır.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Kullanıcı / İstemci Uygulama
+    participant Auth as Authvane Sunucusu
+    participant Api as Arka Uç Kaynak Servisi
+
+    User->>Auth: POST /v1/{appSlug}/auth/token (grantType: password)
+    Auth-->>User: 200 OK (access token JWT + refresh token)
+    User->>Api: Authorization: Bearer <token> ile istek
+    Api->>Auth: GET /v1/{appSlug}/discovery/keys (JWKS - önbellekli)
+    Auth-->>Api: Açık Anahtarlar (RS256)
+    Note over Api: JWT imzasını ve claim'leri çevrimdışı doğrula
+    Api->>Auth: GET /v1/{appSlug}/auth/me (veya önbellekteki izinleri değerlendir)
+    Auth-->>Api: Kullanıcı kimliği ve izin listesi
+    Api-->>User: 200 OK (korunan kaynak verisi)
+```
+
+## Authvane neler yapmaz?
+
+Çekirdek sunucuyu odaklı, güvenli ve performanslı tutmak için Authvane bilinçli olarak bazı sorumlulukları kapsam dışında bırakır:
+
+- **Barındırılan giriş sayfası yoktur:** Authvane hiçbir zaman HTML giriş formu sunmaz. Giriş arayüzünü kendi frontend uygulamanız geliştirir; federated provider'lar için OIDC geri dönüşünde (callback) istemciye ait `redirect_uri` adresini iletir.
+- **Sunucu tarafı kullanıcı oturumu yoktur:** Kimliği doğrulanmış her oturum, durumsuz JWT access token'ları ve tek kullanımlık refresh token'lar üretir.
+- **IP tabanlı rate limiting yoktur:** IP düzeyindeki istek sınırlaması Authvane önündeki reverse proxy, API gateway veya yük dengeleyici katmanında yönetilir.
+
+## Bu dokümanlar kimler için?
+
+Bu dokümantasyon iki temel kitle için yapılandırılmıştır:
+
+- **Entegrasyon yapan geliştiriciler:** İstemci uygulamalarını, mobil uygulamaları veya arka uç kaynak servislerini Authvane'e bağlayan mühendisler. [Hızlı Başlangıç](./quickstart.mdx) ile başlayabilir, [Kullanıcı doğrulama genel bakış](../authenticate-users/overview.mdx) veya [Servislerinizi koruyun genel bakış](../protect-your-services/overview.mdx) rehberlerini inceleyebilirsiniz.
+- **Operatörler:** Authvane sunucusunu kendi altyapısında kuran, yapılandıran ve işleten sistem yöneticileri ile DevOps mühendisleri. [Self-hosting genel bakış](../self-hosting/overview.mdx) bölümüne göz atabilirsiniz.
