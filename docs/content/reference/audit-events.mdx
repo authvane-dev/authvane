@@ -10,19 +10,26 @@ Authvane records every security-sensitive operation in an append-only audit trai
 
 Each recorded audit event contains the following fields:
 
-- `id` (UUID): Unique event identifier.
-- `appId` (UUID, nullable): Identifier of the affected application (null for global platform events).
-- `tenantId` (UUID, nullable): Identifier of the affected tenant (null for application-level events).
-- `actor` (string): The prefixed identity responsible for the action:
-  - `APP_MANAGER:<id>` — Action performed by an authenticated App Manager.
-  - `USER:<id>` — Action performed by an authenticated end user or Tenant Manager.
-  - `CLIENT:<id>` — Action performed by an authenticated service client or confidential client.
-  - `SYSTEM` — Action performed by background cleanup jobs, scheduled tasks, or unauthenticated self-service events.
-- `eventType` (string): Machine-readable event identifier from `AuditEventType`.
-- `targetType` (string): Category of the modified entity (e.g. `USER`, `ROLE`, `CLIENT`, `APP`).
-- `targetId` (UUID, nullable): Identifier of the entity acted upon.
-- `details` (JSON object): Contextual metadata detailing the mutation (e.g. changed fields, revoked token IDs).
-- `createdAt` (timestamp): UTC timestamp when the event occurred.
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `UUID` | Unique event identifier. |
+| `appId` | `UUID` (nullable) | Identifier of the affected application (`null` for global platform events). |
+| `tenantId` | `UUID` (nullable) | Identifier of the affected tenant (`null` for application-level events). |
+| `actor` | `string` | Prefixed identity responsible for the action (see Actor formats below). |
+| `eventType` | `string` | Machine-readable event identifier from `AuditEventType`. |
+| `targetType` | `string` | Category of the modified entity (e.g. `USER`, `ROLE`, `CLIENT`, `APP`). |
+| `targetId` | `UUID` (nullable) | Identifier of the entity acted upon. |
+| `details` | `JSON object` | Contextual metadata detailing the mutation (e.g. changed fields, revoked token IDs). |
+| `createdAt` | `timestamp` | UTC timestamp when the event occurred. |
+
+### Actor formats
+
+| Format | Description |
+| :--- | :--- |
+| `APP_MANAGER:<id>` | Action performed by an authenticated App Manager. |
+| `USER:<id>` | Action performed by an authenticated end user or Tenant Manager. |
+| `CLIENT:<id>` | Action performed by an authenticated service client or confidential client. |
+| `SYSTEM` | Action performed by background cleanup jobs, scheduled tasks, or unauthenticated self-service events. |
 
 ## Event types
 
@@ -30,76 +37,90 @@ Below is the enumeration of audit event types defined in `com.authvane.core.mode
 
 ### Authentication & sessions
 
-1. `LOGIN_SUCCEEDED` — Recorded when an App Manager or user successfully authenticates (`details.method` records `PASSWORD` or the federated provider alias) — Target: `USER` or `APP_MANAGER`
-2. `LOGIN_FAILED` — Recorded when an authentication attempt fails due to invalid credentials (`details.reason` is set to `ACCOUNT_LOCKED` when the attempt hit an active login lockout) — Target: `USER` or `APP_MANAGER`
-3. `ACCOUNT_LOCKED` — Recorded when repeated failed password attempts trigger a login lockout (`details` includes `email`, `ip`, `lockedUntil`, `lockoutCount`) — Target: `USER` or `APP_MANAGER`
-4. `ACCOUNT_UNLOCKED` — Recorded when an active login lockout is cleared (`details.reason` is `PASSWORD_RESET` or `MANUAL`) — Target: `USER` or `APP_MANAGER`
-5. `FEDERATED_LOGIN_FAILED` — Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason) — Target: `IDENTITY_PROVIDER`
-4. `IDENTITY_LINKED` — Recorded when an external provider subject is linked to a user (`details.userCreated` indicates whether a new user was created) — Target: `USER`
-5. `PASSWORD_CHANGED` — Recorded when a password is reset or updated — Target: `USER` or `APP_MANAGER`
-6. `REFRESH_TOKEN_REUSE_DETECTED` — Recorded when a previously consumed refresh token is presented (or an authorization code is reused), triggering security revocation — Target: `SESSION`
-7. `SESSION_REVOKED` — Recorded when a session or refresh token is explicitly invalidated — Target: `SESSION`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `LOGIN_SUCCEEDED` | `USER` or `APP_MANAGER` | Recorded when an App Manager or user successfully authenticates (`details.method` records `PASSWORD` or the federated provider alias). |
+| `LOGIN_FAILED` | `USER` or `APP_MANAGER` | Recorded when an authentication attempt fails due to invalid credentials (`details.reason` is `ACCOUNT_LOCKED` when the attempt hit an active login lockout). |
+| `ACCOUNT_LOCKED` | `USER` or `APP_MANAGER` | Recorded when repeated failed password attempts trigger a login lockout (`details` includes `email`, `ip`, `lockedUntil`, `lockoutCount`). |
+| `ACCOUNT_UNLOCKED` | `USER` or `APP_MANAGER` | Recorded when an active login lockout is cleared (`details.reason` is `PASSWORD_RESET` or `MANUAL`). |
+| `FEDERATED_LOGIN_FAILED` | `IDENTITY_PROVIDER` | Recorded when a federated OIDC sign-in fails at callback or account resolution (`details.error` records the failure reason). |
+| `IDENTITY_LINKED` | `USER` | Recorded when an external provider subject is linked to a user (`details.userCreated` indicates whether a new user was created). |
+| `PASSWORD_CHANGED` | `USER` or `APP_MANAGER` | Recorded when a password is reset or updated. |
+| `REFRESH_TOKEN_REUSE_DETECTED` | `SESSION` | Recorded when a previously consumed refresh token is presented (or an authorization code is reused), triggering security revocation. |
+| `SESSION_REVOKED` | `SESSION` | Recorded when a session or refresh token is explicitly invalidated. |
 
 ### User accounts & invitations
 
-6. `USER_INVITED` — Recorded when an invitation is dispatched to a new user — Target: `USER`
-7. `USER_INVITATION_ACCEPTED` — Recorded when a user completes invitation onboarding — Target: `USER`
-8. `USER_UPDATED` — Recorded when user profile attributes are modified — Target: `USER`
-9. `USER_ENABLED` — Recorded when an inactive user account is re-enabled — Target: `USER`
-10. `USER_DISABLED` — Recorded when a user account is deactivated, revoking all active sessions — Target: `USER`
-11. `USER_DELETED` — Recorded when a user account is permanently deleted — Target: `USER`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `USER_INVITED` | `USER` | Recorded when an invitation is dispatched to a new user. |
+| `USER_INVITATION_ACCEPTED` | `USER` | Recorded when a user completes invitation onboarding. |
+| `USER_UPDATED` | `USER` | Recorded when user profile attributes are modified. |
+| `USER_ENABLED` | `USER` | Recorded when an inactive user account is re-enabled. |
+| `USER_DISABLED` | `USER` | Recorded when a user account is deactivated, revoking all active sessions. |
+| `USER_DELETED` | `USER` | Recorded when a user account is permanently deleted. |
 
 ### App Managers & platform accounts
 
-12. `APP_MANAGER_INVITED` — Recorded when an invitation is sent to a prospective App Manager — Target: `APP_MANAGER`
-13. `APP_MANAGER_INVITATION_ACCEPTED` — Recorded when an App Manager accepts an invitation — Target: `APP_MANAGER`
-14. `APP_MANAGER_REMOVED` — Recorded when an App Manager is removed from an application — Target: `APP_MANAGER`
-15. `OWNERSHIP_TRANSFERRED` — Recorded when the Primary Owner transfers application ownership to another manager — Target: `APP`
-16. `ACCOUNT_DISABLED` — Recorded when a platform account is disabled — Target: `APP_MANAGER`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `APP_MANAGER_INVITED` | `APP_MANAGER` | Recorded when an invitation is sent to a prospective App Manager. |
+| `APP_MANAGER_INVITATION_ACCEPTED` | `APP_MANAGER` | Recorded when an App Manager accepts an invitation. |
+| `APP_MANAGER_REMOVED` | `APP_MANAGER` | Recorded when an App Manager is removed from an application. |
+| `OWNERSHIP_TRANSFERRED` | `APP` | Recorded when the Primary Owner transfers application ownership to another manager. |
+| `ACCOUNT_DISABLED` | `APP_MANAGER` | Recorded when a platform account is disabled. |
 
 ### Applications & tenants
 
-17. `APP_CREATED` — Recorded when a new application is registered — Target: `APP`
-18. `APP_UPDATED` — Recorded when application settings, base URLs, or Turnstile bot protection keys (`details.turnstile` set to `ENABLED` or `DISABLED`) are updated — Target: `APP`
-19. `APP_ENABLED` — Recorded when a disabled application is re-enabled — Target: `APP`
-20. `APP_DISABLED` — Recorded when an application is disabled, halting all user logins — Target: `APP`
-21. `TENANT_CREATED` — Recorded when a new tenant directory is provisioned — Target: `TENANT`
-22. `TENANT_UPDATED` — Recorded when tenant settings or self-registration policies are changed — Target: `TENANT`
-23. `TENANT_ENABLED` — Recorded when a disabled tenant is re-enabled — Target: `TENANT`
-24. `TENANT_DISABLED` — Recorded when a tenant is disabled, halting tenant logins — Target: `TENANT`
-25. `TENANT_DELETED` — Recorded when an inactive tenant is permanently deleted — Target: `TENANT`
-26. `TENANT_MANAGER_ASSIGNED` — Recorded when an App Manager grants the `TENANT_MANAGER` role to a user — Target: `USER`
-27. `TENANT_MANAGER_REVOKED` — Recorded when the `TENANT_MANAGER` role is revoked from a user — Target: `USER`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `APP_CREATED` | `APP` | Recorded when a new application is registered. |
+| `APP_UPDATED` | `APP` | Recorded when application settings, base URLs, or Turnstile bot protection keys (`details.turnstile` set to `ENABLED` or `DISABLED`) are updated. |
+| `APP_ENABLED` | `APP` | Recorded when a disabled application is re-enabled. |
+| `APP_DISABLED` | `APP` | Recorded when an application is disabled, halting all user logins. |
+| `TENANT_CREATED` | `TENANT` | Recorded when a new tenant directory is provisioned. |
+| `TENANT_UPDATED` | `TENANT` | Recorded when tenant settings or self-registration policies are changed. |
+| `TENANT_ENABLED` | `TENANT` | Recorded when a disabled tenant is re-enabled. |
+| `TENANT_DISABLED` | `TENANT` | Recorded when a tenant is disabled, halting tenant logins. |
+| `TENANT_DELETED` | `TENANT` | Recorded when an inactive tenant is permanently deleted. |
+| `TENANT_MANAGER_ASSIGNED` | `USER` | Recorded when an App Manager grants the `TENANT_MANAGER` role to a user. |
+| `TENANT_MANAGER_REVOKED` | `USER` | Recorded when the `TENANT_MANAGER` role is revoked from a user. |
 
 ### Roles & role templates
 
-28. `ROLE_CREATED` — Recorded when a custom tenant role is created — Target: `ROLE`
-29. `ROLE_UPDATED` — Recorded when a role's description or name is modified — Target: `ROLE`
-30. `ROLE_DELETED` — Recorded when a custom role is deleted — Target: `ROLE`
-31. `ROLE_ASSIGNED` — Recorded when a role is granted to a user — Target: `USER`
-32. `ROLE_REVOKED` — Recorded when a role is removed from a user — Target: `USER`
-33. `ROLE_TEMPLATE_CREATED` — Recorded when a new application role template is created — Target: `ROLE_TEMPLATE`
-34. `ROLE_TEMPLATE_UPDATED` — Recorded when a role template description or name is changed — Target: `ROLE_TEMPLATE`
-35. `ROLE_TEMPLATE_DELETED` — Recorded when a role template is deleted — Target: `ROLE_TEMPLATE`
-36. `ROLE_TEMPLATE_PERMISSIONS_UPDATED` — Recorded when permissions assigned to a role template are updated — Target: `ROLE_TEMPLATE`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `ROLE_CREATED` | `ROLE` | Recorded when a custom tenant role is created. |
+| `ROLE_UPDATED` | `ROLE` | Recorded when a role's description or name is modified. |
+| `ROLE_DELETED` | `ROLE` | Recorded when a custom role is deleted. |
+| `ROLE_ASSIGNED` | `USER` | Recorded when a role is granted to a user. |
+| `ROLE_REVOKED` | `USER` | Recorded when a role is removed from a user. |
+| `ROLE_TEMPLATE_CREATED` | `ROLE_TEMPLATE` | Recorded when a new application role template is created. |
+| `ROLE_TEMPLATE_UPDATED` | `ROLE_TEMPLATE` | Recorded when a role template description or name is changed. |
+| `ROLE_TEMPLATE_DELETED` | `ROLE_TEMPLATE` | Recorded when a role template is deleted. |
+| `ROLE_TEMPLATE_PERMISSIONS_UPDATED` | `ROLE_TEMPLATE` | Recorded when permissions assigned to a role template are updated. |
 
 ### Permissions & catalog
 
-37. `PERMISSION_CREATED` — Recorded when a new permission is added to the catalog — Target: `PERMISSION`
-38. `PERMISSION_UPDATED` — Recorded when permission attributes or deprecation status change — Target: `PERMISSION`
-39. `PERMISSION_DELETED` — Recorded when an unused manual permission is removed — Target: `PERMISSION`
-40. `PERMISSION_GRANTED` — Recorded when a permission is granted to a role — Target: `ROLE`
-41. `PERMISSION_REVOKED` — Recorded when a permission is removed from a role — Target: `ROLE`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `PERMISSION_CREATED` | `PERMISSION` | Recorded when a new permission is added to the catalog. |
+| `PERMISSION_UPDATED` | `PERMISSION` | Recorded when permission attributes or deprecation status change. |
+| `PERMISSION_DELETED` | `PERMISSION` | Recorded when an unused manual permission is removed. |
+| `PERMISSION_GRANTED` | `ROLE` | Recorded when a permission is granted to a role. |
+| `PERMISSION_REVOKED` | `ROLE` | Recorded when a permission is removed from a role. |
 
 ### Clients & credentials
 
-42. `CLIENT_CREATED` — Recorded when a new public or confidential client is registered — Target: `CLIENT`
-43. `CLIENT_UPDATED` — Recorded when client attributes or allowed origins are updated — Target: `CLIENT`
-44. `CLIENT_ENABLED` — Recorded when a disabled client is re-enabled — Target: `CLIENT`
-45. `CLIENT_DISABLED` — Recorded when a client is disabled, blocking token requests — Target: `CLIENT`
-46. `CLIENT_DELETED` — Recorded when a client application is permanently deleted — Target: `CLIENT`
-47. `CLIENT_SECRET_ROTATED` — Recorded when credentials for a confidential client are rotated — Target: `CLIENT`
-49. `SIGNING_KEY_ROTATED` — Recorded when an application or platform signing key pair is rotated — Target: `SIGNING_KEY`
-50. `IDENTITY_PROVIDER_CREATED` — Recorded when an external identity provider is added to an application — Target: `IDENTITY_PROVIDER`
-51. `IDENTITY_PROVIDER_UPDATED` — Recorded when an external identity provider configuration or status is updated — Target: `IDENTITY_PROVIDER`
-52. `IDENTITY_PROVIDER_DELETED` — Recorded when an unused external identity provider is deleted — Target: `IDENTITY_PROVIDER`
+| Event Type | Target | Description |
+| :--- | :--- | :--- |
+| `CLIENT_CREATED` | `CLIENT` | Recorded when a new public or confidential client is registered. |
+| `CLIENT_UPDATED` | `CLIENT` | Recorded when client attributes or allowed origins are updated. |
+| `CLIENT_ENABLED` | `CLIENT` | Recorded when a disabled client is re-enabled. |
+| `CLIENT_DISABLED` | `CLIENT` | Recorded when a client is disabled, blocking token requests. |
+| `CLIENT_DELETED` | `CLIENT` | Recorded when a client application is permanently deleted. |
+| `CLIENT_SECRET_ROTATED` | `CLIENT` | Recorded when credentials for a confidential client are rotated. |
+| `SIGNING_KEY_ROTATED` | `SIGNING_KEY` | Recorded when an application or platform signing key pair is rotated. |
+| `IDENTITY_PROVIDER_CREATED` | `IDENTITY_PROVIDER` | Recorded when an external identity provider is added to an application. |
+| `IDENTITY_PROVIDER_UPDATED` | `IDENTITY_PROVIDER` | Recorded when an external identity provider configuration or status is updated. |
+| `IDENTITY_PROVIDER_DELETED` | `IDENTITY_PROVIDER` | Recorded when an unused external identity provider is deleted. |

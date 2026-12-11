@@ -4,92 +4,114 @@ description: Complete reference of mandatory environment variables and advanced 
 sidebar_position: 4
 ---
 
-Authvane uses standard Spring Boot externalized configuration. Every property defined in `application.yml` reads from an environment variable and has no built-in default; all environment variables below are mandatory.
+Authvane uses standard Spring Boot externalized configuration. Required settings in `application.yml` read directly from environment variables without built-in defaults, while account protection, Turnstile, cleanup, and advanced settings provide defaults that can be overridden via environment variables.
 
 ## Required settings
 
 ### Server & logging
 
-1. `SERVER_PORT` (`server.port`): Example `8080`. Port on which the primary HTTP REST API listens.
-2. `LOGGING_CONSOLE_FORMAT` (`logging.structured.format.console`): Example `ecs`. Console logging format. Use `ecs` for Elastic Common Schema structured JSON in production.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SERVER_PORT` | `server.port` | `8080` | Port on which the primary HTTP REST API listens. |
+| `LOGGING_CONSOLE_FORMAT` | `logging.structured.format.console` | `ecs` | Console logging format. Use `ecs` for Elastic Common Schema structured JSON in production. |
 
 ### Database & JPA
 
-3. `SPRING_DATASOURCE_URL` (`spring.datasource.url`): Example `jdbc:postgresql://localhost:5432/authvane`. JDBC connection URL for PostgreSQL.
-4. `SPRING_DATASOURCE_USERNAME` (`spring.datasource.username`): Example `authvane`. Database username.
-5. `SPRING_DATASOURCE_PASSWORD` (`spring.datasource.password`): Example `authvane`. Database password.
-6. `SPRING_JPA_HIBERNATE_DDL_AUTO` (`spring.jpa.hibernate.ddl-auto`): Must be set to `validate`. Hibernate validates schema integrity without executing DDL alterations.
-7. `SPRING_JPA_OPEN_IN_VIEW` (`spring.jpa.open-in-view`): Must be set to `false` to disable Open Session in View (OSIV).
-8. `SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL` (`spring.jpa.properties.hibernate.format_sql`): Example `false`. Set to `false` in production to prevent multiline SQL log pollution.
-9. `SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE` (`spring.jpa.properties.hibernate.default_batch_fetch_size`): Example `50`. Hibernate batch fetch size for query optimization.
-10. `SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE` (`spring.jpa.properties.hibernate.jdbc.time_zone`): Must be set to `UTC`.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | `jdbc:postgresql://localhost:5432/authvane` | JDBC connection URL for PostgreSQL. |
+| `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` | `authvane` | Database username. |
+| `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` | `authvane` | Database password. |
+| `SPRING_JPA_HIBERNATE_DDL_AUTO` | `spring.jpa.hibernate.ddl-auto` | `validate` (required) | Hibernate validates schema integrity without executing DDL alterations. |
+| `SPRING_JPA_OPEN_IN_VIEW` | `spring.jpa.open-in-view` | `false` (required) | Disables Open Session in View (OSIV). |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL` | `spring.jpa.properties.hibernate.format_sql` | `false` | Set to `false` in production to prevent multiline SQL log pollution. |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE` | `spring.jpa.properties.hibernate.default_batch_fetch_size` | `50` | Hibernate batch fetch size for query optimization. |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE` | `spring.jpa.properties.hibernate.jdbc.time_zone` | `UTC` (required) | JDBC timestamp timezone. |
 
 ### Flyway database migrations
 
-11. `SPRING_FLYWAY_ENABLED` (`spring.flyway.enabled`): Must be set to `true`.
-12. `SPRING_FLYWAY_LOCATIONS` (`spring.flyway.locations`): Must be set to `classpath:db/migration`.
-13. `SPRING_FLYWAY_BASELINE_ON_MIGRATE` (`spring.flyway.baseline-on-migrate`): Must be set to `false` to prevent executing migrations against unrecognized non-empty databases.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRING_FLYWAY_ENABLED` | `spring.flyway.enabled` | `true` (required) | Enables Flyway schema migrations on startup. |
+| `SPRING_FLYWAY_LOCATIONS` | `spring.flyway.locations` | `classpath:db/migration` (required) | Location of Flyway SQL migration scripts. |
+| `SPRING_FLYWAY_BASELINE_ON_MIGRATE` | `spring.flyway.baseline-on-migrate` | `false` (required) | Prevents executing migrations against unrecognized non-empty databases. |
 
 ### Email
 
-14. `SPRING_MAIL_HOST` (`spring.mail.host`): Example `smtp.resend.com`. Outgoing SMTP server hostname.
-15. `SPRING_MAIL_PORT` (`spring.mail.port`): Example `465`. Outgoing SMTP server port.
-16. `SPRING_MAIL_PROTOCOL` (`spring.mail.protocol`): Example `smtp`. Protocol used by JavaMail.
-17. `SPRING_MAIL_USERNAME` (`spring.mail.username`): Example `resend`. SMTP username (optional in local development).
-18. `SPRING_MAIL_PASSWORD` (`spring.mail.password`): Example `your_api_key`. SMTP password or API token (optional in local development).
-19. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` (`spring.mail.properties.[mail.smtp.auth]`): Example `true`. Enables SMTP authentication.
-20. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` (`spring.mail.properties.[mail.smtp.starttls.enable]`): Example `false`. Enables STARTTLS.
-21. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` (`spring.mail.properties.[mail.smtp.starttls.required]`): Example `false`. Requires STARTTLS.
-22. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` (`spring.mail.properties.[mail.smtp.ssl.enable]`): Example `true`. Enables implicit SSL/TLS.
-23. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` (`spring.mail.properties.[mail.smtp.connectiontimeout]`): Example `10000`. Connection timeout in milliseconds.
-24. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` (`spring.mail.properties.[mail.smtp.timeout]`): Example `10000`. Read timeout in milliseconds.
-25. `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` (`spring.mail.properties.[mail.smtp.writetimeout]`): Example `10000`. Write timeout in milliseconds.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRING_MAIL_HOST` | `spring.mail.host` | `smtp.resend.com` | Outgoing SMTP server hostname. |
+| `SPRING_MAIL_PORT` | `spring.mail.port` | `465` | Outgoing SMTP server port. |
+| `SPRING_MAIL_PROTOCOL` | `spring.mail.protocol` | `smtp` | Protocol used by JavaMail. |
+| `SPRING_MAIL_USERNAME` | `spring.mail.username` | `resend` | SMTP username (optional in local development). |
+| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | `your_api_key` | SMTP password or API token (optional in local development). |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.[mail.smtp.auth]` | `true` | Enables SMTP authentication. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `false` | Enables STARTTLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `false` | Requires STARTTLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `true` | Enables implicit SSL/TLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` | `spring.mail.properties.[mail.smtp.connectiontimeout]` | `10000` | Connection timeout in milliseconds. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` | `spring.mail.properties.[mail.smtp.timeout]` | `10000` | Read timeout in milliseconds. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` | `spring.mail.properties.[mail.smtp.writetimeout]` | `10000` | Write timeout in milliseconds. |
 
 ### Pagination
 
-26. `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` (`spring.data.web.pageable.max-page-size`): Example `100`. Maximum items returned in a single paged API request.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` | `spring.data.web.pageable.max-page-size` | `100` | Maximum items returned in a single paged API request. |
 
 ### Management & Actuator
 
-27. `AUTHVANE_MANAGEMENT_PORT` (`management.server.port`): Example `8090`. Dedicated private port for Spring Actuator endpoints.
-28. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` (`management.endpoints.web.exposure.include`): Example `health,prometheus`. Comma-separated list of Actuator endpoints to expose.
-29. `MANAGEMENT_HEALTH_MAIL_ENABLED` (`management.health.mail.enabled`): Example `false`. Controls whether the mail health indicator opens an SMTP connection on `/health`.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_MANAGEMENT_PORT` | `management.server.port` | `8090` | Dedicated private port for Spring Actuator endpoints. |
+| `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `management.endpoints.web.exposure.include` | `health,prometheus` | Comma-separated list of Actuator endpoints to expose. |
+| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` | Controls whether the mail health indicator opens an SMTP connection on `/health`. |
 
 ### Authvane security & platform
 
-30. `AUTHVANE_KEY_ENCRYPTION_KEY` (`authvane.key-encryption-key`): Base64-encoded 32-byte AES-256 key used to encrypt signing keys at rest.
-31. `AUTHVANE_PUBLIC_BASE_URL` (`authvane.public-base-url`): Example `https://auth.example.com`. Public base URL of Authvane, used to construct canonical JWT issuer URLs.
-32. `AUTHVANE_CONSOLE_ORIGIN` (`authvane.console-origin`): Example `https://console.example.com`. Web origin allowed to call management APIs via CORS.
-33. `AUTHVANE_TRUSTED_PROXIES` (`authvane.trusted-proxies`): Example `10.0.0.1,10.0.0.2`. Comma-separated list of reverse proxy IP addresses trusted when parsing `X-Forwarded-For`.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_KEY_ENCRYPTION_KEY` | `authvane.key-encryption-key` | *(32-byte Base64)* | Base64-encoded 32-byte AES-256 key used to encrypt signing keys and secrets at rest. |
+| `AUTHVANE_PUBLIC_BASE_URL` | `authvane.public-base-url` | `https://auth.example.com` | Public base URL of Authvane, used to construct canonical JWT issuer URLs. |
+| `AUTHVANE_CONSOLE_ORIGIN` | `authvane.console-origin` | `https://console.example.com` | Web origin allowed to call management APIs via CORS. |
+| `AUTHVANE_TRUSTED_PROXIES` | `authvane.trusted-proxies` | `10.0.0.1,10.0.0.2` | Comma-separated list of reverse proxy IP addresses or CIDRs trusted when parsing `X-Forwarded-For`. |
 
 ### Token TTLs
 
-34. `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` (`authvane.tokens.access-token-ttl`): Example `10m`. Lifetime of access token JWTs.
-35. `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` (`authvane.tokens.refresh-token-ttl`): Example `14d`. Idle duration before an unused refresh token expires.
-36. `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` (`authvane.tokens.session-max-lifetime`): Example `90d`. Absolute maximum lifetime of a session family.
-37. `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` (`authvane.tokens.email-verification-ttl`): Example `24h`. Expiration of email verification tokens.
-38. `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` (`authvane.tokens.password-reset-ttl`): Example `15m`. Expiration of password reset tokens.
-39. `AUTHVANE_TOKENS_INVITATION_TTL` (`authvane.tokens.invitation-ttl`): Example `72h`. Expiration of user invitation tokens.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` | `authvane.tokens.access-token-ttl` | `10m` | Lifetime of access token JWTs. |
+| `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` | `authvane.tokens.refresh-token-ttl` | `14d` | Idle duration before an unused refresh token expires. |
+| `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` | `authvane.tokens.session-max-lifetime` | `90d` | Absolute maximum lifetime of a session family. |
+| `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` | `authvane.tokens.email-verification-ttl` | `24h` | Expiration of email verification tokens. |
+| `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` | `authvane.tokens.password-reset-ttl` | `15m` | Expiration of password reset tokens. |
+| `AUTHVANE_TOKENS_INVITATION_TTL` | `authvane.tokens.invitation-ttl` | `72h` | Expiration of user invitation tokens. |
 
 ### Mail branding & audit retention
 
-40. `AUTHVANE_MAIL_FROM` (`authvane.mail.from`): Example `no-reply@authvane.company.com`. From email address for system emails.
-41. `AUTHVANE_MAIL_PLATFORM_NAME` (`authvane.mail.platform-name`): Example `Authvane Platform`. Brand name used in platform emails.
-42. `AUTHVANE_AUDIT_RETENTION` (`authvane.audit.retention`): Example `365d`. Retention duration for audit logs before automated purge.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | `no-reply@authvane.company.com` | From email address for system emails. |
+| `AUTHVANE_MAIL_PLATFORM_NAME` | `authvane.mail.platform-name` | `Authvane Platform` | Brand name used in platform emails. |
+| `AUTHVANE_AUDIT_RETENTION` | `authvane.audit.retention` | `365d` | Retention duration for audit logs before automated purge. |
 
 ### OpenAPI & Swagger UI
 
-43. `SPRINGDOC_API_DOCS_ENABLED` (`springdoc.api-docs.enabled`): Example `true` (dev) / `false` (prod). Enables the OpenAPI schema endpoint.
-44. `SPRINGDOC_SWAGGER_UI_ENABLED` (`springdoc.swagger-ui.enabled`): Example `true` (dev) / `false` (prod). Enables interactive Swagger UI.
-45. `SPRINGDOC_API_DOCS_PATH` (`springdoc.api-docs.path`): Example `/v3/api-docs`. Path to OpenAPI JSON documentation.
-46. `SPRINGDOC_SWAGGER_UI_PATH` (`springdoc.swagger-ui.path`): Example `/swagger-ui.html`. Path to Swagger UI.
-47. `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` (`springdoc.swagger-ui.operations-sorter`): Example `method`. Operation sort order in Swagger UI.
-48. `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` (`springdoc.swagger-ui.tags-sorter`): Example `alpha`. Tag sort order in Swagger UI.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRINGDOC_API_DOCS_ENABLED` | `springdoc.api-docs.enabled` | `true` (dev) / `false` (prod) | Enables the OpenAPI schema endpoint. |
+| `SPRINGDOC_SWAGGER_UI_ENABLED` | `springdoc.swagger-ui.enabled` | `true` (dev) / `false` (prod) | Enables interactive Swagger UI. |
+| `SPRINGDOC_API_DOCS_PATH` | `springdoc.api-docs.path` | `/v3/api-docs` | Path to OpenAPI JSON documentation. |
+| `SPRINGDOC_SWAGGER_UI_PATH` | `springdoc.swagger-ui.path` | `/swagger-ui.html` | Path to Swagger UI. |
+| `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` | `springdoc.swagger-ui.operations-sorter` | `method` | Operation sort order in Swagger UI. |
+| `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` | `springdoc.swagger-ui.tags-sorter` | `alpha` | Tag sort order in Swagger UI. |
 
 ### Frontend console runtime
 
-49. `FRONTEND_API_URL`: Example `https://auth-api.example.com`. Public origin of the backend API called by the frontend console (read by the frontend container at startup; must be a valid origin without a path or trailing slash). The console's Content Security Policy (CSP) `connect-src` directive is dynamically generated from this value.
-50. `FRONTEND_PRODUCTION`: Example `true`. Boolean flag (`true` or `false`) indicating production mode for the console runtime bundle.
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `FRONTEND_API_URL` | — | `https://auth-api.example.com` | Public origin of the backend API called by the frontend console (no path or trailing slash). Used to generate the console's CSP `connect-src` directive. |
+| `FRONTEND_PRODUCTION` | — | `true` | Boolean flag (`true` or `false`) indicating production mode for the console runtime bundle. |
 
 ## Account protection
 
@@ -97,46 +119,56 @@ All account protection settings have built-in defaults and can be overridden wit
 
 ### Login lockout
 
-1. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_ENABLED` (`authvane.security.login-lockout.enabled`): Default `true`. Enables or disables per-account password login lockout.
-2. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_FAILED_ATTEMPTS` (`authvane.security.login-lockout.max-failed-attempts`): Default `10` (minimum `3`). Number of wrong passwords within the failure window that triggers a lockout.
-3. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_FAILURE_WINDOW` (`authvane.security.login-lockout.failure-window`): Default `15m`. Sliding window during which consecutive failed password attempts accumulate.
-4. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION` (`authvane.security.login-lockout.base-duration`): Default `15m`. Duration of the first lockout; each consecutive lockout doubles this duration.
-5. `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION` (`authvane.security.login-lockout.max-duration`): Default `24h`. Maximum cap for exponential lockout duration. Must be greater than or equal to `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION`.
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_ENABLED` | `authvane.security.login-lockout.enabled` | `true` | Enables or disables per-account password login lockout. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_FAILED_ATTEMPTS` | `authvane.security.login-lockout.max-failed-attempts` | `10` (min `3`) | Number of wrong passwords within the failure window that triggers a lockout. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_FAILURE_WINDOW` | `authvane.security.login-lockout.failure-window` | `15m` | Sliding window during which consecutive failed password attempts accumulate. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION` | `authvane.security.login-lockout.base-duration` | `15m` | Duration of the first lockout; each consecutive lockout doubles this duration. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION` | `authvane.security.login-lockout.max-duration` | `24h` | Maximum cap for exponential lockout duration. Must be `>= base-duration`. |
 
 ### Email throttling
 
-6. `AUTHVANE_SECURITY_MAIL_THROTTLE_ENABLED` (`authvane.security.mail-throttle.enabled`): Default `true`. Enables or disables per-recipient email throttling for forgot-password and account-exists emails.
-7. `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` (`authvane.security.mail-throttle.max-per-recipient`): Default `3` (minimum `1`). Maximum number of emails of the same category sent to the same recipient within the window.
-8. `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW` (`authvane.security.mail-throttle.window`): Default `1h`. Time window for counting throttled emails per recipient and scope.
-9. `AUTHVANE_SECURITY_MAIL_THROTTLE_RETENTION` (`authvane.security.mail-throttle.retention`): Default `24h`. How long throttle event rows are kept before daily cleanup. Must be greater than or equal to `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW`.
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_ENABLED` | `authvane.security.mail-throttle.enabled` | `true` | Enables or disables per-recipient email throttling for forgot-password and account-exists emails. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` | `authvane.security.mail-throttle.max-per-recipient` | `3` (min `1`) | Maximum number of emails of the same category sent to the same recipient within the window. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW` | `authvane.security.mail-throttle.window` | `1h` | Time window for counting throttled emails per recipient and scope. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_RETENTION` | `authvane.security.mail-throttle.retention` | `24h` | How long throttle event rows are kept before daily cleanup. Must be `>= window`. |
 
 ## Turnstile
 
-1. `AUTHVANE_TURNSTILE_SECRET_KEY` (`authvane.turnstile.secret-key`): Default empty. Instance Cloudflare Turnstile secret key passed only to the backend, protecting platform forms and the console's tenant forms. Leave empty to disable Turnstile for these forms.
-2. `AUTHVANE_TURNSTILE_SITE_KEY`: Default empty. Instance Cloudflare Turnstile site key passed only to the frontend console container and rendered into `env.js`. Leave empty to hide the widget.
-3. `AUTHVANE_TURNSTILE_SITEVERIFY_URL` (`authvane.turnstile.siteverify-url`): Default `https://challenges.cloudflare.com/turnstile/v0/siteverify`. Verification endpoint URL; must use `https`.
-4. `AUTHVANE_TURNSTILE_CONNECT_TIMEOUT` (`authvane.turnstile.connect-timeout`): Default `3s`. TCP connection timeout for siteverify calls.
-5. `AUTHVANE_TURNSTILE_READ_TIMEOUT` (`authvane.turnstile.read-timeout`): Default `5s`. HTTP read timeout for siteverify calls.
-6. `AUTHVANE_TURNSTILE_FAIL_OPEN` (`authvane.turnstile.fail-open`): Default `false`. When `true`, requests are allowed if Cloudflare cannot be reached or returns a non-2xx error. Tokens explicitly rejected by Cloudflare are always refused.
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_TURNSTILE_SECRET_KEY` | `authvane.turnstile.secret-key` | *(empty)* | Instance Cloudflare Turnstile secret key passed only to the backend, protecting platform forms and the console's tenant forms. Leave empty to disable. |
+| `AUTHVANE_TURNSTILE_SITE_KEY` | — | *(empty)* | Instance Cloudflare Turnstile site key passed only to the frontend console container and rendered into `env.js`. Leave empty to hide the widget. |
+| `AUTHVANE_TURNSTILE_SITEVERIFY_URL` | `authvane.turnstile.siteverify-url` | `https://challenges.cloudflare.com/turnstile/v0/siteverify` | Verification endpoint URL; must use `https`. |
+| `AUTHVANE_TURNSTILE_CONNECT_TIMEOUT` | `authvane.turnstile.connect-timeout` | `3s` | TCP connection timeout for siteverify calls. |
+| `AUTHVANE_TURNSTILE_READ_TIMEOUT` | `authvane.turnstile.read-timeout` | `5s` | HTTP read timeout for siteverify calls. |
+| `AUTHVANE_TURNSTILE_FAIL_OPEN` | `authvane.turnstile.fail-open` | `false` | When `true`, requests are allowed if Cloudflare cannot be reached or returns a non-2xx error. Rejected tokens are always refused. |
 
 ## Cleanup
 
-1. `AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION` (`authvane.cleanup.expired-token-retention`): Default `7d`. Retention period before expired refresh and verification tokens are purged.
-2. `AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION` (`authvane.cleanup.federated-attempt-retention`): Default `24h`. Retention period before completed or expired federated login attempts are purged.
-3. `AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION` (`authvane.cleanup.failed-mail-retention`): Default `30d`. Retention period before permanently failed mail outbox messages are purged.
-4. `AUTHVANE_CLEANUP_BATCH_SIZE` (`authvane.cleanup.batch-size`): Default `1000` (minimum `100`). Batch size for token cleanup deletes.
-5. `AUTHVANE_CLEANUP_CRON` (`authvane.cleanup.cron`): Default `0 0 3 * * *`. Cron expression for the daily cleanup job.
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION` | `authvane.cleanup.expired-token-retention` | `7d` | Retention period before expired refresh and verification tokens are purged. |
+| `AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION` | `authvane.cleanup.federated-attempt-retention` | `24h` | Retention period before completed or expired federated login attempts are purged. |
+| `AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION` | `authvane.cleanup.failed-mail-retention` | `30d` | Retention period before permanently failed mail outbox messages are purged. |
+| `AUTHVANE_CLEANUP_BATCH_SIZE` | `authvane.cleanup.batch-size` | `1000` (min `100`) | Batch size for token cleanup deletes. |
+| `AUTHVANE_CLEANUP_CRON` | `authvane.cleanup.cron` | `0 0 3 * * *` | Cron expression for the daily cleanup job. |
 
 ## Advanced settings
 
 The following properties have internal defaults and can be optionally overridden:
 
-1. `authvane.cleanup.audit-retention-cron` (`AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON`): Default `0 15 4 * * *`. Cron expression for purging audit events older than retention period.
-3. `authvane.cleanup.unverified-signups-cron` (`AUTHVANE_CLEANUP_UNVERIFIED_SIGNUPS_CRON`): Default `0 0 2 * * *`. Cron expression for purging unverified user registrations older than 7 days.
-4. `authvane.signing-key.retirement-cron` (`AUTHVANE_SIGNING_KEY_RETIREMENT_CRON`): Default `0 */15 * * * *`. Cron expression for retiring obsolete signing keys.
-5. `authvane.mail.outbox.dispatcher-enabled` (`AUTHVANE_MAIL_OUTBOX_DISPATCHER_ENABLED`): Default `true`. Enable or disable background email dispatcher thread.
-6. `authvane.mail.outbox.poll-interval` (`AUTHVANE_MAIL_OUTBOX_POLL_INTERVAL`): Default `PT5S` (5 seconds). Frequency of outbox queue polling.
-7. `authvane.mail.outbox.purge-cron` (`AUTHVANE_MAIL_OUTBOX_PURGE_CRON`): Default `0 30 3 * * *`. Cron expression for purging failed outbox messages.
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON` | `authvane.cleanup.audit-retention-cron` | `0 15 4 * * *` | Cron expression for purging audit events older than the retention period. |
+| `AUTHVANE_CLEANUP_UNVERIFIED_SIGNUPS_CRON` | `authvane.cleanup.unverified-signups-cron` | `0 0 2 * * *` | Cron expression for purging unverified user registrations older than 7 days. |
+| `AUTHVANE_SIGNING_KEY_RETIREMENT_CRON` | `authvane.signing-key.retirement-cron` | `0 */15 * * * *` | Cron expression for retiring obsolete signing keys. |
+| `AUTHVANE_MAIL_OUTBOX_DISPATCHER_ENABLED` | `authvane.mail.outbox.dispatcher-enabled` | `true` | Enable or disable the background email dispatcher thread. |
+| `AUTHVANE_MAIL_OUTBOX_POLL_INTERVAL` | `authvane.mail.outbox.poll-interval` | `PT5S` | Frequency of outbox queue polling (5 seconds). |
+| `AUTHVANE_MAIL_OUTBOX_PURGE_CRON` | `authvane.mail.outbox.purge-cron` | `0 30 3 * * *` | Cron expression for purging failed outbox messages. |
 
 ## Settings to change for production
 
