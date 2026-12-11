@@ -54,8 +54,22 @@ class AuthvanePropertiesValidationTest {
                     assertThat(cleanup.getFederatedAttemptRetention())
                             .isEqualTo(Duration.ofHours(24));
                     assertThat(cleanup.getFailedMailRetention()).isEqualTo(Duration.ofDays(30));
+                    assertThat(cleanup.getMfaChallengeRetention()).isEqualTo(Duration.ofHours(24));
                     assertThat(cleanup.getBatchSize()).isEqualTo(1000);
                     assertThat(cleanup.getCron()).isEqualTo("0 0 3 * * *");
+
+                    AuthvaneProperties.Mfa mfa = props.getMfa();
+                    assertThat(mfa.getPlatformPolicy()).isEqualTo("OPTIONAL");
+                    assertThat(mfa.getPlatformIssuer()).isEqualTo("Authvane");
+                    assertThat(mfa.getTotp().getAlgorithm()).isEqualTo("SHA1");
+                    assertThat(mfa.getTotp().getDigits()).isEqualTo(6);
+                    assertThat(mfa.getTotp().getPeriod()).isEqualTo(Duration.ofSeconds(30));
+                    assertThat(mfa.getTotp().getAllowedDriftSteps()).isEqualTo(1);
+                    assertThat(mfa.getChallengeTtl()).isEqualTo(Duration.ofMinutes(5));
+                    assertThat(mfa.getEnrollmentTtl()).isEqualTo(Duration.ofMinutes(15));
+                    assertThat(mfa.getChallengeMaxAttempts()).isEqualTo(5);
+                    assertThat(mfa.getRecoveryCodeCount()).isEqualTo(10);
+                    assertThat(mfa.getRecoveryCodeLength()).isEqualTo(10);
                 });
     }
 
@@ -80,8 +94,20 @@ class AuthvanePropertiesValidationTest {
                         "authvane.cleanup.expired-token-retention=14d",
                         "authvane.cleanup.federated-attempt-retention=12h",
                         "authvane.cleanup.failed-mail-retention=15d",
+                        "authvane.cleanup.mfa-challenge-retention=48h",
                         "authvane.cleanup.batch-size=500",
-                        "authvane.cleanup.cron=0 30 2 * * *")
+                        "authvane.cleanup.cron=0 30 2 * * *",
+                        "authvane.mfa.platform-policy=REQUIRED",
+                        "authvane.mfa.platform-issuer=My Platform",
+                        "authvane.mfa.totp.algorithm=SHA256",
+                        "authvane.mfa.totp.digits=8",
+                        "authvane.mfa.totp.period=60s",
+                        "authvane.mfa.totp.allowed-drift-steps=2",
+                        "authvane.mfa.challenge-ttl=10m",
+                        "authvane.mfa.enrollment-ttl=20m",
+                        "authvane.mfa.challenge-max-attempts=3",
+                        "authvane.mfa.recovery-code-count=12",
+                        "authvane.mfa.recovery-code-length=12")
                 .run(
                         context -> {
                             assertThat(context).hasNotFailed();
@@ -93,6 +119,23 @@ class AuthvanePropertiesValidationTest {
                                     .isEqualTo(2);
                             assertThat(props.getTurnstile().isFailOpen()).isTrue();
                             assertThat(props.getCleanup().getBatchSize()).isEqualTo(500);
+                            assertThat(props.getCleanup().getMfaChallengeRetention())
+                                    .isEqualTo(Duration.ofHours(48));
+                            assertThat(props.getMfa().getPlatformPolicy()).isEqualTo("REQUIRED");
+                            assertThat(props.getMfa().getPlatformIssuer()).isEqualTo("My Platform");
+                            assertThat(props.getMfa().getTotp().getAlgorithm()).isEqualTo("SHA256");
+                            assertThat(props.getMfa().getTotp().getDigits()).isEqualTo(8);
+                            assertThat(props.getMfa().getTotp().getPeriod())
+                                    .isEqualTo(Duration.ofSeconds(60));
+                            assertThat(props.getMfa().getTotp().getAllowedDriftSteps())
+                                    .isEqualTo(2);
+                            assertThat(props.getMfa().getChallengeTtl())
+                                    .isEqualTo(Duration.ofMinutes(10));
+                            assertThat(props.getMfa().getEnrollmentTtl())
+                                    .isEqualTo(Duration.ofMinutes(20));
+                            assertThat(props.getMfa().getChallengeMaxAttempts()).isEqualTo(3);
+                            assertThat(props.getMfa().getRecoveryCodeCount()).isEqualTo(12);
+                            assertThat(props.getMfa().getRecoveryCodeLength()).isEqualTo(12);
                         });
     }
 
@@ -117,8 +160,24 @@ class AuthvanePropertiesValidationTest {
         "authvane.cleanup.expired-token-retention=0s, AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION",
         "authvane.cleanup.federated-attempt-retention=-1h, AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION",
         "authvane.cleanup.failed-mail-retention=0s, AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION",
+        "authvane.cleanup.mfa-challenge-retention=0s, AUTHVANE_CLEANUP_MFA_CHALLENGE_RETENTION",
+        "authvane.cleanup.mfa-challenge-retention=-1h, AUTHVANE_CLEANUP_MFA_CHALLENGE_RETENTION",
         "authvane.cleanup.batch-size=99, AUTHVANE_CLEANUP_BATCH_SIZE",
-        "authvane.cleanup.cron=invalid cron, AUTHVANE_CLEANUP_CRON"
+        "authvane.cleanup.cron=invalid cron, AUTHVANE_CLEANUP_CRON",
+        "authvane.mfa.platform-policy=MAYBE, AUTHVANE_MFA_PLATFORM_POLICY",
+        "authvane.mfa.platform-issuer= , AUTHVANE_MFA_PLATFORM_ISSUER",
+        "authvane.mfa.totp.algorithm=MD5, AUTHVANE_MFA_TOTP_ALGORITHM",
+        "authvane.mfa.totp.digits=7, AUTHVANE_MFA_TOTP_DIGITS",
+        "authvane.mfa.totp.period=45s, AUTHVANE_MFA_TOTP_PERIOD",
+        "authvane.mfa.totp.allowed-drift-steps=-1, AUTHVANE_MFA_TOTP_ALLOWED_DRIFT_STEPS",
+        "authvane.mfa.totp.allowed-drift-steps=3, AUTHVANE_MFA_TOTP_ALLOWED_DRIFT_STEPS",
+        "authvane.mfa.challenge-ttl=0s, AUTHVANE_MFA_CHALLENGE_TTL",
+        "authvane.mfa.enrollment-ttl=-5m, AUTHVANE_MFA_ENROLLMENT_TTL",
+        "authvane.mfa.challenge-max-attempts=0, AUTHVANE_MFA_CHALLENGE_MAX_ATTEMPTS",
+        "authvane.mfa.recovery-code-count=4, AUTHVANE_MFA_RECOVERY_CODE_COUNT",
+        "authvane.mfa.recovery-code-count=21, AUTHVANE_MFA_RECOVERY_CODE_COUNT",
+        "authvane.mfa.recovery-code-length=7, AUTHVANE_MFA_RECOVERY_CODE_LENGTH",
+        "authvane.mfa.recovery-code-length=17, AUTHVANE_MFA_RECOVERY_CODE_LENGTH"
     })
     void invalidPropertyStopsStartupWithEnvVarName(String property, String expectedEnvVar) {
         contextRunner

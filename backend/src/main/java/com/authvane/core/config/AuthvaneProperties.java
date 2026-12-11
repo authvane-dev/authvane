@@ -32,6 +32,8 @@ public class AuthvaneProperties {
 
     private Cleanup cleanup = new Cleanup();
 
+    private Mfa mfa = new Mfa();
+
     @Getter
     @Setter
     public static class Audit {
@@ -80,6 +82,7 @@ public class AuthvaneProperties {
         private Duration expiredTokenRetention = Duration.ofDays(7);
         private Duration federatedAttemptRetention = Duration.ofHours(24);
         private Duration failedMailRetention = Duration.ofDays(30);
+        private Duration mfaChallengeRetention = Duration.ofHours(24);
         private int batchSize = 1000;
         private String cron = "0 0 3 * * *";
     }
@@ -93,6 +96,28 @@ public class AuthvaneProperties {
         private Duration emailVerificationTtl = Duration.ofHours(24);
         private Duration passwordResetTtl = Duration.ofMinutes(15);
         private Duration invitationTtl = Duration.ofHours(72);
+    }
+
+    @Getter
+    @Setter
+    public static class Mfa {
+        private String platformPolicy = "OPTIONAL";
+        private String platformIssuer = "Authvane";
+        private Totp totp = new Totp();
+        private Duration challengeTtl = Duration.ofMinutes(5);
+        private Duration enrollmentTtl = Duration.ofMinutes(15);
+        private int challengeMaxAttempts = 5;
+        private int recoveryCodeCount = 10;
+        private int recoveryCodeLength = 10;
+    }
+
+    @Getter
+    @Setter
+    public static class Totp {
+        private String algorithm = "SHA1";
+        private int digits = 6;
+        private Duration period = Duration.ofSeconds(30);
+        private int allowedDriftSteps = 1;
     }
 
     @Getter

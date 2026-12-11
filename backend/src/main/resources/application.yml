@@ -103,8 +103,22 @@ authvane:
     expired-token-retention: ${AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION:7d}
     federated-attempt-retention: ${AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION:24h}
     failed-mail-retention: ${AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION:30d}
+    mfa-challenge-retention: ${AUTHVANE_CLEANUP_MFA_CHALLENGE_RETENTION:24h}
     batch-size: ${AUTHVANE_CLEANUP_BATCH_SIZE:1000}
     cron: ${AUTHVANE_CLEANUP_CRON:0 0 3 * * *}
+  mfa:
+    platform-policy: ${AUTHVANE_MFA_PLATFORM_POLICY:OPTIONAL}
+    platform-issuer: ${AUTHVANE_MFA_PLATFORM_ISSUER:Authvane}
+    totp:
+      algorithm: ${AUTHVANE_MFA_TOTP_ALGORITHM:SHA1}
+      digits: ${AUTHVANE_MFA_TOTP_DIGITS:6}
+      period: ${AUTHVANE_MFA_TOTP_PERIOD:30s}
+      allowed-drift-steps: ${AUTHVANE_MFA_TOTP_ALLOWED_DRIFT_STEPS:1}
+    challenge-ttl: ${AUTHVANE_MFA_CHALLENGE_TTL:5m}
+    enrollment-ttl: ${AUTHVANE_MFA_ENROLLMENT_TTL:15m}
+    challenge-max-attempts: ${AUTHVANE_MFA_CHALLENGE_MAX_ATTEMPTS:5}
+    recovery-code-count: ${AUTHVANE_MFA_RECOVERY_CODE_COUNT:10}
+    recovery-code-length: ${AUTHVANE_MFA_RECOVERY_CODE_LENGTH:10}
 
 springdoc:
   api-docs:

@@ -3,6 +3,7 @@ package com.authvane.core.config;
 import jakarta.annotation.PostConstruct;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ public class AuthvanePropertiesValidator {
         validateMailThrottle(properties.getSecurity().getMailThrottle());
         validateTurnstile(properties.getTurnstile());
         validateCleanup(properties.getCleanup());
+        validateMfa(properties.getMfa());
     }
 
     private void validateLoginLockout(AuthvaneProperties.LoginLockout lockout) {
@@ -82,6 +84,8 @@ public class AuthvanePropertiesValidator {
                 cleanup.getFederatedAttemptRetention(),
                 "AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION");
         requirePositive(cleanup.getFailedMailRetention(), "AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION");
+        requirePositive(
+                cleanup.getMfaChallengeRetention(), "AUTHVANE_CLEANUP_MFA_CHALLENGE_RETENTION");
         if (cleanup.getBatchSize() < 100) {
             throw new IllegalArgumentException("AUTHVANE_CLEANUP_BATCH_SIZE must be at least 100");
         }
@@ -90,6 +94,48 @@ public class AuthvanePropertiesValidator {
                 || !CronExpression.isValidExpression(cleanup.getCron())) {
             throw new IllegalArgumentException(
                     "AUTHVANE_CLEANUP_CRON must be a valid Spring cron expression");
+        }
+    }
+
+    private void validateMfa(AuthvaneProperties.Mfa mfa) {
+        if (mfa.getPlatformPolicy() == null
+                || !Set.of("OFF", "OPTIONAL", "REQUIRED").contains(mfa.getPlatformPolicy())) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_PLATFORM_POLICY must be one of OFF, OPTIONAL, or REQUIRED");
+        }
+        if (mfa.getPlatformIssuer() == null || mfa.getPlatformIssuer().isBlank()) {
+            throw new IllegalArgumentException("AUTHVANE_MFA_PLATFORM_ISSUER must not be blank");
+        }
+        AuthvaneProperties.Totp totp = mfa.getTotp();
+        if (totp.getAlgorithm() == null
+                || !Set.of("SHA1", "SHA256", "SHA512").contains(totp.getAlgorithm())) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_TOTP_ALGORITHM must be one of SHA1, SHA256, or SHA512");
+        }
+        if (totp.getDigits() != 6 && totp.getDigits() != 8) {
+            throw new IllegalArgumentException("AUTHVANE_MFA_TOTP_DIGITS must be 6 or 8");
+        }
+        if (!Duration.ofSeconds(30).equals(totp.getPeriod())
+                && !Duration.ofSeconds(60).equals(totp.getPeriod())) {
+            throw new IllegalArgumentException("AUTHVANE_MFA_TOTP_PERIOD must be 30s or 60s");
+        }
+        if (totp.getAllowedDriftSteps() < 0 || totp.getAllowedDriftSteps() > 2) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_TOTP_ALLOWED_DRIFT_STEPS must be between 0 and 2");
+        }
+        requirePositive(mfa.getChallengeTtl(), "AUTHVANE_MFA_CHALLENGE_TTL");
+        requirePositive(mfa.getEnrollmentTtl(), "AUTHVANE_MFA_ENROLLMENT_TTL");
+        if (mfa.getChallengeMaxAttempts() < 1) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_CHALLENGE_MAX_ATTEMPTS must be at least 1");
+        }
+        if (mfa.getRecoveryCodeCount() < 5 || mfa.getRecoveryCodeCount() > 20) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_RECOVERY_CODE_COUNT must be between 5 and 20");
+        }
+        if (mfa.getRecoveryCodeLength() < 8 || mfa.getRecoveryCodeLength() > 16) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MFA_RECOVERY_CODE_LENGTH must be between 8 and 16");
         }
     }
 
