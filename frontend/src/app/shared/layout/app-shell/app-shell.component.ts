@@ -13,6 +13,7 @@ import {
   LucideLogOut as LogOut,
   LucideMenu as Menu,
   LucidePanelLeft as PanelLeft,
+  LucideShieldCheck as ShieldCheck,
   LucideX as X,
   type LucideIcon,
 } from '@lucide/angular';
@@ -60,10 +61,11 @@ export class AppShellComponent {
   readonly accountLastName = input<string | null | undefined>(null);
   readonly accountEmail = input<string | null | undefined>(null);
   readonly accountRole = input.required<string>();
+  readonly accountSecurityLink = input<string[] | null>(null);
   readonly signOut = output<void>();
 
   protected readonly breadcrumbs = inject(BreadcrumbService).items;
-  protected readonly icons = { ChevronRight, ChevronsUpDown, LogOut, Menu, PanelLeft, X };
+  protected readonly icons = { ChevronRight, ChevronsUpDown, LogOut, Menu, PanelLeft, ShieldCheck, X };
 
   private readonly breakpoints = inject(BreakpointObserver);
   protected readonly isDesktop = toSignal(
@@ -80,13 +82,22 @@ export class AppShellComponent {
     return name || this.accountEmail() || this.accountRole();
   });
 
+  private readonly router = inject(Router);
+
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => this.drawerOpen.set(false));
+  }
+
+  protected onAccountSecurity(): void {
+    const link = this.accountSecurityLink();
+    if (!link) return;
+    this.drawerOpen.set(false);
+    this.router.navigate(link);
   }
 
   protected toggleCollapsed(): void {

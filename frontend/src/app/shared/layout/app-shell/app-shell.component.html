@@ -183,6 +183,18 @@
           <p class="truncate text-[13px] text-muted-foreground">{{ accountRole() }}</p>
         </div>
       </div>
+      @if (accountSecurityLink()) {
+        <a
+          [routerLink]="accountSecurityLink()"
+          hlmBtn
+          variant="ghost"
+          class="w-full justify-start"
+          (click)="drawerOpen.set(false)"
+        >
+          <svg [lucideIcon]="icons.ShieldCheck" [size]="16" aria-hidden="true"></svg>
+          Account security
+        </a>
+      }
       <button
         hlmBtn
         variant="ghost"
@@ -239,6 +251,17 @@
       <span hlmBadge variant="outline" class="w-fit">{{ accountRole() }}</span>
     </div>
     <div role="separator" class="my-1 h-px bg-border"></div>
+    @if (accountSecurityLink()) {
+      <button
+        cdkMenuItem
+        type="button"
+        class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus:bg-accent"
+        (cdkMenuItemTriggered)="onAccountSecurity()"
+      >
+        <svg [lucideIcon]="icons.ShieldCheck" [size]="16" aria-hidden="true"></svg>
+        Account security
+      </button>
+    }
     <button
       cdkMenuItem
       type="button"

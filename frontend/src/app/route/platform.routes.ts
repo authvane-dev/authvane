@@ -96,6 +96,14 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'account/security',
+        title: 'Account security',
+        loadComponent: () =>
+          import('../features/platform/admin/account/account-security.component').then(
+            (m) => m.AccountSecurityComponent,
+          ),
+      },
+      {
         path: 'apps/:appId/tenants/:tenantId',
         loadComponent: () =>
           import('../features/platform/admin/apps/tenants/platform-tenant-detail/platform-tenant-detail.component').then(
