@@ -78,9 +78,18 @@ export class MfaSetupPanelComponent {
 
   private async renderQr(uri: string): Promise<void> {
     try {
-      const mod = await import('qrcode');
-      const qr = mod.default ?? mod;
-      const dataUrl = await qr.toDataURL(uri, { width: 200, margin: 1 });
+      const mod = (await import('qrcode')) as {
+        toDataURL?: (text: string, opts: { width: number; margin: number }) => Promise<string>;
+        default?: {
+          toDataURL?: (text: string, opts: { width: number; margin: number }) => Promise<string>;
+        };
+      };
+      const toDataURL = mod.toDataURL ?? mod.default?.toDataURL;
+      if (!toDataURL) {
+        this.qrDataUrl.set(null);
+        return;
+      }
+      const dataUrl = await toDataURL(uri, { width: 200, margin: 1 });
       if (this.otpauthUri() === uri) {
         this.qrDataUrl.set(dataUrl);
       }
