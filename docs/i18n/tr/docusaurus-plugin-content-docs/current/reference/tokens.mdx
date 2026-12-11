@@ -1,0 +1,93 @@
+---
+title: Token'lar
+description: JWT access token'lar, refresh token'lar, claim'ler, başlıklar ve token geçerlilik süreleri için teknik özellikler.
+sidebar_position: 2
+---
+
+Authvane, durumsuz yetkilendirme için imzalı JSON Web Token'lar (JWT) ve oturum sürdürme ile yaşam döngüsü doğrulama akışları için opak (opaque) rastgele token'lar üretir.
+
+## Token yanıtı
+
+`POST /v1/{appSlug}/auth/token` (`password`, `authorization_code` veya `refresh_token` grant'ları) üzerinden kimlik doğrulandığında Authvane standartlaştırılmış bir token yanıtı döner:
+
+```json
+{
+  "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6IjFhMmIzYzQ...\",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "refresh_token": "a1b2c3d4e5f6...",
+  "refresh_token_expires_in": 1209600
+}
+```
+
+- `access_token` (string): Kompakt serileştirilmiş, dijital olarak imzalanmış RS256 JWT.
+- `token_type` (string): Sabit token şeması tanımlayıcısı (`Bearer`).
+- `expires_in` (integer): Access token'ın saniye cinsinden ömrü (ör. 10 dakika için `600`).
+- `refresh_token` (string): Yeni access token'lar almak için kullanılan yüksek entropili opak dize.
+- `refresh_token_expires_in` (integer): Refresh token'ın saniye cinsinden kalan geçerlilik süresi.
+
+## Access token başlığı
+
+Access token'lar RFC 9068 ile uyumlu standart kriptografik başlıklar taşır:
+
+```json
+{
+  "alg": "RS256",
+  "typ": "at+jwt",
+  "kid": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+- `alg` (string): Asimetrik imza algoritması (`RS256`).
+- `typ` (string): Açık token türü (`at+jwt`, RFC 9068 tarafından JWT access token'lar için zorunlu tutulur).
+- `kid` (string): Uygulamanın JWKS endpoint'indeki (`/.well-known/jwks.json`) açık anahtarı tanımlayan benzersiz Key ID.
+
+## Kullanıcı access token claim'leri
+
+Bir uygulama içindeki son kullanıcılara ve Tenant Manager'lara verilen access token'lar aşağıdaki claim'leri içerir:
+
+1. `iss` — string — Token issuer URL'si (ör. `https://auth.example.com/{appSlug}`).
+2. `sub` — string (UUID) — Kimliği doğrulanmış kullanıcının benzersiz subject tanımlayıcısı.
+3. `aud` — string — Kullanıcının giriş yaptığı istemci uygulamasının `clientId` değerine eşleşen audience.
+4. `iat` — integer — Token'ın üretildiği zamanı gösteren Epoch zaman damgası.
+5. `exp` — integer — Token'ın geçerliliğinin sona erdiği zamanı gösteren Epoch zaman damgası.
+6. `jti` — string (UUID) — Bu token örneği için benzersiz tanımlayıcı.
+7. `client_id` — string — İsteği yapan uygulamanın client tanımlayıcısı.
+8. `app_id` — string (UUID) — Sahip uygulamanın benzersiz tanımlayıcısı.
+9. `tenant_id` — string (UUID) — Kullanıcının kimlik doğruladığı tenant'ın benzersiz tanımlayıcısı.
+10. `roles` — string dizisi — Kullanıcıya atanmış insan tarafından okunabilir rol adları listesi (ör. `["EDITOR", "SUPPORT"]`).
+11. `role_ids` — string (UUID) dizisi — Mikroservislerin verimli ve kararlı izin çözümlemesi yapması için kullanıcıya atanmış rollerin sıralanmış benzersiz veritabanı ID listesi.
+
+## App Manager access token claim'leri
+
+Platform console üzerindeki platform yöneticilerine (App Manager'lar ve Primary Owner'lar) verilen access token'lar son kullanıcı token'larından farklıdır:
+
+1. `iss` — string — Platform issuer URL'si (ör. `https://auth.example.com/platform`).
+2. `sub` — string (UUID) — App Manager'ın benzersiz tanımlayıcısı.
+3. `aud` — string — Sabit audience sabiti (`authvane-console`).
+4. `iat` — integer — Token'ın üretildiği zamanı gösteren Epoch zaman damgası.
+5. `exp` — integer — Token'ın geçerliliğinin sona erdiği zamanı gösteren Epoch zaman damgası.
+6. `jti` — string (UUID) — Bu token örneği için benzersiz tanımlayıcı.
+
+:::note
+App Manager token'ları `tenant_id`, `client_id`, `roles` veya `role_ids` claim'lerini taşımaz; çünkü platform yöneticileri tekil bir tenant dizininin üyesi olarak değil, tenant'lar genelinde uygulamaları yönetir.
+:::
+
+## Refresh token'lar
+
+Refresh token'lar kriptografik olarak güvenli, yüksek entropili opak dizelerdir.
+
+- **Opak saklama**: Bir refresh token'ın düz metin değeri üretildiğinde istemciye yalnızca bir kez döndürülür. Authvane PostgreSQL'de token'ın yalnızca SHA-256 kriptografik hash'ini saklar.
+- **Tek kullanımlık rotasyon**: Her yenileme işlemi sunulan token'ı geçersiz kılar ve yeni bir refresh token üretir.
+- **Yeniden kullanım tespiti**: Daha önce kullanılmış bir refresh token tekrar gönderilirse Authvane ele geçirilme durumunu derhal tespit eder, tüm token ailesini iptal eder ve etkin oturumu sonlandırır.
+
+## Geçerlilik süreleri
+
+Token geçerlilik pencereleri ortam değişkenleriyle yapılandırılır ve kuruluma göre özelleştirilebilir:
+
+1. **Access token** (`AUTHVANE_TOKENS_ACCESS_TOKEN_TTL`): 10 dakika (`10m`). Kısa ömür, rol ve izin iptallerinin hızla yansımasını sağlar.
+2. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 gün (`14d`). Her başarılı yenilemede uzayan kayan pencere (sliding window).
+3. **Azami oturum ömrü** (`AUTHVANE_TOKENS_SESSION_MAX_LIFETIME`): 90 gün (`90d`). Sürekli yenilemeden bağımsız olarak oturum süresinin mutlak üst sınırı.
+4. **E-posta doğrulama token'ı** (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL`): 24 saat (`24h`). Hesap e-posta adreslerini doğrulama penceresi.
+5. **Parola sıfırlama token'ı** (`AUTHVANE_TOKENS_PASSWORD_RESET_TTL`): 15 dakika (`15m`). Parola kurtarma işlemini tamamlama penceresi.
+6. **Davet token'ı** (`AUTHVANE_TOKENS_INVITATION_TTL`): 72 saat (`72h`). Davet edilen yönetici ve kullanıcıların daveti kabul etme penceresi.

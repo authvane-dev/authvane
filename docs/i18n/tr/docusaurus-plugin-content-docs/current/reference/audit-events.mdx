@@ -1,0 +1,126 @@
+---
+title: Audit Olayları
+description: Audit olay türleri, aktör biçimleri ve yalnızca ekleme yapılabilir (append-only) audit kaydı alanları için eksiksiz referans.
+sidebar_position: 3
+---
+
+Authvane, güvenliğe duyarlı her işlemi `audit_events` tablosunda tutulan yalnızca ekleme yapılabilir (append-only) bir audit günlüğüne kaydeder. Audit olayları API üzerinden değiştirilemez veya silinemez. Kayıtlar `AUTHVANE_AUDIT_RETENTION` ile yapılandırılan saklama süresine göre tutulur (varsayılan: 365 gün / `365d`).
+
+## Olay alanları
+
+Kaydedilen her audit olayı aşağıdaki alanları içerir:
+
+| Alan | Tür | Açıklama |
+| :--- | :--- | :--- |
+| `id` | `UUID` | Benzersiz olay tanımlayıcısı. |
+| `appId` | `UUID` (nullable) | Etkilenen uygulamanın tanımlayıcısı (global platform olayları için `null`). |
+| `tenantId` | `UUID` (nullable) | Etkilenen tenant'ın tanımlayıcısı (uygulama düzeyindeki olaylar için `null`). |
+| `actor` | `string` | İşlemden sorumlu önekli kimlik (aşağıdaki Aktör biçimlerine bakın). |
+| `eventType` | `string` | `AuditEventType` içindeki makine tarafından okunabilir olay tanımlayıcısı. |
+| `targetType` | `string` | Değiştirilen varlığın kategorisi (ör. `USER`, `ROLE`, `CLIENT`, `APP`). |
+| `targetId` | `UUID` (nullable) | Üzerinde işlem yapılan varlığın tanımlayıcısı. |
+| `details` | `JSON object` | Değişikliği ayrıntılandıran bağlamsal üstveri (ör. değişen alanlar, iptal edilen token ID'leri). |
+| `createdAt` | `timestamp` | Olayın gerçekleştiği UTC zaman damgası. |
+
+### Aktör biçimleri
+
+| Biçim | Açıklama |
+| :--- | :--- |
+| `APP_MANAGER:<id>` | Kimliği doğrulanmış bir App Manager tarafından gerçekleştirilen işlem. |
+| `USER:<id>` | Kimliği doğrulanmış bir son kullanıcı veya Tenant Manager tarafından gerçekleştirilen işlem. |
+| `CLIENT:<id>` | Kimliği doğrulanmış bir servis client'ı veya confidential client tarafından gerçekleştirilen işlem. |
+| `SYSTEM` | Arka plan temizlik işleri, zamanlanmış görevler veya kimlik doğrulamasız self-service olayları tarafından gerçekleştirilen işlem. |
+
+## Olay türleri
+
+Aşağıda `com.authvane.core.model.AuditEventType` içinde tanımlanan audit olay türleri alanlara göre gruplanmış biçimde listelenmiştir.
+
+### Kimlik doğrulama ve oturumlar
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `LOGIN_SUCCEEDED` | `USER` veya `APP_MANAGER` | Bir App Manager veya kullanıcı başarıyla kimlik doğruladığında kaydedilir (`details.method` alanında `PASSWORD` veya federated provider alias'ı yer alır). |
+| `LOGIN_FAILED` | `USER` veya `APP_MANAGER` | Geçersiz kimlik bilgileri nedeniyle giriş denemesi başarısız olduğunda kaydedilir (deneme etkin bir giriş kilidine takıldıysa `details.reason` değeri `ACCOUNT_LOCKED` olur). |
+| `ACCOUNT_LOCKED` | `USER` veya `APP_MANAGER` | Tekrarlanan başarısız parola denemeleri giriş kilidini tetiklediğinde kaydedilir (`details` içinde `email`, `ip`, `lockedUntil`, `lockoutCount` bulunur). |
+| `ACCOUNT_UNLOCKED` | `USER` veya `APP_MANAGER` | Etkin bir giriş kilidi kaldırıldığında kaydedilir (`details.reason` değeri `PASSWORD_RESET` veya `MANUAL` olur). |
+| `FEDERATED_LOGIN_FAILED` | `IDENTITY_PROVIDER` | Federated OIDC girişi callback veya hesap çözümleme aşamasında başarısız olduğunda kaydedilir (`details.error` başarısızlık nedenini tutar). |
+| `IDENTITY_LINKED` | `USER` | Harici bir provider kimliği (subject) bir kullanıcıya bağlandığında kaydedilir (`details.userCreated` yeni kullanıcı oluşturulup oluşturulmadığını belirtir). |
+| `PASSWORD_CHANGED` | `USER` veya `APP_MANAGER` | Bir parola sıfırlandığında veya güncellendiğinde kaydedilir. |
+| `REFRESH_TOKEN_REUSE_DETECTED` | `SESSION` | Daha önce tüketilmiş bir refresh token (veya authorization code) tekrar sunulduğunda güvenlik iptalini tetikleyerek kaydedilir. |
+| `SESSION_REVOKED` | `SESSION` | Bir oturum veya refresh token açıkça geçersiz kılındığında kaydedilir. |
+
+### Kullanıcı hesapları ve davetler
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `USER_INVITED` | `USER` | Yeni bir kullanıcıya davet gönderildiğinde kaydedilir. |
+| `USER_INVITATION_ACCEPTED` | `USER` | Bir kullanıcı davet kabul sürecini tamamladığında kaydedilir. |
+| `USER_UPDATED` | `USER` | Kullanıcı profil alanları değiştirildiğinde kaydedilir. |
+| `USER_ENABLED` | `USER` | Pasif bir kullanıcı hesabı yeniden etkinleştirildiğinde kaydedilir. |
+| `USER_DISABLED` | `USER` | Bir kullanıcı hesabı devre dışı bırakılıp tüm etkin oturumları iptal edildiğinde kaydedilir. |
+| `USER_DELETED` | `USER` | Bir kullanıcı hesabı kalıcı olarak silindiğinde kaydedilir. |
+
+### App Manager'lar ve platform hesapları
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `APP_MANAGER_INVITED` | `APP_MANAGER` | Aday bir App Manager'a davet gönderildiğinde kaydedilir. |
+| `APP_MANAGER_INVITATION_ACCEPTED` | `APP_MANAGER` | Bir App Manager daveti kabul ettiğinde kaydedilir. |
+| `APP_MANAGER_REMOVED` | `APP_MANAGER` | Bir App Manager bir uygulamadan çıkarıldığında kaydedilir. |
+| `OWNERSHIP_TRANSFERRED` | `APP` | Primary Owner uygulama sahipliğini başka bir yöneticiye devrettiğinde kaydedilir. |
+| `ACCOUNT_DISABLED` | `APP_MANAGER` | Bir platform hesabı devre dışı bırakıldığında kaydedilir. |
+
+### Uygulamalar ve tenant'lar
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `APP_CREATED` | `APP` | Yeni bir uygulama kaydedildiğinde kaydedilir. |
+| `APP_UPDATED` | `APP` | Uygulama ayarları, kök URL'ler veya Turnstile bot koruması anahtarları (`details.turnstile` değeri `ENABLED` veya `DISABLED`) güncellendiğinde kaydedilir. |
+| `APP_ENABLED` | `APP` | Devre dışı bir uygulama yeniden etkinleştirildiğinde kaydedilir. |
+| `APP_DISABLED` | `APP` | Bir uygulama devre dışı bırakılıp tüm kullanıcı girişleri durdurulduğunda kaydedilir. |
+| `TENANT_CREATED` | `TENANT` | Yeni bir tenant dizini oluşturulduğunda kaydedilir. |
+| `TENANT_UPDATED` | `TENANT` | Tenant ayarları veya self-registration politikaları değiştirildiğinde kaydedilir. |
+| `TENANT_ENABLED` | `TENANT` | Devre dışı bir tenant yeniden etkinleştirildiğinde kaydedilir. |
+| `TENANT_DISABLED` | `TENANT` | Bir tenant devre dışı bırakılıp tenant girişleri durdurulduğunda kaydedilir. |
+| `TENANT_DELETED` | `TENANT` | Pasif bir tenant kalıcı olarak silindiğinde kaydedilir. |
+| `TENANT_MANAGER_ASSIGNED` | `USER` | Bir App Manager kullanıcıya `TENANT_MANAGER` rolünü atadığında kaydedilir. |
+| `TENANT_MANAGER_REVOKED` | `USER` | Bir kullanıcıdan `TENANT_MANAGER` rolü geri alındığında kaydedilir. |
+
+### Roller ve role template'ler
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `ROLE_CREATED` | `ROLE` | Özel bir tenant rolü oluşturulduğunda kaydedilir. |
+| `ROLE_UPDATED` | `ROLE` | Bir rolün açıklaması veya adı değiştirildiğinde kaydedilir. |
+| `ROLE_DELETED` | `ROLE` | Özel bir rol silindiğinde kaydedilir. |
+| `ROLE_ASSIGNED` | `USER` | Bir kullanıcıya rol atandığında kaydedilir. |
+| `ROLE_REVOKED` | `USER` | Bir kullanıcıdan rol kaldırıldığında kaydedilir. |
+| `ROLE_TEMPLATE_CREATED` | `ROLE_TEMPLATE` | Yeni bir uygulama role template'i oluşturulduğunda kaydedilir. |
+| `ROLE_TEMPLATE_UPDATED` | `ROLE_TEMPLATE` | Bir role template açıklaması veya adı değiştirildiğinde kaydedilir. |
+| `ROLE_TEMPLATE_DELETED` | `ROLE_TEMPLATE` | Bir role template silindiğinde kaydedilir. |
+| `ROLE_TEMPLATE_PERMISSIONS_UPDATED` | `ROLE_TEMPLATE` | Bir role template'e atanmış izinler güncellendiğinde kaydedilir. |
+
+### İzinler ve katalog
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `PERMISSION_CREATED` | `PERMISSION` | Kataloğa yeni bir izin eklendiğinde kaydedilir. |
+| `PERMISSION_UPDATED` | `PERMISSION` | İzin özellikleri veya deprecation durumu değiştiğinde kaydedilir. |
+| `PERMISSION_DELETED` | `PERMISSION` | Kullanılmayan bir manuel izin silindiğinde kaydedilir. |
+| `PERMISSION_GRANTED` | `ROLE` | Bir role izin verildiğinde kaydedilir. |
+| `PERMISSION_REVOKED` | `ROLE` | Bir rolden izin kaldırıldığında kaydedilir. |
+
+### Client'lar ve kimlik bilgileri
+
+| Olay Türü | Hedef | Açıklama |
+| :--- | :--- | :--- |
+| `CLIENT_CREATED` | `CLIENT` | Yeni bir public veya confidential client kaydedildiğinde kaydedilir. |
+| `CLIENT_UPDATED` | `CLIENT` | Client özellikleri veya izin verilen origin'ler güncellendiğinde kaydedilir. |
+| `CLIENT_ENABLED` | `CLIENT` | Devre dışı bir client yeniden etkinleştirildiğinde kaydedilir. |
+| `CLIENT_DISABLED` | `CLIENT` | Bir client devre dışı bırakılıp token istekleri engellendiğinde kaydedilir. |
+| `CLIENT_DELETED` | `CLIENT` | Bir istemci uygulaması kalıcı olarak silindiğinde kaydedilir. |
+| `CLIENT_SECRET_ROTATED` | `CLIENT` | Bir confidential client'ın kimlik bilgileri döndürüldüğünde kaydedilir. |
+| `SIGNING_KEY_ROTATED` | `SIGNING_KEY` | Bir uygulama veya platform signing key çifti döndürüldüğünde kaydedilir. |
+| `IDENTITY_PROVIDER_CREATED` | `IDENTITY_PROVIDER` | Bir uygulamaya harici bir identity provider eklendiğinde kaydedilir. |
+| `IDENTITY_PROVIDER_UPDATED` | `IDENTITY_PROVIDER` | Harici bir identity provider'ın yapılandırması veya durumu güncellendiğinde kaydedilir. |
+| `IDENTITY_PROVIDER_DELETED` | `IDENTITY_PROVIDER` | Kullanılmayan harici bir identity provider silindiğinde kaydedilir. |

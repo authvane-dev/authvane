@@ -1,0 +1,93 @@
+---
+title: Hatalar
+description: Problem Details hata yanıtları ve tüm hata kodları kataloğu için kapsamlı referans.
+sidebar_position: 1
+---
+
+Authvane, 2xx dışındaki tüm HTTP yanıtları için standart [RFC 9457](https://datatracker.ietf.org/doc/html/rfc9457) Problem Details biçimini (`application/problem+json`) kullanır. Bu yapı, hata ayrıntılarının istemci uygulamaları, arka plan servisleri ve mikroservisler arasında tutarlı biçimde ayrıştırılabilmesini sağlar.
+
+## Hata biçimi
+
+Authvane tarafından dönen her hata gövdesi standart Problem Details alanlarının yanında Authvane'e özel uzantı alanlarını içerir:
+
+| Alan | Tür | Açıklama |
+| :--- | :--- | :--- |
+| `type` | `string` (URI) | Belirli problem türünü tanımlayan URI referansı (ör. `https://auth.example.com/problems/invalid_credentials`). |
+| `title` | `string` | Problem türünün kısa, insan tarafından okunabilir özeti. |
+| `status` | `integer` | Sunucunun bu problem için ürettiği HTTP durum kodu. |
+| `detail` | `string` | Bu hataya özgü insan tarafından okunabilir açıklama. |
+| `code` | `string` | Kararlı, makine tarafından okunabilir Authvane hata kodu. |
+| `traceId` | `string` (isteğe bağlı) | İsteği arka uç sunucu loglarıyla ilişkilendiren benzersiz izleme tanımlayıcısı. |
+| `errors` | `object` (isteğe bağlı) | `code` değeri `validation_failed` olduğunda dahil edilen alan düzeyinde doğrulama hataları haritası. |
+
+### Örnek yanıt
+
+İstek doğrulaması birden fazla alanda başarısız olduğunda:
+
+```json
+{
+  "type": "https://auth.example.com/problems/validation_failed",
+  "title": "Validation Failed",
+  "status": 400,
+  "detail": "Validation failed for one or more fields",
+  "code": "validation_failed",
+  "traceId": "c4b3a82f-5182-491c-9ef4-d3be0cb016d2",
+  "errors": {
+    "email": "must be a well-formed email address",
+    "password": "Password must be at least 8 characters long and contain at least one digit and one special character"
+  }
+}
+```
+
+## Hata kodları
+
+Aşağıdaki tablo, `com.authvane.core.controller.ErrorCode` içinde tanımlanan tüm hata kodlarını `code` alanına göre alfabetik sırada listeler.
+
+| Kod | HTTP Durumu | Açıklama |
+| :--- | :--- | :--- |
+| `account_disabled` | `403 Forbidden` | Hedef kullanıcı, uygulama veya tenant devre dışı bırakıldığında döner. Kullanıcıya hesabının veya çalışma alanının pasif olduğunu bildirip kimlik doğrulamayı sonlandırın. |
+| `account_exists_use_password` | `409 Conflict` | Federated giriş e-postası, identity provider bağlantısı olmayan mevcut bir `ACTIVE` parola hesabıyla eşleştiğinde döner. Kullanıcı parolasıyla giriş yapmalıdır. |
+| `account_not_verified` | `403 Forbidden` | Doğrulanmamış bir kullanıcı giriş yapmaya çalıştığında döner. Kullanıcıya doğrulama bağlantısı için e-posta gelen kutusunu kontrol etmesini bildirin. |
+| `already_member` | `409 Conflict` | Uygulamada zaten App Manager olan bir yöneticiyi tekrar davet etmeye veya eklemeye çalışıldığında döner. |
+| `built_in_client` | `409 Conflict` | Sistemin yerleşik bir client'ını düzenlemeye, devre dışı bırakmaya veya silmeye çalışıldığında döner. |
+| `built_in_role` | `409 Conflict` | `TENANT_MANAGER` gibi sistemin yerleşik bir rolünü düzenlemeye veya silmeye çalışıldığında döner. |
+| `conflict` | `409 Conflict` | Bir işlem varlık benzersizlik kısıtını ihlal ettiğinde döner. |
+| `email_already_registered` | `409 Conflict` | Kullanıcı kaydı veya yönetici daveti sırasında e-posta hedef uygulamada zaten kullanımdaysa döner. |
+| `email_in_other_tenant` | `409 Conflict` | Tenant'lar arası e-posta benzersizliği uygulayan bir uygulamada e-posta başka bir tenant ile zaten ilişkiliyse döner. |
+| `forbidden` | `403 Forbidden` | Kimliği doğrulanmış çağırıcının kaynağa erişmek için yeterli izne veya kapsama sahip olmadığı durumlarda döner. |
+| `identity_provider_in_use` | `409 Conflict` | Hâlâ bağlı kullanıcı kimlikleri bulunan bir identity provider silinmeye çalışıldığında döner. Bunun yerine provider'ı devre dışı bırakın. |
+| `internal_error` | `500 Internal Server Error` | Beklenmeyen bir sunucu tarafı istisnası oluştuğunda döner. `traceId` değerini loglayın ve kullanıcıdan daha sonra tekrar denemesini isteyin. |
+| `invalid_client` | `401 Unauthorized` | Eksik kimlik bilgileri, bilinmeyen `client_id` veya geçersiz `client_secret` nedeniyle client doğrulaması başarısız olduğunda döner. |
+| `invalid_credentials` | `401 Unauthorized` | Yanlış kimlik bilgileri veya etkin bir giriş kilidi nedeniyle e-posta/parola doğrulaması başarısız olduğunda döner. Kullanıcıdan bilgilerini tekrar girmesini veya parolasını sıfırlamasını isteyin. |
+| `invalid_default_role` | `400 Bad Request` | Var olmayan veya kısıtlı bir rol tenant varsayılan rolü olarak ayarlanmaya çalışıldığında döner. |
+| `invalid_grant` | `401 Unauthorized` | Bir refresh token veya authorization code süresi dolmuş, geçersiz, iptal edilmiş veya yeniden kullanılmışsa döner. Saklanan token'ları temizleyin ve giriş ekranına yönlendirin. |
+| `invalid_ownership_target` | `409 Conflict` | Sahiplik devri için belirtilen hedef yönetici geçersizse veya zaten sahip ise döner. |
+| `invalid_permission` | `400 Bad Request` | Var olmayan veya pasif bir izne referans verildiğinde döner. |
+| `invalid_slug` | `400 Bad Request` | Bir uygulama veya tenant slug'ı adlandırma kurallarını (küçük harf, rakam ve tire) ihlal ettiğinde döner. |
+| `invalid_token` | `400 Bad Request` | E-posta doğrulama, parola sıfırlama veya davet token'ı bozuk, tanınmayan veya süresi dolmuşsa döner. |
+| `not_found` | `404 Not Found` | İstenen kaynak veya endpoint yolu bulunmadığında döner. |
+| `origin_not_allowed` | `403 Forbidden` | Bir public client, izin verilen origin listesinde kayıtlı olmayan bir origin'den CORS isteği gönderdiğinde döner. |
+| `owner_cannot_leave` | `409 Conflict` | Primary Owner, sahipliği önce devretmeden uygulamadan ayrılmaya veya çıkarılmaya çalışıldığında döner. |
+| `permission_in_use` | `409 Conflict` | Bir veya daha fazla role ya da şablona atanmış bir manuel izin silinmeye çalışıldığında döner. |
+| `permission_owned_by_other_client` | `409 Conflict` | Bir servis client'ı, başka bir client'a ait olan veya manuel yönetilen bir izin anahtarını senkronize etmeye çalıştığında döner. |
+| `permission_read_only` | `409 Conflict` | Konsol veya yönetim API'si üzerinden `CODE` kaynaklı bir izin düzenlenmeye veya silinmeye çalışıldığında döner. |
+| `registration_required` | `403 Forbidden` | Federated giriş sırasında eşleşen mevcut hesap olmadığında ve `tenant_slug` verilmediğinde döner. |
+| `reserved_role_name` | `400 Bad Request` | `TENANT_MANAGER` adında özel bir rol veya role template oluşturulmaya çalışıldığında döner. |
+| `self_registration_disabled` | `403 Forbidden` | Self-registration özelliğinin kapalı olduğu bir tenant'ta kullanıcı kendi kendine kayıt olmaya çalıştığında döner. |
+| `slug_taken` | `409 Conflict` | Bir uygulama veya tenant slug'ı zaten kayıtlı olduğunda döner. |
+| `tenant_manager_role_restricted` | `403 Forbidden` | Çağırıcı, genel tenant rol endpoint'leri üzerinden `TENANT_MANAGER` rolünü atamaya veya kaldırmaya çalıştığında döner. |
+| `tenant_must_be_inactive` | `409 Conflict` | Etkin bir tenant silinmeye çalışıldığında döner. Silme işleminden önce tenant'ı devre dışı bırakın. |
+| `turnstile_failed` | `400 Bad Request` | Token eksik, geçersiz, süresi dolmuş, action değeri uyuşmayan veya fail-open kapalıyken siteverify servisine ulaşılamadığı için Cloudflare Turnstile bot doğrulaması başarısız olduğunda döner. |
+| `unauthorized` | `401 Unauthorized` | İstek kimlik doğrulaması eksik, süresi dolmuş veya geçersiz olduğunda döner. |
+| `unsupported_grant_type` | `400 Bad Request` | `/v1/{appSlug}/auth/token` desteklenmeyen veya eksik bir `grantType` aldığında döner. |
+| `validation_failed` | `400 Bad Request` | İstek gövdesi parametreleri Jakarta doğrulama kısıtlarından geçemediğinde döner. Alan düzeyinde ayrıntılar için `errors` nesnesini inceleyin. |
+
+## `traceId` kullanımı
+
+Her hata yanıtında `ProblemDetailsFactory`, `traceId` için etkin loglama MDC (Mapped Diagnostic Context) alanını kontrol eder. Varsa `traceId` hem JSON problem yanıtına hem de sunucu tarafı log satırlarına eklenir.
+
+Son kullanıcılar bir hata bildirdiğinde ekranda görünen `traceId` değerini paylaşabilir. Sistem operatörleri tek bir sorguyla log toplayıcılarında ilgili istisnayı, yığın izini ve bağlamı bulabilir:
+
+```bash
+grep "c4b3a82f-5182-491c-9ef4-d3be0cb016d2" /var/log/authvane/authvane.log
+```

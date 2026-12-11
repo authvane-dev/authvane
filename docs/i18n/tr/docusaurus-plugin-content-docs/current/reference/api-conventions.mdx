@@ -1,0 +1,97 @@
+---
+title: API Kuralları
+description: Yönlendirme, sürümleme, kimlik doğrulama, sayfalama, sıralama, arama ve önbellekleme standartları ve kuralları.
+sidebar_position: 4
+---
+
+Authvane, tüm platform ve tenant endpoint'lerinde tutarlı RESTful API kurallarını izler.
+
+## Kök yollar ve sürümleme
+
+Endpoint'ler dört ayrı API grubu halinde yapılandırılmıştır:
+
+1. **Platform kimlik doğrulama API'si** (`/v1/platform/auth/**`): App Manager kaydı, e-posta doğrulama, giriş, parola sıfırlama ve oturum yenileme endpoint'leri.
+2. **App kimlik doğrulama API'si** (`/v1/{appSlug}/auth/**`): Tenant kullanıcı kimlik doğrulaması, self-registration, parola sıfırlama ve token yenileme endpoint'leri.
+3. **Service API** (`/v1/{appSlug}/service/**`): Korunan arka uç servislerinin izin kataloglarını kaydetmek ve rol izinlerini çözümlemek için kullandığı endpoint'ler.
+4. **Management API** (`/api/v1/platform/**` ve `/api/v1/{appSlug}/**`): Platform ve Tenant konsollarının kimlikleri, rolleri, client'ları ve ayarları yönetmek için kullandığı yönetsel endpoint'ler.
+
+### Sürümlenmemiş endpoint'ler
+
+Kriptografik ve keşif (discovery) üstveri endpoint'leri sürüm öneki taşımaz:
+
+- Uygulama JWKS: `/{appSlug}/.well-known/jwks.json`
+- Platform JWKS: `/.well-known/jwks.json`
+- Uygulama token issuer dizesi: `https://<publicBaseUrl>/{appSlug}`
+- Platform token issuer dizesi: `https://<publicBaseUrl>/platform`
+
+## Kimlik doğrulama
+
+Farklı endpoint'ler, çağıran bağlama göre belirli kimlik doğrulama mekanizmaları bekler:
+
+- **Client kimlik bilgileri**: Confidential servis client'ları HTTP Basic authentication (`Authorization: Basic base64(clientId:clientSecret)`) kullanır.
+- **Herkese açık kimlik doğrulama**: Son kullanıcı giriş ve kayıt endpoint'leri istemci uygulamasını tanımlamak için `client_id` parametresi gerektirir.
+- **App Manager bearer token'ları**: `/api/v1/platform/**` altındaki yönetim endpoint'leri `Authorization: Bearer <token>` başlığında geçerli bir App Manager JWT'si gerektirir.
+- **Kullanıcı bearer token'ları**: `/api/v1/{appSlug}/tenant/**` altındaki yönetim endpoint'leri yerleşik `TENANT_MANAGER` rolüne sahip bir son kullanıcı JWT'si gerektirir.
+- **Servis client bearer token'ları**: Dahili servis çağrıları client kimlik bilgileri veya imzalanmış makine token'ları ile doğrulanır.
+
+## Sayfalama (Pagination)
+
+Koleksiyon endpoint'leri standartlaştırılmış bir `PagedResponse` zarfı döner:
+
+```json
+{
+  "content": [ ... ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 85,
+  "totalPages": 5,
+  "first": true,
+  "last": false
+}
+```
+
+- **Sorgu parametreleri**: İstemciler sayfalamayı `page` (sıfır tabanlı, varsayılan: `0`) ve `size` (sayfa başına öğe sayısı, varsayılan: `20`) ile kontrol eder.
+- **Azami sayfa boyutu**: Sunucu azami sayfa boyutunu 100 öğe ile sınırlar (`SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE=100`). 100'den büyük bir `size` isteği kırpılır veya reddedilir.
+
+## Sıralama (Sorting)
+
+Sıralama davranışı `com.authvane.core.controller.PageRequests` üzerinden sıkı biçimde uygulanır:
+
+- **Yapılandırılabilir sıralamaya sahip koleksiyonlar**: Yalnızca aşağıdaki koleksiyonlar `sort` sorgu parametresini kabul eder:
+  - `GET /api/v1/platform/apps/{appId}/audit-events`: İzin verilen alanlar: `createdAt`.
+  - `GET /api/v1/platform/apps/{appId}/tenants`: İzin verilen alanlar: `name`, `slug`, `createdAt`.
+  - `GET /api/v1/platform/apps/{appId}/tenants/{tenantId}/users`: İzin verilen alanlar: `email`, `firstName`, `lastName`, `status`, `createdAt`.
+- **Sabit sıralama**: Diğer tüm koleksiyon endpoint'leri (apps, clients, permissions, role templates ve signing keys gibi) sunucu tarafında sabit sıralama uygular. Bu koleksiyonlara istemci tarafından `sort` parametresi gönderilmesi `"Sorting is not supported for this collection"` mesajıyla `validation_failed` hatası tetikler.
+
+## Arama (Search)
+
+Aramayı destekleyen endpoint'ler (kullanıcı aramaları ve tenant sorguları gibi), `search` sorgu parametresini büyük/küçük harfe duyarsız alt dize eşleştirmesiyle değerlendirir.
+
+Joker karakterlerin (wildcard) arama hassasiyetini bozmasını önlemek için Authvane, veritabanı sorgusunu çalıştırmadan önce joker karakterleri otomatik olarak kaçışlar:
+
+- Düz `%` karakteri `\%` olarak kaçışlanır.
+- Düz `_` karakteri `\_` olarak kaçışlanır.
+
+`user_name` araması, alt çizgiyi tek karakterlik joker olarak yorumlamak yerine tam olarak `user_name` dizesiyle eşleşir.
+
+## Ayrılmış slug'lar {#reserved-slugs}
+
+Uygulama slug'ları URL'lerde ve token issuer dizelerinde yer alan değiştirilemez tanımlayıcılardır. Slug'lar yalnızca küçük harf, rakam ve tire karakterlerinden oluşmalıdır (`^[a-z0-9-]+$`).
+
+Aşağıdaki slug'lar `com.authvane.core.service.ReservedNames` içinde tanımlanan ayrılmış sistem tanımlayıcılarıdır ve uygulama slug'ı olarak kaydedilemez:
+
+- `platform`
+- `admin`
+- `api`
+- `.well-known`
+- `swagger-ui`
+- `actuator`
+- `problems`
+- `^v[0-9]+$` desenine uyan herhangi bir segment (ör. `v1`, `v2`, `v3`)
+
+## Önbellekleme başlıkları
+
+Authvane, istemci performansını iyileştirmek ve veritabanı yükünü azaltmak için HTTP önbellekleme başlıkları gönderir:
+
+- **JWKS endpoint'leri** (`/{appSlug}/.well-known/jwks.json` ve `/.well-known/jwks.json`): `Cache-Control: public, max-age=300` başlığını döner. Kaynak sunucular açık anahtarları 5 dakika boyunca güvenle önbelleğe alabilir.
+- **Rol izinleri endpoint'i** (`GET /v1/{appSlug}/service/role-permissions`): Zayıf bir entity tag (`ETag: W/"<hash>"`) ile birlikte `Cache-Control: private, max-age=60` başlığını döner. İstemciler sonraki isteklerde `If-None-Match: <ETag>` göndermelidir. İzinler değişmemişse sunucu boş gövdeyle `304 Not Modified` döner; böylece gereksiz veri serileştirme ve veritabanı okumalarından kaçınılır.
