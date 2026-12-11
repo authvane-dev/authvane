@@ -12,7 +12,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @JsonSubTypes({
     @JsonSubTypes.Type(value = PasswordGrantRequest.class, name = "password"),
     @JsonSubTypes.Type(value = RefreshTokenGrantRequest.class, name = "refresh_token"),
-    @JsonSubTypes.Type(value = AuthorizationCodeGrantRequest.class, name = "authorization_code")
+    @JsonSubTypes.Type(value = AuthorizationCodeGrantRequest.class, name = "authorization_code"),
+    @JsonSubTypes.Type(value = MfaOtpGrantRequest.class, name = "mfa_otp"),
+    @JsonSubTypes.Type(value = MfaRecoveryCodeGrantRequest.class, name = "mfa_recovery_code")
 })
 @Schema(
         description = "Token request payload discriminated by grantType",
@@ -22,15 +24,25 @@ import io.swagger.v3.oas.annotations.media.Schema;
             @DiscriminatorMapping(value = "refresh_token", schema = RefreshTokenGrantRequest.class),
             @DiscriminatorMapping(
                     value = "authorization_code",
-                    schema = AuthorizationCodeGrantRequest.class)
+                    schema = AuthorizationCodeGrantRequest.class),
+            @DiscriminatorMapping(value = "mfa_otp", schema = MfaOtpGrantRequest.class),
+            @DiscriminatorMapping(
+                    value = "mfa_recovery_code",
+                    schema = MfaRecoveryCodeGrantRequest.class)
         },
         oneOf = {
             PasswordGrantRequest.class,
             RefreshTokenGrantRequest.class,
-            AuthorizationCodeGrantRequest.class
+            AuthorizationCodeGrantRequest.class,
+            MfaOtpGrantRequest.class,
+            MfaRecoveryCodeGrantRequest.class
         })
 public sealed interface TokenRequest
-        permits PasswordGrantRequest, RefreshTokenGrantRequest, AuthorizationCodeGrantRequest {
+        permits PasswordGrantRequest,
+                RefreshTokenGrantRequest,
+                AuthorizationCodeGrantRequest,
+                MfaOtpGrantRequest,
+                MfaRecoveryCodeGrantRequest {
 
     String clientId();
 }

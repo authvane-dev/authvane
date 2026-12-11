@@ -3,8 +3,10 @@ package com.authvane.core.controller;
 import com.authvane.core.dto.AcceptInvitationRequest;
 import com.authvane.core.dto.AppForgotPasswordRequest;
 import com.authvane.core.dto.AppLogoutRequest;
+import com.authvane.core.dto.AppMfaSetupRequest;
 import com.authvane.core.dto.AppRegisterRequest;
 import com.authvane.core.dto.LogoutResponse;
+import com.authvane.core.dto.MfaSetupResponse;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.PasswordResetConfirmRequest;
 import com.authvane.core.dto.TokenRequest;
@@ -102,6 +104,20 @@ public class AppAuthController {
                 tokenGrantService.issue(
                         appSlug, request, authorizationHeader, originHeader, clientIp);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/mfa/totp/setup")
+    @Operation(
+            summary = "Start forced TOTP setup during app sign-in",
+            operationId = "appMfaTotpSetup")
+    public ResponseEntity<MfaSetupResponse> setupMfaTotp(
+            @PathVariable String appSlug,
+            @Valid @RequestBody AppMfaSetupRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                    String authorizationHeader,
+            @RequestHeader(value = "Origin", required = false) String originHeader) {
+        return ResponseEntity.ok(
+                appLoginService.setupAppMfa(appSlug, request, authorizationHeader, originHeader));
     }
 
     @PostMapping("/logout")

@@ -1,6 +1,8 @@
 package com.authvane.core.service.impl;
 
 import com.authvane.core.dto.AuthorizationCodeGrantRequest;
+import com.authvane.core.dto.MfaOtpGrantRequest;
+import com.authvane.core.dto.MfaRecoveryCodeGrantRequest;
 import com.authvane.core.dto.PasswordGrantRequest;
 import com.authvane.core.dto.RefreshTokenGrantRequest;
 import com.authvane.core.dto.TokenRequest;
@@ -35,6 +37,12 @@ public class TokenGrantServiceImpl implements TokenGrantService {
             case AuthorizationCodeGrantRequest authCodeGrant ->
                     federatedLoginService.exchangeAuthorizationCode(
                             appSlug, authCodeGrant, authorizationHeader, originHeader, clientIp);
+            case MfaOtpGrantRequest mfaOtpGrant ->
+                    appLoginService.verifyMfaOtp(
+                            appSlug, mfaOtpGrant, authorizationHeader, originHeader, clientIp);
+            case MfaRecoveryCodeGrantRequest mfaRecoveryGrant ->
+                    appLoginService.verifyMfaRecoveryCode(
+                            appSlug, mfaRecoveryGrant, authorizationHeader, originHeader, clientIp);
         };
     }
 }
