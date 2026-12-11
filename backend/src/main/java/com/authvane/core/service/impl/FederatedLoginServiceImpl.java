@@ -36,6 +36,11 @@ import com.authvane.core.service.FederatedLoginService;
 import com.authvane.core.service.IdentityProviderCommunicationException;
 import com.authvane.core.service.IdentityProviderHttpClient;
 import com.authvane.core.service.KeyEncryptionService;
+import com.authvane.core.service.MfaChallengeService;
+import com.authvane.core.service.MfaFirstFactorContext;
+import com.authvane.core.service.MfaOutcome;
+import com.authvane.core.service.MfaOwner;
+import com.authvane.core.service.MfaPolicyService;
 import com.authvane.core.service.SecureTokenService;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -77,6 +82,8 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
     private final FederatedIdentityVerifier federatedIdentityVerifier;
     private final FederatedAccountResolver federatedAccountResolver;
     private final AuditEventService auditEventService;
+    private final MfaPolicyService mfaPolicyService;
+    private final MfaChallengeService mfaChallengeService;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -346,6 +353,7 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
         }
 
         if (attempt.getStatus() == FederatedLoginAttemptStatus.EXCHANGED) {
+            mfaChallengeService.consumeByFederatedLoginAttempt(attempt.getId());
             if (attempt.getRefreshTokenFamilyId() != null) {
                 refreshTokenRepository.revokeByFamilyId(
                         attempt.getRefreshTokenFamilyId(), RevocationReason.REUSE_DETECTED, now);
@@ -401,6 +409,17 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                                                 ErrorCode.INVALID_CLIENT, "Client not found"));
 
         IdentityProvider provider = attempt.getIdentityProvider();
+        MfaOutcome mfaOutcome =
+                mfaPolicyService.evaluateAfterFirstFactor(
+                        new MfaOwner.UserOwner(app.getId(), user.getId()),
+                        MfaFirstFactorContext.appFederated(
+                                app, clientEntity, provider, attempt, provider.getAlias()));
+        if (!(mfaOutcome instanceof MfaOutcome.IssueTokens)) {
+            attempt.setStatus(FederatedLoginAttemptStatus.EXCHANGED);
+            attemptRepository.save(attempt);
+            throw mfaPolicyService.toChallengeException(mfaOutcome);
+        }
+
         UserSessionIssuanceSupport.IssuedUserSession issued =
                 userSessionIssuanceSupport.issueSession(
                         user,
