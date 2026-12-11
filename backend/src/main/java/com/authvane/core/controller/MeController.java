@@ -9,6 +9,8 @@ import com.authvane.core.model.User;
 import com.authvane.core.repository.AppManagerRepository;
 import com.authvane.core.repository.UserRepository;
 import com.authvane.core.repository.UserRoleRepository;
+import com.authvane.core.service.MfaFactorService;
+import com.authvane.core.service.MfaOwner;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -30,6 +32,7 @@ public class MeController {
     private final AppManagerRepository appManagerRepository;
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final MfaFactorService mfaFactorService;
 
     @Transactional(readOnly = true)
     @Access(AccessRule.AUTHENTICATED)
@@ -47,6 +50,8 @@ public class MeController {
                 throw new ApiException(ErrorCode.UNAUTHORIZED, "App Manager account not found");
             }
             AppManager manager = managerOpt.get();
+            boolean mfaEnabled =
+                    mfaFactorService.hasActiveFactor(new MfaOwner.AppManagerOwner(manager.getId()));
             return ResponseEntity.ok(
                     MeResponse.builder()
                             .principalType("APP_MANAGER")
@@ -54,6 +59,7 @@ public class MeController {
                             .email(manager.getEmail())
                             .firstName(manager.getFirstName())
                             .lastName(manager.getLastName())
+                            .mfaEnabled(mfaEnabled)
                             .build());
         } else if (principal instanceof AppUserPrincipal aup) {
             Optional<User> userOpt = userRepository.findByIdWithAppAndTenant(aup.userId());

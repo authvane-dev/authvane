@@ -25,4 +25,6 @@ public class MeResponse {
 
     @JsonProperty("isTenantManager")
     private Boolean isTenantManager;
+
+    private Boolean mfaEnabled;
 }
