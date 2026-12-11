@@ -1,0 +1,42 @@
+---
+title: Key Encryption Key
+description: Master Key Encryption Key (KEK) üretimi, güvenlik gereksinimleri ve operasyonel kurallar.
+sidebar_position: 5
+---
+
+Authvane asimetrik bir anahtar hiyerarşisi kullanır: her App ve platform kendi özel RS256 RSA anahtar çiftlerine sahiptir. Özel anahtarlar PostgreSQL'e kaydedilmeden önce simetrik bir Master Key Encryption Key (KEK) ile şifrelenir.
+
+## Anahtar üretme
+
+KEK, **Base64 kodlu 32 baytlık (256-bit) bir AES anahtarı** olmalıdır. OpenSSL ile yeni bir anahtar üretin:
+
+```bash
+openssl rand -base64 32
+```
+
+Bu değeri `AUTHVANE_KEY_ENCRYPTION_KEY` ortam değişkeniyle sunucuya iletin.
+
+## Örnek anahtarı asla kullanmayın
+
+:::danger Güvenlik İhlali
+`.env.example` içinde verilen örnek anahtar (`MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=`) sürüm kontrolünde herkese açık olarak yer alır. Bu anahtarı hiçbir paylaşımlı, staging veya production ortamında asla kullanmayın. Veritabanına ve bu anahtara erişebilen herkes tüm özel signing key'lerin şifresini çözebilir ve geçerli kimlik doğrulama token'ları üretebilir.
+:::
+
+## Güvenli saklayın
+
+- KEK'i özel bir secret yöneticisinde saklayın (AWS Secrets Manager, HashiCorp Vault, GCP Secret Manager, Azure Key Vault).
+- **Ayrı depolama:** KEK'i asla veritabanı içinde veya veritabanı yedeklerinin yanında saklamayın. Veritabanı yedekleri ele geçirilse bile ayrı saklanan KEK olmadan şifreli özel anahtarlar çözülemez.
+
+## Kaybetmeyin veya değiştirmeyin
+
+:::danger Geri Dönülemez Veri Kaybı
+Authvane KEK rotasyonunu desteklemez. KEK kaybolur veya değiştirilirse Authvane mevcut tüm özel signing key'lerin şifresini çözemez. Tüm etkin oturumlar, token'lar ve şifreli kimlik bilgileri kalıcı olarak kurtarılamaz hale gelir.
+:::
+
+## Başlangıç hataları
+
+`KeyEncryptionServiceImpl` başlangıçta katı doğrulama uygular. Anahtar gereksinimleri karşılamıyorsa sunucu derhal sonlanır:
+
+1. `authvane.key-encryption-key is missing or empty. Please set AUTHVANE_KEY_ENCRYPTION_KEY.`
+2. `authvane.key-encryption-key must be a valid Base64 string.`
+3. `authvane.key-encryption-key must be exactly 32 bytes (256 bits) when decoded, but was <length> bytes.`

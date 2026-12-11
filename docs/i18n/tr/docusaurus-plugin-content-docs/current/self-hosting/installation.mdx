@@ -1,0 +1,133 @@
+---
+title: Kurulum
+description: Konteyner imajlarını derleme, bağımsız JAR paketleme, konsolu derleme ve Authvane'i başlatma.
+sidebar_position: 3
+---
+
+Authvane bu monorepo içinde kaynak kod olarak dağıtılır. OCI uyumlu konteyner imajları oluşturabilir veya bağımsız çalıştırılabilir bir JAR paketleyebilirsiniz.
+
+## Konteyner imajlarını derleme
+
+Depo kök dizininden backend ve frontend konteyner imajlarını derleyin:
+
+```bash
+# Backend imajını derle
+docker build -t authvane-backend:latest -f docker/backend.Dockerfile .
+
+# Frontend konsol imajını derle
+docker build -t authvane-frontend:latest -f docker/frontend.Dockerfile .
+```
+
+Backend Dockerfile'ı, Alpine Linux üzerinde Java 21 LTS'i yetkisiz bir `authvane` kullanıcısıyla çalıştıran çok aşamalı (multi-stage) bir derleme kullanır ve `8080` (uygulama trafiği) ile `8090` (yönetim actuator) portlarını dışa açar.
+
+## Sunucuyu JAR olarak derleme
+
+Backend'i doğrudan bir sanal makine veya ana bilgisayar üzerinde çalıştırmak için:
+
+```bash
+cd backend
+mvn clean package -DskipTests
+```
+
+Çalıştırılabilir JAR dosyası `backend/target/authvane-server-0.1.0-SNAPSHOT.jar` konumunda üretilir.
+
+## Konsolu derleme
+
+Yönetim konsolu bir Angular SPA'sıdır. API adresi derleme paketine gömülmez; konsol çalışma zamanında `env.js` dosyasından okur. Frontend konteyner imajı her başlangıçta `FRONTEND_API_URL` ve `FRONTEND_PRODUCTION` değişkenlerinden `env.js` dosyasını ve Content Security Policy başlığını otomatik üretir; dolayısıyla aşağıdaki adımlar yalnızca statik dosyaları kendiniz barındırıyorsanız gereklidir.
+
+1. Production web paketini derleyin:
+   ```bash
+   cd frontend
+   npm ci
+   npm run build -- --configuration production
+   ```
+2. Derleme çıktısındaki `frontend/dist/frontend/browser/env.js` dosyasında `apiUrl` değerini Authvane API'nizin herkese açık origin'ine (yol veya sondaki `/` olmadan) ve `production` değerini `true` olarak ayarlayın:
+   ```javascript
+   (function (window) {
+     window.__env = window.__env || {};
+     window.__env.apiUrl = 'https://auth-api.example.com';
+     window.__env.production = true;
+   })(this);
+   ```
+3. Derleme çıktısındaki `frontend/dist/frontend/browser/index.html` dosyasında Content Security Policy içindeki `connect-src 'self' http://localhost:8080;` değerini aynı origin ile değiştirin:
+   ```html
+   connect-src 'self' https://auth-api.example.com;
+   ```
+   Bu değer `apiUrl` ile eşleşmezse tarayıcı tüm API çağrılarını engeller.
+4. Derleme çıktısından `env.template.js` dosyasını silin. Onu yalnızca konteyner imajı kullanır.
+5. `frontend/dist/frontend/browser` içeriğini herhangi bir statik web sunucusuna veya CDN'e (Nginx, Caddy, Cloudflare Pages, S3) dağıtın. İstemci tarafı yönlendirme için dosya olmayan tüm yolları `index.html` dosyasına yönlendirin ve değişen bir API adresinin anında geçerli olması için `env.js` dosyasını `Cache-Control: no-store` ile sunun. `docker/nginx/default.conf` çalışan bir referans yapılandırmadır.
+
+## Veritabanını hazırlama
+
+PostgreSQL'de özel bir veritabanı ve kullanıcı oluşturun (bkz. [Gereksinimler](./requirements.mdx)):
+
+```sql
+CREATE DATABASE authvane;
+CREATE USER authvane WITH ENCRYPTED PASSWORD 'your-secure-password';
+GRANT ALL PRIVILEGES ON DATABASE authvane TO authvane;
+
+-- Veritabanına bağlanın ve gerekli uzantıları etkinleştirin
+\c authvane
+CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+```
+
+## Sunucuyu başlatma
+
+Tüm zorunlu ortam değişkenlerini yapılandırın (bkz. [Yapılandırma](./configuration.mdx) ve [Key Encryption Key](./key-encryption-key.mdx)) ve sunucuyu başlatın:
+
+:::danger Örnek Secret'ları Asla Kullanmayın
+Production örneklerini `.env.dev.example` veya `.env.example` içindeki örnek `AUTHVANE_KEY_ENCRYPTION_KEY` ya da örnek veritabanı parolalarıyla asla çalıştırmayın.
+:::
+
+```bash
+export SERVER_PORT=8080
+export LOGGING_CONSOLE_FORMAT=ecs
+export SPRING_DATASOURCE_URL=jdbc:postgresql://db.internal:5432/authvane
+export SPRING_DATASOURCE_USERNAME=authvane
+export SPRING_DATASOURCE_PASSWORD='your-secure-password'
+export SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+export SPRING_JPA_OPEN_IN_VIEW=false
+export SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL=false
+export SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE=50
+export SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE=UTC
+export SPRING_FLYWAY_ENABLED=true
+export SPRING_FLYWAY_LOCATIONS=classpath:db/migration
+export SPRING_FLYWAY_BASELINE_ON_MIGRATE=false
+export SPRING_MAIL_HOST=smtp.mailgun.org
+export SPRING_MAIL_PORT=587
+export SPRING_MAIL_PROTOCOL=smtp
+export SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE=100
+export AUTHVANE_MANAGEMENT_PORT=8090
+export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus
+export AUTHVANE_KEY_ENCRYPTION_KEY='<your-base64-32-byte-key>'
+export AUTHVANE_PUBLIC_BASE_URL=https://auth.example.com
+export AUTHVANE_CONSOLE_ORIGIN=https://console.example.com
+export AUTHVANE_TRUSTED_PROXIES=10.0.0.1,10.0.0.2
+export AUTHVANE_TOKENS_ACCESS_TOKEN_TTL=10m
+export AUTHVANE_TOKENS_REFRESH_TOKEN_TTL=14d
+export AUTHVANE_TOKENS_SESSION_MAX_LIFETIME=90d
+export AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL=24h
+export AUTHVANE_TOKENS_PASSWORD_RESET_TTL=15m
+export AUTHVANE_TOKENS_INVITATION_TTL=72h
+export AUTHVANE_MAIL_FROM=no-reply@authvane.company.com
+export AUTHVANE_MAIL_PLATFORM_NAME='Authvane Platform'
+export AUTHVANE_AUDIT_RETENTION=365d
+export SPRINGDOC_API_DOCS_PATH=/v3/api-docs
+export SPRINGDOC_SWAGGER_UI_PATH=/swagger-ui.html
+export SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER=method
+export SPRINGDOC_SWAGGER_UI_TAGS_SORTER=alpha
+
+java -jar target/authvane-server-0.1.0-SNAPSHOT.jar
+```
+
+## İlk açılışta neler olur?
+
+1. Flyway bekleyen tüm migrasyonları çalıştırır (`V1` ile `V4` arası).
+2. `PlatformSigningKeyInitializer` etkin bir platform signing key varlığını kontrol eder; yoksa bir RS256 RSA anahtar çifti üretir, özel anahtarı KEK ile şifreler ve veritabanına kaydeder.
+3. Sunucu `SERVER_PORT` üzerinde HTTP isteklerini dinlemeye başlar.
+
+## İlk App Manager'ı oluşturma
+
+Dağıttığınız konsol URL'sini (`https://console.example.com`) açın, kaydı tamamlayın, e-postanızı doğrulayın ve giriş yapın.

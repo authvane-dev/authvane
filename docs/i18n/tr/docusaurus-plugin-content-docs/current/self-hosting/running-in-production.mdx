@@ -1,0 +1,104 @@
+---
+title: Production Ortamında Çalıştırma
+description: Yüksek erişilebilirlik kümelenmesi, gateway kurulumu, trusted proxies, CORS politikaları ve production güvenlik sıkılaştırması.
+sidebar_position: 8
+---
+
+Authvane'i ölçekli, güvenli ve güvenilir biçimde dağıtmak için aşağıdaki production yönergelerini izleyin.
+
+## Production'da Docker Compose ile çalıştırma
+
+Authvane'i production ortamında Docker Compose ile çalıştırmak için production override dosyasını ve ortam yapılandırmasını kullanın:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+`docker-compose.prod.yml` tüm zorunlu ortam değişkenlerinin (`POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `AUTHVANE_MAIL_FROM`, `FRONTEND_API_URL`) açıkça verilmesini zorunlu kılar. Zorunlu değişkenlerden herhangi biri boşsa Docker Compose `<VARIABLE> must be set` hatasıyla hemen durur.
+
+### Production'da port yayınlama kuralları
+- **Frontend Console:** `${FRONTEND_PORT}:80` (herkese açık).
+- **Backend REST API:** `${BACKEND_PORT}:${BACKEND_PORT}` (konsol ve mikroservis istemcileri için herkese açık).
+- **Actuator ve Metrikler:** `127.0.0.1:${ACTUATOR_PORT}:${ACTUATOR_PORT}` (yerel metrik toplayıcıları ve izleme ajanları için yalnızca localhost loopback arayüzüne bağlı).
+- **PostgreSQL Veritabanı:** Hiçbir host port eşlemesi yayımlanmaz. Backend, PostgreSQL ile yalnızca dahili Docker bridge ağı üzerinden haberleşir.
+- **Mailpit:** Production yığınından tamamen çıkarılmıştır.
+
+### Herkese açık URL'ler ve Origin'ler
+Herkese açık URL'lerin backend ve frontend arasında tutarlı olduğundan emin olun:
+- `FRONTEND_API_URL` ve `AUTHVANE_PUBLIC_BASE_URL`, Authvane backend API'sinin herkese açık origin'ini belirtir (ör. `https://auth-api.example.com`).
+- `AUTHVANE_CONSOLE_ORIGIN`, yönetim konsolunun herkese açık origin'ini belirtir (ör. `https://auth.example.com`); CORS doğrulaması ve e-posta işlem bağlantıları için kullanılır.
+
+## Birden fazla örnek çalıştırın
+
+Yük dengeleyicinizin arkasında en az iki durumsuz (stateless) Authvane sunucu örneği dağıtın:
+
+- **Sıfır paylaşımlı durum:** Örnekler yerel oturum durumu veya önbellek paylaşmaz. Tüm koordinasyon PostgreSQL advisory lock mekanizması üzerinden gerçekleşir.
+- **Kesintisiz güncelleme (Rolling updates):** Kullanıcıları kesintiye uğratmadan sıralı yeniden başlatmalar yapın. Access token'lar çevrimdışı doğrulanır ve refresh token rotasyonu düğümler arasında güvenilir biçimde çalışır.
+- **Anahtar yayılımı:** Signing key'ler döndürüldüğünde PostgreSQL'e yazılan değişiklikler dahili önbellek TTL süresi içinde diğer örneklere yansır.
+
+## Önüne bir gateway koyun
+
+TLS sonlandırması yapmak ve rate limiting uygulamak için Authvane'in önüne bir API gateway veya reverse proxy (Cloudflare, AWS ALB, Nginx, Envoy gibi) yerleştirin.
+
+### Önerilen rate limiting hedefleri
+
+Hassas endpoint'lerde IP tabanlı istek sınırlaması yapılandırın:
+
+1. `POST /v1/{appSlug}/auth/token`: Credential stuffing ve kod tahmin saldırılarına karşı koruma.
+2. `POST /v1/{appSlug}/auth/register`: Bot kayıt saldırılarına karşı koruma.
+3. `POST /v1/{appSlug}/auth/password/forgot`: E-posta taşkınına karşı koruma.
+4. `POST /v1/platform/auth/login`: Platform yönetici hesaplarını koruma.
+5. `POST /v1/platform/auth/signup`: Platform kayıtlarını koruma.
+6. `POST /v1/platform/auth/password/forgot`: Platform parola kurtarmayı koruma.
+
+## Hesap kilidi, e-posta kısıtlama ve Turnstile
+
+Authvane, gateway'inizin IP tabanlı hız sınırlarını PostgreSQL destekli üç hesap düzeyinde korumayla tamamlar; böylece birden fazla backend örneğinde tutarlı çalışır:
+
+- **Giriş kilidi (Login lockout):** Tek bir hesap için tekrarlanan yanlış parolalar, kaç farklı kaynak IP adresi kullanılırsa kullanılsın o hesabın parola ile girişini kilitler. Her ardışık kilit `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION` üst sınırına kadar süreyi ikiye katlar. Kilitli hesaplar, hesap keşfini önlemek için eşitlenmiş parola hash süresiyle aynı `401 invalid_credentials` yanıtını döner. Parola sıfırlama ve tenant console'dan manuel kilit açma erişimi anında geri kazandırır; federated giriş bundan etkilenmez.
+- **Alıcı bazlı e-posta kısıtlama (Per-recipient email throttling):** Çağıranın verdiği adrese e-posta gönderen herkese açık endpoint'ler (`PASSWORD_RESET` ve `ACCOUNT_EXISTS`), `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW` içinde alıcı ve kapsam başına en fazla `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` ileti gönderir ve yine aynı `202` yanıtını döner.
+- **Cloudflare Turnstile:** Kayıt, giriş ve parola sıfırlama endpoint'lerini otomatik botlara karşı korur.
+
+### Konsol için Turnstile anahtarları oluşturma
+
+1. Cloudflare panosunda **Turnstile → Add widget** bölümünü açın.
+2. Authvane konsolunuzun ana bilgisayar adını ekleyin (`AUTHVANE_CONSOLE_ORIGIN`, protokol veya yol olmadan).
+3. **Site Key** değerini `AUTHVANE_TURNSTILE_SITE_KEY` içine (yalnızca frontend konteynerine verilir) ve **Secret Key** değerini `AUTHVANE_TURNSTILE_SECRET_KEY` içine (yalnızca backend konteynerine verilir) kopyalayın.
+4. Instance anahtarları yapılandırıldıktan sonra App Manager'lar kendi uygulama arayüzleri için **App Settings → Bot protection** üzerinden uygulama bazlı ayrı Turnstile anahtarları ekleyebilir.
+
+### Fail-open dengesi
+
+Turnstile varsayılan olarak fail-closed çalışır (`AUTHVANE_TURNSTILE_FAIL_OPEN=false`). Cloudflare'in siteverify endpoint'ine ulaşılamazsa veya 5xx hatası dönerse bağlantı düzelene kadar korunan formlar gönderimleri reddeder. Bir Cloudflare kesintisinde bot filtrelemesi yerine erişilebilirliği tercih ediyorsanız `AUTHVANE_TURNSTILE_FAIL_OPEN=true` ayarlayın; fail-open etkinken giriş kilidi ve e-posta kısıtlama hesapları korumaya devam eder ve Cloudflare tarafından açıkça reddedilen token'lar yine engellenir.
+
+## İstemci IP'si ve güvenilen proxy'ler (Trusted proxies)
+
+`ClientIpResolver`, `X-Forwarded-For` başlığını inceleyerek istemcinin gerçek IP adresini belirler.
+
+:::danger Trusted Proxies Ayarını Doğru Yapılandırın
+`docker/.env.dev.example` içindeki varsayılan değer (`AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0`) her IP adresine güvenir ve production ortamında **asla** kullanılmamalıdır. Güvenilmeyen istemcilerin `X-Forwarded-For` başlığıyla IP adreslerini taklit etmesine ve audit loglarının bozulmasına yol açar.
+:::
+
+`AUTHVANE_TRUSTED_PROXIES` değişkenini özellikle kendi yük dengeleyicilerinizin veya gateway'lerinizin virgülle ayrılmış IP adresleriyle yapılandırın (ör. `10.0.0.1,10.0.0.2`).
+
+## Yönetim portunu gizli tutun
+
+Authvane `AUTHVANE_MANAGEMENT_PORT` (varsayılan `8090`) üzerinde dahili bir actuator sunucusu çalıştırır. Bu portun herkese açık internetten erişilemediğinden emin olun. `8090` portunu yalnızca Prometheus metrik toplayıcılarınız ve özel sağlık denetleyicilerinizle sınırlandırmak için dahili güvenlik duvarı kuralları kullanın.
+
+## Tarayıcı istemcileri ve CORS
+
+`AuthvaneCorsConfigurationSource` aşağıdaki kuralları uygular:
+
+- **Kimlik doğrulama endpoint'leri (`/v1/{appSlug}/auth/**`):** `AUTHVANE_CONSOLE_ORIGIN` ile birlikte App'in etkin `PUBLIC` client'larının kayıtlı izin verilen origin'lerinden gelen isteklere izin verir.
+- **JWKS endpoint'leri (`/.well-known/**`, `/{appSlug}/.well-known/**`):** Salt okunur metotlarla (`GET, OPTIONS`) tüm origin'lere (`*`) açıktır.
+- **Servis endpoint'leri (`/v1/{appSlug}/service/**`):** CORS devre dışıdır. Servis endpoint'leri yalnızca özel backend'den backend'e çağrılar içindir.
+- **Platform endpoint'leri ve Management API'leri (`/api/v1/**`):** Yalnızca `AUTHVANE_CONSOLE_ORIGIN` ile sınırlandırılmıştır.
+
+`AUTHVANE_CONSOLE_ORIGIN` değerinin yönetim konsolunuzun kesin herkese açık URL'si ile eşleştiğinden emin olun (ör. `https://console.example.com`).
+
+## API dokümantasyon endpoint'leri
+
+Production ortamında backend REST API portu herkese açıktır. API iç yapısının ve etkileşimli test arayüzlerinin yetkisiz dış kullanıcılara açılmasını önlemek için canlı dokümantasyon endpoint'leri production şablonunda varsayılan olarak kapalıdır (`SPRINGDOC_API_DOCS_ENABLED=false` ve `SPRINGDOC_SWAGGER_UI_ENABLED=false`). Herkese açık API referans dokümantasyonu `contracts/openapi.json` dosyasından çevrimdışı üretilir ve statik olarak barındırılır.
+
+## Signing key rotasyonu
+
+Signing key'ler yönetim konsolunda **App Settings → Signing Keys** altından döndürülebilir. Rotasyon sonrasında önceki anahtar `RETIRING` durumuna geçer ve dolaşımdaki mevcut token'ların kesintisiz doğrulanabilmesi için emeklilik tolerans süresi boyunca JWKS'te yayımlanmaya devam eder.

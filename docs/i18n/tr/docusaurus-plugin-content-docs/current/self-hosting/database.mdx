@@ -1,0 +1,35 @@
+---
+title: Veritabanı
+description: PostgreSQL yapılandırması, Flyway şema migrasyonları, sürüm yükseltmeleri, zamanlanmış bakım işleri ve yedeklemeler.
+sidebar_position: 6
+---
+
+Authvane, tüm kimlik verileri, outbox kuyrukları, audit logları ve küme koordinasyonu için tek durum deposu olarak PostgreSQL 16+ kullanır.
+
+## Migrasyonlar
+
+Veritabanı şema değişiklikleri `classpath:db/migration` (`V1` ile `V4` arası) konumundaki Flyway migrasyonlarıyla yönetilir.
+
+Flyway uygulama açılışında otomatik olarak çalışır. `SPRING_FLYWAY_BASELINE_ON_MIGRATE=false` olduğu için Flyway, Authvane tarafından oluşturulmamış tablolar içeren mevcut bir veritabanında çalışmayı reddeder. Yeni kurulumları her zaman boş bir veritabanına yönlendirin.
+
+## Authvane sürümünü yükseltme
+
+Authvane'i daha yeni bir sürüme yükseltirken:
+
+1. Yükseltme öncesinde **tam bir veritabanı yedeği alın**.
+2. Yeni sunucu sürümünü dağıtın.
+3. Birden fazla örnek çalıştırıyorsanız Flyway, PostgreSQL tablo düzeyinde kilitleme (`flyway_schema_history`) kullanarak migrasyonların ilk açılan örnek tarafından yalnızca bir kez uygulanmasını sağlar; diğer örnekler başlamadan önce migrasyonun bitmesini bekler.
+
+## Zamanlanmış temizlik
+
+Authvane, PostgreSQL işlem düzeyinde advisory lock (`ScheduledJobLockService`) kullanarak periyodik temizlik görevleri çalıştırır; böylece çok düğümlü kümelerde bile görevler aynı anda yalnızca bir örnek üzerinde yürütülür:
+
+1. **Süresi dolmuş token temizliği (`authvane.cleanup.cron: 0 0 3 * * *`):** 7 günlük saklama süresini aşmış süresi dolmuş refresh ve doğrulama token'larını 1000'lik partiler halinde siler.
+2. **Doğrulanmamış kayıt temizliği (`authvane.cleanup.unverified-signups-cron: 0 0 2 * * *`):** 7 günden uzun süredir doğrulama bekleyen terk edilmiş kullanıcı kayıtlarını siler.
+3. **Audit log saklama (`authvane.cleanup.audit-retention-cron: 0 15 4 * * *`):** Yapılandırılmış saklama eşiğinden (`AUTHVANE_AUDIT_RETENTION`, varsayılan 365 gün) eski audit loglarını temizler.
+4. **Signing key emekliliği (`authvane.signing-key.retirement-cron: 0 */15 * * * *`):** Yerine geçen anahtar tolerans süresi boyunca (access token TTL + etkin anahtar önbellek TTL + 5dk saat farkı) etkin kaldıktan sonra eski signing key'leri emekliye ayırır.
+5. **Mail outbox temizliği (`authvane.mail.outbox.purge-cron: 0 30 3 * * *`):** Başarısız olmuş ve teslim edilmiş outbox iletilerini temizler.
+
+## Yedeklemeler
+
+Veritabanı yedeklemeleri operatörün sorumluluğundadır. Düzenli `pg_dump` yedekleri planlayın ve [Key Encryption Key](./key-encryption-key.mdx) anahtarınızın yedekleme anlık görüntülerinden ayrı bir yerde saklandığından emin olun.
