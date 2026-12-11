@@ -1,6 +1,7 @@
 package com.authvane.core.dto;
 
 import com.authvane.core.model.AppStatus;
+import com.authvane.core.model.MfaPolicy;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -23,6 +24,7 @@ public class AppResponse {
     private String acceptInvitationUrl;
     private String turnstileSiteKey;
     private boolean turnstileEnabled;
+    private MfaPolicy mfaPolicy;
     private AppStatus status;
     private boolean primaryOwner;
     private Instant createdAt;

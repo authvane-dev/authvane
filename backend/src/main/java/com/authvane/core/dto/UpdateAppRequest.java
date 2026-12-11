@@ -1,6 +1,7 @@
 package com.authvane.core.dto;
 
 import com.authvane.core.model.AppStatus;
+import com.authvane.core.model.MfaPolicy;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,4 +24,5 @@ public class UpdateAppRequest {
     private String emailLinkBaseUrl;
 
     private AppStatus status;
+    private MfaPolicy mfaPolicy;
 }

@@ -117,22 +117,25 @@ public class AppManagementServiceImpl implements AppManagementService {
             String trimmed = request.getEmailLinkBaseUrl().trim();
             app.setEmailLinkBaseUrl(trimmed.isEmpty() ? null : trimmed);
         }
+        boolean mfaPolicyChanged = false;
+        if (request.getMfaPolicy() != null && request.getMfaPolicy() != app.getMfaPolicy()) {
+            app.setMfaPolicy(request.getMfaPolicy());
+            mfaPolicyChanged = true;
+        }
 
         App updated = appRepository.save(app);
 
+        java.util.Map<String, Object> auditDetails = new java.util.LinkedHashMap<>();
+        auditDetails.put("name", updated.getName());
+        auditDetails.put(
+                "emailLinkBaseUrl",
+                updated.getEmailLinkBaseUrl() != null ? updated.getEmailLinkBaseUrl() : "cleared");
+        if (mfaPolicyChanged) {
+            auditDetails.put("mfaPolicy", updated.getMfaPolicy().name());
+        }
+
         auditEventService.record(
-                appId,
-                null,
-                AuditEventType.APP_UPDATED,
-                AuditTargetType.APP,
-                appId,
-                Map.of(
-                        "name",
-                        updated.getName(),
-                        "emailLinkBaseUrl",
-                        updated.getEmailLinkBaseUrl() != null
-                                ? updated.getEmailLinkBaseUrl()
-                                : "cleared"));
+                appId, null, AuditEventType.APP_UPDATED, AuditTargetType.APP, appId, auditDetails);
 
         return toAppResponse(updated, membership.isPrimaryOwner());
     }
@@ -262,6 +265,7 @@ public class AppManagementServiceImpl implements AppManagementService {
                         emailLinkBuilder.urlForApp(slug, base, EmailLinkType.ACCEPT_INVITATION))
                 .turnstileSiteKey(app.getTurnstileSiteKey())
                 .turnstileEnabled(turnstileEnabled)
+                .mfaPolicy(app.getMfaPolicy())
                 .status(app.getStatus())
                 .primaryOwner(primaryOwner)
                 .createdAt(app.getCreatedAt())
