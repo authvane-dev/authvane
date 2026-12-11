@@ -22,10 +22,16 @@ public class UserListItem {
     private UserStatus status;
     private Instant emailVerifiedAt;
     private Instant lockedUntil;
+    private boolean mfaEnabled;
     private Instant createdAt;
     private List<RoleSummary> roles;
 
     public static UserListItem from(User user, List<RoleSummary> roles, Instant now) {
+        return from(user, roles, now, false);
+    }
+
+    public static UserListItem from(
+            User user, List<RoleSummary> roles, Instant now, boolean mfaEnabled) {
         Instant activeLockedUntil =
                 user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)
                         ? user.getLockedUntil()
@@ -38,6 +44,7 @@ public class UserListItem {
                 .status(user.getStatus())
                 .emailVerifiedAt(user.getEmailVerifiedAt())
                 .lockedUntil(activeLockedUntil)
+                .mfaEnabled(mfaEnabled)
                 .createdAt(user.getCreatedAt())
                 .roles(roles != null ? roles : List.of())
                 .build();

@@ -24,6 +24,7 @@ public class UserResponse {
     private UserStatus status;
     private Instant emailVerifiedAt;
     private Instant lockedUntil;
+    private boolean mfaEnabled;
     private Map<String, Object> metadata;
     private Set<RoleResponse> roles;
     private Instant createdAt;

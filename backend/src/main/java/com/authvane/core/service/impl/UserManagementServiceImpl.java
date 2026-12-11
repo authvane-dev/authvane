@@ -11,10 +11,12 @@ import com.authvane.core.dto.UserListItem;
 import com.authvane.core.model.AuditEventType;
 import com.authvane.core.model.AuditTargetType;
 import com.authvane.core.model.BuiltInRoles;
+import com.authvane.core.model.MfaFactorStatus;
 import com.authvane.core.model.RevocationReason;
 import com.authvane.core.model.Role;
 import com.authvane.core.model.User;
 import com.authvane.core.model.UserStatus;
+import com.authvane.core.repository.MfaFactorRepository;
 import com.authvane.core.repository.RefreshTokenRepository;
 import com.authvane.core.repository.RoleRepository;
 import com.authvane.core.repository.UserRepository;
@@ -23,6 +25,10 @@ import com.authvane.core.repository.VerificationTokenRepository;
 import com.authvane.core.repository.projection.UserRoleAssignmentInfo;
 import com.authvane.core.service.AuditEventService;
 import com.authvane.core.service.LoginLockoutService;
+import com.authvane.core.service.MailMessage;
+import com.authvane.core.service.MailService;
+import com.authvane.core.service.MfaFactorService;
+import com.authvane.core.service.MfaOwner;
 import com.authvane.core.service.PiiMasking;
 import com.authvane.core.service.TenantAccessLevel;
 import com.authvane.core.service.UserInvitationService;
@@ -32,8 +38,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +63,9 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final UserInvitationService userInvitationService;
     private final AuditEventService auditEventService;
     private final LoginLockoutService loginLockoutService;
+    private final MfaFactorRepository mfaFactorRepository;
+    private final MfaFactorService mfaFactorService;
+    private final MailService mailService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -72,6 +83,9 @@ public class UserManagementServiceImpl implements UserManagementService {
         List<UUID> userIds = page.getContent().stream().map(User::getId).toList();
         List<UserRoleAssignmentInfo> roleAssignments =
                 userRoleRepository.findRolesByUserIds(userIds);
+        Set<UUID> mfaEnabledUserIds =
+                new HashSet<>(
+                        mfaFactorRepository.findUserIdsWithStatus(userIds, MfaFactorStatus.ACTIVE));
 
         Map<UUID, List<RoleSummary>> rolesByUser = new HashMap<>();
         for (UserRoleAssignmentInfo info : roleAssignments) {
@@ -89,7 +103,8 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 user,
                                                 rolesByUser.getOrDefault(
                                                         user.getId(), Collections.emptyList()),
-                                                now))
+                                                now,
+                                                mfaEnabledUserIds.contains(user.getId())))
                         .toList();
 
         return PagedResponse.of(page, items);
@@ -109,7 +124,9 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleName(),
                                                 info.roleDescription()))
                         .toList();
-        return UserDetailResponse.from(user, roles, clock.instant());
+        boolean mfaEnabled =
+                mfaFactorService.hasActiveFactor(new MfaOwner.UserOwner(appId, user.getId()));
+        return UserDetailResponse.from(user, roles, clock.instant(), mfaEnabled);
     }
 
     @Transactional
@@ -161,7 +178,9 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleDescription()))
                         .toList();
 
-        return UserDetailResponse.from(user, roles, clock.instant());
+        boolean mfaEnabled =
+                mfaFactorService.hasActiveFactor(new MfaOwner.UserOwner(appId, user.getId()));
+        return UserDetailResponse.from(user, roles, clock.instant(), mfaEnabled);
     }
 
     @Transactional
@@ -201,7 +220,9 @@ public class UserManagementServiceImpl implements UserManagementService {
                                                 info.roleDescription()))
                         .toList();
 
-        return UserDetailResponse.from(user, roles, clock.instant());
+        boolean mfaEnabled =
+                mfaFactorService.hasActiveFactor(new MfaOwner.UserOwner(appId, user.getId()));
+        return UserDetailResponse.from(user, roles, clock.instant(), mfaEnabled);
     }
 
     @Transactional
@@ -306,6 +327,51 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         log.info(
                 "Unlocked user id={} email={} in app={} tenant={}",
+                userId,
+                PiiMasking.maskEmail(user.getEmail()),
+                appId,
+                tenantId);
+    }
+
+    @Transactional
+    public void resetUserMfa(
+            UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel) {
+        User user = findUserInTenant(appId, tenantId, userId);
+
+        boolean isTenantManager =
+                userRoleRepository
+                        .findByUserIdAndTenantIdAndRoleName(
+                                userId, tenantId, BuiltInRoles.TENANT_MANAGER)
+                        .isPresent();
+        if (isTenantManager && accessLevel != TenantAccessLevel.APP_MANAGER) {
+            throw new ApiException(
+                    ErrorCode.FORBIDDEN, "Only App Manager can reset MFA for a Tenant Manager");
+        }
+
+        boolean removed =
+                mfaFactorService.reset(new MfaOwner.UserOwner(appId, userId), "MANAGER_RESET");
+        if (!removed) {
+            return;
+        }
+
+        String appName = user.getApp() != null ? user.getApp().getName() : "Authvane";
+        String firstName =
+                user.getFirstName() != null && !user.getFirstName().isBlank()
+                        ? user.getFirstName()
+                        : "there";
+        mailService.send(
+                new MailMessage(
+                        user.getEmail(),
+                        appName,
+                        "Two-step verification turned off",
+                        "app-mfa-disabled",
+                        Map.of(
+                                "firstName", firstName,
+                                "appName", appName,
+                                "reason", "MANAGER_RESET")));
+
+        log.info(
+                "Reset MFA for user id={} email={} in app={} tenant={}",
                 userId,
                 PiiMasking.maskEmail(user.getEmail()),
                 appId,

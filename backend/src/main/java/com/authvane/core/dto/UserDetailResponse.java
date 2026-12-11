@@ -25,12 +25,18 @@ public class UserDetailResponse {
     private UserStatus status;
     private Instant emailVerifiedAt;
     private Instant lockedUntil;
+    private boolean mfaEnabled;
     private Map<String, Object> metadata;
     private Instant createdAt;
     private Instant updatedAt;
     private List<RoleSummary> roles;
 
     public static UserDetailResponse from(User user, List<RoleSummary> roles, Instant now) {
+        return from(user, roles, now, false);
+    }
+
+    public static UserDetailResponse from(
+            User user, List<RoleSummary> roles, Instant now, boolean mfaEnabled) {
         Instant activeLockedUntil =
                 user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)
                         ? user.getLockedUntil()
@@ -45,6 +51,7 @@ public class UserDetailResponse {
                 .status(user.getStatus())
                 .emailVerifiedAt(user.getEmailVerifiedAt())
                 .lockedUntil(activeLockedUntil)
+                .mfaEnabled(mfaEnabled)
                 .metadata(user.getMetadata())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())

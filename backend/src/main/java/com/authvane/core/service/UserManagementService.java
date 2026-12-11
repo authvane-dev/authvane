@@ -27,5 +27,7 @@ public interface UserManagementService {
 
     public void unlockUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
 
+    public void resetUserMfa(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
+
     public void deleteUser(UUID appId, UUID tenantId, UUID userId, TenantAccessLevel accessLevel);
 }

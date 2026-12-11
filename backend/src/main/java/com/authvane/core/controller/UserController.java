@@ -125,6 +125,16 @@ public class UserController {
     }
 
     @Access(AccessRule.TENANT_ACCESS)
+    @PostMapping("/{userId}/mfa/reset")
+    @Operation(summary = "Reset user two-step verification")
+    public ResponseEntity<Void> resetUserMfa(
+            @PathVariable UUID appId, @PathVariable UUID tenantId, @PathVariable UUID userId) {
+        TenantAccessLevel accessLevel = tenantAccessGuard.require(appId, tenantId);
+        userManagementService.resetUserMfa(appId, tenantId, userId, accessLevel);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Access(AccessRule.TENANT_ACCESS)
     @DeleteMapping("/{userId}")
     @Operation(summary = "Delete user and associated tokens/roles")
     public ResponseEntity<Void> deleteUser(
