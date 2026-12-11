@@ -1,0 +1,80 @@
+---
+title: Temel Kavramlar
+description: Authvane'de temel mimari kavramları, çok kiracılı hiyerarşi, aktörler, izinler ve güvenlik izolasyonu.
+sidebar_position: 2
+---
+
+Authvane; dağıtık çok kiracılı (multi-tenant) ortamlarda kimlikleri, yetkilendirme sınırlarını ve kriptografik anahtarları yönetmek için yapılandırılmış, hiyerarşik bir model sunar.
+
+## Hiyerarşi
+
+Authvane kaynakları kesin bir hiyerarşi içinde düzenler: **Platform → App → Tenant → User & Role**.
+
+```mermaid
+graph TD
+    Platform["Platform"]
+    App1["App: acme"]
+    App2["App: payments"]
+
+    Tenant1["Tenant: northwind"]
+    Tenant2["Tenant: contoso"]
+
+    Users1["Users & Roles"]
+    Users2["Users & Roles"]
+
+    Platform --> App1
+    Platform --> App2
+    App1 --> Tenant1
+    App1 --> Tenant2
+    Tenant1 --> Users1
+    Tenant2 --> Users2
+```
+
+- **Platform:** App Manager'ların işlem yaptığı en üst yönetim sınırıdır. Platform yönetimini uygulama düzeyindeki iş alanlarından izole eder.
+- **App:** Bir ürünün veya servis ekosisteminin tamamını temsil eden mantıksal uygulama sınırıdır. Her App kendine özel asimetrik signing key'ler, bağımsız bir client kaydı, uygulama genelinde bir izin kataloğu ve yeniden kullanılabilir role template'ler barındırır.
+- **Tenant:** Bir App içindeki izole müşteri alanı veya organizasyondur. Tenant'lar kullanıcı dizinlerini, atanmış rolleri ve çalışma zamanı izinlerini komşu tenant'lara sızdırmadan kapsüller.
+- **User & Role:** Doğrudan bir Tenant'a ait son kullanıcılardır. Roller, belirli bir tenant bağlamında kullanıcılara izin kümeleri atar.
+
+## Authvane'i kimler kullanır?
+
+Authvane üç ayrı insan aktörü tanımlar:
+
+1. **App Manager:** Platform düzeyinde çalışır ve hiçbir tenant'a ait değildir. Bir App Manager birden fazla App'i yönetebilir. Her App'in tam olarak bir Primary Owner'ı vardır ve sahiplik başka bir App Manager'a devredilebilir.
+2. **Tenant Manager:** Bir Tenant içinde bulunan ve yerleşik `TENANT_MANAGER` rolüne sahip kullanıcıdır. Bu rolü yalnızca bir App Manager atayabilir veya geri alabilir.
+3. **End User (Son Kullanıcı):** Belirli bir Tenant içinde istemci uygulamasıyla etkileşime giren standart kullanıcıdır. End User'lar ve Tenant Manager'lar aynı kullanıcı dizininde yer alır; aralarındaki tek fark atanmış rolleridir.
+
+## Client'lar
+
+İstemci uygulamaları Authvane'e kayıtlı client profilleriyle bağlanır:
+
+- **CONFIDENTIAL:** Kimlik bilgilerini güvenli biçimde saklayabilen sunucu tarafı arka uç servisleri ve arka plan işlemleri için kullanılır. Oluşturma sırasında bir client secret üretilir ve yalnızca bir kez gösterilir.
+- **PUBLIC:** Client secret saklayamayan tek sayfalık web uygulamaları (SPA) ve mobil istemciler için kullanılır. Public web client'ları için izin verilen origin'lerin açıkça listelenmesi gerekir.
+
+Yeni bir App oluşturulduğunda Authvane otomatik olarak yerleşik bir console client oluşturur. Bu console client silinemez.
+
+## İzinler ve roller
+
+Authvane, merkezi bir izin kataloğuyla desteklenen rol tabanlı erişim denetimi (RBAC) uygular:
+
+- **App düzeyinde katalog:** İzin kataloğu App düzeyinde tanımlanır; böylece tüm Tenant'lar ortak bir yetkinlik sözlüğü paylaşır. İzin adları `^[a-z0-9:._-]+$` biçimine uymalıdır (ör. `invoice:read`, `users:manage`).
+- **İzin kaynakları (origins):** İzinler `CODE` (kaynak servisler açılışta dinamik olarak kaydeder ve konsolda salt okunurdur) veya `MANUAL` (App Manager'lar tarafından oluşturulur) olarak tanımlanır. Bir arka uç servisi daha önce kaydettiği bir `CODE` iznini artık bildirmezse Authvane o izni `DEPRECATED` olarak işaretler.
+- **Tenant kapsamlı roller:** Roller tekil Tenant'lar içinde tanımlanır ve yönetilir. Kullanıcılara doğrudan izin atanmaz; kullanıcının etkin erişimi, atandığı tüm rollerin birleşiminden hesaplanır.
+- **Role template'ler:** App düzeyinde tanımlanan yeniden kullanılabilir role template'ler, bir Tenant oluşturulduğunda o Tenant'a bir kez kopyalanır. Role template'lerde sonradan yapılan değişiklikler mevcut tenant rollerini etkilemez.
+- **Uygulama kuralı:** Arka uç servisleri her zaman ince taneli izinleri doğrulamalı, kaba rol adlarına göre karar vermemelidir.
+
+## Token'lar ve oturumlar
+
+Authvane, kimlik doğrulama ve oturum yönetimi için durumsuz kriptografik token'lar kullanır. Ayrıntılı claim yapıları, imzalama başlıkları ve geçerlilik süreleri [Token referansı](../reference/tokens.mdx) sayfasında belgelenmiştir:
+
+- **Access token:** App'in etkin asimetrik anahtar çiftiyle RS256 kullanılarak imzalanmış kısa ömürlü JWT'dir. Issuer claim'i (`iss`), `{baseUrl}/{appSlug}` biçimindedir (örneğin `https://auth.example.com/acme`). Varsayılan token ömrü 10 dakikadır.
+- **App Manager token'ları:** App Manager'lara verilen yönetim token'ları platformun anahtar çiftiyle imzalanır; audience `authvane-console`, issuer ise `{baseUrl}/platform` olarak ayarlanır.
+- **Refresh token'lar:** Kalıcı oturumları temsil eder ve her kullanımda döndürülür (rotate edilir). Bir refresh token sunulduğunda yeni bir access token ve yeni bir refresh token döner; yeniden kullanım (reuse) tespit edilirse ele geçirilmiş oturum zinciri derhal iptal edilir. Varsayılan refresh token ömrü 14 gün, mutlak oturum süresi ise en fazla 90 gündür.
+
+## İzolasyon garantileri
+
+Authvane her katmanda katı tenant ve uygulama izolasyonu uygular:
+
+- **E-posta izolasyonu:** Bir e-posta adresi bir App içinde benzersizdir. Aynı e-posta adresi farklı App'lerde tamamen birbirinden bağımsız hesaplar olarak bulunabilir.
+- **Token sınırları:** Bir App için üretilen access token, başka bir App'te hem kriptografik hem yapısal olarak geçersizdir.
+- **Değiştirilemez slug'lar:** App ve Tenant slug'ları oluşturulduktan sonra değiştirilemez. App slug'ları kanonik issuer URL'sinin bir parçasıdır.
+- **Ayrılmış (reserved) slug'lar:** Ayrılmış adlar App slug'ı olarak kullanılamaz. Yasaklı adların tam listesi için [Ayrılmış slug'lar](../reference/api-conventions.mdx#reserved-slugs) bölümüne bakın. Bunlar arasında `platform`, `admin`, `api`, `.well-known`, `swagger-ui`, `actuator`, `problems` ve `^v[0-9]+$` desenine uyan tüm sürüm tanımlayıcıları yer alır.

@@ -1,0 +1,44 @@
+---
+title: Genel Bakış
+description: Authvane yönetim konsolunun Platform App Manager'lar ve Tenant Manager'lar için sunduğu çalışma alanlarını öğrenin.
+sidebar_position: 1
+---
+
+Authvane yönetim konsolu; kimlik sistemlerini yönetmek, istemci uygulamalarını kaydetmek, izin kataloglarını tanımlamak ve tenant dizinlerini yönetmek için web tabanlı bir arayüz sunar. Son kullanıcılar doğrudan durumsuz REST endpoint'leri üzerinden kimlik doğrularken, yöneticiler günlük kimlik yönetimini yürütmek için konsolu kullanır.
+
+## İki konsol
+
+Yönetim konsolu yönetsel görevleri iki ayrı bağlama ayırır:
+
+1. **Platform console (`/admin/...` ve `/platform/...`)**: App Manager'lar ve Primary Owner'lar için tasarlanmıştır. Yöneticilerin uygulama kaydetmesine, global client kimlik bilgilerini yapılandırmasına, signing key'leri yönetmesine, tenant'lar arası role template'ler tanımlamasına, audit akışlarını incelemesine ve yeni tenant'lar oluşturmasına olanak tanır. Platform yöneticileri `/platform/login` ve `/platform/signup` ekranları üzerinden giriş yapar ve başarılı oturum açma sonrasında `/admin/apps` sayfasına yönlendirilir.
+2. **Tenant console (`/:appSlug/tenant/...`)**: Belirli bir uygulama içindeki izole bir tenant dizinini yöneten Tenant Manager'lar için tasarlanmıştır. Yöneticilerin kullanıcı davet etmesini, hesapları etkinleştirip devre dışı bırakmasını, özel roller oluşturmasını, rollere izin atamasını ve self-registration politikalarını yapılandırmasını sağlar. Tenant Manager'lar yerleşik console client üzerinden `/:appSlug/login` adresinden giriş yapar.
+
+```mermaid
+flowchart TD
+    subgraph Browser["Web Tarayıcısı"]
+        PlatformUI["Platform Console<br/><code>/admin/apps</code>"]
+        TenantUI["Tenant Console<br/><code>/:appSlug/tenant/overview</code>"]
+    end
+
+    subgraph Authvane["Authvane IAM Backend"]
+        PlatformAPI["Platform Management API<br/><code>/api/v1/platform/**</code>"]
+        TenantAPI["Tenant Management API<br/><code>/api/v1/:appSlug/tenant/**</code>"]
+    end
+
+    PlatformUI -->|"Bearer App Manager JWT"| PlatformAPI
+    TenantUI -->|"Bearer User JWT (TENANT_MANAGER)"| TenantAPI
+```
+
+## Konsoldaki roller
+
+Konsol görünümlerine erişim sıkı yetkilendirme kontrolleriyle yönetilir:
+
+- **Primary Owner**: Bir uygulamanın ilk oluşturucusudur. Uygulama ayarları, yönetici davetleri, signing key'ler, client kimlik bilgileri ve tenant oluşturma üzerinde tam yönetsel yetkiye sahiptir. Yalnızca Primary Owner sahipliği başka bir yöneticiye devredebilir; ayrıca Primary Owner uygulamadan ayrılamaz veya çıkarılamaz.
+- **App Manager**: Uygulamayı birlikte yönetmek üzere davet edilmiş yöneticidir. Client oluşturabilir, izinleri yönetebilir, role template'ler tanımlayabilir, tenant oluşturabilir ve Tenant Manager atayabilir. Ancak Primary Owner'ı çıkaramaz veya uygulama sahipliğini devredemez.
+- **Tenant Manager**: Yerleşik `TENANT_MANAGER` rolü aracılığıyla tek bir tenant üzerinde yönetim yetkisi verilen son kullanıcıdır. `tenantManagerGuard`, bir Tenant Manager'ın yalnızca kendi tenant ve uygulaması için `/:appSlug/tenant/...` rotalarına erişebilmesini garanti eder. Bir Tenant Manager aynı uygulamadaki diğer tenant'ları göremez, değiştiremez ve platform düzeyindeki ayarlara erişemez.
+
+## Konsol bir API istemcisidir
+
+Authvane konsolu, tamamen headless bir API istemcisi olarak çalışan tek sayfalık bir Angular uygulamasıdır. Kullanıcı arayüzünde yapılan her işlem — client kaydı, signing key rotasyonu veya rol izinlerini güncelleme gibi — alttaki REST API'ye bir HTTP isteği gönderir.
+
+Konsolda yapılan hiçbir işlem arayüze özgü değildir. Geliştirme ekipleri [API Referansı](/api/authvane-server-api) bölümünde belgelenen ilgili endpoint'lere yetkili HTTP istekleri göndererek tüm yönetim akışlarını otomatikleştirebilir.

@@ -1,0 +1,29 @@
+---
+title: Gereksinimler
+description: Authvane çalıştırmak için sistem, çalışma zamanı, veritabanı, e-posta ve ağ ön koşulları.
+sidebar_position: 2
+---
+
+Authvane sunucusunu ve yönetim konsolunu kurmadan önce altyapı gereksinimlerini gözden geçirin.
+
+## Çalışma zamanı (Runtime)
+
+- **Konteyner çalışma zamanı:** Docker 24+ / Docker Compose v2+ veya OCI uyumlu herhangi bir konteyner çalışma zamanı (Podman, containerd).
+- **Bare-metal çalışma zamanı:** Bağımsız çalıştırılabilir JAR dosyasını doğrudan çalıştıracaksanız Java 21 LTS (Eclipse Temurin veya OpenJDK).
+
+## Veritabanı
+
+- Aşağıdaki veritabanı uzantılarına sahip **PostgreSQL 16+**:
+  - `citext`: E-postalar ve slug'lar için büyük/küçük harfe duyarsız metin türleri (`V1__initial_schema.sql`).
+  - `pgcrypto`: Kriptografik hash'leme ve rastgele token üreticileri (`V1__initial_schema.sql`).
+  - `pg_trgm`: Kullanıcı profilleri üzerinde hızlı arama sorguları için trigram indeksleri (`V4__search_indexes.sql`).
+- **Uzantı izinleri:** Authvane Flyway migrasyonları `CREATE EXTENSION IF NOT EXISTS` çalıştırır. PostgreSQL veritabanı kullanıcısı superuser yetkisine sahip olmalı ya da ilk açılıştan önce bu uzantılar bir veritabanı yöneticisi tarafından önceden oluşturulmalıdır.
+
+## E-posta
+
+- TLS ve kullanıcı adı/parola kimlik doğrulamasını destekleyen bir giden **SMTP sunucusu** (ör. Amazon SES, SendGrid, Mailgun, Postmark veya dahili bir Postfix relay).
+
+## Ağ
+
+- **Reverse proxy / Ingress:** TLS sonlandırması yapacak şekilde yapılandırılmış bir kenar yük dengeleyici veya reverse proxy (Nginx, Traefik, Envoy, Cloudflare, AWS ALB). Authvane production ortamında mutlaka TLS arkasında çalışmalıdır.
+- **Özel yönetim ağı:** Güvenilmeyen istemcilerin actuator yönetim portuna (`8090`) erişmesini engelleyen ağ erişim kontrolleri.

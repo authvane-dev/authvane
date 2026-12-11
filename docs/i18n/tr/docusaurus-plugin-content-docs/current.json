@@ -1,0 +1,26 @@
+{
+  "version.label": {
+    "message": "Güncel",
+    "description": "The label for version current"
+  },
+  "sidebar.docsSidebar.category.Getting started": {
+    "message": "Başlangıç",
+    "description": "The label for category 'Getting started' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Authenticate users": {
+    "message": "Kullanıcı Doğrulama",
+    "description": "The label for category 'Authenticate users' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Protect your services": {
+    "message": "Servislerinizi Koruyun",
+    "description": "The label for category 'Protect your services' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Console guide": {
+    "message": "Konsol Rehberi",
+    "description": "The label for category 'Console guide' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Reference": {
+    "message": "Referans",
+    "description": "The label for category 'Reference' in sidebar 'docsSidebar'"
+  }
+}

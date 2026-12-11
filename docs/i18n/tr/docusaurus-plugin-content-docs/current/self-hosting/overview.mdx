@@ -1,0 +1,53 @@
+---
+title: Genel Bakış
+description: Authvane için operasyonel mimari, production bileşenleri ve self-hosting genel bakışı.
+sidebar_position: 1
+---
+
+Authvane, kimlik verileri, kriptografik signing key'ler ve audit logları üzerinde tam sahiplik sağlayarak kendi özel altyapınızda self-hosted çalışacak şekilde tasarlanmıştır.
+
+## Dağıtım mimarisi
+
+Bir production dağıtımı aşağıdaki bileşenlerden oluşur:
+
+```mermaid
+graph TD
+    User["İstemciler & Tarayıcılar"]
+    LB["Ingress / Gateway / Yük Dengeleyici<br/>(TLS Sonlandırma & Rate Limiting)"]
+    Console["Statik Yönetim Konsolu<br/>(Nginx / S3 / CDN)"]
+    Backend1["Authvane Sunucu Örneği 1"]
+    Backend2["Authvane Sunucu Örneği 2"]
+    DB[("PostgreSQL 16+<br/>(citext, pgcrypto, pg_trgm)")]
+    SMTP["SMTP Sunucusu"]
+    Prometheus["Prometheus / Metrik Toplayıcı<br/>(Dahili Özel Ağ)"]
+
+    User --> LB
+    LB -->|/| Console
+    LB -->|/api/v1, /v1, /.well-known| Backend1
+    LB -->|/api/v1, /v1, /.well-known| Backend2
+    Backend1 --> DB
+    Backend2 --> DB
+    Backend1 --> SMTP
+    Backend2 --> SMTP
+    Prometheus -->|:8090/actuator| Backend1
+    Prometheus -->|:8090/actuator| Backend2
+```
+
+- **Ingress / Gateway / Yük Dengeleyici:** TLS sonlandırmasını yapar, IP tabanlı rate limiting uygular ve trafiği backend sunucu havuzuna ile statik konsola yönlendirir.
+- **Authvane Sunucu Örnekleri:** Spring Boot backend'ini çalıştıran birden fazla durumsuz (stateless) uygulama örneği.
+- **PostgreSQL 16+:** Kullanıcı kayıtlarını, kriptografik anahtarları (beklemede şifreli), outbox e-postalarını ve audit loglarını tutan merkezi veritabanı.
+- **SMTP Sunucusu:** Doğrulama ve parola sıfırlama e-postaları için giden e-posta sağlayıcısı.
+- **Yönetim Konsolu:** Nginx, nesne depolama veya CDN üzerinden sunulan statik Angular tek sayfalık uygulaması.
+- **Dahili Yönetim Portu (`8090`):** Sağlık kontrollerini ve Prometheus metriklerini dışa açar; herkese açık trafikten izole tutulur.
+
+## Authvane PostgreSQL'de neler tutar?
+
+Authvane, örnekler arası koordinasyon için yalnızca PostgreSQL'e güvenir ve zamanlanmış görevler için PostgreSQL advisory lock (`pg_try_advisory_xact_lock`) kullanır. Dağıtık önbellek, Redis veya harici bir mesaj aracısı (message broker) gerekmez.
+
+## Docker Compose kurulumu değerlendirme amaçlıdır
+
+Geliştirme Docker Compose kurulumu (`docker-compose.yml` ile birlikte `docker-compose.dev.yml` ve `.env.dev.example`) değerlendirme ve yerel test için yapılandırılmıştır. Production dağıtımları için [Production ortamında çalıştırma rehberi](./running-in-production.mdx) sayfasında anlatıldığı gibi `docker-compose.prod.yml` ve `.env.prod.example` kullanın ve şu varsayılanları mutlaka değiştirin:
+
+- `.env.dev.example` içindeki herkesçe bilinen örnek Key Encryption Key (KEK) ve veritabanı parolaları.
+- Aşırı geniş `AUTHVANE_TRUSTED_PROXIES=0.0.0.0/0` ayarı.
+- Production Compose kurulumu (`docker-compose.prod.yml`) Mailpit'i hariç tutar ve kimlik doğrulamalı gerçek bir SMTP sağlayıcısı gerektirir.

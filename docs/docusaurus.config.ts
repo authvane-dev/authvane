@@ -14,7 +14,17 @@ const config: Config = {
   onBrokenAnchors: 'throw',
   i18n: {
     defaultLocale: 'en',
-    locales: ['en'],
+    locales: ['en', 'tr'],
+    localeConfigs: {
+      en: {
+        label: 'English',
+        htmlLang: 'en',
+      },
+      tr: {
+        label: 'Türkçe',
+        htmlLang: 'tr',
+      },
+    },
   },
   markdown: {
     mermaid: true,
@@ -66,6 +76,7 @@ const config: Config = {
         hashed: true,
         indexBlog: false,
         docsRouteBasePath: '/',
+        language: ['en', 'tr'],
       },
     ],
   ],
@@ -97,6 +108,10 @@ const config: Config = {
           sidebarId: 'apiSidebar',
           position: 'left',
           label: 'API reference',
+        },
+        {
+          type: 'localeDropdown',
+          position: 'right',
         },
       ],
     },

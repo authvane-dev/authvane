@@ -1,0 +1,49 @@
+---
+title: Davetler
+description: Yönetici davetlerini kabul etme, hesap parolası belirleme ve tenant kullanıcı hesaplarını etkinleştirme.
+sidebar_position: 5
+---
+
+Yöneticiler, yönetim konsolu veya yönetim API'leri üzerinden kullanıcıları bir tenant'a davet edebilir. Davet edilen kullanıcılar, davet kabul akışı üzerinden hesap kurulumunu tamamlar.
+
+## Davet kabul etme
+
+Davet edilen kullanıcılar, bir etkinleştirme bağlantısı içeren davet e-postası alır (bkz. [E-posta bağlantıları](./email-links.mdx)):
+
+```text
+https://app.example.com/accept-invitation#token=<invitation-token>
+```
+
+İstemci uygulamanız token'ı çıkarır, kullanıcıdan profil bilgilerini ve parolasını ister ve bunları [`POST /v1/{appSlug}/auth/invitation/accept`](/api/app-accept-invitation) endpoint'ine gönderir:
+
+```bash
+curl -X POST https://auth.example.com/v1/acme/auth/invitation/accept \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<invitation-token>",
+    "password": "Password123!",
+    "firstName": "Jane",
+    "lastName": "Doe"
+  }'
+```
+
+**Yanıt:** `204 No Content`
+
+Kabul işlemi tamamlandığında Authvane kullanıcının e-postasını doğrulanmış olarak işaretler, parolasını kaydeder ve hesap durumunu `INVITED` durumundan `ACTIVE` durumuna geçirir. Kullanıcı hemen giriş yapabilir.
+
+Davet token'ları tek kullanımlıktır ve 72 saat boyunca geçerlidir (`AUTHVANE_TOKENS_INVITATION_TTL=72h`).
+
+Yaygın hata kodları:
+
+| HTTP Durumu | Hata Kodu | Açıklama |
+|---|---|---|
+| `400 Bad Request` | `INVALID_TOKEN` | Davet token'ı geçersiz, süresi dolmuş veya zaten kabul edilmiş. |
+| `400 Bad Request` | `VALIDATION_ERROR` | Parola uzunluk ölçütlerini (12–128 karakter) karşılamıyor veya alanlar boş. |
+
+## Yeniden gönderilen davetler
+
+Bir yönetici yönetim konsolundan daveti yeniden gönderirse, o kullanıcıya ait önceki davet token'ları anında iptal edilir. Kullanıcının en son gelen e-postadaki bağlantıyı kullanması gerekir.
+
+## Davet edilen kullanıcılar henüz giriş yapamaz
+
+`INVITED` durumundaki hesaplar parola ile kimlik doğrulayamaz. Davet edilmiş bir e-posta adresiyle `grantType: "password"` kullanarak [`POST /v1/{appSlug}/auth/token`](/api/app-token) çağrısı yapmak `INVALID_CREDENTIALS` ile `401 Unauthorized` döner. Kullanıcıların ilk parola girişinden önce davet kabul adımını tamamlaması gerekir.

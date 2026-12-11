@@ -1,0 +1,89 @@
+---
+title: E-posta
+description: Giden SMTP yapılandırması, işlemsel e-posta kuyruğu, yeniden denemeler ve outbox izleme.
+sidebar_position: 7
+---
+
+Authvane; e-posta doğrulama, parola kurtarma ve kullanıcı davetleri için işlemsel e-postalar gönderir.
+
+## SMTP yapılandırması
+
+Zorunlu SMTP ayarlarını kullanarak giden e-posta gönderimini yapılandırın:
+
+- `SPRING_MAIL_HOST`: Giden SMTP sunucusu ana bilgisayar adı (ör. `smtp.resend.com` veya `smtp.sendgrid.net`).
+- `SPRING_MAIL_PORT`: SMTP portu (SSL/TLS için `465`, STARTTLS için `587` gibi).
+- `SPRING_MAIL_PROTOCOL`: Protokol (`smtp`).
+- `SPRING_MAIL_USERNAME`: SMTP hesap kullanıcı adı (ör. `resend`).
+- `SPRING_MAIL_PASSWORD`: SMTP hesap parolası veya API token'ı.
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`: SMTP kimlik doğrulamasını açar (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`: STARTTLS'i etkinleştirir (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED`: STARTTLS'i zorunlu kılar (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE`: Bağlantıda örtük (implicit) SSL/TLS'i etkinleştirir (`true`/`false`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT`: Milisaniye cinsinden soket bağlantı zaman aşımı (ör. `10000`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT`: Milisaniye cinsinden soket okuma zaman aşımı (ör. `10000`).
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT`: Milisaniye cinsinden soket yazma zaman aşımı (ör. `10000`).
+- `MANAGEMENT_HEALTH_MAIL_ENABLED`: Spring Actuator sağlık kontrolünün SMTP bağlantı denetimini içerip içermeyeceğini belirler. Production ortamında geçici bir e-posta sağlayıcısı kesintisinin tüm backend servisini `DOWN` olarak işaretlememesi için `false` yapılmalıdır.
+
+### SMTP yapılandırma örnekleri
+
+#### 1. Port 465 (Örtük TLS - Resend için önerilen)
+```properties
+SPRING_MAIL_HOST=smtp.resend.com
+SPRING_MAIL_PORT=465
+SPRING_MAIL_PROTOCOL=smtp
+SPRING_MAIL_USERNAME=resend
+SPRING_MAIL_PASSWORD=re_123456789_your_api_key
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT=10000
+MANAGEMENT_HEALTH_MAIL_ENABLED=false
+```
+
+#### 2. Port 587 (Açık STARTTLS)
+```properties
+SPRING_MAIL_HOST=smtp.example.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_PROTOCOL=smtp
+SPRING_MAIL_USERNAME=your-username
+SPRING_MAIL_PASSWORD=your-password
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT=10000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT=10000
+MANAGEMENT_HEALTH_MAIL_ENABLED=false
+```
+
+### Resend sağlayıcı kurulumu
+[Resend](https://resend.com) kullanırken:
+- **Host:** `smtp.resend.com`
+- **Port:** `465` (SSL etkin)
+- **Username:** `resend`
+- **Password:** Resend API anahtarınız (`re_...`)
+- **Gönderen alan adı:** `AUTHVANE_MAIL_FROM` değeri Resend hesabınızda doğrulanmış bir alan adına ait olmalıdır.
+
+## Gönderen adresi ve adı
+
+- `AUTHVANE_MAIL_FROM`: Varsayılan giden e-posta adresi (ör. `no-reply@authvane.company.com`).
+- `AUTHVANE_MAIL_PLATFORM_NAME`: Platform düzeyindeki iletişimler için kullanılan marka görünen adı (ör. `Authvane Platform`).
+
+Belirli bir App adına gönderilen e-postalar gönderen adı olarak App'in görünen adını kullanır.
+
+## Authvane e-postaları nasıl gönderir?
+
+Authvane transactional outbox desenini uygular:
+
+1. E-posta gerektiren bir olay gerçekleştiğinde (kullanıcı kaydı gibi), aynı veritabanı işlemi (transaction) içinde `mail_outbox` tablosuna bir kayıt yazılır. İşlem geri alınırsa (rollback) hiçbir e-posta gönderilmez.
+2. Arka plandaki zamanlayıcı (`MailOutboxScheduler`, `authvane.mail.outbox.poll-interval` ile her 5 saniyede bir yoklar) bekleyen iletileri alır ve SMTP üzerinden gönderir.
+3. İleti şablonu parametreleri veritabanında beklemede şifreli (encrypted at rest) olarak saklanır.
+4. Başarısız gönderimler başarısız olarak işaretlenmeden önce üstel geri çekilme (exponential backoff) ile yeniden denenir.
+
+## Kuyruğu izleme
+
+`authvane.mail.outbox` Micrometer metriğini kullanarak e-posta gönderim kuyruğunun sağlığını izleyin (bkz. [Gözlemlenebilirlik](./observability.mdx)).

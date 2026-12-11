@@ -1,0 +1,179 @@
+---
+title: Yapılandırma
+description: Authvane için zorunlu ortam değişkenleri ve gelişmiş uygulama özelliklerinin eksiksiz referansı.
+sidebar_position: 4
+---
+
+Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kullanır. `application.yml` içindeki zorunlu ayarlar yerleşik varsayılanlar olmadan doğrudan ortam değişkenlerinden okunur; hesap koruması, Turnstile, temizlik ve gelişmiş ayarlar ise ortam değişkenleriyle geçersiz kılınabilen varsayılan değerler sunar.
+
+## Zorunlu ayarlar
+
+### Sunucu ve loglama
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SERVER_PORT` | `server.port` | `8080` | Ana HTTP REST API'nin dinlediği port. |
+| `LOGGING_CONSOLE_FORMAT` | `logging.structured.format.console` | `ecs` | Konsol loglama biçimi. Production ortamında Elastic Common Schema yapısal JSON için `ecs` kullanın. |
+
+### Veritabanı ve JPA
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | `jdbc:postgresql://localhost:5432/authvane` | PostgreSQL için JDBC bağlantı URL'si. |
+| `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` | `authvane` | Veritabanı kullanıcı adı. |
+| `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` | `authvane` | Veritabanı parolası. |
+| `SPRING_JPA_HIBERNATE_DDL_AUTO` | `spring.jpa.hibernate.ddl-auto` | `validate` (zorunlu) | Hibernate, DDL değişikliği yapmadan şema bütünlüğünü doğrular. |
+| `SPRING_JPA_OPEN_IN_VIEW` | `spring.jpa.open-in-view` | `false` (zorunlu) | Open Session in View (OSIV) özelliğini devre dışı bırakır. |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL` | `spring.jpa.properties.hibernate.format_sql` | `false` | Çok satırlı SQL log kirliliğini önlemek için production'da `false` yapın. |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_BATCH_FETCH_SIZE` | `spring.jpa.properties.hibernate.default_batch_fetch_size` | `50` | Sorgu optimizasyonu için Hibernate toplu getirme boyutu. |
+| `SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE` | `spring.jpa.properties.hibernate.jdbc.time_zone` | `UTC` (zorunlu) | JDBC zaman damgası saat dilimi. |
+
+### Flyway veritabanı migrasyonları
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SPRING_FLYWAY_ENABLED` | `spring.flyway.enabled` | `true` (zorunlu) | Başlangıçta Flyway şema migrasyonlarını etkinleştirir. |
+| `SPRING_FLYWAY_LOCATIONS` | `spring.flyway.locations` | `classpath:db/migration` (zorunlu) | Flyway SQL migrasyon betiklerinin konumu. |
+| `SPRING_FLYWAY_BASELINE_ON_MIGRATE` | `spring.flyway.baseline-on-migrate` | `false` (zorunlu) | Tanınmayan, boş olmayan veritabanlarında migrasyon çalıştırılmasını engeller. |
+
+### E-posta
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SPRING_MAIL_HOST` | `spring.mail.host` | `smtp.resend.com` | Giden SMTP sunucusu ana bilgisayar adı. |
+| `SPRING_MAIL_PORT` | `spring.mail.port` | `465` | Giden SMTP sunucusu portu. |
+| `SPRING_MAIL_PROTOCOL` | `spring.mail.protocol` | `smtp` | JavaMail tarafından kullanılan protokol. |
+| `SPRING_MAIL_USERNAME` | `spring.mail.username` | `resend` | SMTP kullanıcı adı (yerel geliştirmede isteğe bağlı). |
+| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | `your_api_key` | SMTP parolası veya API token'ı (yerel geliştirmede isteğe bağlı). |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.[mail.smtp.auth]` | `true` | SMTP kimlik doğrulamasını etkinleştirir. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `false` | STARTTLS özelliğini etkinleştirir. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `false` | STARTTLS kullanımını zorunlu kılar. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `true` | Örtük (implicit) SSL/TLS bağlantısını etkinleştirir. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` | `spring.mail.properties.[mail.smtp.connectiontimeout]` | `10000` | Milisaniye cinsinden bağlantı zaman aşımı. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` | `spring.mail.properties.[mail.smtp.timeout]` | `10000` | Milisaniye cinsinden okuma zaman aşımı. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` | `spring.mail.properties.[mail.smtp.writetimeout]` | `10000` | Milisaniye cinsinden yazma zaman aşımı. |
+
+### Sayfalama
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SPRING_DATA_WEB_PAGEABLE_MAX_PAGE_SIZE` | `spring.data.web.pageable.max-page-size` | `100` | Tek bir sayfalı API isteğinde döndürülebilecek azami öğe sayısı. |
+
+### Yönetim ve Actuator
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_MANAGEMENT_PORT` | `management.server.port` | `8090` | Spring Actuator endpoint'leri için ayrılmış özel port. |
+| `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `management.endpoints.web.exposure.include` | `health,prometheus` | Dışa açılacak Actuator endpoint'lerinin virgülle ayrılmış listesi. |
+| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` | E-posta sağlık göstergesinin `/health` çağrısında SMTP bağlantısı açıp açmayacağını kontrol eder. |
+
+### Authvane güvenlik ve platform
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_KEY_ENCRYPTION_KEY` | `authvane.key-encryption-key` | *(32-byte Base64)* | Signing key'leri ve secret'ları beklemede şifrelemek için kullanılan Base64 kodlu 32 baytlık AES-256 anahtarı. |
+| `AUTHVANE_PUBLIC_BASE_URL` | `authvane.public-base-url` | `https://auth.example.com` | Kanonik JWT issuer URL'lerini oluşturmak için kullanılan herkese açık Authvane kök URL'si. |
+| `AUTHVANE_CONSOLE_ORIGIN` | `authvane.console-origin` | `https://console.example.com` | CORS üzerinden yönetim API'lerini çağırmasına izin verilen web origin'i. |
+| `AUTHVANE_TRUSTED_PROXIES` | `authvane.trusted-proxies` | `10.0.0.1,10.0.0.2` | `X-Forwarded-For` ayrıştırılırken güvenilen reverse proxy IP adresleri veya CIDR bloklarının virgülle ayrılmış listesi. |
+
+### Token TTL süreleri
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` | `authvane.tokens.access-token-ttl` | `10m` | Access token JWT'lerinin geçerlilik süresi. |
+| `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` | `authvane.tokens.refresh-token-ttl` | `14d` | Kullanılmayan bir refresh token'ın süresinin dolması için boşta kalma süresi. |
+| `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` | `authvane.tokens.session-max-lifetime` | `90d` | Bir oturum ailesinin mutlak azami ömrü. |
+| `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` | `authvane.tokens.email-verification-ttl` | `24h` | E-posta doğrulama token'larının geçerlilik süresi. |
+| `AUTHVANE_TOKENS_PASSWORD_RESET_TTL` | `authvane.tokens.password-reset-ttl` | `15m` | Parola sıfırlama token'larının geçerlilik süresi. |
+| `AUTHVANE_TOKENS_INVITATION_TTL` | `authvane.tokens.invitation-ttl` | `72h` | Kullanıcı davet token'larının geçerlilik süresi. |
+
+### E-posta markalaması ve audit saklama
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | `no-reply@authvane.company.com` | Sistem e-postaları için gönderen (From) adresi. |
+| `AUTHVANE_MAIL_PLATFORM_NAME` | `authvane.mail.platform-name` | `Authvane Platform` | Platform e-postalarında kullanılan marka adı. |
+| `AUTHVANE_AUDIT_RETENTION` | `authvane.audit.retention` | `365d` | Otomatik temizlik öncesinde audit loglarının saklanma süresi. |
+
+### OpenAPI ve Swagger UI
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `SPRINGDOC_API_DOCS_ENABLED` | `springdoc.api-docs.enabled` | `true` (dev) / `false` (prod) | OpenAPI şema endpoint'ini etkinleştirir. |
+| `SPRINGDOC_SWAGGER_UI_ENABLED` | `springdoc.swagger-ui.enabled` | `true` (dev) / `false` (prod) | Etkileşimli Swagger UI arayüzünü etkinleştirir. |
+| `SPRINGDOC_API_DOCS_PATH` | `springdoc.api-docs.path` | `/v3/api-docs` | OpenAPI JSON dokümantasyon yolu. |
+| `SPRINGDOC_SWAGGER_UI_PATH` | `springdoc.swagger-ui.path` | `/swagger-ui.html` | Swagger UI yolu. |
+| `SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER` | `springdoc.swagger-ui.operations-sorter` | `method` | Swagger UI'daki işlem sıralama düzeni. |
+| `SPRINGDOC_SWAGGER_UI_TAGS_SORTER` | `springdoc.swagger-ui.tags-sorter` | `alpha` | Swagger UI'daki etiket sıralama düzeni. |
+
+### Frontend konsol çalışma zamanı
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `FRONTEND_API_URL` | — | `https://auth-api.example.com` | Frontend konsolunun çağırdığı backend API'nin herkese açık origin'i (yol veya sondaki `/` olmadan). Konsolun CSP `connect-src` yönergesini üretmek için kullanılır. |
+| `FRONTEND_PRODUCTION` | — | `true` | Konsol çalışma zamanı paketi için production modunu belirten boolean bayrak (`true` veya `false`). |
+
+## Hesap koruması
+
+Tüm hesap koruması ayarları yerleşik varsayılan değerlere sahiptir ve ortam değişkenleriyle geçersiz kılınabilir. Geçersiz değerler (sıfır veya negatif süreler, temel kilit süresinden kısa azami kilit süresi veya pencereden kısa throttle saklama süresi gibi) ilgili değişken adını yazarak başlangıcı durdurur.
+
+### Giriş kilidi (Login lockout)
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_ENABLED` | `authvane.security.login-lockout.enabled` | `true` | Hesap bazlı parola giriş kilidini etkinleştirir veya devre dışı bırakır. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_FAILED_ATTEMPTS` | `authvane.security.login-lockout.max-failed-attempts` | `10` (en az `3`) | Hata penceresi içinde kilidi tetikleyen yanlış parola sayısı. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_FAILURE_WINDOW` | `authvane.security.login-lockout.failure-window` | `15m` | Ardışık başarısız parola denemelerinin biriktiği kayan zaman penceresi. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_BASE_DURATION` | `authvane.security.login-lockout.base-duration` | `15m` | İlk kilidin süresi; her ardışık kilit bu süreyi ikiye katlar. |
+| `AUTHVANE_SECURITY_LOGIN_LOCKOUT_MAX_DURATION` | `authvane.security.login-lockout.max-duration` | `24h` | Üstel kilit süresinin azami üst sınırı. `>= base-duration` olmalıdır. |
+
+### E-posta kısıtlama (Email throttling)
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_ENABLED` | `authvane.security.mail-throttle.enabled` | `true` | Parola sıfırlama ve hesap zaten mevcut e-postaları için alıcı bazlı kısıtlamayı açar veya kapatır. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_MAX_PER_RECIPIENT` | `authvane.security.mail-throttle.max-per-recipient` | `3` (en az `1`) | Pencere içinde aynı alıcıya aynı kategoride gönderilebilecek azami e-posta sayısı. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_WINDOW` | `authvane.security.mail-throttle.window` | `1h` | Alıcı ve kapsam başına kısıtlanan e-postaların sayıldığı zaman penceresi. |
+| `AUTHVANE_SECURITY_MAIL_THROTTLE_RETENTION` | `authvane.security.mail-throttle.retention` | `24h` | Günlük temizlikten önce throttle kayıtlarının tutulma süresi. `>= window` olmalıdır. |
+
+## Turnstile
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_TURNSTILE_SECRET_KEY` | `authvane.turnstile.secret-key` | *(boş)* | Yalnızca backend'e verilen instance Cloudflare Turnstile secret key'i; platform formlarını ve konsolun tenant formlarını korur. Devre dışı bırakmak için boş bırakın. |
+| `AUTHVANE_TURNSTILE_SITE_KEY` | — | *(boş)* | Yalnızca frontend konsol konteynerine verilen ve `env.js` içine yazılan instance Cloudflare Turnstile site key'i. Widget'ı gizlemek için boş bırakın. |
+| `AUTHVANE_TURNSTILE_SITEVERIFY_URL` | `authvane.turnstile.siteverify-url` | `https://challenges.cloudflare.com/turnstile/v0/siteverify` | Doğrulama endpoint URL'si; `https` kullanmalıdır. |
+| `AUTHVANE_TURNSTILE_CONNECT_TIMEOUT` | `authvane.turnstile.connect-timeout` | `3s` | siteverify çağrıları için TCP bağlantı zaman aşımı. |
+| `AUTHVANE_TURNSTILE_READ_TIMEOUT` | `authvane.turnstile.read-timeout` | `5s` | siteverify çağrıları için HTTP okuma zaman aşımı. |
+| `AUTHVANE_TURNSTILE_FAIL_OPEN` | `authvane.turnstile.fail-open` | `false` | `true` olduğunda Cloudflare'e ulaşılamazsa veya 2xx dışı hata dönerse isteklere izin verilir. Reddedilen token'lar her zaman geri çevrilir. |
+
+## Temizlik (Cleanup)
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_CLEANUP_EXPIRED_TOKEN_RETENTION` | `authvane.cleanup.expired-token-retention` | `7d` | Süresi dolmuş refresh ve doğrulama token'larının silinmeden önce saklanma süresi. |
+| `AUTHVANE_CLEANUP_FEDERATED_ATTEMPT_RETENTION` | `authvane.cleanup.federated-attempt-retention` | `24h` | Tamamlanmış veya süresi dolmuş federated giriş denemelerinin silinmeden önce saklanma süresi. |
+| `AUTHVANE_CLEANUP_FAILED_MAIL_RETENTION` | `authvane.cleanup.failed-mail-retention` | `30d` | Kalıcı olarak başarısız olmuş mail outbox iletilerinin silinmeden önce saklanma süresi. |
+| `AUTHVANE_CLEANUP_BATCH_SIZE` | `authvane.cleanup.batch-size` | `1000` (en az `100`) | Token temizlik silmeleri için parti (batch) boyutu. |
+| `AUTHVANE_CLEANUP_CRON` | `authvane.cleanup.cron` | `0 0 3 * * *` | Günlük temizlik işi için cron ifadesi. |
+
+## Gelişmiş ayarlar
+
+Aşağıdaki özellikler dahili varsayılan değerlere sahiptir ve isteğe bağlı olarak geçersiz kılınabilir:
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_CLEANUP_AUDIT_RETENTION_CRON` | `authvane.cleanup.audit-retention-cron` | `0 15 4 * * *` | Saklama süresinden eski audit olaylarını temizleyen cron ifadesi. |
+| `AUTHVANE_CLEANUP_UNVERIFIED_SIGNUPS_CRON` | `authvane.cleanup.unverified-signups-cron` | `0 0 2 * * *` | 7 günden eski doğrulanmamış kullanıcı kayıtlarını temizleyen cron ifadesi. |
+| `AUTHVANE_SIGNING_KEY_RETIREMENT_CRON` | `authvane.signing-key.retirement-cron` | `0 */15 * * * *` | Eski signing key'leri emekliye ayıran cron ifadesi. |
+| `AUTHVANE_MAIL_OUTBOX_DISPATCHER_ENABLED` | `authvane.mail.outbox.dispatcher-enabled` | `true` | Arka plan e-posta dağıtıcı iş parçacığını açar veya kapatır. |
+| `AUTHVANE_MAIL_OUTBOX_POLL_INTERVAL` | `authvane.mail.outbox.poll-interval` | `PT5S` | Outbox kuyruğunun yoklanma sıklığı (5 saniye). |
+| `AUTHVANE_MAIL_OUTBOX_PURGE_CRON` | `authvane.mail.outbox.purge-cron` | `0 30 3 * * *` | Başarısız outbox iletilerini temizleyen cron ifadesi. |
+
+## Production için değiştirilmesi gereken ayarlar
+
+Canlıya almadan önce ilgili rehberleri gözden geçirin:
+- [Key Encryption Key](./key-encryption-key.mdx): Örnek KEK değerini kriptografik olarak üretilmiş 256 bitlik bir secret ile değiştirin.
+- [Veritabanı](./database.mdx): Bağlantı bilgileri ve yedekleme stratejisi.
+- [E-posta](./email.mdx): SMTP kimlik bilgileri ve gönderen markalaması.
+- [Production ortamında çalıştırma](./running-in-production.mdx): Reverse proxy, trusted proxies ve CORS.

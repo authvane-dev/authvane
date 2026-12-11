@@ -1,0 +1,57 @@
+---
+title: Genel Bakış
+description: Kaynak servislerini koruma, token doğrulama, izin katalogları ve entegrasyon seçeneklerine genel bakış.
+sidebar_position: 1
+---
+
+Arka uç kaynak servisleri (resource server), çağırıcının kimliğini doğrulamak, tenant verilerini izole etmek ve ince taneli yetkilendirme kurallarını uygulamak için Authvane'e dayanır.
+
+## Bir servis Authvane'i nasıl kullanır?
+
+Bir arka uç kaynak servisini korumak üç temel sorumluluk içerir:
+
+1. **Gelen access token'ları doğrulama:** App'in JWKS açık anahtarlarını kullanarak JWT imzalarını çevrimdışı (offline) doğrulayın; geçerlilik süresini, issuer değerini ve claim geçerliliğini kontrol edin.
+2. **Çağırıcı izinlerini çözümleme:** Token içindeki kullanıcı rol ID'lerini Authvane'in servis entegrasyon API'si üzerinden etkin izin adlarına çözümleyin. Servisler ham rol adlarını değil, ince taneli izinleri (ör. `invoice:create`) uygulamalıdır.
+3. **Başlangıçta yetkinlikleri kaydetme:** Servisin sunduğu endpoint'leri ve gerektirdiği izinleri App'in merkezi izin kataloğuna bildirin.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client as İstemci Uygulama
+    participant Service as Kaynak Servisi
+    participant Auth as Authvane Sunucusu
+
+    Client->>Service: Bearer <access-token> ile istek
+    Service->>Auth: GET /{appSlug}/.well-known/jwks.json (önbellekli)
+    Auth-->>Service: RS256 Açık Anahtarlar
+    Note over Service: Token imzası, issuer, exp ve claim'leri doğrula
+    Service->>Auth: GET /v1/{appSlug}/service/role-permissions?roleIds=... (ETag önbellekli)
+    Auth-->>Service: Rol ID'leri için etkin izinler
+    Note over Service: İsteği gerekli izne göre yetkilendir
+    Service-->>Client: 200 OK (korunan veri)
+```
+
+## Servisiniz için bir client kaydedin
+
+Authvane'in servisten servise (service-to-service) endpoint'leriyle haberleşmek için özel bir client profili oluşturun:
+
+1. Authvane konsolunda App'inizi açın ve **Clients** bölümüne gidin.
+2. **`CONFIDENTIAL`** türünde yeni bir client oluşturun.
+3. Üretilen **Client ID** ve **Client Secret** değerlerini kopyalayın.
+
+:::warning Client Secret'ları Koruyun
+Client secret oluşturma sırasında yalnızca bir kez gösterilir. Bir secret yönetim sisteminde veya ortam değişkeninde (ör. `AUTHVANE_CLIENT_SECRET`) saklayın. Secret'ları asla sürüm kontrolüne (git) eklemeyin.
+:::
+
+## Tenant bağlamı
+
+Authvane, çağırıcının organizasyonunu temsil eden bir `tenant_id` claim'i içeren access token'lar üretir.
+
+:::caution Tenant İzolasyon Kuralı
+Çok kiracılı izolasyon için tek yetkili kaynak, access token içindeki kriptografik olarak imzalanmış `tenant_id` claim'idir. Servisler `tenant_id` değerini doğrudan token'dan almalı ve tüm veritabanı sorguları ile iş işlemlerini bu ID kapsamına sınırlandırmalıdır. İstemcinin gönderdiği doğrulanmamış HTTP başlıklarına veya URL sorgu parametrelerine asla güvenmeyin.
+:::
+
+## Entegrasyon yolunu seçin
+
+- **[Spring connector](./spring-connector.mdx):** Spring MVC uygulamaları için bildirimsel (declarative) anotasyonlar, otomatik JWKS önbellekleme, izin senkronizasyonu ve güvenlik filtreleri sunan hazır Spring Boot starter (`authvane-connector-spring-boot-starter`).
+- **Manuel entegrasyon:** Spring dışı framework'ler veya Go, Python, Node.js servisleri için [access token doğrulama](./validate-access-tokens.mdx), [izin kaydetme](./register-permissions.mdx) ve [rol izinlerini çözümleme](./resolve-permissions.mdx) rehberlerini izleyin.

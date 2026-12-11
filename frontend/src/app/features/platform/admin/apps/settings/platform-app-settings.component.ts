@@ -5,7 +5,7 @@ import { AppDetailStore } from '../app-detail.store';
 import { PlatformAppService } from '../../../../../services/platform';
 import { ToastService } from '../../../../../shared/ui/toast/toast.service';
 import { problemMessage } from '../../../../../core/errors/problem-message';
-import { UpdateAppRequest } from '../../../../../core/api';
+import { UpdateAppRequest, UpdateAppRequestMfaPolicyEnum } from '../../../../../core/api';
 import {
   AlertComponent,
   ButtonDirective,
@@ -86,6 +86,35 @@ export class PlatformAppSettingsComponent {
   showTurnstileRemoveConfirm = signal(false);
   turnstileError = signal<string | null>(null);
 
+  selectedMfaPolicy = signal<UpdateAppRequestMfaPolicyEnum>(
+    UpdateAppRequestMfaPolicyEnum.Optional,
+  );
+  savingMfaPolicy = signal(false);
+  mfaPolicyError = signal<string | null>(null);
+  showRequireMfaConfirm = signal(false);
+
+  protected readonly mfaPolicyOptions: ReadonlyArray<{
+    value: UpdateAppRequestMfaPolicyEnum;
+    label: string;
+    description: string;
+  }> = [
+    {
+      value: UpdateAppRequestMfaPolicyEnum.Off,
+      label: 'Off',
+      description: "Users can't set up two-step verification.",
+    },
+    {
+      value: UpdateAppRequestMfaPolicyEnum.Optional,
+      label: 'Optional',
+      description: 'Users can turn it on in your app.',
+    },
+    {
+      value: UpdateAppRequestMfaPolicyEnum.Required,
+      label: 'Required',
+      description: 'Users must set it up at their next sign-in.',
+    },
+  ];
+
   turnstileForm = this.fb.group({
     siteKey: ['', [Validators.required, Validators.maxLength(100)]],
     secretKey: ['', [Validators.required, Validators.maxLength(200)]],
@@ -106,6 +135,7 @@ export class PlatformAppSettingsComponent {
           description: app.description || '',
           emailLinkBaseUrl: app.emailLinkBaseUrl || '',
         });
+        this.selectedMfaPolicy.set(this.toUpdateMfaPolicy(app.mfaPolicy));
       }
     });
   }
@@ -230,6 +260,61 @@ export class PlatformAppSettingsComponent {
         this.removingTurnstile.set(false);
         this.showTurnstileRemoveConfirm.set(false);
         this.turnstileError.set(problemMessage(err, 'Failed to turn off bot protection.'));
+      },
+    });
+  }
+
+  onSaveMfaPolicy(): void {
+    const current = this.toUpdateMfaPolicy(this.store.app()?.mfaPolicy);
+    const next = this.selectedMfaPolicy();
+    if (!this.store.appId() || next === current) {
+      return;
+    }
+    if (next === UpdateAppRequestMfaPolicyEnum.Required) {
+      this.mfaPolicyError.set(null);
+      this.showRequireMfaConfirm.set(true);
+      return;
+    }
+    this.saveMfaPolicy(next);
+  }
+
+  onConfirmRequireMfa(): void {
+    this.saveMfaPolicy(UpdateAppRequestMfaPolicyEnum.Required);
+  }
+
+  onCancelRequireMfa(open: boolean): void {
+    this.showRequireMfaConfirm.set(open);
+    if (!open && !this.savingMfaPolicy()) {
+      this.selectedMfaPolicy.set(this.toUpdateMfaPolicy(this.store.app()?.mfaPolicy));
+    }
+  }
+
+  private toUpdateMfaPolicy(value: string | undefined): UpdateAppRequestMfaPolicyEnum {
+    if (value === UpdateAppRequestMfaPolicyEnum.Off) return UpdateAppRequestMfaPolicyEnum.Off;
+    if (value === UpdateAppRequestMfaPolicyEnum.Required)
+      return UpdateAppRequestMfaPolicyEnum.Required;
+    return UpdateAppRequestMfaPolicyEnum.Optional;
+  }
+
+  private saveMfaPolicy(policy: UpdateAppRequestMfaPolicyEnum): void {
+    this.savingMfaPolicy.set(true);
+    this.mfaPolicyError.set(null);
+
+    this.appService.updateApp(this.store.appId(), { mfaPolicy: policy }).subscribe({
+      next: (updated) => {
+        this.savingMfaPolicy.set(false);
+        this.showRequireMfaConfirm.set(false);
+        this.store.setApp(updated);
+        this.toast.show({
+          variant: 'success',
+          description: 'Multi-factor authentication policy saved.',
+        });
+      },
+      error: (err) => {
+        this.savingMfaPolicy.set(false);
+        this.mfaPolicyError.set(
+          problemMessage(err, 'Failed to update multi-factor authentication policy.'),
+        );
       },
     });
   }

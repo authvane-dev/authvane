@@ -198,4 +198,32 @@ describe('PlatformAppSettingsComponent', () => {
     component.onConfirmRemoveTurnstile();
     expect(appService.removeTurnstile).toHaveBeenCalledWith('app-1');
   });
+
+  it('8. MFA policy card asks confirmation when switching to REQUIRED and cancels back to old value', () => {
+    store.setApp({ ...initialApp, mfaPolicy: 'OPTIONAL' as any });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Multi-factor authentication');
+    expect(component.selectedMfaPolicy()).toBe('OPTIONAL');
+
+    // Switching to REQUIRED opens confirmation dialog without calling updateApp
+    component.selectedMfaPolicy.set('REQUIRED' as any);
+    component.onSaveMfaPolicy();
+    expect(component.showRequireMfaConfirm()).toBe(true);
+    expect(appService.updateApp).not.toHaveBeenCalled();
+
+    // Cancelling restores old value
+    component.onCancelRequireMfa(false);
+    expect(component.showRequireMfaConfirm()).toBe(false);
+    expect(component.selectedMfaPolicy()).toBe('OPTIONAL');
+
+    // Confirming saves REQUIRED
+    appService.updateApp.mockReturnValue(of({ ...initialApp, mfaPolicy: 'REQUIRED' as any }));
+    component.selectedMfaPolicy.set('REQUIRED' as any);
+    component.onSaveMfaPolicy();
+    component.onConfirmRequireMfa();
+
+    expect(appService.updateApp).toHaveBeenCalledWith('app-1', { mfaPolicy: 'REQUIRED' });
+    expect(store.app()?.mfaPolicy).toBe('REQUIRED');
+  });
 });

@@ -1,0 +1,173 @@
+---
+title: Hızlı Başlangıç
+description: Docker Compose ile tüm Authvane yığınını ayağa kaldırın, App Manager hesabınızı oluşturun ve ilk access token'ınızı alın.
+sidebar_position: 3
+---
+
+:::note Production Ortamları
+Bu kurulum yalnızca yerel test ve değerlendirme içindir. `docker/.env.dev.example` içindeki şifreleme anahtarları (Key Encryption Key - KEK) ve veritabanı parolaları herkesçe bilinen varsayılan değerlerdir. Production kurulumları için [Self-hosting genel bakış](../self-hosting/overview.mdx) bölümüne başvurun.
+:::
+
+Bu hızlı başlangıç rehberi; Docker Compose kullanarak tüm Authvane yığınını çalıştırmayı, bir yönetici hesabı oluşturmayı, bir tenant kullanıcısı kaydetmeyi ve access token almayı adım adım gösterir.
+
+## Ön koşullar
+
+Başlamadan önce aşağıdakilerin kurulu olduğundan emin olun:
+
+- [Docker](https://docs.docker.com/get-docker/) ve Docker Compose v2+
+- [Node.js](https://nodejs.org/) (üretilen JWT payload'ını yerelde incelemek için kullanılır)
+
+## Kodu edinin
+
+Authvane deposunu klonlayın ve `docker/` dizinine geçin:
+
+```bash
+git clone https://github.com/authvane/authvane.git
+cd authvane/docker
+```
+
+## Yığını yapılandırın
+
+Sağlanan şablondan yerel ortam yapılandırma dosyanızı oluşturun:
+
+```bash
+cp .env.dev.example .env.dev
+```
+
+Gerekirse varsayılan port eşlemelerini, token TTL sürelerini veya konteyner kaynak sınırlarını ayarlamak için `.env.dev` dosyasını inceleyebilirsiniz.
+
+## Yığını başlatın
+
+Konteynerleri arka planda (detached) başlatın:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
+```
+
+Backend ve frontend konteynerlerinin ilk kez derlenmesi birkaç dakika sürebilir. Hazır olduğunda aşağıdaki servisler erişilebilir olur:
+
+1. **Management Console:** `http://localhost` (port `80`)
+2. **Backend REST API:** `http://localhost:8080` (port `8080`, Swagger UI: `http://localhost:8080/swagger-ui.html`)
+3. **Mailpit Web UI:** `http://localhost:8025` (port `8025`, SMTP portu `1025`)
+4. **Health Check Endpoint:** `http://localhost:8090/actuator/health` (port `8090`)
+
+Konteyner durumunu kontrol edin ve backend loglarını izleyin:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev ps
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev logs -f backend
+```
+
+## App Manager hesabınızı oluşturun
+
+1. Tarayıcınızda `http://localhost` adresini açın.
+2. İlk kayıt formunu doldurun (`POST /v1/platform/auth/signup`). Bu işlem platform App Manager hesabınızı kaydeder ve ilk App'inizi oluşturur:
+   - **First Name & Last Name:** Adınız ve soyadınız
+   - **Email:** `jane@example.com`
+   - **Password:** Seçtiğiniz parola
+   - **App Name:** `Acme App`
+   - **App Slug:** `acme`
+3. `http://localhost:8025` adresinden Mailpit web arayüzünü açın.
+4. Doğrulama e-postasını açın ve App Manager hesabınızı etkinleştirmek için onay bağlantısına tıklayın.
+5. `http://localhost` adresinden yönetim konsoluna giriş yapın.
+
+## Console client ID'sini bulun
+
+1. Konsolda yeni oluşturduğunuz `acme` App'ini seçin.
+2. Gezinme menüsünden **Clients** bölümüne gidin.
+3. Yerleşik console client'ı bulun ve **Client ID** (`<client-id>`) değerini kopyalayın.
+
+## Tenant ve kullanıcı oluşturun
+
+1. Konsol gezinme menüsünden **Tenants** bölümünü seçin.
+2. **Create Tenant** düğmesine tıklayın, ad olarak `Northwind`, slug olarak `northwind` girin ve gönderin.
+3. Self-registration endpoint'ini kullanarak yeni tenant'ınızda bir son kullanıcı kaydedin:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tenantSlug": "northwind",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+4. Mailpit'e (`http://localhost:8025`) gidin, kullanıcı doğrulama e-postasını bulun ve doğrulama token'ını kopyalayın.
+5. Kullanıcı hesabını doğrulayın:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "<verification-token>"
+  }'
+```
+
+## Giriş yapın ve token alın
+
+Son kullanıcıyı `acme` App'i üzerinden doğrulayın:
+
+```bash
+curl -X POST http://localhost:8080/v1/acme/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "grantType": "password",
+    "clientId": "<client-id>",
+    "email": "jane@example.com",
+    "password": "Password123!"
+  }'
+```
+
+Yanıt, imzalanmış bir JWT access token ve bir refresh token döner:
+
+```json
+{
+  "accessToken": "<access-token>",
+  "tokenType": "Bearer",
+  "expiresIn": 600,
+  "refreshToken": "<refresh-token>"
+}
+```
+
+## Access token'ı inceleyin
+
+Hassas token'ları harici araçlara göndermeden JWT payload'ını yerelde çözün:
+
+```bash
+node -e 'console.log(JSON.parse(Buffer.from(process.argv[1].split(".")[1], "base64").toString()))' "<access-token>"
+```
+
+Temel payload claim'leri:
+
+- `sub`: Benzersiz kullanıcı UUID'si.
+- `iss`: Token issuer URL'si (`http://localhost:8080/acme`).
+- `aud`: Hedef client audience (`<client-id>`).
+- `app_id`: Üst App'in UUID'si.
+- `tenant_id`: Kullanıcının Tenant UUID'si.
+- `client_id`: Kimlik doğrulamayı yapan client'ın ID'si.
+- `roles`: Kullanıcıya atanmış rol adları dizisi.
+- `role_ids`: Kullanıcıya atanmış rol UUID'leri dizisi.
+- `exp` & `iat`: Geçerlilik bitiş ve üretim zaman damgaları (Unix epoch).
+
+## Yığını durdurun
+
+Çalışan konteynerleri durdurmak için:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down
+```
+
+Konteynerleri durdurup veritabanı depolama birimlerini (volume) silmek için:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down -v
+```
+
+## Sonraki adımlar
+
+İstemci uygulamalarını ve arka uç servislerini Authvane ile nasıl entegre edeceğinizi öğrenin:
+
+- İstemcilerinize giriş, kayıt ve oturum akışlarını entegre etmek için [Kullanıcı doğrulama genel bakış](../authenticate-users/overview.mdx) sayfasını okuyun.
+- Arka uç mikroservislerinizi çevrimdışı JWT doğrulamasıyla korumak için [Servislerinizi koruyun genel bakış](../protect-your-services/overview.mdx) sayfasını okuyun.
+- Yöneticilerin uygulamaları, tenant'ları ve rolleri nasıl yönettiğini görmek için [Konsol rehberi genel bakış](../console/overview.mdx) bölümünü inceleyin.

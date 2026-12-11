@@ -1,0 +1,58 @@
+---
+title: Gözlemlenebilirlik
+description: Sağlık kontrolü endpoint'leri, Prometheus metrikleri, yapısal ECS loglama ve dağıtık istek izleme.
+sidebar_position: 9
+---
+
+Authvane, Spring Boot Actuator ve Micrometer aracılığıyla kapsamlı izleme (monitoring) olanakları sunar.
+
+## Sağlık kontrolleri
+
+Sağlık kontrolleri özel yönetim portunda (`8090`) dışa açılır:
+
+```text
+GET http://localhost:8090/actuator/health
+```
+
+Bu endpoint'i orkestratörünüzdeki (Kubernetes, AWS ECS) konteyner liveness ve readiness probe'ları ya da yük dengeleyici hedef grupları için kullanın.
+
+## Metrikler
+
+Prometheus metrikleri şu adreste yayımlanır:
+
+```text
+GET http://localhost:8090/actuator/prometheus
+```
+
+### Authvane metrik referansı
+
+1. `authvane.audit.events` (Counter): Kaydedilen güvenlik ve audit olaylarını ölçer.
+   - **Etiketler (Tags):** `type` (olay türü, ör. `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `PASSWORD_CHANGED`), `scope` (`PLATFORM` veya `APP`).
+   - **Açıklama:** Kimlik doğrulama başarılarını, hatalarını ve yönetim işlemlerini izler.
+2. `authvane.mail.outbox` (Gauge): İşlemsel e-posta outbox kuyruğundaki güncel birikmeyi ölçer.
+   - **Etiketler (Tags):** `status` (`PENDING`, `PROCESSING`, `SENT`, `FAILED`).
+   - **Açıklama:** E-posta teslimat sağlığını izler ve başarısız veya bekleyen e-postaların birikmesi durumunda alarm üretilmesini sağlar.
+
+Standart JVM, Spring MVC ve HikariCP veritabanı bağlantı havuzu metrikleri de otomatik olarak dışa aktarılır.
+
+## Loglar
+
+Elastic Common Schema (ECS) ile uyumlu yapısal loglar üretmek için production ortamında `LOGGING_CONSOLE_FORMAT=ecs` ayarlayın.
+
+Authvane loglardaki hassas kullanıcı bilgilerini (e-posta adresleri gibi, ör. `j***@example.com`) otomatik olarak maskeler. Kriptografik secret'lar, parolalar ve ham JWT token'ları log çıktısına hiçbir zaman yazılmaz.
+
+## İzleme (Tracing)
+
+Authvane her gelen HTTP isteğine benzersiz bir izleme tanımlayıcısı (`traceId`) atar. Bu ID yapısal log bağlamına eklenir ve Problem Details hata yanıtlarında döndürülür:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Invalid credentials",
+  "status": 401,
+  "code": "INVALID_CREDENTIALS",
+  "traceId": "65b9d3f1a2e4c8b7"
+}
+```
+
+Kullanıcılar sorun bildirdiğinde operatörler bu `traceId` değerini kullanarak merkezi log sistemlerinde (Elasticsearch, Loki, CloudWatch) ilgili log olaylarını anında bulabilir.
