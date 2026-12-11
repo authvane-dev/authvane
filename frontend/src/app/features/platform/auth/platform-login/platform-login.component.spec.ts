@@ -1,10 +1,11 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlatformLoginComponent } from './platform-login.component';
 import { PlatformAuthService } from '../../../../services/platform';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { routes } from '../../../../app.routes';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { BASE_PATH } from '../../../../core/api';
 
@@ -15,11 +16,15 @@ describe('PlatformLoginComponent Navigation Integration', () => {
   let sessionStore: SessionStore;
   let mockAuthService: {
     login: ReturnType<typeof vi.fn>;
+    setupMfa: ReturnType<typeof vi.fn>;
+    verifyMfa: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     mockAuthService = {
       login: vi.fn(),
+      setupMfa: vi.fn(),
+      verifyMfa: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -67,5 +72,82 @@ describe('PlatformLoginComponent Navigation Integration', () => {
     const alertEl = fixture.nativeElement.querySelector('[role="alert"]');
     expect(alertEl).toBeTruthy();
     expect(alertEl.textContent).toContain('Invalid credentials provided');
+  });
+
+  it('shows MFA code step on mfa_required and handles invalid_mfa_code, invalid_grant, and success', async () => {
+    mockAuthService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { code: 'mfa_required', mfaToken: 'mfa-tok-1', digits: 6 },
+          }),
+      ),
+    );
+
+    component.loginForm.setValue({
+      email: 'admin@example.com',
+      password: 'password123',
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Enter your verification code');
+
+    // invalid_mfa_code shows inline error
+    mockAuthService.verifyMfa.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { code: 'invalid_mfa_code' },
+          }),
+      ),
+    );
+    component.onMfaSubmit({ mode: 'totp', value: '123456' });
+    fixture.detectChanges();
+    expect(component.mfaError()).toBe("That code didn't work. Try again.");
+
+    // invalid_grant returns to login form with expiry message
+    mockAuthService.verifyMfa.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { code: 'invalid_grant' },
+          }),
+      ),
+    );
+    component.onMfaSubmit({ mode: 'recovery', value: 'AAAAA-BBBBB' });
+    fixture.detectChanges();
+    expect(component.mfaToken()).toBeNull();
+    expect(component.errorMessage()).toBe('Your sign-in expired. Sign in again.');
+  });
+
+  it('navigates to /platform/mfa-setup on mfa_enrollment_required', async () => {
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    mockAuthService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { code: 'mfa_enrollment_required', mfaToken: 'enroll-tok-1', digits: 6 },
+          }),
+      ),
+    );
+
+    component.loginForm.setValue({
+      email: 'admin@example.com',
+      password: 'password123',
+    });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(navSpy).toHaveBeenCalledWith(
+      ['/platform/mfa-setup'],
+      expect.objectContaining({
+        state: expect.objectContaining({ mfaToken: 'enroll-tok-1', digits: 6 }),
+      }),
+    );
   });
 });

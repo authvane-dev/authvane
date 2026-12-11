@@ -1,90 +1,112 @@
 <section class="w-full max-w-[400px] md:rounded-xl md:border md:bg-card md:p-8">
-  <div class="mb-6 grid gap-1">
-    <h1 class="text-2xl leading-8 font-semibold tracking-tight">Sign in</h1>
-    <p class="text-sm text-muted-foreground">Sign in to manage your applications.</p>
-  </div>
-
-  @if (notVerifiedWarning()) {
-    <div class="mb-4">
-      <app-alert tone="warning" title="Account not verified">
-        Your account has not been verified yet. Please check your inbox for the activation link
-        before signing in.
-      </app-alert>
-    </div>
-  }
-
-  @if (errorMessage()) {
-    <div class="mb-4">
-      <app-alert tone="error" title="Couldn't sign you in">
-        {{ errorMessage() }}
-      </app-alert>
-    </div>
-  }
-
-  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="grid gap-4">
-    <div hlmFormField>
-      <label hlmLabel for="email">Email</label>
-      <input
-        hlmInput
-        id="email"
-        type="email"
-        formControlName="email"
-        placeholder="you@company.com"
-      />
+  @if (mfaToken()) {
+    <div class="mb-6 grid gap-1">
+      <h1 class="text-2xl leading-8 font-semibold tracking-tight">
+        Enter your verification code
+      </h1>
+      <p class="text-sm text-muted-foreground">
+        Open your authenticator app and enter the code for your account.
+      </p>
     </div>
 
-    <div hlmFormField>
-      <div class="flex items-center justify-between">
-        <label hlmLabel for="password">Password</label>
-        <a routerLink="/platform/forgot-password" class="text-[13px] text-primary hover:underline">
-          Forgot password?
-        </a>
+    <app-mfa-code-input
+      [digits]="mfaDigits()"
+      [allowRecoveryCode]="true"
+      [loading]="mfaLoading()"
+      [error]="mfaError()"
+      submitLabel="Verify"
+      submittingLabel="Verifying…"
+      (submitted)="onMfaSubmit($event)"
+      (modeChange)="mfaError.set(null)"
+    />
+  } @else {
+    <div class="mb-6 grid gap-1">
+      <h1 class="text-2xl leading-8 font-semibold tracking-tight">Sign in</h1>
+      <p class="text-sm text-muted-foreground">Sign in to manage your applications.</p>
+    </div>
+
+    @if (notVerifiedWarning()) {
+      <div class="mb-4">
+        <app-alert tone="warning" title="Account not verified">
+          Your account has not been verified yet. Please check your inbox for the activation link
+          before signing in.
+        </app-alert>
       </div>
-      <div class="relative">
-        <input
-          #passwordInput
-          hlmInput
-          id="password"
-          type="password"
-          class="pr-11"
-          formControlName="password"
-        />
-        <app-password-toggle [target]="passwordInput" />
-      </div>
-    </div>
-
-    @if (turnstileError()) {
-      <app-alert tone="error" title="Bot verification error">
-        {{ turnstileError() }}
-      </app-alert>
     }
 
-    <app-turnstile
-      action="login"
-      (tokenChange)="turnstileToken.set($event)"
-      (widgetError)="turnstileError.set($event)"
-    />
+    @if (errorMessage()) {
+      <div class="mb-4">
+        <app-alert tone="error" title="Couldn't sign you in">
+          {{ errorMessage() }}
+        </app-alert>
+      </div>
+    }
 
-    <button
-      hlmBtn
-      type="submit"
-      class="w-full"
-      [disabled]="loginForm.invalid || loading() || (turnstileEnabled() && !turnstileToken())"
-      [attr.aria-busy]="loading()"
-    >
-      @if (loading()) {
-        <app-spinner />
-        Signing in…
-      } @else {
-        Sign in
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="grid gap-4">
+      <div hlmFormField>
+        <label hlmLabel for="email">Email</label>
+        <input
+          hlmInput
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="you@company.com"
+        />
+      </div>
+
+      <div hlmFormField>
+        <div class="flex items-center justify-between">
+          <label hlmLabel for="password">Password</label>
+          <a routerLink="/platform/forgot-password" class="text-[13px] text-primary hover:underline">
+            Forgot password?
+          </a>
+        </div>
+        <div class="relative">
+          <input
+            #passwordInput
+            hlmInput
+            id="password"
+            type="password"
+            class="pr-11"
+            formControlName="password"
+          />
+          <app-password-toggle [target]="passwordInput" />
+        </div>
+      </div>
+
+      @if (turnstileError()) {
+        <app-alert tone="error" title="Bot verification error">
+          {{ turnstileError() }}
+        </app-alert>
       }
-    </button>
-  </form>
 
-  <p class="mt-6 text-center text-[13px] text-muted-foreground">
-    No account yet?
-    <a routerLink="/platform/signup" class="font-medium text-primary underline underline-offset-4">
-      Create one
-    </a>
-  </p>
+      <app-turnstile
+        action="login"
+        (tokenChange)="turnstileToken.set($event)"
+        (widgetError)="turnstileError.set($event)"
+      />
+
+      <button
+        hlmBtn
+        type="submit"
+        class="w-full"
+        [disabled]="loginForm.invalid || loading() || (turnstileEnabled() && !turnstileToken())"
+        [attr.aria-busy]="loading()"
+      >
+        @if (loading()) {
+          <app-spinner />
+          Signing in…
+        } @else {
+          Sign in
+        }
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-[13px] text-muted-foreground">
+      No account yet?
+      <a routerLink="/platform/signup" class="font-medium text-primary underline underline-offset-4">
+        Create one
+      </a>
+    </p>
+  }
 </section>

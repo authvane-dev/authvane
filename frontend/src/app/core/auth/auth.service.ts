@@ -3,12 +3,14 @@ import { Router } from '@angular/router';
 import { Observable, firstValueFrom, from, throwError, of } from 'rxjs';
 import { map, shareReplay, finalize, tap, catchError } from 'rxjs/operators';
 import { SessionStore } from './session-store';
-import { AppAuthService, PlatformAuthService } from '../api/api/api';
+import { AppAuthService, PlatformAuthService, PlatformMFAService } from '../api/api/api';
 import {
   AcceptInvitationRequest,
+  MfaSetupResponse,
   PasswordResetConfirmRequest,
   PasswordResetRequest,
   PlatformLoginRequest,
+  PlatformMfaVerifyRequest,
   PlatformSignupRequest,
   RefreshTokenGrantRequestGrantTypeEnum,
   TokenResponse,
@@ -28,6 +30,7 @@ export class AuthService {
   private sessionStore = inject(SessionStore);
   private router = inject(Router);
   private platformAuthApi = inject(PlatformAuthService);
+  private platformMfaApi = inject(PlatformMFAService);
   private appAuthApi = inject(AppAuthService);
 
   // Single-flight refresh observables to prevent concurrent refresh calls
@@ -39,6 +42,26 @@ export class AuthService {
    */
   loginPlatform(request: PlatformLoginRequest): Observable<TokenResponse> {
     return this.platformAuthApi.login(request).pipe(
+      tap((res) => {
+        if (res.accessToken && res.refreshToken) {
+          this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);
+        }
+      }),
+    );
+  }
+
+  /**
+   * Platform forced MFA setup during sign-in.
+   */
+  setupPlatformMfa(mfaToken: string): Observable<MfaSetupResponse> {
+    return this.platformMfaApi.setupTotp({ mfaToken });
+  }
+
+  /**
+   * Platform MFA verification during sign-in.
+   */
+  verifyPlatformMfa(request: PlatformMfaVerifyRequest): Observable<TokenResponse> {
+    return this.platformMfaApi.verify(request).pipe(
       tap((res) => {
         if (res.accessToken && res.refreshToken) {
           this.sessionStore.setPlatformSession(res.accessToken, res.refreshToken);

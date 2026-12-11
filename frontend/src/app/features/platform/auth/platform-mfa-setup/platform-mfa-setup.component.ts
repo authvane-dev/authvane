@@ -1,0 +1,140 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { PlatformAuthService } from '../../../../services/platform';
+import { MfaSetupResponse } from '../../../../core/api/model/models';
+import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
+import { MfaSetupPanelComponent } from '../../../../shared/mfa/mfa-setup-panel.component';
+import { MfaRecoveryCodesComponent } from '../../../../shared/mfa/mfa-recovery-codes.component';
+import { AlertComponent, SpinnerComponent } from '../../../../shared/ui';
+
+@Component({
+  selector: 'app-platform-mfa-setup',
+  standalone: true,
+  imports: [MfaSetupPanelComponent, MfaRecoveryCodesComponent, AlertComponent, SpinnerComponent],
+  template: `
+    <section class="w-full max-w-[440px] md:rounded-xl md:border md:bg-card md:p-8">
+      @if (recoveryCodes()) {
+        <app-mfa-recovery-codes [codes]="recoveryCodes()!" (continued)="onContinue()" />
+      } @else {
+        <div class="mb-6 grid gap-1">
+          <h1 class="text-2xl leading-8 font-semibold tracking-tight">
+            Set up two-step verification
+          </h1>
+          <p class="text-sm text-muted-foreground">
+            Scan the QR code with your authenticator app, then enter the code it generates.
+          </p>
+        </div>
+
+        @if (setupError()) {
+          <app-alert tone="error" title="Could not start setup">
+            {{ setupError() }}
+          </app-alert>
+        } @else if (loadingSetup() || !setup()) {
+          <div class="flex items-center justify-center py-10">
+            <app-spinner [size]="24" />
+          </div>
+        } @else {
+          <app-mfa-setup-panel
+            [secret]="setup()!.secret!"
+            [otpauthUri]="setup()!.otpauthUri!"
+            [digits]="setup()!.digits ?? digits()"
+            [loading]="verifying()"
+            [error]="verifyError()"
+            submitLabel="Verify and continue"
+            submittingLabel="Verifying…"
+            (confirmCode)="onConfirm($event)"
+          />
+        }
+      }
+    </section>
+  `,
+})
+export class PlatformMfaSetupComponent implements OnInit {
+  private readonly authService = inject(PlatformAuthService);
+  private readonly router = inject(Router);
+
+  protected readonly loadingSetup = signal(true);
+  protected readonly setupError = signal<string | null>(null);
+  protected readonly setup = signal<MfaSetupResponse | null>(null);
+  protected readonly verifying = signal(false);
+  protected readonly verifyError = signal<string | null>(null);
+  protected readonly recoveryCodes = signal<string[] | null>(null);
+  protected readonly digits = signal(6);
+
+  private mfaToken: string | null = null;
+  private returnUrl: string | null = null;
+
+  ngOnInit(): void {
+    const navState = (history.state ?? {}) as {
+      mfaToken?: string;
+      digits?: number;
+      returnUrl?: string;
+    };
+    this.mfaToken = navState.mfaToken ?? null;
+    this.returnUrl = navState.returnUrl ?? null;
+    if (typeof navState.digits === 'number') {
+      this.digits.set(navState.digits);
+    }
+
+    if (!this.mfaToken) {
+      this.router.navigate(['/platform/login']);
+      return;
+    }
+
+    this.authService.setupMfa(this.mfaToken).subscribe({
+      next: (res) => {
+        this.loadingSetup.set(false);
+        this.setup.set(res);
+      },
+      error: (err) => {
+        this.loadingSetup.set(false);
+        if (problemCode(err) === 'invalid_grant') {
+          this.router.navigate(['/platform/login'], { queryParams: { mfaExpired: '1' } });
+        } else {
+          this.setupError.set(problemMessage(err, 'Could not start two-step verification setup.'));
+        }
+      },
+    });
+  }
+
+  protected onConfirm(code: string): void {
+    if (!this.mfaToken) return;
+    this.verifying.set(true);
+    this.verifyError.set(null);
+
+    this.authService.verifyMfa({ mfaToken: this.mfaToken, code }).subscribe({
+      next: (res) => {
+        this.verifying.set(false);
+        const codes = res.mfaRecoveryCodes ?? [];
+        if (codes.length > 0) {
+          this.recoveryCodes.set(codes);
+        } else {
+          this.onContinue();
+        }
+      },
+      error: (err) => {
+        this.verifying.set(false);
+        const errCode = problemCode(err);
+        if (errCode === 'invalid_mfa_code') {
+          this.verifyError.set("That code didn't work. Try again.");
+        } else if (errCode === 'invalid_grant') {
+          this.router.navigate(['/platform/login'], { queryParams: { mfaExpired: '1' } });
+        } else {
+          this.verifyError.set(problemMessage(err, "That code didn't work. Try again."));
+        }
+      },
+    });
+  }
+
+  protected onContinue(): void {
+    if (
+      this.returnUrl &&
+      this.returnUrl.startsWith('/') &&
+      !this.returnUrl.startsWith('/platform/login')
+    ) {
+      this.router.navigateByUrl(this.returnUrl);
+    } else {
+      this.router.navigate(['/admin/apps']);
+    }
+  }
+}

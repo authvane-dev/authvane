@@ -36,6 +36,10 @@ export const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
   self_registration_disabled: 'Self-registration is disabled for this tenant.',
   identity_provider_in_use:
     'This identity provider has linked users. Remove or migrate linked users before deleting it.',
+  invalid_mfa_code: "That code didn't work. Try again.",
+  mfa_disabled: 'Two-step verification is disabled.',
+  mfa_already_enabled: 'Two-step verification is already turned on.',
+  mfa_required_by_policy: 'Your organization requires two-step verification.',
   internal_error: 'An unexpected server error occurred. Please try again later.',
 };
 

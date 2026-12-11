@@ -22,6 +22,14 @@ export const PLATFORM_ROUTES: Routes = [
           ),
       },
       {
+        path: 'mfa-setup',
+        title: 'Set up two-step verification',
+        loadComponent: () =>
+          import('../features/platform/auth/platform-mfa-setup/platform-mfa-setup.component').then(
+            (m) => m.PlatformMfaSetupComponent,
+          ),
+      },
+      {
         path: 'signup',
         title: 'Create account',
         loadComponent: () =>

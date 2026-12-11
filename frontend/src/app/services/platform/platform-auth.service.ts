@@ -3,7 +3,9 @@ import { Observable } from 'rxjs';
 import { AuthService, TokenResponse } from '../../core/auth/auth.service';
 import {
   AcceptInvitationRequest,
+  MfaSetupResponse,
   PlatformLoginRequest,
+  PlatformMfaVerifyRequest,
   PlatformSignupRequest,
 } from '../../core/api/model/models';
 
@@ -15,6 +17,14 @@ export class PlatformAuthService {
 
   login(request: PlatformLoginRequest): Observable<TokenResponse> {
     return this.authService.loginPlatform(request);
+  }
+
+  setupMfa(mfaToken: string): Observable<MfaSetupResponse> {
+    return this.authService.setupPlatformMfa(mfaToken);
+  }
+
+  verifyMfa(request: PlatformMfaVerifyRequest): Observable<TokenResponse> {
+    return this.authService.verifyPlatformMfa(request);
   }
 
   signup(request: PlatformSignupRequest): Observable<void> {
