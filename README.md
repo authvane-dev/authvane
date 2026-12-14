@@ -85,7 +85,7 @@ The fastest way to spin up the development Authvane stack (Database, Mail testin
 
 ### 1. Clone & Enter Docker Directory
 ```bash
-git clone https://github.com/gunerkaanalkim/authvane.git
+git clone https://github.com/authvane-dev/authvane.git
 cd authvane/docker
 ```
 
