@@ -34,6 +34,8 @@ public class AuthvaneProperties {
 
     private Mfa mfa = new Mfa();
 
+    private Oidc oidc = new Oidc();
+
     @Getter
     @Setter
     public static class Audit {
@@ -91,6 +93,7 @@ public class AuthvaneProperties {
     @Setter
     public static class Tokens {
         private Duration accessTokenTtl = Duration.ofMinutes(10);
+        private Duration idTokenTtl = Duration.ofMinutes(10);
         private Duration refreshTokenTtl = Duration.ofDays(14);
         private Duration sessionMaxLifetime = Duration.ofDays(90);
         private Duration emailVerificationTtl = Duration.ofHours(24);
@@ -118,6 +121,12 @@ public class AuthvaneProperties {
         private int digits = 6;
         private Duration period = Duration.ofSeconds(30);
         private int allowedDriftSteps = 1;
+    }
+
+    @Getter
+    @Setter
+    public static class Oidc {
+        private Duration discoveryCacheMaxAge = Duration.ofHours(1);
     }
 
     @Getter

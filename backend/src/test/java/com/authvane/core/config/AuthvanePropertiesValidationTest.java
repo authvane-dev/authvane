@@ -70,6 +70,10 @@ class AuthvanePropertiesValidationTest {
                     assertThat(mfa.getChallengeMaxAttempts()).isEqualTo(5);
                     assertThat(mfa.getRecoveryCodeCount()).isEqualTo(10);
                     assertThat(mfa.getRecoveryCodeLength()).isEqualTo(10);
+
+                    assertThat(props.getTokens().getIdTokenTtl()).isEqualTo(Duration.ofMinutes(10));
+                    assertThat(props.getOidc().getDiscoveryCacheMaxAge())
+                            .isEqualTo(Duration.ofHours(1));
                 });
     }
 
@@ -107,7 +111,9 @@ class AuthvanePropertiesValidationTest {
                         "authvane.mfa.enrollment-ttl=20m",
                         "authvane.mfa.challenge-max-attempts=3",
                         "authvane.mfa.recovery-code-count=12",
-                        "authvane.mfa.recovery-code-length=12")
+                        "authvane.mfa.recovery-code-length=12",
+                        "authvane.tokens.id-token-ttl=15m",
+                        "authvane.oidc.discovery-cache-max-age=30m")
                 .run(
                         context -> {
                             assertThat(context).hasNotFailed();
@@ -136,6 +142,10 @@ class AuthvanePropertiesValidationTest {
                             assertThat(props.getMfa().getChallengeMaxAttempts()).isEqualTo(3);
                             assertThat(props.getMfa().getRecoveryCodeCount()).isEqualTo(12);
                             assertThat(props.getMfa().getRecoveryCodeLength()).isEqualTo(12);
+                            assertThat(props.getTokens().getIdTokenTtl())
+                                    .isEqualTo(Duration.ofMinutes(15));
+                            assertThat(props.getOidc().getDiscoveryCacheMaxAge())
+                                    .isEqualTo(Duration.ofMinutes(30));
                         });
     }
 
@@ -177,7 +187,11 @@ class AuthvanePropertiesValidationTest {
         "authvane.mfa.recovery-code-count=4, AUTHVANE_MFA_RECOVERY_CODE_COUNT",
         "authvane.mfa.recovery-code-count=21, AUTHVANE_MFA_RECOVERY_CODE_COUNT",
         "authvane.mfa.recovery-code-length=7, AUTHVANE_MFA_RECOVERY_CODE_LENGTH",
-        "authvane.mfa.recovery-code-length=17, AUTHVANE_MFA_RECOVERY_CODE_LENGTH"
+        "authvane.mfa.recovery-code-length=17, AUTHVANE_MFA_RECOVERY_CODE_LENGTH",
+        "authvane.tokens.id-token-ttl=0s, AUTHVANE_TOKENS_ID_TOKEN_TTL",
+        "authvane.tokens.id-token-ttl=-5m, AUTHVANE_TOKENS_ID_TOKEN_TTL",
+        "authvane.oidc.discovery-cache-max-age=0s, AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE",
+        "authvane.oidc.discovery-cache-max-age=-1h, AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE"
     })
     void invalidPropertyStopsStartupWithEnvVarName(String property, String expectedEnvVar) {
         contextRunner

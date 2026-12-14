@@ -21,6 +21,8 @@ public class AuthvanePropertiesValidator {
         validateTurnstile(properties.getTurnstile());
         validateCleanup(properties.getCleanup());
         validateMfa(properties.getMfa());
+        validateTokens(properties.getTokens());
+        validateOidc(properties.getOidc());
     }
 
     private void validateLoginLockout(AuthvaneProperties.LoginLockout lockout) {
@@ -137,6 +139,14 @@ public class AuthvanePropertiesValidator {
             throw new IllegalArgumentException(
                     "AUTHVANE_MFA_RECOVERY_CODE_LENGTH must be between 8 and 16");
         }
+    }
+
+    private void validateTokens(AuthvaneProperties.Tokens tokens) {
+        requirePositive(tokens.getIdTokenTtl(), "AUTHVANE_TOKENS_ID_TOKEN_TTL");
+    }
+
+    private void validateOidc(AuthvaneProperties.Oidc oidc) {
+        requirePositive(oidc.getDiscoveryCacheMaxAge(), "AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE");
     }
 
     private void requirePositive(Duration value, String envVarName) {
