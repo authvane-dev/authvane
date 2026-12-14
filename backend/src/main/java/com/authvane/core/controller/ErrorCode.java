@@ -94,6 +94,8 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "mfa_required_by_policy",
             "Multi-Factor Authentication Is Required By Policy"),
+    INVALID_SCOPE(HttpStatus.BAD_REQUEST, "invalid_scope", "Invalid Scope"),
+    INSUFFICIENT_SCOPE(HttpStatus.FORBIDDEN, "insufficient_scope", "Insufficient Scope"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;
