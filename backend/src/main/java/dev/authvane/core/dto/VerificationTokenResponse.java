@@ -1,0 +1,23 @@
+package dev.authvane.core.dto;
+
+import dev.authvane.core.model.VerificationTokenType;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class VerificationTokenResponse {
+    private UUID id;
+    private VerificationTokenType tokenType;
+    private UUID userId;
+    private UUID appManagerId;
+    private Instant expiresAt;
+    private Instant usedAt;
+    private Instant createdAt;
+}

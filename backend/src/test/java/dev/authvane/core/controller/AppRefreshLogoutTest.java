@@ -1,0 +1,275 @@
+package dev.authvane.core.controller;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jwt.SignedJWT;
+import dev.authvane.core.dto.AppLogoutRequest;
+import dev.authvane.core.dto.PasswordGrantRequest;
+import dev.authvane.core.dto.RefreshTokenGrantRequest;
+import dev.authvane.core.dto.TokenResponse;
+import dev.authvane.core.model.App;
+import dev.authvane.core.model.AppManager;
+import dev.authvane.core.model.AppManagerStatus;
+import dev.authvane.core.model.Client;
+import dev.authvane.core.model.ClientStatus;
+import dev.authvane.core.model.ClientType;
+import dev.authvane.core.model.Role;
+import dev.authvane.core.model.Tenant;
+import dev.authvane.core.model.User;
+import dev.authvane.core.model.UserRole;
+import dev.authvane.core.model.UserStatus;
+import dev.authvane.core.repository.AppManagerRepository;
+import dev.authvane.core.repository.ClientRepository;
+import dev.authvane.core.repository.RoleRepository;
+import dev.authvane.core.repository.UserRepository;
+import dev.authvane.core.repository.UserRoleRepository;
+import dev.authvane.core.service.AppProvisioningService;
+import dev.authvane.core.service.PasswordService;
+import dev.authvane.core.service.TenantProvisioningService;
+import dev.authvane.core.support.IntegrationTest;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@IntegrationTest
+@AutoConfigureMockMvc
+class AppRefreshLogoutTest {
+
+    @Autowired private MockMvc mockMvc;
+
+    @Autowired private ObjectMapper objectMapper;
+
+    @Autowired private AppManagerRepository appManagerRepository;
+
+    @Autowired private ClientRepository clientRepository;
+
+    @Autowired private UserRepository userRepository;
+
+    @Autowired private RoleRepository roleRepository;
+
+    @Autowired private UserRoleRepository userRoleRepository;
+
+    @Autowired private AppProvisioningService appProvisioningService;
+
+    @Autowired private TenantProvisioningService tenantProvisioningService;
+
+    @Autowired private PasswordService passwordService;
+
+    private App appA;
+    private Tenant tenantA;
+    private Client clientA1;
+    private Client clientA2;
+
+    private App appB;
+    private Tenant tenantB;
+    private Client clientB;
+
+    private User userA;
+    private String userPassword = "Password123!";
+
+    @BeforeEach
+    void setUp() {
+        AppManager manager =
+                appManagerRepository.save(
+                        AppManager.builder()
+                                .email("mgr-" + UUID.randomUUID() + "@example.com")
+                                .firstName("App")
+                                .lastName("Manager")
+                                .passwordHash(passwordService.hash("ManagerPass123!"))
+                                .status(AppManagerStatus.ACTIVE)
+                                .build());
+
+        // App A
+        String slugA = "app-a-" + UUID.randomUUID().toString().substring(0, 8);
+        appA = appProvisioningService.createApp(manager.getId(), "App A", slugA);
+        tenantA =
+                tenantProvisioningService.createTenant(
+                        appA.getId(), "default", "Default Tenant", false);
+
+        clientA1 =
+                clientRepository.save(
+                        Client.builder()
+                                .app(appA)
+                                .clientId(
+                                        "client-a1-" + UUID.randomUUID().toString().substring(0, 8))
+                                .name("Client A1")
+                                .clientType(ClientType.PUBLIC)
+                                .status(ClientStatus.ACTIVE)
+                                .build());
+
+        clientA2 =
+                clientRepository.save(
+                        Client.builder()
+                                .app(appA)
+                                .clientId(
+                                        "client-a2-" + UUID.randomUUID().toString().substring(0, 8))
+                                .name("Client A2")
+                                .clientType(ClientType.PUBLIC)
+                                .status(ClientStatus.ACTIVE)
+                                .build());
+
+        // App B
+        String slugB = "app-b-" + UUID.randomUUID().toString().substring(0, 8);
+        appB = appProvisioningService.createApp(manager.getId(), "App B", slugB);
+        tenantB =
+                tenantProvisioningService.createTenant(
+                        appB.getId(), "default", "Default Tenant", false);
+
+        clientB =
+                clientRepository.save(
+                        Client.builder()
+                                .app(appB)
+                                .clientId(
+                                        "client-b-" + UUID.randomUUID().toString().substring(0, 8))
+                                .name("Client B")
+                                .clientType(ClientType.PUBLIC)
+                                .status(ClientStatus.ACTIVE)
+                                .build());
+
+        userA =
+                userRepository.save(
+                        User.builder()
+                                .app(appA)
+                                .tenant(tenantA)
+                                .email("user-a-" + UUID.randomUUID() + "@example.com")
+                                .firstName("User")
+                                .lastName("A")
+                                .passwordHash(passwordService.hash(userPassword))
+                                .status(UserStatus.ACTIVE)
+                                .build());
+    }
+
+    private TokenResponse loginUserA(Client client) throws Exception {
+        PasswordGrantRequest request =
+                new PasswordGrantRequest(client.getClientId(), userA.getEmail(), userPassword);
+
+        MvcResult result =
+                mockMvc.perform(
+                                post("/v1/" + appA.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(request)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        return objectMapper.readValue(
+                result.getResponse().getContentAsString(), TokenResponse.class);
+    }
+
+    @Test
+    @DisplayName("Refresh returns new token pair and reflects newly assigned roles")
+    void testRefreshAndRoleReflection() throws Exception {
+        TokenResponse initialTokens = loginUserA(clientA1);
+
+        // Initially no roles
+        SignedJWT jwt1 = SignedJWT.parse(initialTokens.getAccessToken());
+        List<String> roles1 = jwt1.getJWTClaimsSet().getStringListClaim("roles");
+        assertTrue(roles1 == null || roles1.isEmpty());
+
+        // Now assign a new role to userA
+        Role newRole =
+                roleRepository.save(
+                        Role.builder()
+                                .app(appA)
+                                .tenant(tenantA)
+                                .name("BILLING_ADMIN")
+                                .builtIn(false)
+                                .build());
+        userRoleRepository.save(new UserRole(userA, newRole, tenantA));
+
+        // Call refresh
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(
+                        clientA1.getClientId(), initialTokens.getRefreshToken());
+
+        MvcResult result =
+                mockMvc.perform(
+                                post("/v1/" + appA.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(refreshReq)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                        .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                        .andReturn();
+
+        TokenResponse newTokens =
+                objectMapper.readValue(
+                        result.getResponse().getContentAsString(), TokenResponse.class);
+        assertNotEquals(initialTokens.getRefreshToken(), newTokens.getRefreshToken());
+
+        SignedJWT jwt2 = SignedJWT.parse(newTokens.getAccessToken());
+        List<String> roles2 = jwt2.getJWTClaimsSet().getStringListClaim("roles");
+        assertNotNull(roles2);
+        assertTrue(roles2.contains("BILLING_ADMIN"));
+    }
+
+    @Test
+    @DisplayName("App A refresh token is rejected at App B refresh endpoint")
+    void testCrossAppRefreshRejected() throws Exception {
+        TokenResponse tokens = loginUserA(clientA1);
+
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(clientB.getClientId(), tokens.getRefreshToken());
+
+        mockMvc.perform(
+                        post("/v1/" + appB.getSlug() + "/auth/token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(refreshReq)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_grant"));
+    }
+
+    @Test
+    @DisplayName("Refresh token rotated with different client ID is rejected")
+    void testClientMismatchRejected() throws Exception {
+        TokenResponse tokens = loginUserA(clientA1);
+
+        RefreshTokenGrantRequest refreshReq =
+                new RefreshTokenGrantRequest(
+                        clientA2.getClientId(), // different client within same app
+                        tokens.getRefreshToken());
+
+        mockMvc.perform(
+                        post("/v1/" + appA.getSlug() + "/auth/token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(refreshReq)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_grant"));
+    }
+
+    @Test
+    @DisplayName("Refresh is rejected after logout")
+    void testLogoutRevokesSession() throws Exception {
+        TokenResponse tokens = loginUserA(clientA1);
+
+        // Perform logout
+        AppLogoutRequest logoutReq =
+                new AppLogoutRequest(clientA1.getClientId(), tokens.getRefreshToken());
+
+        mockMvc.perform(
+                        post("/v1/" + appA.getSlug() + "/auth/logout")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(logoutReq)))
+                .andExpect(status().isOk());
+
+        // Attempting to refresh should fail
+        RefreshTokenGrantRequest refreshAfterLogoutReq =
+                new RefreshTokenGrantRequest(clientA1.getClientId(), tokens.getRefreshToken());
+        mockMvc.perform(
+                        post("/v1/" + appA.getSlug() + "/auth/token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(refreshAfterLogoutReq)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("invalid_grant"));
+    }
+}
