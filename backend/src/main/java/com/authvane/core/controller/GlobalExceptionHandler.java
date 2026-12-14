@@ -16,9 +16,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -83,6 +85,29 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return new ResponseEntity<>(problem, problemHeaders, HttpStatus.BAD_REQUEST);
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        String detail = "Unsupported Content-Type. Expected application/json.";
+        if (request instanceof ServletWebRequest servletRequest) {
+            String uri = servletRequest.getRequest().getRequestURI();
+            if (uri != null && uri.matches("^/v1/[^/]+/auth/token$")) {
+                detail = "Send the token request as JSON (Content-Type: application/json).";
+            }
+        }
+
+        ProblemDetail problem =
+                problemDetailsFactory.create(ErrorCode.UNSUPPORTED_MEDIA_TYPE, detail);
+
+        HttpHeaders problemHeaders = new HttpHeaders();
+        problemHeaders.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+
+        return new ResponseEntity<>(problem, problemHeaders, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 
     private boolean isUnsupportedTokenGrantType(HttpMessageNotReadableException ex) {

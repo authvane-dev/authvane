@@ -96,6 +96,8 @@ public enum ErrorCode {
             "Multi-Factor Authentication Is Required By Policy"),
     INVALID_SCOPE(HttpStatus.BAD_REQUEST, "invalid_scope", "Invalid Scope"),
     INSUFFICIENT_SCOPE(HttpStatus.FORBIDDEN, "insufficient_scope", "Insufficient Scope"),
+    UNSUPPORTED_MEDIA_TYPE(
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type", "Unsupported Media Type"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal_error", "Internal Server Error");
 
     private final HttpStatus httpStatus;
