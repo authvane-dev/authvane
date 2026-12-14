@@ -15,5 +15,13 @@ public interface AccessTokenIssuerService {
     public IssuedAccessToken issueForUser(
             User user, App app, Tenant tenant, Client client, Collection<String> roleNames);
 
+    public IssuedAccessToken issueForUser(
+            User user,
+            App app,
+            Tenant tenant,
+            Client client,
+            Collection<String> roleNames,
+            String scope);
+
     public IssuedAccessToken issueForAppManager(AppManager appManager);
 }

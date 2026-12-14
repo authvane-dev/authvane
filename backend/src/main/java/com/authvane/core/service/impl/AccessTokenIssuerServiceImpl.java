@@ -46,8 +46,20 @@ public class AccessTokenIssuerServiceImpl implements AccessTokenIssuerService {
     private final UserRoleRepository userRoleRepository;
 
     /** Issues an access token for an end user or tenant manager within an app tenant. */
+    @Override
     public IssuedAccessToken issueForUser(
             User user, App app, Tenant tenant, Client client, Collection<String> roleNames) {
+        return issueForUser(user, app, tenant, client, roleNames, null);
+    }
+
+    @Override
+    public IssuedAccessToken issueForUser(
+            User user,
+            App app,
+            Tenant tenant,
+            Client client,
+            Collection<String> roleNames,
+            String scope) {
 
         RSAKey rsaKey = signingKeyService.getActiveSigningKey(app.getId());
         Instant now = clock.instant();
@@ -60,7 +72,7 @@ public class AccessTokenIssuerServiceImpl implements AccessTokenIssuerService {
                         .keyID(rsaKey.getKeyID())
                         .build();
 
-        JWTClaimsSet claims =
+        JWTClaimsSet.Builder claimsBuilder =
                 new JWTClaimsSet.Builder()
                         .issuer(issuerUris.forApp(app.getSlug()))
                         .subject(user.getId().toString())
@@ -72,10 +84,13 @@ public class AccessTokenIssuerServiceImpl implements AccessTokenIssuerService {
                         .claim("app_id", app.getId().toString())
                         .claim("tenant_id", tenant.getId().toString())
                         .claim("roles", roleNames != null ? new ArrayList<>(roleNames) : List.of())
-                        .claim("role_ids", roleIdClaims(user.getId()))
-                        .build();
+                        .claim("role_ids", roleIdClaims(user.getId()));
 
-        String token = signToken(header, claims, rsaKey);
+        if (scope != null && !scope.isBlank()) {
+            claimsBuilder.claim("scope", scope);
+        }
+
+        String token = signToken(header, claimsBuilder.build(), rsaKey);
         return new IssuedAccessToken(token, ttl.toSeconds());
     }
 

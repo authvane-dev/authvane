@@ -21,13 +21,19 @@ public class TokenResponse {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<String> mfaRecoveryCodes;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String idToken;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String scope;
+
     public TokenResponse(String accessToken, String refreshToken, long expiresIn) {
-        this(accessToken, refreshToken, "Bearer", expiresIn, 0L, null);
+        this(accessToken, refreshToken, "Bearer", expiresIn, 0L, null, null, null);
     }
 
     public TokenResponse(
             String accessToken, String refreshToken, long expiresIn, long refreshExpiresIn) {
-        this(accessToken, refreshToken, "Bearer", expiresIn, refreshExpiresIn, null);
+        this(accessToken, refreshToken, "Bearer", expiresIn, refreshExpiresIn, null, null, null);
     }
 
     public TokenResponse(
@@ -36,6 +42,24 @@ public class TokenResponse {
             String tokenType,
             long expiresIn,
             long refreshExpiresIn) {
-        this(accessToken, refreshToken, tokenType, expiresIn, refreshExpiresIn, null);
+        this(accessToken, refreshToken, tokenType, expiresIn, refreshExpiresIn, null, null, null);
+    }
+
+    public TokenResponse(
+            String accessToken,
+            String refreshToken,
+            String tokenType,
+            long expiresIn,
+            long refreshExpiresIn,
+            List<String> mfaRecoveryCodes) {
+        this(
+                accessToken,
+                refreshToken,
+                tokenType,
+                expiresIn,
+                refreshExpiresIn,
+                mfaRecoveryCodes,
+                null,
+                null);
     }
 }

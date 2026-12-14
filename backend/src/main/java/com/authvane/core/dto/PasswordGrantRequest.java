@@ -11,10 +11,17 @@ public record PasswordGrantRequest(
         @NotBlank(message = "Email is required") @Email(message = "Invalid email format")
                 String email,
         @NotBlank(message = "Password is required") @Size(max = 128) String password,
-        @Size(max = 2048) String turnstileToken)
+        @Size(max = 2048) String turnstileToken,
+        String scope,
+        @Size(max = 200) String nonce)
         implements TokenRequest {
 
     public PasswordGrantRequest(String clientId, String email, String password) {
-        this(clientId, email, password, null);
+        this(clientId, email, password, null, null, null);
+    }
+
+    public PasswordGrantRequest(
+            String clientId, String email, String password, String turnstileToken) {
+        this(clientId, email, password, turnstileToken, null, null);
     }
 }

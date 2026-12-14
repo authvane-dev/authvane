@@ -47,9 +47,12 @@ import com.authvane.core.service.MfaFirstFactorContext;
 import com.authvane.core.service.MfaOutcome;
 import com.authvane.core.service.MfaOwner;
 import com.authvane.core.service.MfaPolicyService;
+import com.authvane.core.service.OidcScope;
+import com.authvane.core.service.OidcSession;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.RefreshTokenService;
 import com.authvane.core.service.RotationResult;
+import com.authvane.core.service.ScopeParser;
 import com.authvane.core.service.SecureTokenService;
 import com.authvane.core.service.SessionSubject;
 import java.nio.charset.StandardCharsets;
@@ -89,6 +92,7 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final MfaFactorService mfaFactorService;
     private final MailService mailService;
     private final UserSessionIssuanceSupport userSessionIssuanceSupport;
+    private final ScopeParser scopeParser;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -106,6 +110,9 @@ public class AppLoginServiceImpl implements AppLoginService {
         AuthenticatedClient authClient =
                 clientAuthenticator.authenticate(
                         app.getId(), request.clientId(), authorizationHeader, originHeader);
+
+        java.util.Set<OidcScope> scopes = scopeParser.parse(request.scope());
+        Optional<String> nonce = Optional.ofNullable(request.nonce()).filter(n -> !n.isBlank());
 
         String normalizedEmail =
                 request.email() != null ? request.email().trim().toLowerCase() : "";
@@ -151,7 +158,9 @@ public class AppLoginServiceImpl implements AppLoginService {
                                 userId,
                                 storedHash,
                                 normalizedEmail,
-                                ipKey));
+                                ipKey,
+                                scopes,
+                                nonce));
     }
 
     private TokenResponse startUserSession(
@@ -161,7 +170,9 @@ public class AppLoginServiceImpl implements AppLoginService {
             UUID userId,
             String verifiedHash,
             String normalizedEmail,
-            String ipKey) {
+            String ipKey,
+            java.util.Set<OidcScope> scopes,
+            Optional<String> nonce) {
         User user =
                 userRepository
                         .findById(userId)
@@ -224,7 +235,8 @@ public class AppLoginServiceImpl implements AppLoginService {
                                 clientEntity,
                                 null,
                                 "PASSWORD",
-                                Map.of("email", normalizedEmail, "ip", ipKey))
+                                Map.of("email", normalizedEmail, "ip", ipKey),
+                                new OidcSession(scopes, nonce, clock.instant()))
                         .tokenResponse();
 
         log.info("User id={} successfully logged in to app slug={}", user.getId(), appSlug);
