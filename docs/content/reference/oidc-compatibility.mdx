@@ -1,0 +1,47 @@
+---
+title: OIDC compatibility
+description: Architectural Decision Record documenting which OpenID Connect standards Authvane implements and where it intentionally diverges.
+sidebar_position: 5
+---
+
+Authvane is a **headless** Identity & Access Management (IAM) server. Rather than hosting server-rendered login pages or implementing a full OAuth 2.0 / OIDC Authorization Server with interactive consent screens, Authvane implements the subset of OpenID Connect that enables standard JWT verification libraries and client UIs across Node.js, Python, Go, .NET, and Java to integrate cleanly.
+
+## What Authvane implements
+
+1. **Per-app Discovery document** (`GET /{appSlug}/.well-known/openid-configuration`):
+   - Publishes `issuer`, `jwks_uri`, `userinfo_endpoint`, `token_endpoint`, `scopes_supported`, `claims_supported`, `subject_types_supported`, and `id_token_signing_alg_values_supported`.
+   - Cached via `Cache-Control: public, max-age=<AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE>` (default `1h`) and open to cross-origin `GET` requests like JWKS.
+   - Compatible with token-validating libraries such as ASP.NET Core `JwtBearer` (`Authority`), Spring Security `JwtDecoders.fromIssuerLocation`, `jose`, `PyJWT` (`PyJWKClient`), and Go `keyfunc/v3`.
+2. **JWKS** (`GET /{appSlug}/.well-known/jwks.json`):
+   - Publishes active and retiring `RS256` public keys for zero-downtime key rotation.
+3. **Standard OIDC scopes** (`openid`, `email`, `profile`):
+   - Accepted on `password` and `authorization_code` grants, preserved across MFA challenges and refresh token rotation, and echoed on `TokenResponse.scope` and access token `scope` claim only when requested.
+4. **Signed ID tokens** (`typ: JWT`, `alg: RS256`):
+   - Returned whenever the session includes `openid`, with standard `iss`, `sub`, `aud`, `iat`, `exp`, `auth_time`, optional `nonce`, `email`/`email_verified`, `name`/`given_name`/`family_name`, plus Authvane's `tenant_id`.
+   - Explicitly typed as `JWT` (not `at+jwt`) so resource servers checking `typ` reject ID tokens.
+5. **UserInfo endpoint** (`GET` and `POST /v1/{appSlug}/account/userinfo`):
+   - Accepts any active client's access token for the App, requires the `openid` scope (`403 insufficient_scope` otherwise), and reads live user attributes from PostgreSQL.
+
+## Intentional deviations (ADR)
+
+### 1. No hosted login page or `authorization_endpoint`
+
+- **Decision:** Authvane does not serve a hosted login UI or a general OIDC `authorization_endpoint`. Consequently, `authorization_endpoint` and `response_types_supported` are **intentionally omitted** from `/.well-known/openid-configuration`.
+- **Impact:** Discovery cannot be fed into browser-redirecting OIDC Relying Party libraries (such as `oidc-client-ts` or NextAuth generic OIDC redirect providers). It is designed for **resource servers** validating tokens and **headless UIs** calling Authvane's REST API directly.
+- **Why:** Authvane's core architecture is headless; applications own their sign-in UX and interact with Authvane over stateless JSON endpoints.
+
+### 2. JSON-only `token_endpoint` (`415 unsupported_media_type`)
+
+- **Decision:** `token_endpoint` points to the App's single token endpoint (`POST /v1/{appSlug}/auth/token`), which accepts `application/json` with camelCase fields (`grantType`, `clientId`, `refreshToken`). It intentionally **does not** accept `application/x-www-form-urlencoded` bodies (`grant_type=...`).
+- **Impact:** Standard OAuth 2.0 client libraries that POST form-encoded bodies to `token_endpoint` receive `415 Unsupported Media Type` with error code `unsupported_media_type` and detail `"Send the token request as JSON (Content-Type: application/json)."`.
+- **Why:** Because there is no `authorization_endpoint`, supporting form-encoded token requests would only be usable for refresh flows while introducing a parallel OAuth error format and duplicate client-authentication path.
+
+### 3. No OIDC discovery, ID tokens, or UserInfo for the platform issuer
+
+- **Decision:** `GET /platform/.well-known/openid-configuration` returns `404 Not Found`. App Manager tokens never include ID tokens or OIDC scopes.
+- **Why:** Platform tokens are strictly scoped to the Authvane management console (`aud: authvane-console`) and are not intended for third-party resource servers.
+
+### 4. `tenant_id` claim in ID tokens and UserInfo
+
+- **Decision:** Both ID tokens and UserInfo always include `tenant_id` alongside `sub`.
+- **Why:** Authvane is multi-tenant by design; a user identity is always scoped to a specific tenant within an App.

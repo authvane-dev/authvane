@@ -1,0 +1,119 @@
+---
+title: ID tokens and UserInfo
+description: Request OIDC scopes to receive signed ID tokens, verify them in the browser with jose, and fetch live user claims from UserInfo.
+sidebar_position: 7
+---
+
+Authvane supports the OpenID Connect `openid`, `email`, and `profile` scopes on app authentication flows so client UIs can read verified user identity details without making extra custom API calls.
+
+Clients that do not send `scope` continue to receive the exact same response and access token claims as before.
+
+## Supported scopes
+
+| Scope | Claims returned in ID token and UserInfo |
+| :--- | :--- |
+| `openid` | Required base scope. Includes `sub`, `tenant_id` (and in ID tokens: `iss`, `aud`, `iat`, `exp`, `auth_time`, optional `nonce`). |
+| `email` | `email`, `email_verified` (`true` when `email_verified_at` is set). |
+| `profile` | `given_name`, `family_name`, and `name` (composed from non-blank name fields; blank fields are omitted). |
+
+- Requesting `email` or `profile` without `openid` returns `400 invalid_scope`.
+- Unknown scopes or values longer than 200 characters return `400 invalid_scope`.
+- Duplicate scopes are deduplicated and stored in canonical order (`openid email profile`).
+
+## Requesting an ID token
+
+Pass `scope` (and an optional `nonce` for replay protection, up to 200 characters) on either the `password` or `authorization_code` grant at `POST /v1/{appSlug}/auth/token`:
+
+```typescript
+const nonce = crypto.randomUUID();
+
+const res = await fetch("https://auth.example.com/v1/acme/auth/token", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    grantType: "password",
+    clientId: "cl_web_app",
+    email: "ada@example.com",
+    password: "CorrectHorseBatteryStaple1!",
+    scope: "openid email profile",
+    nonce,
+  }),
+});
+
+const tokens = await res.json();
+// tokens.accessToken, tokens.refreshToken, tokens.idToken, tokens.scope
+```
+
+If MFA is triggered (`401 mfa_required` or `401 mfa_enrollment_required`), Authvane preserves the requested `scope` and `nonce` on the MFA challenge and emits the ID token when `mfa_otp` or `mfa_recovery_code` succeeds.
+
+On `refresh_token` grants, Authvane reuses the session's original scopes to issue a fresh ID token with the original `auth_time` and without `nonce`.
+
+## Verifying the ID token in the browser (`jose`)
+
+Always verify the ID token's RS256 signature, issuer, audience (`clientId`), token type (`JWT`), and `nonce` before trusting its claims:
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const ISSUER = "https://auth.example.com/acme";
+const CLIENT_ID = "cl_web_app";
+
+export async function verifyIdToken(idToken: string, expectedNonce: string) {
+  const discovery = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());
+  const jwks = createRemoteJWKSet(new URL(discovery.jwks_uri));
+
+  const { payload } = await jwtVerify(idToken, jwks, {
+    issuer: ISSUER,
+    audience: CLIENT_ID,
+    algorithms: ["RS256"],
+    typ: "JWT",
+  });
+
+  if (payload["nonce"] !== expectedNonce) {
+    throw new Error("ID token nonce mismatch");
+  }
+
+  return {
+    sub: payload.sub as string,
+    tenantId: payload["tenant_id"] as string,
+    email: payload["email"] as string | undefined,
+    emailVerified: payload["email_verified"] as boolean | undefined,
+    name: payload["name"] as string | undefined,
+  };
+}
+```
+
+## Calling the UserInfo endpoint
+
+When you need live user attributes from the database (for example, after a user updates their profile name), call `GET` or `POST /v1/{appSlug}/account/userinfo` with the user's **access token** (not the ID token):
+
+```typescript
+const userInfo = await fetch("https://auth.example.com/v1/acme/account/userinfo", {
+  headers: {
+    Authorization: `Bearer ${tokens.accessToken}`,
+  },
+}).then((r) => r.json());
+```
+
+Example response for `openid email profile`:
+
+```json
+{
+  "sub": "0194b1e0-7c2a-7000-8000-000000000001",
+  "tenant_id": "0194b1e0-7c2a-7000-8000-000000000002",
+  "email": "ada@example.com",
+  "email_verified": true,
+  "name": "Ada Lovelace",
+  "given_name": "Ada",
+  "family_name": "Lovelace"
+}
+```
+
+- If the access token does not include the `openid` scope, UserInfo returns `403 insufficient_scope`.
+- If the user or tenant has been disabled since the token was issued, UserInfo returns `401 unauthorized`.
+
+## Never use ID tokens for API calls
+
+:::warning
+ID tokens are **identity assertions for the client UI**, not API authorization credentials. Authvane signs ID tokens with `typ: JWT` (never `at+jwt`) and omits `roles` and `role_ids`. Both Authvane's own `/v1/{appSlug}/account/**` and `/api/v1/**` endpoints and your resource services must reject ID tokens with `401 Unauthorized`.
+:::

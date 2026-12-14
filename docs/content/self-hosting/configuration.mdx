@@ -81,6 +81,7 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 | Environment Variable | Property | Example / Required | Description |
 | :--- | :--- | :--- | :--- |
 | `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` | `authvane.tokens.access-token-ttl` | `10m` | Lifetime of access token JWTs. |
+| `AUTHVANE_TOKENS_ID_TOKEN_TTL` | `authvane.tokens.id-token-ttl` | `10m` | Lifetime of OpenID Connect ID token JWTs. Must be a positive duration. |
 | `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` | `authvane.tokens.refresh-token-ttl` | `14d` | Idle duration before an unused refresh token expires. |
 | `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` | `authvane.tokens.session-max-lifetime` | `90d` | Absolute maximum lifetime of a session family. |
 | `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` | `authvane.tokens.email-verification-ttl` | `24h` | Expiration of email verification tokens. |
@@ -166,6 +167,12 @@ All account protection settings have built-in defaults and can be overridden wit
 :::warning
 Keep `AUTHVANE_MFA_TOTP_ALGORITHM=SHA1` and `AUTHVANE_MFA_TOTP_DIGITS=6` for maximum authenticator compatibility. Google Authenticator and several iOS authenticator apps ignore `SHA256`/`SHA512` and 8-digit parameters in `otpauth://` URIs and silently default to SHA-1 with 6 digits.
 :::
+
+## OpenID Connect (OIDC)
+
+| Environment Variable | Property | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE` | `authvane.oidc.discovery-cache-max-age` | `1h` | `Cache-Control: public, max-age` duration for `GET /{appSlug}/.well-known/openid-configuration`. Must be a positive duration. |
 
 ## Cleanup
 

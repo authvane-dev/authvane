@@ -25,6 +25,8 @@ When authenticating via `POST /v1/{appSlug}/auth/token` (`password`, `authorizat
 - `expires_in` (integer): Lifetime of the access token in seconds (e.g. `600` for 10 minutes).
 - `refresh_token` (string): High-entropy opaque string used to obtain fresh access tokens.
 - `refresh_token_expires_in` (integer): Remaining validity period of the refresh token in seconds.
+- `idToken` (string, optional): Signed OIDC ID token (`typ: JWT`) returned when the session includes the `openid` scope. Omitted when no scope was requested.
+- `scope` (string, optional): Space-delimited granted OIDC scopes in canonical order (e.g. `openid email profile`). Omitted when no scope was requested.
 - `mfaRecoveryCodes` (array of strings, optional): Returned **once** when a user completes forced MFA enrollment during sign-in (`mfa_otp` grant after `mfa_enrollment_required`). Omitted on all other token responses.
 
 ## Access token header
@@ -58,6 +60,22 @@ Access tokens issued to end users and Tenant Managers within an application cont
 9. `tenant_id` — string (UUID) — The unique identifier of the tenant the user authenticated against.
 10. `roles` — array of strings — The list of human-readable role names assigned to the user (e.g. `["EDITOR", "SUPPORT"]`).
 11. `role_ids` — array of strings (UUIDs) — The sorted list of unique database IDs for the user's assigned roles, used by microservices to perform efficient, stable permission resolution.
+12. `scope` — string (optional) — Space-delimited granted OIDC scopes (e.g. `openid email profile`). Present **only** when the client requested OIDC scopes; omitted otherwise.
+
+## ID token claims
+
+When the `openid` scope is requested, Authvane signs an ID token with header `alg: RS256`, `typ: JWT` (never `at+jwt`), and the active `kid`:
+
+1. `iss` — string — The App's canonical issuer URL (`https://auth.example.com/{appSlug}`).
+2. `sub` — string (UUID) — The user's unique identifier.
+3. `aud` — string — The `clientId` of the requesting client.
+4. `iat` — integer — Epoch timestamp when the ID token was issued.
+5. `exp` — integer — Epoch timestamp when the ID token expires (`AUTHVANE_TOKENS_ID_TOKEN_TTL`).
+6. `auth_time` — integer — Epoch timestamp when the session originally started. Remains unchanged across `refresh_token` rotations.
+7. `tenant_id` — string (UUID) — The user's tenant identifier.
+8. `nonce` — string (optional) — Echoed from the initial sign-in request if provided. Omitted on `refresh_token` grants.
+9. `email`, `email_verified` — Included when the `email` scope is granted.
+10. `name`, `given_name`, `family_name` — Included when the `profile` scope is granted (blank fields are omitted).
 
 ## App Manager access token claims
 
@@ -87,7 +105,8 @@ Refresh tokens are cryptographically secure, high-entropy opaque strings.
 Token validity windows are configured via environment variables and can be customized per deployment:
 
 1. **Access token** (`AUTHVANE_TOKENS_ACCESS_TOKEN_TTL`): 10 minutes (`10m`). Short lifetime ensures rapid propagation of role and permission revocations.
-2. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 days (`14d`). Sliding window renewed on each successful refresh.
+2. **ID token** (`AUTHVANE_TOKENS_ID_TOKEN_TTL`): 10 minutes (`10m`). Lifetime of signed OIDC ID tokens.
+3. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 days (`14d`). Sliding window renewed on each successful refresh.
 3. **Session maximum lifetime** (`AUTHVANE_TOKENS_SESSION_MAX_LIFETIME`): 90 days (`90d`). Absolute cap on session duration regardless of continuous refreshing.
 4. **Email verification token** (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL`): 24 hours (`24h`). Window to verify account email addresses.
 5. **Password reset token** (`AUTHVANE_TOKENS_PASSWORD_RESET_TTL`): 15 minutes (`15m`). Window to complete password recovery.

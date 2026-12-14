@@ -56,6 +56,7 @@ The following table lists every error code defined in `com.authvane.core.control
 | `email_in_other_tenant` | `409 Conflict` | Returned when an email is already associated with another tenant in an application enforcing cross-tenant email uniqueness. |
 | `forbidden` | `403 Forbidden` | Returned when the authenticated caller lacks sufficient permissions or scope to access the resource. |
 | `identity_provider_in_use` | `409 Conflict` | Returned when attempting to delete an identity provider that still has linked user identities. Disable the provider instead. |
+| `insufficient_scope` | `403 Forbidden` | Returned by `/v1/{appSlug}/account/userinfo` when the bearer access token does not include the `openid` scope. |
 | `internal_error` | `500 Internal Server Error` | Returned when an unexpected server-side exception occurs. Log the `traceId` and prompt the user to retry later. |
 | `invalid_client` | `401 Unauthorized` | Returned when client authentication fails due to missing credentials, an unknown `client_id`, or an invalid `client_secret`. |
 | `invalid_credentials` | `401 Unauthorized` | Returned when email/password authentication fails due to incorrect credentials or an active login lockout. Prompt the user to re-enter or reset their password. |
@@ -64,6 +65,7 @@ The following table lists every error code defined in `com.authvane.core.control
 | `invalid_mfa_code` | `401 Unauthorized` | Returned when a submitted TOTP verification code or recovery code is incorrect or already used. |
 | `invalid_ownership_target` | `409 Conflict` | Returned when the target manager specified for ownership transfer is invalid or already the owner. |
 | `invalid_permission` | `400 Bad Request` | Returned when referencing a permission that does not exist or is inactive. |
+| `invalid_scope` | `400 Bad Request` | Returned when a token request includes an unsupported OIDC scope, exceeds 200 characters, or requests `email`/`profile` without `openid`. |
 | `invalid_slug` | `400 Bad Request` | Returned when an application or tenant slug violates naming constraints (lowercase letters, numbers, and hyphens). |
 | `invalid_token` | `400 Bad Request` | Returned when an email verification, password reset, or invitation token is malformed, unrecognized, or expired. |
 | `mfa_already_enabled` | `409 Conflict` | Returned when attempting to start TOTP enrollment for an account that already has an active MFA factor. |
@@ -86,6 +88,7 @@ The following table lists every error code defined in `com.authvane.core.control
 | `turnstile_failed` | `400 Bad Request` | Returned when Cloudflare Turnstile bot verification fails because the token is missing, invalid, expired, has a mismatched action, or siteverify could not be reached while fail-open is disabled. |
 | `unauthorized` | `401 Unauthorized` | Returned when request authentication is missing, expired, or invalid. |
 | `unsupported_grant_type` | `400 Bad Request` | Returned when `/v1/{appSlug}/auth/token` receives an unsupported or missing `grantType`. |
+| `unsupported_media_type` | `415 Unsupported Media Type` | Returned when an endpoint receives a non-JSON `Content-Type` (such as `application/x-www-form-urlencoded` on `/v1/{appSlug}/auth/token`). |
 | `validation_failed` | `400 Bad Request` | Returned when request body parameters fail Jakarta validation constraints. Inspect the `errors` object for field-level details. |
 
 ## Using `traceId`
