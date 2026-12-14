@@ -11,6 +11,7 @@ import com.authvane.core.repository.*;
 import com.authvane.core.service.PasswordService;
 import com.authvane.core.service.SigningKeyService;
 import com.authvane.core.support.IntegrationTest;
+import com.authvane.core.support.MutableClock;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -18,12 +19,17 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -31,6 +37,15 @@ import org.springframework.test.web.servlet.MvcResult;
 @IntegrationTest
 @AutoConfigureMockMvc
 class IdTokenTest {
+
+    @TestConfiguration
+    static class TestClockConfig {
+        @Bean
+        @Primary
+        public MutableClock mutableClock() {
+            return new MutableClock(Instant.parse("2026-06-01T12:00:00Z"));
+        }
+    }
 
     @Autowired private MockMvc mockMvc;
     @Autowired private AppRepository appRepository;
@@ -40,6 +55,12 @@ class IdTokenTest {
     @Autowired private PasswordService passwordService;
     @Autowired private SigningKeyService signingKeyService;
     @Autowired private AuthvaneProperties authvaneProperties;
+    @Autowired private MutableClock clock;
+
+    @BeforeEach
+    void resetClock() {
+        clock.setInstant(Instant.parse("2026-06-01T12:00:00Z"));
+    }
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -260,5 +281,157 @@ class IdTokenTest {
 
         mockMvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + idToken))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshGrantReissuesIdTokenWithStableAuthTimeAndWithoutNonce() throws Exception {
+        Fixture f = createFixture();
+
+        String loginBody =
+                objectMapper.writeValueAsString(
+                        Map.of(
+                                "grantType",
+                                "password",
+                                "clientId",
+                                f.client.getClientId(),
+                                "email",
+                                f.user.getEmail(),
+                                "password",
+                                f.rawPassword,
+                                "scope",
+                                "openid email profile",
+                                "nonce",
+                                "initial-nonce"));
+
+        MvcResult loginResult =
+                mockMvc.perform(
+                                post("/v1/" + f.app.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(loginBody))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        JsonNode loginJson = objectMapper.readTree(loginResult.getResponse().getContentAsString());
+        SignedJWT initialIdJwt = SignedJWT.parse(loginJson.get("idToken").asText());
+        Long initialAuthTime = initialIdJwt.getJWTClaimsSet().getLongClaim("auth_time");
+        assertThat(initialIdJwt.getJWTClaimsSet().getStringClaim("nonce"))
+                .isEqualTo("initial-nonce");
+
+        // First refresh after 5 minutes
+        clock.advance(Duration.ofMinutes(5));
+        String refresh1Body =
+                objectMapper.writeValueAsString(
+                        Map.of(
+                                "grantType", "refresh_token",
+                                "clientId", f.client.getClientId(),
+                                "refreshToken", loginJson.get("refreshToken").asText()));
+
+        MvcResult refresh1Result =
+                mockMvc.perform(
+                                post("/v1/" + f.app.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(refresh1Body))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.idToken").isNotEmpty())
+                        .andExpect(jsonPath("$.scope").value("openid email profile"))
+                        .andReturn();
+
+        JsonNode refresh1Json =
+                objectMapper.readTree(refresh1Result.getResponse().getContentAsString());
+        SignedJWT refresh1IdJwt = SignedJWT.parse(refresh1Json.get("idToken").asText());
+        assertThat(refresh1IdJwt.getJWTClaimsSet().getLongClaim("auth_time"))
+                .isEqualTo(initialAuthTime);
+        assertThat(refresh1IdJwt.getJWTClaimsSet().getClaims()).doesNotContainKey("nonce");
+        assertThat(refresh1IdJwt.getJWTClaimsSet().getIssueTime())
+                .isAfter(initialIdJwt.getJWTClaimsSet().getIssueTime());
+        assertThat(refresh1IdJwt.getJWTClaimsSet().getStringClaim("email"))
+                .isEqualTo(f.user.getEmail());
+
+        SignedJWT refresh1AccessJwt = SignedJWT.parse(refresh1Json.get("accessToken").asText());
+        assertThat(refresh1AccessJwt.getJWTClaimsSet().getStringClaim("scope"))
+                .isEqualTo("openid email profile");
+
+        // Second refresh after 1 hour
+        clock.advance(Duration.ofHours(1));
+        String refresh2Body =
+                objectMapper.writeValueAsString(
+                        Map.of(
+                                "grantType", "refresh_token",
+                                "clientId", f.client.getClientId(),
+                                "refreshToken", refresh1Json.get("refreshToken").asText()));
+
+        MvcResult refresh2Result =
+                mockMvc.perform(
+                                post("/v1/" + f.app.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(refresh2Body))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.idToken").isNotEmpty())
+                        .andExpect(jsonPath("$.scope").value("openid email profile"))
+                        .andReturn();
+
+        JsonNode refresh2Json =
+                objectMapper.readTree(refresh2Result.getResponse().getContentAsString());
+        SignedJWT refresh2IdJwt = SignedJWT.parse(refresh2Json.get("idToken").asText());
+        assertThat(refresh2IdJwt.getJWTClaimsSet().getLongClaim("auth_time"))
+                .isEqualTo(initialAuthTime);
+        assertThat(refresh2IdJwt.getJWTClaimsSet().getClaims()).doesNotContainKey("nonce");
+    }
+
+    @Test
+    void refreshGrantWithoutScopeRemainsUnchanged() throws Exception {
+        Fixture f = createFixture();
+
+        String loginBody =
+                objectMapper.writeValueAsString(
+                        Map.of(
+                                "grantType",
+                                "password",
+                                "clientId",
+                                f.client.getClientId(),
+                                "email",
+                                f.user.getEmail(),
+                                "password",
+                                f.rawPassword));
+
+        MvcResult loginResult =
+                mockMvc.perform(
+                                post("/v1/" + f.app.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(loginBody))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        String refreshToken =
+                objectMapper
+                        .readTree(loginResult.getResponse().getContentAsString())
+                        .get("refreshToken")
+                        .asText();
+
+        clock.advance(Duration.ofMinutes(5));
+        String refreshBody =
+                objectMapper.writeValueAsString(
+                        Map.of(
+                                "grantType",
+                                "refresh_token",
+                                "clientId",
+                                f.client.getClientId(),
+                                "refreshToken",
+                                refreshToken));
+
+        MvcResult refreshResult =
+                mockMvc.perform(
+                                post("/v1/" + f.app.getSlug() + "/auth/token")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(refreshBody))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.idToken").doesNotExist())
+                        .andExpect(jsonPath("$.scope").doesNotExist())
+                        .andReturn();
+
+        JsonNode refreshJson =
+                objectMapper.readTree(refreshResult.getResponse().getContentAsString());
+        SignedJWT accessJwt = SignedJWT.parse(refreshJson.get("accessToken").asText());
+        assertThat(accessJwt.getJWTClaimsSet().getClaims()).doesNotContainKey("scope");
     }
 }

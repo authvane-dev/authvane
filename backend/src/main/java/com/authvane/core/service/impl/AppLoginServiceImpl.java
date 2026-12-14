@@ -37,6 +37,7 @@ import com.authvane.core.service.AppResolverService;
 import com.authvane.core.service.AuditEventService;
 import com.authvane.core.service.AuthenticatedClient;
 import com.authvane.core.service.ClientAuthenticatorService;
+import com.authvane.core.service.IdTokenIssuerService;
 import com.authvane.core.service.IssuedAccessToken;
 import com.authvane.core.service.LoginLockoutService;
 import com.authvane.core.service.MailMessage;
@@ -93,6 +94,7 @@ public class AppLoginServiceImpl implements AppLoginService {
     private final MailService mailService;
     private final UserSessionIssuanceSupport userSessionIssuanceSupport;
     private final ScopeParser scopeParser;
+    private final IdTokenIssuerService idTokenIssuerService;
     private final AuthvaneProperties authvaneProperties;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
@@ -584,20 +586,39 @@ public class AppLoginServiceImpl implements AppLoginService {
                                         new ApiException(
                                                 ErrorCode.INVALID_CLIENT, "Client not found"));
 
+        String sessionScope = rotationResult.scope();
+        java.util.Set<OidcScope> scopes = scopeParser.parse(sessionScope);
+
         IssuedAccessToken newAccessToken =
-                accessTokenIssuer.issueForUser(user, app, tenant, clientEntity, roleNames);
+                accessTokenIssuer.issueForUser(
+                        user, app, tenant, clientEntity, roleNames, sessionScope);
+
+        String newIdToken =
+                idTokenIssuerService
+                        .issue(
+                                user,
+                                app,
+                                clientEntity,
+                                new OidcSession(
+                                        scopes,
+                                        Optional.empty(),
+                                        rotationResult.sessionStartedAt()))
+                        .orElse(null);
 
         long refreshExpiresIn =
                 Math.max(
                         0,
                         Duration.between(clock.instant(), rotationResult.expiresAt()).toSeconds());
 
-        return new TokenResponse(
-                newAccessToken.tokenValue(),
-                rotationResult.rawRefreshToken(),
-                "Bearer",
-                newAccessToken.expiresInSeconds(),
-                refreshExpiresIn);
+        return TokenResponse.builder()
+                .accessToken(newAccessToken.tokenValue())
+                .refreshToken(rotationResult.rawRefreshToken())
+                .tokenType("Bearer")
+                .expiresIn(newAccessToken.expiresInSeconds())
+                .refreshExpiresIn(refreshExpiresIn)
+                .idToken(newIdToken)
+                .scope(sessionScope)
+                .build();
     }
 
     @Transactional
