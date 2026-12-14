@@ -421,7 +421,13 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                 mfaPolicyService.evaluateAfterFirstFactor(
                         new MfaOwner.UserOwner(app.getId(), user.getId()),
                         MfaFirstFactorContext.appFederated(
-                                app, clientEntity, provider, attempt, provider.getAlias()));
+                                app,
+                                clientEntity,
+                                provider,
+                                attempt,
+                                provider.getAlias(),
+                                scopeParser.format(scopes),
+                                nonce.orElse(null)));
         if (!(mfaOutcome instanceof MfaOutcome.IssueTokens)) {
             attempt.setStatus(FederatedLoginAttemptStatus.EXCHANGED);
             attemptRepository.save(attempt);

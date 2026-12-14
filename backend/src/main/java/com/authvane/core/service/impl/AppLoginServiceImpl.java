@@ -222,7 +222,8 @@ public class AppLoginServiceImpl implements AppLoginService {
         MfaOutcome outcome =
                 mfaPolicyService.evaluateAfterFirstFactor(
                         new MfaOwner.UserOwner(app.getId(), user.getId()),
-                        MfaFirstFactorContext.appPassword(app, clientEntity));
+                        MfaFirstFactorContext.appPassword(
+                                app, clientEntity, scopeParser.format(scopes), nonce.orElse(null)));
         if (!(outcome instanceof MfaOutcome.IssueTokens)) {
             throw mfaPolicyService.toChallengeException(outcome);
         }
@@ -341,6 +342,8 @@ public class AppLoginServiceImpl implements AppLoginService {
                         : null;
         String loginMethod = challenge.getLoginMethod();
         MfaChallengePurpose purpose = challenge.getPurpose();
+        String challengeScope = challenge.getScope();
+        String challengeNonce = challenge.getNonce();
 
         User user =
                 userRepository
@@ -399,7 +402,9 @@ public class AppLoginServiceImpl implements AppLoginService {
                     ipKey,
                     "TOTP",
                     recoveryCodes,
-                    null);
+                    null,
+                    challengeScope,
+                    challengeNonce);
         }
 
         if (code != null) {
@@ -420,7 +425,9 @@ public class AppLoginServiceImpl implements AppLoginService {
                     ipKey,
                     "TOTP",
                     null,
-                    null);
+                    null,
+                    challengeScope,
+                    challengeNonce);
         }
 
         OptionalInt remaining = mfaFactorService.verifyAndConsumeRecoveryCode(owner, recoveryCode);
@@ -441,7 +448,9 @@ public class AppLoginServiceImpl implements AppLoginService {
                 ipKey,
                 "RECOVERY_CODE",
                 null,
-                remaining.getAsInt());
+                remaining.getAsInt(),
+                challengeScope,
+                challengeNonce);
     }
 
     private TokenResponse completeAppMfaSession(
@@ -456,7 +465,9 @@ public class AppLoginServiceImpl implements AppLoginService {
             String ipKey,
             String mfaMethod,
             List<String> mfaRecoveryCodes,
-            Integer remainingRecoveryCodes) {
+            Integer remainingRecoveryCodes,
+            String challengeScope,
+            String challengeNonce) {
         return transactionTemplate.execute(
                 status -> {
                     mfaChallengeService.consume(challengeId);
@@ -483,6 +494,10 @@ public class AppLoginServiceImpl implements AppLoginService {
 
                     loginLockoutService.recordUserSuccess(freshUser);
 
+                    java.util.Set<OidcScope> oidcScopes = scopeParser.parse(challengeScope);
+                    Optional<String> oidcNonce =
+                            Optional.ofNullable(challengeNonce).filter(n -> !n.isBlank());
+
                     UserSessionIssuanceSupport.IssuedUserSession issued =
                             userSessionIssuanceSupport.issueSession(
                                     freshUser,
@@ -493,7 +508,8 @@ public class AppLoginServiceImpl implements AppLoginService {
                                     Map.of(
                                             "email", normalizedEmail,
                                             "ip", ipKey,
-                                            "mfa", mfaMethod));
+                                            "mfa", mfaMethod),
+                                    new OidcSession(oidcScopes, oidcNonce, clock.instant()));
 
                     if (federatedAttemptId != null) {
                         federatedLoginAttemptRepository

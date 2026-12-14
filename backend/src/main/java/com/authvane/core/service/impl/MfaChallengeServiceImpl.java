@@ -66,6 +66,8 @@ public class MfaChallengeServiceImpl implements MfaChallengeService {
                         .identityProvider(context.identityProvider())
                         .federatedLoginAttempt(context.federatedLoginAttempt())
                         .loginMethod(context.loginMethod())
+                        .scope(context.scope())
+                        .nonce(context.nonce())
                         .attempts(0)
                         .expiresAt(now.plus(ttl))
                         .createdAt(now);

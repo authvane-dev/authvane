@@ -11,14 +11,21 @@ public record MfaFirstFactorContext(
         Client client,
         IdentityProvider identityProvider,
         FederatedLoginAttempt federatedLoginAttempt,
-        String loginMethod) {
+        String loginMethod,
+        String scope,
+        String nonce) {
 
     public static MfaFirstFactorContext platformPassword() {
-        return new MfaFirstFactorContext(null, null, null, null, "PASSWORD");
+        return new MfaFirstFactorContext(null, null, null, null, "PASSWORD", null, null);
     }
 
     public static MfaFirstFactorContext appPassword(App app, Client client) {
-        return new MfaFirstFactorContext(app, client, null, null, "PASSWORD");
+        return appPassword(app, client, null, null);
+    }
+
+    public static MfaFirstFactorContext appPassword(
+            App app, Client client, String scope, String nonce) {
+        return new MfaFirstFactorContext(app, client, null, null, "PASSWORD", scope, nonce);
     }
 
     public static MfaFirstFactorContext appFederated(
@@ -27,6 +34,18 @@ public record MfaFirstFactorContext(
             IdentityProvider identityProvider,
             FederatedLoginAttempt attempt,
             String providerAlias) {
-        return new MfaFirstFactorContext(app, client, identityProvider, attempt, providerAlias);
+        return appFederated(app, client, identityProvider, attempt, providerAlias, null, null);
+    }
+
+    public static MfaFirstFactorContext appFederated(
+            App app,
+            Client client,
+            IdentityProvider identityProvider,
+            FederatedLoginAttempt attempt,
+            String providerAlias,
+            String scope,
+            String nonce) {
+        return new MfaFirstFactorContext(
+                app, client, identityProvider, attempt, providerAlias, scope, nonce);
     }
 }
