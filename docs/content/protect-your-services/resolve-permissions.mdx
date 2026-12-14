@@ -72,3 +72,292 @@ If permissions have not changed, Authvane returns `304 Not Modified` with an emp
 ## When Authvane is unavailable
 
 If Authvane experiences transient network degradation or downtime, services can implement a stale-if-error fallback: continue serving expired cached permissions for a grace window (e.g. 5 minutes) while logging a warning. If no cached permissions exist or the grace window has passed, the service should fail closed and return `503 Service Unavailable`.
+
+## Examples
+
+Every example below sorts and deduplicates `roleIds`, respects `Cache-Control: max-age`, and sends `If-None-Match` with the cached `ETag` to revalidate with `304 Not Modified`.
+
+### TypeScript / Node.js
+
+```typescript
+interface CacheEntry {
+  permissions: Set<string>;
+  etag: string | null;
+  expiresAt: number;
+}
+
+const cache = new Map<string, CacheEntry>();
+const AUTH_HEADER =
+  "Basic " + Buffer.from(`${process.env.AUTHVANE_CLIENT_ID}:${process.env.AUTHVANE_CLIENT_SECRET}`).toString("base64");
+
+function parseMaxAgeMs(cacheControl: string | null): number {
+  const match = cacheControl?.match(/max-age=(\d+)/);
+  return match ? Number(match[1]) * 1000 : 60_000;
+}
+
+export async function resolvePermissions(roleIds: string[]): Promise<Set<string>> {
+  const key = [...new Set(roleIds)].sort().join(",");
+  if (!key) return new Set();
+
+  const existing = cache.get(key);
+  if (existing && Date.now() < existing.expiresAt) {
+    return existing.permissions;
+  }
+
+  const headers: Record<string, string> = { Authorization: AUTH_HEADER };
+  if (existing?.etag) {
+    headers["If-None-Match"] = existing.etag;
+  }
+
+  const res = await fetch(
+    `https://auth.example.com/v1/acme/service/role-permissions?roleIds=${encodeURIComponent(key)}`,
+    { headers },
+  );
+
+  const ttlMs = parseMaxAgeMs(res.headers.get("cache-control"));
+  if (res.status === 304 && existing) {
+    existing.expiresAt = Date.now() + ttlMs;
+    return existing.permissions;
+  }
+  if (!res.ok) {
+    throw new Error(`Role permission resolution failed: ${res.status}`);
+  }
+
+  const body = (await res.json()) as { roles: Record<string, string[]> };
+  const permissions = new Set(Object.values(body.roles).flat());
+  cache.set(key, {
+    permissions,
+    etag: res.headers.get("etag"),
+    expiresAt: Date.now() + ttlMs,
+  });
+  return permissions;
+}
+```
+
+### Python (`requests`)
+
+```python
+import os
+import re
+import time
+import requests
+
+_cache: dict[str, dict] = {}
+
+
+def _max_age_seconds(cache_control: str | None) -> int:
+    match = re.search(r"max-age=(\d+)", cache_control or "")
+    return int(match.group(1)) if match else 60
+
+
+def resolve_permissions(role_ids: list[str]) -> set[str]:
+    key = ",".join(sorted(set(role_ids)))
+    if not key:
+        return set()
+
+    entry = _cache.get(key)
+    now = time.monotonic()
+    if entry and now < entry["expires_at"]:
+        return entry["permissions"]
+
+    headers = {}
+    if entry and entry["etag"]:
+        headers["If-None-Match"] = entry["etag"]
+
+    res = requests.get(
+        "https://auth.example.com/v1/acme/service/role-permissions",
+        params={"roleIds": key},
+        auth=(os.environ["AUTHVANE_CLIENT_ID"], os.environ["AUTHVANE_CLIENT_SECRET"]),
+        headers=headers,
+        timeout=5,
+    )
+
+    ttl = _max_age_seconds(res.headers.get("Cache-Control"))
+    if res.status_code == 304 and entry:
+        entry["expires_at"] = now + ttl
+        return entry["permissions"]
+
+    res.raise_for_status()
+    roles_map = res.json().get("roles", {})
+    perms = {perm for perm_list in roles_map.values() for perm in perm_list}
+    _cache[key] = {
+        "permissions": perms,
+        "etag": res.headers.get("ETag"),
+        "expires_at": now + ttl,
+    }
+    return perms
+```
+
+### Go (`net/http`)
+
+```go
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+var maxAgePattern = regexp.MustCompile(`max-age=(\d+)`)
+
+type cacheEntry struct {
+	permissions map[string]struct{}
+	etag        string
+	expiresAt   time.Time
+}
+
+type PermissionResolver struct {
+	baseURL, appSlug, clientID, clientSecret string
+	mu                                       sync.RWMutex
+	cache                                    map[string]*cacheEntry
+}
+
+func NewPermissionResolver(baseURL, appSlug, clientID, clientSecret string) *PermissionResolver {
+	return &PermissionResolver{
+		baseURL:      baseURL,
+		appSlug:      appSlug,
+		clientID:     clientID,
+		clientSecret: clientSecret,
+		cache:        make(map[string]*cacheEntry),
+	}
+}
+
+func (r *PermissionResolver) Resolve(ctx context.Context, roleIDs []string) (map[string]struct{}, error) {
+	sorted := append([]string(nil), roleIDs...)
+	sort.Strings(sorted)
+	key := strings.Join(sorted, ",")
+	if key == "" {
+		return map[string]struct{}{}, nil
+	}
+
+	r.mu.RLock()
+	entry := r.cache[key]
+	r.mu.RUnlock()
+	if entry != nil && time.Now().Before(entry.expiresAt) {
+		return entry.permissions, nil
+	}
+
+	endpoint := fmt.Sprintf("%s/v1/%s/service/role-permissions?roleIds=%s", r.baseURL, r.appSlug, url.QueryEscape(key))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.SetBasicAuth(r.clientID, r.clientSecret)
+	if entry != nil && entry.etag != "" {
+		req.Header.Set("If-None-Match", entry.etag)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	ttl := 60 * time.Second
+	if m := maxAgePattern.FindStringSubmatch(resp.Header.Get("Cache-Control")); len(m) == 2 {
+		if secs, err := strconv.Atoi(m[1]); err == nil {
+			ttl = time.Duration(secs) * time.Second
+		}
+	}
+
+	if resp.StatusCode == http.StatusNotModified && entry != nil {
+		r.mu.Lock()
+		entry.expiresAt = time.Now().Add(ttl)
+		r.mu.Unlock()
+		return entry.permissions, nil
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("role-permissions returned %d", resp.StatusCode)
+	}
+
+	var body struct {
+		Roles map[string][]string `json:"roles"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, err
+	}
+
+	perms := make(map[string]struct{})
+	for _, list := range body.Roles {
+		for _, p := range list {
+			perms[p] = struct{}{}
+		}
+	}
+
+	r.mu.Lock()
+	r.cache[key] = &cacheEntry{
+		permissions: perms,
+		etag:        resp.Header.Get("ETag"),
+		expiresAt:   time.Now().Add(ttl),
+	}
+	r.mu.Unlock()
+	return perms, nil
+}
+```
+
+### .NET (`HttpClient`)
+
+```csharp
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+
+public sealed class PermissionResolver(
+    HttpClient http, string baseUrl, string appSlug, string clientId, string clientSecret)
+{
+    private sealed record CacheEntry(HashSet<string> Permissions, string? ETag, DateTimeOffset ExpiresAt);
+    private sealed record RolePermissionsResponse(Dictionary<string, List<string>> Roles);
+
+    private readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
+    private readonly string _basicAuth =
+        Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId}:{clientSecret}"));
+
+    public async Task<HashSet<string>> ResolveAsync(IEnumerable<string> roleIds, CancellationToken ct = default)
+    {
+        var key = string.Join(",", roleIds.Distinct().OrderBy(id => id, StringComparer.Ordinal));
+        if (string.IsNullOrEmpty(key)) return [];
+
+        if (_cache.TryGetValue(key, out var existing) && DateTimeOffset.UtcNow < existing.ExpiresAt)
+        {
+            return existing.Permissions;
+        }
+
+        using var req = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{baseUrl}/v1/{appSlug}/service/role-permissions?roleIds={Uri.EscapeDataString(key)}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Basic", _basicAuth);
+        if (!string.IsNullOrEmpty(existing?.ETag))
+        {
+            req.Headers.IfNoneMatch.ParseAdd(existing.ETag);
+        }
+
+        using var res = await http.SendAsync(req, ct);
+        var maxAge = res.Headers.CacheControl?.MaxAge ?? TimeSpan.FromSeconds(60);
+
+        if (res.StatusCode == HttpStatusCode.NotModified && existing is not null)
+        {
+            _cache[key] = existing with { ExpiresAt = DateTimeOffset.UtcNow.Add(maxAge) };
+            return existing.Permissions;
+        }
+
+        res.EnsureSuccessStatusCode();
+        var body = await res.Content.ReadFromJsonAsync<RolePermissionsResponse>(ct);
+        var perms = body?.Roles.Values.SelectMany(v => v).ToHashSet(StringComparer.Ordinal) ?? [];
+        var etag = res.Headers.ETag?.ToString();
+
+        _cache[key] = new CacheEntry(perms, etag, DateTimeOffset.UtcNow.Add(maxAge));
+        return perms;
+    }
+}
+```
