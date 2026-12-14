@@ -8,7 +8,7 @@ Authvane, durumsuz yetkilendirme için imzalı JSON Web Token'lar (JWT) ve oturu
 
 ## Token yanıtı
 
-`POST /v1/{appSlug}/auth/token` (`password`, `authorization_code` veya `refresh_token` grant'ları) üzerinden kimlik doğrulandığında Authvane standartlaştırılmış bir token yanıtı döner:
+`POST /v1/{appSlug}/auth/token` (`password`, `authorization_code`, `mfa_otp`, `mfa_recovery_code` veya `refresh_token` grant'ları) üzerinden kimlik doğrulandığında Authvane standartlaştırılmış bir token yanıtı döner:
 
 ```json
 {
@@ -25,6 +25,9 @@ Authvane, durumsuz yetkilendirme için imzalı JSON Web Token'lar (JWT) ve oturu
 - `expires_in` (integer): Access token'ın saniye cinsinden ömrü (ör. 10 dakika için `600`).
 - `refresh_token` (string): Yeni access token'lar almak için kullanılan yüksek entropili opak dize.
 - `refresh_token_expires_in` (integer): Refresh token'ın saniye cinsinden kalan geçerlilik süresi.
+- `idToken` (string, isteğe bağlı): Oturum `openid` scope'unu içerdiğinde dönen imzalı OIDC ID token (`typ: JWT`). Scope istenmediğinde yanıtta yer almaz.
+- `scope` (string, isteğe bağlı): Kanonik sırada boşlukla ayrılmış verilen OIDC scope'ları (ör. `openid email profile`). Scope istenmediğinde yanıtta yer almaz.
+- `mfaRecoveryCodes` (string dizisi, isteğe bağlı): Kullanıcı giriş sırasında zorunlu MFA kurulumunu tamamladığında (`mfa_enrollment_required` sonrası `mfa_otp`) **yalnızca bir kez** döner. Diğer tüm yanıtlarda yer almaz.
 
 ## Access token başlığı
 
@@ -57,6 +60,22 @@ Bir uygulama içindeki son kullanıcılara ve Tenant Manager'lara verilen access
 9. `tenant_id` — string (UUID) — Kullanıcının kimlik doğruladığı tenant'ın benzersiz tanımlayıcısı.
 10. `roles` — string dizisi — Kullanıcıya atanmış insan tarafından okunabilir rol adları listesi (ör. `["EDITOR", "SUPPORT"]`).
 11. `role_ids` — string (UUID) dizisi — Mikroservislerin verimli ve kararlı izin çözümlemesi yapması için kullanıcıya atanmış rollerin sıralanmış benzersiz veritabanı ID listesi.
+12. `scope` — string (isteğe bağlı) — Boşlukla ayrılmış verilen OIDC scope'ları (ör. `openid email profile`). **Yalnızca** istemci OIDC scope istediğinde eklenir; aksi halde yer almaz.
+
+## ID token claim'leri
+
+`openid` scope'u istendiğinde Authvane, `alg: RS256`, `typ: JWT` (`at+jwt` değil) ve etkin `kid` başlığıyla bir ID token imzalar:
+
+1. `iss` — string — Uygulamanın kanonik issuer URL'si (`https://auth.example.com/{appSlug}`).
+2. `sub` — string (UUID) — Kullanıcının benzersiz tanımlayıcısı.
+3. `aud` — string — İsteği yapan istemcinin `clientId` değeri.
+4. `iat` — integer — ID token'ın üretildiği Epoch zaman damgası.
+5. `exp` — integer — ID token'ın süresinin dolduğu Epoch zaman damgası (`AUTHVANE_TOKENS_ID_TOKEN_TTL`).
+6. `auth_time` — integer — Oturumun ilk başladığı Epoch zaman damgası. `refresh_token` rotasyonlarında değişmez.
+7. `tenant_id` — string (UUID) — Kullanıcının tenant tanımlayıcısı.
+8. `nonce` — string (isteğe bağlı) — İlk giriş isteğinde gönderildiyse aynen döner. `refresh_token` grant'inde yer almaz.
+9. `email`, `email_verified` — `email` scope'u verildiğinde eklenir.
+10. `name`, `given_name`, `family_name` — `profile` scope'u verildiğinde eklenir (boş alanlar yazılmaz).
 
 ## App Manager access token claim'leri
 
@@ -86,7 +105,8 @@ Refresh token'lar kriptografik olarak güvenli, yüksek entropili opak dizelerdi
 Token geçerlilik pencereleri ortam değişkenleriyle yapılandırılır ve kuruluma göre özelleştirilebilir:
 
 1. **Access token** (`AUTHVANE_TOKENS_ACCESS_TOKEN_TTL`): 10 dakika (`10m`). Kısa ömür, rol ve izin iptallerinin hızla yansımasını sağlar.
-2. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 gün (`14d`). Her başarılı yenilemede uzayan kayan pencere (sliding window).
+2. **ID token** (`AUTHVANE_TOKENS_ID_TOKEN_TTL`): 10 dakika (`10m`). İmzalı OIDC ID token'larının geçerlilik süresi.
+3. **Refresh token** (`AUTHVANE_TOKENS_REFRESH_TOKEN_TTL`): 14 gün (`14d`). Her başarılı yenilemede uzayan kayan pencere (sliding window).
 3. **Azami oturum ömrü** (`AUTHVANE_TOKENS_SESSION_MAX_LIFETIME`): 90 gün (`90d`). Sürekli yenilemeden bağımsız olarak oturum süresinin mutlak üst sınırı.
 4. **E-posta doğrulama token'ı** (`AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL`): 24 saat (`24h`). Hesap e-posta adreslerini doğrulama penceresi.
 5. **Parola sıfırlama token'ı** (`AUTHVANE_TOKENS_PASSWORD_RESET_TTL`): 15 dakika (`15m`). Parola kurtarma işlemini tamamlama penceresi.

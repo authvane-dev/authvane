@@ -86,3 +86,171 @@ Bu işlem idempotent'tir. Servisiniz her açılışında tüm izin listesini gö
 
 - **Yeniden deneyin:** Ağ zaman aşımları, HTTP `408 Request Timeout`, `429 Too Many Requests` ve `5xx Server Error` durumlarında üstel geri çekilme (exponential backoff, ör. 2s, 4s, 8s, en fazla 5 dakika) ile yeniden deneyin.
 - **Yeniden denemeyin:** İstemci doğrulama hataları (`400`), kimlik doğrulama hataları (`401`), yetkisiz erişim (`403`), bulunamadı (`404`) veya izin çakışmaları (`409`).
+
+## Örnekler
+
+### TypeScript / Node.js
+
+```typescript
+const AUTH_HEADER =
+  "Basic " + Buffer.from(`${process.env.AUTHVANE_CLIENT_ID}:${process.env.AUTHVANE_CLIENT_SECRET}`).toString("base64");
+
+export async function registerPermissions() {
+  const res = await fetch("https://auth.example.com/v1/acme/service/permissions", {
+    method: "PUT",
+    headers: {
+      Authorization: AUTH_HEADER,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      permissions: [
+        {
+          name: "invoice:read",
+          group: "Invoices",
+          description: "Read tenant invoices",
+          endpoints: [{ method: "GET", path: "/invoices" }],
+        },
+        {
+          name: "invoice:create",
+          group: "Invoices",
+          description: "Create new invoices",
+          endpoints: [{ method: "POST", path: "/invoices" }],
+        },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Permission sync failed: ${res.status} ${await res.text()}`);
+  }
+  return res.json();
+}
+```
+
+### Python (`requests`)
+
+```python
+import os
+import requests
+
+def register_permissions() -> dict:
+    response = requests.put(
+        "https://auth.example.com/v1/acme/service/permissions",
+        auth=(os.environ["AUTHVANE_CLIENT_ID"], os.environ["AUTHVANE_CLIENT_SECRET"]),
+        json={
+            "permissions": [
+                {
+                    "name": "invoice:read",
+                    "group": "Invoices",
+                    "description": "Read tenant invoices",
+                    "endpoints": [{"method": "GET", "path": "/invoices"}],
+                },
+                {
+                    "name": "invoice:create",
+                    "group": "Invoices",
+                    "description": "Create new invoices",
+                    "endpoints": [{"method": "POST", "path": "/invoices"}],
+                },
+            ]
+        },
+        timeout=10,
+    )
+    response.raise_for_status()
+    return response.json()
+```
+
+### Go (`net/http`)
+
+```go
+package auth
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+)
+
+type PermissionEndpoint struct {
+	Method string `json:"method"`
+	Path   string `json:"path"`
+}
+
+type PermissionItem struct {
+	Name        string               `json:"name"`
+	Group       string               `json:"group"`
+	Description string               `json:"description"`
+	Endpoints   []PermissionEndpoint `json:"endpoints"`
+}
+
+func RegisterPermissions(ctx context.Context, baseURL, appSlug, clientID, clientSecret string, perms []PermissionItem) error {
+	payload, err := json.Marshal(map[string]any{"permissions": perms})
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPut,
+		fmt.Sprintf("%s/v1/%s/service/permissions", baseURL, appSlug),
+		bytes.NewReader(payload),
+	)
+	if err != nil {
+		return err
+	}
+	req.SetBasicAuth(clientID, clientSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("permission sync failed with status %d", resp.StatusCode)
+	}
+	return nil
+}
+```
+
+### .NET (`HttpClient`)
+
+```csharp
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+
+public static async Task RegisterPermissionsAsync(
+    HttpClient http, string baseUrl, string appSlug, string clientId, string clientSecret)
+{
+    var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId}:{clientSecret}"));
+    using var request = new HttpRequestMessage(
+        HttpMethod.Put, $"{baseUrl}/v1/{appSlug}/service/permissions");
+    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+    request.Content = JsonContent.Create(new
+    {
+        permissions = new[]
+        {
+            new
+            {
+                name = "invoice:read",
+                group = "Invoices",
+                description = "Read tenant invoices",
+                endpoints = new[] { new { method = "GET", path = "/invoices" } },
+            },
+            new
+            {
+                name = "invoice:create",
+                group = "Invoices",
+                description = "Create new invoices",
+                endpoints = new[] { new { method = "POST", path = "/invoices" } },
+            },
+        },
+    });
+
+    using var response = await http.SendAsync(request);
+    response.EnsureSuccessStatusCode();
+}
+```

@@ -1,0 +1,47 @@
+---
+title: OIDC Uyumluluğu
+description: Authvane'in hangi OpenID Connect standartlarını uyguladığını ve nerelerde bilinçli olarak ayrıldığını belgeleyen Mimari Karar Kaydı (ADR).
+sidebar_position: 5
+---
+
+Authvane, **headless** (arayüzsüz) bir Kimlik ve Erişim Yönetimi (IAM) sunucusudur. Sunucu taraflı giriş sayfaları veya etkileşimli onay (consent) ekranları barındıran tam bir OAuth 2.0 / OIDC Yetkilendirme Sunucusu yerine, Node.js, Python, Go, .NET ve Java'daki standart JWT doğrulama kütüphanelerinin ve istemci arayüzlerinin sorunsuz entegre olmasını sağlayan OpenID Connect alt kümesini uygular.
+
+## Authvane'in uyguladıkları
+
+1. **Uygulama bazlı Discovery belgesi** (`GET /{appSlug}/.well-known/openid-configuration`):
+   - `issuer`, `jwks_uri`, `userinfo_endpoint`, `token_endpoint`, `scopes_supported`, `claims_supported`, `subject_types_supported` ve `id_token_signing_alg_values_supported` alanlarını yayımlar.
+   - `Cache-Control: public, max-age=<AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE>` (varsayılan `1h`) başlığıyla önbelleklenir ve JWKS gibi cross-origin `GET` isteklerine açıktır.
+   - ASP.NET Core `JwtBearer` (`Authority`), Spring Security `JwtDecoders.fromIssuerLocation`, `jose`, `PyJWT` (`PyJWKClient`) ve Go `keyfunc/v3` gibi token doğrulama kütüphaneleriyle uyumludur.
+2. **JWKS** (`GET /{appSlug}/.well-known/jwks.json`):
+   - Kesintisiz anahtar rotasyonu için etkin ve emekliye ayrılan `RS256` açık anahtarlarını yayımlar.
+3. **Standart OIDC scope'ları** (`openid`, `email`, `profile`):
+   - `password` ve `authorization_code` grant'lerinde kabul edilir, MFA adımları ve refresh token rotasyonu boyunca korunur; yalnızca istendiğinde `TokenResponse.scope` ve access token `scope` claim'i olarak döner.
+4. **İmzalı ID token'lar** (`typ: JWT`, `alg: RS256`):
+   - Oturum `openid` içerdiğinde döner; standart `iss`, `sub`, `aud`, `iat`, `exp`, `auth_time`, isteğe bağlı `nonce`, `email`/`email_verified`, `name`/`given_name`/`family_name` alanlarının yanında Authvane'in `tenant_id` alanını taşır.
+   - `typ` kontrolü yapan kaynak servislerin ID token'ları reddetmesi için bilinçli olarak `JWT` (`at+jwt` değil) türüyle imzalanır.
+5. **UserInfo uç noktası** (`GET` ve `POST /v1/{appSlug}/account/userinfo`):
+   - Uygulamanın herhangi bir etkin istemcisine ait access token'ı kabul eder, `openid` scope'unu zorunlu tutar (aksi halde `403 insufficient_scope`) ve güncel kullanıcı bilgilerini PostgreSQL'den canlı okur.
+
+## Bilinçli sapmalar (ADR)
+
+### 1. Barındırılan giriş sayfası ve `authorization_endpoint` yoktur
+
+- **Karar:** Authvane kendi giriş sayfasını ve genel bir OIDC `authorization_endpoint` uç noktasını sunmaz. Bu nedenle `authorization_endpoint` ve `response_types_supported` alanları `/.well-known/openid-configuration` belgesinde **bilinçli olarak yer almaz**.
+- **Etki:** Discovery belgesi, kullanıcıyı yönlendirerek giriş yaptıran OIDC Relying Party kütüphanelerine (ör. `oidc-client-ts` veya NextAuth genel OIDC yönlendirme sağlayıcıları) doğrudan bağlanamaz. Belge, **token doğrulayan kaynak servisleri** ve Authvane REST API'sini doğrudan çağıran **headless arayüzler** için tasarlanmıştır.
+- **Neden:** Authvane'in temel mimarisi headless yapıdadır; uygulamalar kendi giriş deneyimlerine sahiptir ve Authvane ile durumsuz JSON uç noktaları üzerinden haberleşir.
+
+### 2. Yalnızca JSON kabul eden `token_endpoint` (`415 unsupported_media_type`)
+
+- **Karar:** `token_endpoint` alanı uygulamanın tek token uç noktasını (`POST /v1/{appSlug}/auth/token`) gösterir; bu uç nokta `application/json` gövde ve camelCase alanlar (`grantType`, `clientId`, `refreshToken`) bekler. `application/x-www-form-urlencoded` gövdeleri (`grant_type=...`) bilinçli olarak kabul etmez.
+- **Etki:** `token_endpoint` adresine form-encoded istek gönderen standart OAuth 2.0 istemci kütüphaneleri `415 Unsupported Media Type`, `unsupported_media_type` hata kodu ve `"Send the token request as JSON (Content-Type: application/json)."` açıklaması alır.
+- **Neden:** `authorization_endpoint` olmadığı için form-encoded desteği pratikte yalnızca token yenilemede kullanılabilirdi; buna karşılık ikinci bir OAuth hata biçimi ve paralel bir istemci kimlik doğrulama yolu gerektirirdi.
+
+### 3. Platform issuer için OIDC discovery, ID token veya UserInfo yoktur
+
+- **Karar:** `GET /platform/.well-known/openid-configuration` isteği `404 Not Found` döner. App Manager token'ları hiçbir zaman ID token veya OIDC scope içermez.
+- **Neden:** Platform token'ları yalnızca Authvane yönetim konsoluna özgüdür (`aud: authvane-console`) ve üçüncü parti kaynak servisleri için tasarlanmamıştır.
+
+### 4. ID token ve UserInfo içinde `tenant_id` alanı
+
+- **Karar:** Hem ID token'lar hem UserInfo yanıtları `sub` ile birlikte her zaman `tenant_id` alanını içerir.
+- **Neden:** Authvane çok kiracılı (multi-tenant) yapıdadır; bir kullanıcının kimliği uygulama içinde her zaman belirli bir kiracı (tenant) bağlamıyla anlam taşır.

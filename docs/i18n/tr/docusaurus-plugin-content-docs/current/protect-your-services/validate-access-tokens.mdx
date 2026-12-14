@@ -1,6 +1,6 @@
 ---
 title: Access Token Doğrulama
-description: Manuel JWT doğrulama, JWKS açık anahtarları, imza kontrolleri, issuer doğrulaması ve anahtar rotasyonu.
+description: OpenID Connect discovery, JWKS açık anahtarları, imza kontrolleri, issuer doğrulaması, anahtar rotasyonu ve Node.js, Python, Go, .NET ile Java örnekleri.
 sidebar_position: 3
 ---
 
@@ -8,11 +8,39 @@ sidebar_position: 3
 Spring MVC servisleri token doğrulamasını ve JWKS önbelleklemeyi otomatikleştirmek için [Spring connector](./spring-connector.mdx) kullanabilir.
 :::
 
-Go, Node.js, Python veya Spring dışı Java framework'leriyle yazılmış kaynak servisleri Authvane access token'larını manuel olarak doğrulamalıdır.
+Node.js, Python, Go, .NET veya Spring dışı Java framework'leriyle yazılmış kaynak servisleri, Authvane access token'larını App'in OpenID Connect discovery belgesini ve JSON Web Key Set (JWKS) uç noktasını kullanarak doğrular.
+
+## OpenID Connect discovery
+
+Her etkin App, `/v1` öneki olmadan bir OpenID Connect discovery belgesi yayımlar:
+
+```text
+GET https://auth.example.com/{appSlug}/.well-known/openid-configuration
+```
+
+Örnek yanıt:
+
+```json
+{
+  "issuer": "https://auth.example.com/acme",
+  "jwks_uri": "https://auth.example.com/acme/.well-known/jwks.json",
+  "userinfo_endpoint": "https://auth.example.com/v1/acme/account/userinfo",
+  "token_endpoint": "https://auth.example.com/v1/acme/auth/token",
+  "scopes_supported": ["openid", "email", "profile"],
+  "claims_supported": [
+    "sub", "iss", "aud", "exp", "iat", "auth_time", "nonce",
+    "tenant_id", "email", "email_verified", "name", "given_name", "family_name"
+  ],
+  "subject_types_supported": ["public"],
+  "id_token_signing_alg_values_supported": ["RS256"]
+}
+```
+
+.NET'in `JwtBearer` (`Authority`) ayarı, Spring Security'nin `JwtDecoders.fromIssuerLocation` metodu ve özel servisler, yalnızca App'in `issuer` URL'sini bilerek `jwks_uri` adresini otomatik olarak keşfeder. Discovery belgesinin bilinçli olarak hariç tuttuğu alanlar için [OIDC uyumluluğu](../reference/oidc-compatibility.mdx) sayfasına bakın.
 
 ## Anahtarlar nereden alınır?
 
-Authvane, her App için etkin asimetrik açık imzalama anahtarlarını (RS256) JSON Web Key Set (JWKS) endpoint'inde yayımlar:
+Authvane, her App için etkin asimetrik açık imzalama anahtarlarını (`RS256`) discovery belgesinde duyurulan `jwks_uri` adresinde yayımlar:
 
 ```text
 GET https://auth.example.com/{appSlug}/.well-known/jwks.json
@@ -24,16 +52,16 @@ JWKS yolunun App slug'ını (`{appSlug}`) içerdiğine ve `/v1` gibi bir sürüm
 
 ```json
 {
-    "keys": [
-        {
-            "kty": "RSA",
-            "use": "sig",
-            "alg": "RS256",
-            "kid": "key-2026-11-a",
-            "n": "u1W...sample...N0w",
-            "e": "AQAB"
-        }
-    ]
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "key-2026-11-a",
+      "n": "u1W...sample...N0w",
+      "e": "AQAB"
+    }
+  ]
 }
 ```
 
@@ -44,7 +72,7 @@ Servisler bu anahtar kümesini çekip yerelde önbelleğe almalıdır.
 `Authorization: Bearer <access-token>` başlığı taşıyan gelen istekleri işlerken aşağıdakileri doğrulayın (tüm claim tanımları için [Token referansı](../reference/tokens.mdx) sayfasına bakın):
 
 1. **Başlık imza algoritması:** `RS256` olmalıdır. `none` veya simetrik HMAC algoritmaları (`HS256`) belirten token'ları reddedin.
-2. **Token türü (`typ`):** `at+jwt` değerine eşit olmalıdır.
+2. **Token türü (`typ`):** `at+jwt` değerine eşit olmalıdır. Bu kontrol, `typ: JWT` kullanan ID token'ların kaynak API'lerde kullanılmasını açıkça engeller.
 3. **Key ID (`kid`):** Token başlığındaki `kid` ile eşleşen açık anahtarı önbellekteki JWKS içinde bulun. Bulunamazsa reddetmeden önce JWKS'i Authvane'den yenileyin.
 4. **Issuer (`iss`):** App'inizin kanonik issuer URL'si ile eşleşmelidir: `https://auth.example.com/{appSlug}`.
 5. **Geçerlilik süresi (`exp`):** Süresi dolmuş token'ları reddedin (`exp < currentTime`). Küçük bir saat farkına (ör. 60 saniye) izin verin.
@@ -63,56 +91,205 @@ Servisler JWKS anahtarlarını makul bir süre (ör. 24 saat) önbellekte tutmal
 
 ## Örnekler
 
+Aşağıdaki tüm örnekler `jwks_uri` adresini App'in discovery belgesinden çözer ve ID token'ların reddedilmesi için `typ: at+jwt` kontrolünü zorunlu tutar.
+
 ### TypeScript / Node.js (`jose`)
 
 ```typescript
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const APP_SLUG = "acme";
-const ISSUER = `https://auth.example.com/${APP_SLUG}`;
-const JWKS_URI = new URL(
-    `https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`,
-);
+const ISSUER = "https://auth.example.com/acme";
 
-const JWKS = createRemoteJWKSet(JWKS_URI);
+let jwksPromise: Promise<ReturnType<typeof createRemoteJWKSet>> | null = null;
+
+async function getJwks() {
+  if (!jwksPromise) {
+    jwksPromise = fetch(`${ISSUER}/.well-known/openid-configuration`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Discovery failed: ${res.status}`);
+        return res.json() as Promise<{ jwks_uri: string }>;
+      })
+      .then((doc) => createRemoteJWKSet(new URL(doc.jwks_uri)));
+  }
+  return jwksPromise;
+}
 
 export async function verifyAccessToken(token: string) {
-    const { payload } = await jwtVerify(token, JWKS, {
-        issuer: ISSUER,
-        algorithms: ["RS256"],
-        clockTolerance: "60s",
-        typ: "at+jwt",
-    });
+  const jwks = await getJwks();
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: ISSUER,
+    algorithms: ["RS256"],
+    clockTolerance: "60s",
+    typ: "at+jwt",
+  });
 
-    const tenantId = payload["tenant_id"] as string;
-    const userId = payload.sub as string;
-    const roleIds = payload["role_ids"] as string[];
-
-    return { userId, tenantId, roleIds };
+  return {
+    userId: payload.sub as string,
+    tenantId: payload["tenant_id"] as string,
+    roleIds: payload["role_ids"] as string[],
+  };
 }
+```
+
+### Python (`PyJWT`)
+
+`PyJWT[crypto]` ve `requests` paketlerini kurun:
+
+```python
+import jwt
+import requests
+from jwt import PyJWKClient
+
+ISSUER = "https://auth.example.com/acme"
+
+discovery = requests.get(
+    f"{ISSUER}/.well-known/openid-configuration", timeout=5
+).json()
+jwk_client = PyJWKClient(discovery["jwks_uri"], cache_keys=True)
+
+
+def verify_access_token(token: str) -> dict:
+    # PyJWT does not check typ by default; enforce at+jwt to reject ID tokens
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "at+jwt":
+        raise jwt.InvalidTokenError("Expected access token with typ=at+jwt")
+
+    signing_key = jwk_client.get_signing_key_from_jwt(token)
+    payload = jwt.decode(
+        token,
+        signing_key.key,
+        algorithms=["RS256"],
+        issuer=ISSUER,
+        leeway=60,
+        options={"verify_aud": False, "require": ["sub", "exp", "iss", "tenant_id"]},
+    )
+    return {
+        "user_id": payload["sub"],
+        "tenant_id": payload["tenant_id"],
+        "role_ids": payload.get("role_ids", []),
+    }
+```
+
+### Go (`golang-jwt/jwt/v5` + `keyfunc/v3`)
+
+```go
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/MicahParks/keyfunc/v3"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type discoveryDoc struct {
+	Issuer  string `json:"issuer"`
+	JwksURI string `json:"jwks_uri"`
+}
+
+type Verifier struct {
+	issuer string
+	kf     keyfunc.Keyfunc
+}
+
+func NewVerifier(ctx context.Context, issuer string) (*Verifier, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, issuer+"/.well-known/openid-configuration", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("discovery returned %d", resp.StatusCode)
+	}
+
+	var doc discoveryDoc
+	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+		return nil, err
+	}
+
+	kf, err := keyfunc.NewDefaultCtx(ctx, []string{doc.JwksURI})
+	if err != nil {
+		return nil, err
+	}
+	return &Verifier{issuer: doc.Issuer, kf: kf}, nil
+}
+
+func (v *Verifier) VerifyAccessToken(tokenString string) (jwt.MapClaims, error) {
+	token, err := jwt.Parse(
+		tokenString,
+		v.kf.Keyfunc,
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithIssuer(v.issuer),
+		jwt.WithLeeway(60*time.Second),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// golang-jwt does not check typ by default; reject ID tokens (typ=JWT)
+	if typ, _ := token.Header["typ"].(string); typ != "at+jwt" {
+		return nil, errors.New("expected access token with typ=at+jwt")
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok || !token.Valid {
+		return nil, errors.New("invalid token claims")
+	}
+	return claims, nil
+}
+```
+
+### .NET (`Microsoft.AspNetCore.Authentication.JwtBearer`)
+
+ASP.NET Core'un `JwtBearer` ara katmanı, `Authority` değerine App issuer URL'si verildiğinde `/.well-known/openid-configuration` belgesini otomatik olarak okur:
+
+```csharp
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = "https://auth.example.com/acme";
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(60),
+            ValidAlgorithms = new[] { SecurityAlgorithms.RsaSha256 },
+            // Reject ID tokens (typ=JWT) on resource APIs
+            ValidTypes = new[] { "at+jwt" },
+        };
+    });
 ```
 
 ### Java (Spring Security / `NimbusJwtDecoder`)
 
 ```java
+import java.time.Duration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
 
 public JwtDecoder createDecoder(String appSlug, String baseUrl) {
-    String jwksUrl = baseUrl + "/" + appSlug + "/.well-known/jwks.json";
-    String expectedIssuer = baseUrl + "/" + appSlug;
+    String issuer = baseUrl + "/" + appSlug;
 
-    NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwksUrl)
-            .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
-            .build();
-
-    OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefaultWithIssuer(expectedIssuer);
-    OAuth2TokenValidator<Jwt> typeValidator = new JwtClaimValidator<String>(
-            "typ",
-            type -> "at+jwt".equals(type));
-
-    jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(defaultValidator, typeValidator));
+    NimbusJwtDecoder jwtDecoder = JwtDecoders.fromIssuerLocation(issuer);
+    jwtDecoder.setJwtValidator(
+            new DelegatingOAuth2TokenValidator<>(
+                    new JwtIssuerValidator(issuer),
+                    new JwtTypeValidator("at+jwt"),
+                    new JwtTimestampValidator(Duration.ofSeconds(60))));
     return jwtDecoder;
 }
 ```

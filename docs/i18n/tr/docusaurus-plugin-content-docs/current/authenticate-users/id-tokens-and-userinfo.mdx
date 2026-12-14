@@ -1,0 +1,119 @@
+---
+title: ID Token'lar ve UserInfo
+description: İmzalı ID token almak için OIDC scope'ları isteme, tarayıcıda jose ile doğrulama ve UserInfo uç noktasından canlı kullanıcı bilgilerini okuma.
+sidebar_position: 7
+---
+
+Authvane, istemci arayüzlerinin ek özel API çağrısı yapmadan doğrulanmış kullanıcı kimlik bilgilerini okuyabilmesi için uygulama kimlik doğrulama akışlarında OpenID Connect `openid`, `email` ve `profile` scope'larını destekler.
+
+`scope` göndermeyen istemciler bugünkü yanıtın ve access token claim'lerinin birebir aynısını almaya devam eder.
+
+## Desteklenen scope'lar
+
+| Scope | ID token ve UserInfo içinde dönen claim'ler |
+| :--- | :--- |
+| `openid` | Zorunlu temel scope. `sub`, `tenant_id` alanlarını içerir (ID token'larda ek olarak `iss`, `aud`, `iat`, `exp`, `auth_time`, isteğe bağlı `nonce`). |
+| `email` | `email`, `email_verified` (`email_verified_at` doluysa `true`). |
+| `profile` | `given_name`, `family_name` ve dolu ad alanlarından oluşan `name` (boş alanlar yazılmaz). |
+
+- `openid` olmadan `email` veya `profile` istenmesi `400 invalid_scope` döner.
+- Bilinmeyen scope'lar veya 200 karakterden uzun değerler `400 invalid_scope` döner.
+- Tekrarlanan scope'lar tekilleştirilir ve kanonik sırada (`openid email profile`) saklanır.
+
+## ID token isteme
+
+`POST /v1/{appSlug}/auth/token` adresine yapılan `password` veya `authorization_code` grant isteğinde `scope` (ve replay koruması için isteğe bağlı, en fazla 200 karakterlik `nonce`) gönderin:
+
+```typescript
+const nonce = crypto.randomUUID();
+
+const res = await fetch("https://auth.example.com/v1/acme/auth/token", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    grantType: "password",
+    clientId: "cl_web_app",
+    email: "ada@example.com",
+    password: "CorrectHorseBatteryStaple1!",
+    scope: "openid email profile",
+    nonce,
+  }),
+});
+
+const tokens = await res.json();
+// tokens.accessToken, tokens.refreshToken, tokens.idToken, tokens.scope
+```
+
+MFA tetiklenirse (`401 mfa_required` veya `401 mfa_enrollment_required`), Authvane istenen `scope` ve `nonce` değerlerini MFA challenge üzerinde saklar ve `mfa_otp` veya `mfa_recovery_code` adımı başarıyla tamamlandığında ID token'ı üretir.
+
+`refresh_token` grant'inde Authvane oturumun özgün scope'larını yeniden kullanarak ilk oturumun `auth_time` değeriyle ve `nonce` olmadan yeni bir ID token üretir.
+
+## ID token'ı tarayıcıda doğrulama (`jose`)
+
+Claim'lerine güvenmeden önce ID token'ın `RS256` imzasını, issuer değerini, audience (`clientId`) değerini, token türünü (`JWT`) ve `nonce` alanını her zaman doğrulayın:
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const ISSUER = "https://auth.example.com/acme";
+const CLIENT_ID = "cl_web_app";
+
+export async function verifyIdToken(idToken: string, expectedNonce: string) {
+  const discovery = await fetch(`${ISSUER}/.well-known/openid-configuration`).then((r) => r.json());
+  const jwks = createRemoteJWKSet(new URL(discovery.jwks_uri));
+
+  const { payload } = await jwtVerify(idToken, jwks, {
+    issuer: ISSUER,
+    audience: CLIENT_ID,
+    algorithms: ["RS256"],
+    typ: "JWT",
+  });
+
+  if (payload["nonce"] !== expectedNonce) {
+    throw new Error("ID token nonce mismatch");
+  }
+
+  return {
+    sub: payload.sub as string,
+    tenantId: payload["tenant_id"] as string,
+    email: payload["email"] as string | undefined,
+    emailVerified: payload["email_verified"] as boolean | undefined,
+    name: payload["name"] as string | undefined,
+  };
+}
+```
+
+## UserInfo uç noktasını çağırma
+
+Veritabanındaki güncel kullanıcı bilgilerine ihtiyaç duyduğunuzda (örneğin kullanıcı profil adını güncelledikten sonra), kullanıcının **access token**'ı ile (ID token ile değil) `GET` veya `POST /v1/{appSlug}/account/userinfo` uç noktasını çağırın:
+
+```typescript
+const userInfo = await fetch("https://auth.example.com/v1/acme/account/userinfo", {
+  headers: {
+    Authorization: `Bearer ${tokens.accessToken}`,
+  },
+}).then((r) => r.json());
+```
+
+`openid email profile` için örnek yanıt:
+
+```json
+{
+  "sub": "0194b1e0-7c2a-7000-8000-000000000001",
+  "tenant_id": "0194b1e0-7c2a-7000-8000-000000000002",
+  "email": "ada@example.com",
+  "email_verified": true,
+  "name": "Ada Lovelace",
+  "given_name": "Ada",
+  "family_name": "Lovelace"
+}
+```
+
+- Access token `openid` scope'unu içermiyorsa UserInfo `403 insufficient_scope` döner.
+- Token verildikten sonra kullanıcı veya tenant devre dışı bırakıldıysa UserInfo `401 unauthorized` döner.
+
+## ID token'ları API çağrılarında asla kullanmayın
+
+:::warning
+ID token'lar **istemci arayüzü için kimlik kanıtıdır**, API yetkilendirme belgesi değildir. Authvane, ID token'ları `typ: JWT` ile (`at+jwt` değil) imzalar ve `roles` ile `role_ids` alanlarını eklemez. Hem Authvane'in kendi `/v1/{appSlug}/account/**` ve `/api/v1/**` uç noktaları hem de kaynak servisleriniz ID token'ları `401 Unauthorized` ile reddetmelidir.
+:::

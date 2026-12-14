@@ -56,6 +56,7 @@ Aşağıdaki tablo, `com.authvane.core.controller.ErrorCode` içinde tanımlanan
 | `email_in_other_tenant` | `409 Conflict` | Tenant'lar arası e-posta benzersizliği uygulayan bir uygulamada e-posta başka bir tenant ile zaten ilişkiliyse döner. |
 | `forbidden` | `403 Forbidden` | Kimliği doğrulanmış çağırıcının kaynağa erişmek için yeterli izne veya kapsama sahip olmadığı durumlarda döner. |
 | `identity_provider_in_use` | `409 Conflict` | Hâlâ bağlı kullanıcı kimlikleri bulunan bir identity provider silinmeye çalışıldığında döner. Bunun yerine provider'ı devre dışı bırakın. |
+| `insufficient_scope` | `403 Forbidden` | `/v1/{appSlug}/account/userinfo` çağrısında kullanılan bearer access token `openid` scope'unu içermediğinde döner. |
 | `internal_error` | `500 Internal Server Error` | Beklenmeyen bir sunucu tarafı istisnası oluştuğunda döner. `traceId` değerini loglayın ve kullanıcıdan daha sonra tekrar denemesini isteyin. |
 | `invalid_client` | `401 Unauthorized` | Eksik kimlik bilgileri, bilinmeyen `client_id` veya geçersiz `client_secret` nedeniyle client doğrulaması başarısız olduğunda döner. |
 | `invalid_credentials` | `401 Unauthorized` | Yanlış kimlik bilgileri veya etkin bir giriş kilidi nedeniyle e-posta/parola doğrulaması başarısız olduğunda döner. Kullanıcıdan bilgilerini tekrar girmesini veya parolasını sıfırlamasını isteyin. |
@@ -63,6 +64,7 @@ Aşağıdaki tablo, `com.authvane.core.controller.ErrorCode` içinde tanımlanan
 | `invalid_grant` | `401 Unauthorized` | Bir refresh token veya authorization code süresi dolmuş, geçersiz, iptal edilmiş veya yeniden kullanılmışsa döner. Saklanan token'ları temizleyin ve giriş ekranına yönlendirin. |
 | `invalid_ownership_target` | `409 Conflict` | Sahiplik devri için belirtilen hedef yönetici geçersizse veya zaten sahip ise döner. |
 | `invalid_permission` | `400 Bad Request` | Var olmayan veya pasif bir izne referans verildiğinde döner. |
+| `invalid_scope` | `400 Bad Request` | Token isteği desteklenmeyen bir OIDC scope içerdiğinde, 200 karakteri aştığında veya `openid` olmadan `email`/`profile` istediğinde döner. |
 | `invalid_slug` | `400 Bad Request` | Bir uygulama veya tenant slug'ı adlandırma kurallarını (küçük harf, rakam ve tire) ihlal ettiğinde döner. |
 | `invalid_token` | `400 Bad Request` | E-posta doğrulama, parola sıfırlama veya davet token'ı bozuk, tanınmayan veya süresi dolmuşsa döner. |
 | `not_found` | `404 Not Found` | İstenen kaynak veya endpoint yolu bulunmadığında döner. |
@@ -80,6 +82,7 @@ Aşağıdaki tablo, `com.authvane.core.controller.ErrorCode` içinde tanımlanan
 | `turnstile_failed` | `400 Bad Request` | Token eksik, geçersiz, süresi dolmuş, action değeri uyuşmayan veya fail-open kapalıyken siteverify servisine ulaşılamadığı için Cloudflare Turnstile bot doğrulaması başarısız olduğunda döner. |
 | `unauthorized` | `401 Unauthorized` | İstek kimlik doğrulaması eksik, süresi dolmuş veya geçersiz olduğunda döner. |
 | `unsupported_grant_type` | `400 Bad Request` | `/v1/{appSlug}/auth/token` desteklenmeyen veya eksik bir `grantType` aldığında döner. |
+| `unsupported_media_type` | `415 Unsupported Media Type` | Bir uç nokta JSON dışında bir `Content-Type` aldığında (ör. `/v1/{appSlug}/auth/token` için `application/x-www-form-urlencoded`) döner. |
 | `validation_failed` | `400 Bad Request` | İstek gövdesi parametreleri Jakarta doğrulama kısıtlarından geçemediğinde döner. Alan düzeyinde ayrıntılar için `errors` nesnesini inceleyin. |
 
 ## `traceId` kullanımı

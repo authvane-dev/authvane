@@ -81,6 +81,7 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 | Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
 | :--- | :--- | :--- | :--- |
 | `AUTHVANE_TOKENS_ACCESS_TOKEN_TTL` | `authvane.tokens.access-token-ttl` | `10m` | Access token JWT'lerinin geçerlilik süresi. |
+| `AUTHVANE_TOKENS_ID_TOKEN_TTL` | `authvane.tokens.id-token-ttl` | `10m` | OpenID Connect ID token JWT'lerinin geçerlilik süresi. Pozitif bir süre olmalıdır. |
 | `AUTHVANE_TOKENS_REFRESH_TOKEN_TTL` | `authvane.tokens.refresh-token-ttl` | `14d` | Kullanılmayan bir refresh token'ın süresinin dolması için boşta kalma süresi. |
 | `AUTHVANE_TOKENS_SESSION_MAX_LIFETIME` | `authvane.tokens.session-max-lifetime` | `90d` | Bir oturum ailesinin mutlak azami ömrü. |
 | `AUTHVANE_TOKENS_EMAIL_VERIFICATION_TTL` | `authvane.tokens.email-verification-ttl` | `24h` | E-posta doğrulama token'larının geçerlilik süresi. |
@@ -146,6 +147,12 @@ Tüm hesap koruması ayarları yerleşik varsayılan değerlere sahiptir ve orta
 | `AUTHVANE_TURNSTILE_CONNECT_TIMEOUT` | `authvane.turnstile.connect-timeout` | `3s` | siteverify çağrıları için TCP bağlantı zaman aşımı. |
 | `AUTHVANE_TURNSTILE_READ_TIMEOUT` | `authvane.turnstile.read-timeout` | `5s` | siteverify çağrıları için HTTP okuma zaman aşımı. |
 | `AUTHVANE_TURNSTILE_FAIL_OPEN` | `authvane.turnstile.fail-open` | `false` | `true` olduğunda Cloudflare'e ulaşılamazsa veya 2xx dışı hata dönerse isteklere izin verilir. Reddedilen token'lar her zaman geri çevrilir. |
+
+## OpenID Connect (OIDC)
+
+| Ortam Değişkeni | Özellik | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE` | `authvane.oidc.discovery-cache-max-age` | `1h` | `GET /{appSlug}/.well-known/openid-configuration` için `Cache-Control: public, max-age` süresi. Pozitif bir süre olmalıdır. |
 
 ## Temizlik (Cleanup)
 
