@@ -41,6 +41,9 @@ import com.authvane.core.service.MfaFirstFactorContext;
 import com.authvane.core.service.MfaOutcome;
 import com.authvane.core.service.MfaOwner;
 import com.authvane.core.service.MfaPolicyService;
+import com.authvane.core.service.OidcScope;
+import com.authvane.core.service.OidcSession;
+import com.authvane.core.service.ScopeParser;
 import com.authvane.core.service.SecureTokenService;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +54,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +80,7 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final ClientAuthenticatorService clientAuthenticator;
     private final UserSessionIssuanceSupport userSessionIssuanceSupport;
+    private final ScopeParser scopeParser;
     private final SecureTokenService secureTokenService;
     private final KeyEncryptionService keyEncryptionService;
     private final IdentityProviderHttpClient identityProviderHttpClient;
@@ -336,6 +341,9 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                 clientAuthenticator.authenticate(
                         app.getId(), request.clientId(), authorizationHeader, originHeader);
 
+        java.util.Set<OidcScope> scopes = scopeParser.parse(request.scope());
+        Optional<String> nonce = Optional.ofNullable(request.nonce()).filter(n -> !n.isBlank());
+
         Instant now = clock.instant();
         String codeHash = secureTokenService.sha256Hex(request.code().trim());
         FederatedLoginAttempt attempt =
@@ -427,7 +435,8 @@ public class FederatedLoginServiceImpl implements FederatedLoginService {
                         clientEntity,
                         provider.getId(),
                         provider.getAlias(),
-                        Map.of("ip", ipKey));
+                        Map.of("ip", ipKey),
+                        new OidcSession(scopes, nonce, now));
 
         attempt.setRefreshTokenFamilyId(issued.familyId());
         attempt.setStatus(FederatedLoginAttemptStatus.EXCHANGED);
