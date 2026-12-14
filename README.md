@@ -77,6 +77,12 @@ authvane/
     └── nginx/default.conf            # Static files & SPA routing rules
 ```
 
+### Related repositories
+
+- [`authvane-dev/authvane`](https://github.com/authvane-dev/authvane) — Core Authvane server, Management Console, OpenAPI contracts, E2E tests, Docker setup, and documentation (this repository).
+- [`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring) — Spring Boot starter library for validating Authvane tokens and enforcing endpoint permissions.
+- [`authvane-dev/authvane-examples`](https://github.com/authvane-dev/authvane-examples) — Sample applications (`spring-boot-sample-service`, `sample-service-ui`, and `google-login-ui`).
+
 ---
 
 ## Quickstart with Docker Compose

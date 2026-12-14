@@ -40,10 +40,11 @@ implementation("io.github.gunerkaanalkim.authvane:authvane-connector-spring-boot
 
 ### Building from source
 
-To try unreleased changes, build and install the connector to your local Maven repository (`~/.m2`):
+The connector source code lives in [authvane-connector-spring](https://github.com/authvane-dev/authvane-connector-spring). To try unreleased changes, clone the repository and install it to your local Maven repository (`~/.m2`):
 
 ```bash
-cd connector
+git clone https://github.com/authvane-dev/authvane-connector-spring.git
+cd authvane-connector-spring
 ./mvnw install
 ```
 
@@ -245,12 +246,14 @@ The application refuses to start under the following conditions:
 
 ## Sample service
 
-Explore the reference Spring Boot implementation in `examples/spring-boot-sample-service/`:
+Explore the reference Spring Boot implementation (`spring-boot-sample-service`) in the [authvane-examples](https://github.com/authvane-dev/authvane-examples) repository:
 
 ```bash
-cd examples/spring-boot-sample-service
+git clone https://github.com/authvane-dev/authvane-examples.git
+cd authvane-examples/spring-boot-sample-service
+AUTHVANE_BASE_URL=http://localhost:8080 \
 AUTHVANE_APP_SLUG=acme \
 AUTHVANE_CLIENT_ID=<client-id> \
 AUTHVANE_CLIENT_SECRET=<client-secret> \
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```

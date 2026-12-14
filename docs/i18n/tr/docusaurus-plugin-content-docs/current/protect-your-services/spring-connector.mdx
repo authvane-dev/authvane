@@ -40,10 +40,11 @@ implementation("io.github.gunerkaanalkim.authvane:authvane-connector-spring-boot
 
 ### Kaynaktan derleme
 
-Henüz yayımlanmamış değişiklikleri denemek için connector'ı derleyip yerel Maven deponuza (`~/.m2`) kurun:
+Connector'ın kaynak kodu [authvane-connector-spring](https://github.com/authvane-dev/authvane-connector-spring) deposunda yer alır. Henüz yayımlanmamış değişiklikleri denemek için depoyu klonlayıp yerel Maven deponuza (`~/.m2`) kurun:
 
 ```bash
-cd connector
+git clone https://github.com/authvane-dev/authvane-connector-spring.git
+cd authvane-connector-spring
 ./mvnw install
 ```
 
@@ -245,12 +246,14 @@ Uygulama aşağıdaki durumlarda başlamayı reddeder:
 
 ## Örnek servis
 
-`examples/spring-boot-sample-service/` dizinindeki referans Spring Boot uygulamasını inceleyin:
+[authvane-examples](https://github.com/authvane-dev/authvane-examples) deposundaki referans Spring Boot uygulamasını (`spring-boot-sample-service`) inceleyin:
 
 ```bash
-cd examples/spring-boot-sample-service
+git clone https://github.com/authvane-dev/authvane-examples.git
+cd authvane-examples/spring-boot-sample-service
+AUTHVANE_BASE_URL=http://localhost:8080 \
 AUTHVANE_APP_SLUG=acme \
 AUTHVANE_CLIENT_ID=<client-id> \
 AUTHVANE_CLIENT_SECRET=<client-secret> \
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
