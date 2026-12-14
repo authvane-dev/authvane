@@ -78,4 +78,7 @@ public class RefreshToken extends BaseCreatedAtEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "revoked_reason", length = 30)
     private RevocationReason revokedReason;
+
+    @Column(name = "scope", length = 200)
+    private String scope;
 }

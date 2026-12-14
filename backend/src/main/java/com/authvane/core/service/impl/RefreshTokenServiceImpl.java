@@ -149,7 +149,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                         newExpiresAt);
         refreshTokenRepository.saveAndFlush(nextToken);
 
-        return new RotationResult(newRawToken, newExpiresAt, subject);
+        return new RotationResult(
+                newRawToken,
+                newExpiresAt,
+                subject,
+                currentToken.getSessionStartedAt(),
+                currentToken.getScope());
     }
 
     private boolean isInExpectedScope(RefreshToken token, UUID expectedAppId) {
@@ -215,6 +220,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     .client(clientRepository.getReferenceById(userSession.clientId()))
                     .identityProvider(providerRef)
                     .expiresAt(expiresAt)
+                    .scope(userSession.scope())
                     .build();
         } else if (subject instanceof SessionSubject.AppManagerSession managerSession) {
             return RefreshToken.builder()
@@ -240,7 +246,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                     token.getApp().getId(),
                     token.getTenant().getId(),
                     token.getClient().getId(),
-                    providerId);
+                    providerId,
+                    token.getScope());
         } else if (token.getAppManager() != null) {
             return new SessionSubject.AppManagerSession(token.getAppManager().getId());
         }

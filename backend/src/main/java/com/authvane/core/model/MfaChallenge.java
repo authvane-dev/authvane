@@ -76,6 +76,12 @@ public class MfaChallenge {
     @Column(name = "login_method", nullable = false, length = 30)
     private String loginMethod;
 
+    @Column(name = "scope", length = 200)
+    private String scope;
+
+    @Column(name = "nonce", length = 200)
+    private String nonce;
+
     @Column(name = "attempts", nullable = false)
     @Builder.Default
     private int attempts = 0;
