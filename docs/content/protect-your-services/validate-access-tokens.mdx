@@ -1,6 +1,6 @@
 ---
 title: Validate access tokens
-description: Manual JWT validation, JWKS public keys, signature checks, issuer verification, and key rotation.
+description: OpenID Connect discovery, JWKS public keys, signature checks, issuer verification, key rotation, and examples in Node.js, Python, Go, .NET, and Java.
 sidebar_position: 3
 ---
 
@@ -8,11 +8,39 @@ sidebar_position: 3
 Spring MVC services can use the [Spring connector](./spring-connector.mdx) to automate token validation and JWKS caching.
 :::
 
-Resource services written in Go, Node.js, Python, or non-Spring Java frameworks must validate Authvane access tokens manually.
+Resource services written in Node.js, Python, Go, .NET, or non-Spring Java frameworks validate Authvane access tokens using the App's OpenID Connect discovery document and JSON Web Key Set (JWKS).
+
+## OpenID Connect discovery
+
+Each active App publishes an OpenID Connect discovery document without a `/v1` prefix:
+
+```text
+GET https://auth.example.com/{appSlug}/.well-known/openid-configuration
+```
+
+Example response:
+
+```json
+{
+  "issuer": "https://auth.example.com/acme",
+  "jwks_uri": "https://auth.example.com/acme/.well-known/jwks.json",
+  "userinfo_endpoint": "https://auth.example.com/v1/acme/account/userinfo",
+  "token_endpoint": "https://auth.example.com/v1/acme/auth/token",
+  "scopes_supported": ["openid", "email", "profile"],
+  "claims_supported": [
+    "sub", "iss", "aud", "exp", "iat", "auth_time", "nonce",
+    "tenant_id", "email", "email_verified", "name", "given_name", "family_name"
+  ],
+  "subject_types_supported": ["public"],
+  "id_token_signing_alg_values_supported": ["RS256"]
+}
+```
+
+Libraries such as .NET's `JwtBearer` (`Authority`), Spring Security's `JwtDecoders.fromIssuerLocation`, and custom services only need the App's `issuer` URL to discover `jwks_uri` automatically. See [OIDC compatibility](../reference/oidc-compatibility.mdx) for details on what the discovery document intentionally omits.
 
 ## Where to get the keys
 
-Authvane publishes the active asymmetric public signing keys (RS256) for each App at its JSON Web Key Set (JWKS) endpoint:
+Authvane publishes the active asymmetric public signing keys (`RS256`) for each App at the `jwks_uri` advertised in discovery:
 
 ```text
 GET https://auth.example.com/{appSlug}/.well-known/jwks.json
@@ -24,16 +52,16 @@ Example JWKS response:
 
 ```json
 {
-    "keys": [
-        {
-            "kty": "RSA",
-            "use": "sig",
-            "alg": "RS256",
-            "kid": "key-2026-11-a",
-            "n": "u1W...sample...N0w",
-            "e": "AQAB"
-        }
-    ]
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "key-2026-11-a",
+      "n": "u1W...sample...N0w",
+      "e": "AQAB"
+    }
+  ]
 }
 ```
 
@@ -44,7 +72,7 @@ Services should fetch and cache this key set locally.
 When processing incoming requests carrying an `Authorization: Bearer <access-token>` header, verify the following (see the [Tokens reference](../reference/tokens.mdx) for complete claim definitions):
 
 1. **Header signature algorithm:** Must be `RS256`. Reject tokens specifying `none` or symmetric HMAC algorithms (`HS256`).
-2. **Token type (`typ`):** Must equal `at+jwt`.
+2. **Token type (`typ`):** Must equal `at+jwt`. This explicitly rejects ID tokens (which use `typ: JWT`) so they can never be used to call resource APIs.
 3. **Key ID (`kid`):** Locate the corresponding public key in the cached JWKS matching the token header's `kid`. If not found, refresh the JWKS from Authvane before rejecting.
 4. **Issuer (`iss`):** Must match your App's canonical issuer URL: `https://auth.example.com/{appSlug}`.
 5. **Expiration (`exp`):** Reject expired tokens (`exp < currentTime`). Allow a small clock skew (e.g. 60 seconds).
@@ -63,56 +91,205 @@ Services should cache JWKS keys with a reasonable time-to-live (e.g., 24 hours),
 
 ## Examples
 
+Every example below resolves `jwks_uri` from the App's discovery document and enforces `typ: at+jwt` so ID tokens are rejected.
+
 ### TypeScript / Node.js (`jose`)
 
 ```typescript
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const APP_SLUG = "acme";
-const ISSUER = `https://auth.example.com/${APP_SLUG}`;
-const JWKS_URI = new URL(
-    `https://auth.example.com/${APP_SLUG}/.well-known/jwks.json`,
-);
+const ISSUER = "https://auth.example.com/acme";
 
-const JWKS = createRemoteJWKSet(JWKS_URI);
+let jwksPromise: Promise<ReturnType<typeof createRemoteJWKSet>> | null = null;
+
+async function getJwks() {
+  if (!jwksPromise) {
+    jwksPromise = fetch(`${ISSUER}/.well-known/openid-configuration`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Discovery failed: ${res.status}`);
+        return res.json() as Promise<{ jwks_uri: string }>;
+      })
+      .then((doc) => createRemoteJWKSet(new URL(doc.jwks_uri)));
+  }
+  return jwksPromise;
+}
 
 export async function verifyAccessToken(token: string) {
-    const { payload } = await jwtVerify(token, JWKS, {
-        issuer: ISSUER,
-        algorithms: ["RS256"],
-        clockTolerance: "60s",
-        typ: "at+jwt",
-    });
+  const jwks = await getJwks();
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: ISSUER,
+    algorithms: ["RS256"],
+    clockTolerance: "60s",
+    typ: "at+jwt",
+  });
 
-    const tenantId = payload["tenant_id"] as string;
-    const userId = payload.sub as string;
-    const roleIds = payload["role_ids"] as string[];
-
-    return { userId, tenantId, roleIds };
+  return {
+    userId: payload.sub as string,
+    tenantId: payload["tenant_id"] as string,
+    roleIds: payload["role_ids"] as string[],
+  };
 }
+```
+
+### Python (`PyJWT`)
+
+Install `PyJWT[crypto]` and `requests`:
+
+```python
+import jwt
+import requests
+from jwt import PyJWKClient
+
+ISSUER = "https://auth.example.com/acme"
+
+discovery = requests.get(
+    f"{ISSUER}/.well-known/openid-configuration", timeout=5
+).json()
+jwk_client = PyJWKClient(discovery["jwks_uri"], cache_keys=True)
+
+
+def verify_access_token(token: str) -> dict:
+    # PyJWT does not check typ by default; enforce at+jwt to reject ID tokens
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "at+jwt":
+        raise jwt.InvalidTokenError("Expected access token with typ=at+jwt")
+
+    signing_key = jwk_client.get_signing_key_from_jwt(token)
+    payload = jwt.decode(
+        token,
+        signing_key.key,
+        algorithms=["RS256"],
+        issuer=ISSUER,
+        leeway=60,
+        options={"verify_aud": False, "require": ["sub", "exp", "iss", "tenant_id"]},
+    )
+    return {
+        "user_id": payload["sub"],
+        "tenant_id": payload["tenant_id"],
+        "role_ids": payload.get("role_ids", []),
+    }
+```
+
+### Go (`golang-jwt/jwt/v5` + `keyfunc/v3`)
+
+```go
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/MicahParks/keyfunc/v3"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type discoveryDoc struct {
+	Issuer  string `json:"issuer"`
+	JwksURI string `json:"jwks_uri"`
+}
+
+type Verifier struct {
+	issuer string
+	kf     keyfunc.Keyfunc
+}
+
+func NewVerifier(ctx context.Context, issuer string) (*Verifier, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, issuer+"/.well-known/openid-configuration", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("discovery returned %d", resp.StatusCode)
+	}
+
+	var doc discoveryDoc
+	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+		return nil, err
+	}
+
+	kf, err := keyfunc.NewDefaultCtx(ctx, []string{doc.JwksURI})
+	if err != nil {
+		return nil, err
+	}
+	return &Verifier{issuer: doc.Issuer, kf: kf}, nil
+}
+
+func (v *Verifier) VerifyAccessToken(tokenString string) (jwt.MapClaims, error) {
+	token, err := jwt.Parse(
+		tokenString,
+		v.kf.Keyfunc,
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithIssuer(v.issuer),
+		jwt.WithLeeway(60*time.Second),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// golang-jwt does not check typ by default; reject ID tokens (typ=JWT)
+	if typ, _ := token.Header["typ"].(string); typ != "at+jwt" {
+		return nil, errors.New("expected access token with typ=at+jwt")
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok || !token.Valid {
+		return nil, errors.New("invalid token claims")
+	}
+	return claims, nil
+}
+```
+
+### .NET (`Microsoft.AspNetCore.Authentication.JwtBearer`)
+
+ASP.NET Core's `JwtBearer` middleware reads `/.well-known/openid-configuration` automatically when `Authority` is set to your App's issuer URL:
+
+```csharp
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = "https://auth.example.com/acme";
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(60),
+            ValidAlgorithms = new[] { SecurityAlgorithms.RsaSha256 },
+            // Reject ID tokens (typ=JWT) on resource APIs
+            ValidTypes = new[] { "at+jwt" },
+        };
+    });
 ```
 
 ### Java (Spring Security / `NimbusJwtDecoder`)
 
 ```java
+import java.time.Duration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.*;
 
 public JwtDecoder createDecoder(String appSlug, String baseUrl) {
-    String jwksUrl = baseUrl + "/" + appSlug + "/.well-known/jwks.json";
-    String expectedIssuer = baseUrl + "/" + appSlug;
+    String issuer = baseUrl + "/" + appSlug;
 
-    NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(jwksUrl)
-            .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
-            .build();
-
-    OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefaultWithIssuer(expectedIssuer);
-    OAuth2TokenValidator<Jwt> typeValidator = new JwtClaimValidator<String>(
-            "typ",
-            type -> "at+jwt".equals(type));
-
-    jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(defaultValidator, typeValidator));
+    NimbusJwtDecoder jwtDecoder = JwtDecoders.fromIssuerLocation(issuer);
+    jwtDecoder.setJwtValidator(
+            new DelegatingOAuth2TokenValidator<>(
+                    new JwtIssuerValidator(issuer),
+                    new JwtTypeValidator("at+jwt"),
+                    new JwtTimestampValidator(Duration.ofSeconds(60))));
     return jwtDecoder;
 }
 ```
