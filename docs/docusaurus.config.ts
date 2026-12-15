@@ -7,7 +7,7 @@ const config: Config = {
   title: 'Authvane',
   tagline: 'Multi-tenant identity and access management for your apps',
   favicon: 'img/favicon.svg',
-  url: 'http://localhost:3000',
+  url: 'https://docs.authvane.dev',
   baseUrl: '/',
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'throw',
@@ -111,6 +111,11 @@ const config: Config = {
         },
         {
           type: 'localeDropdown',
+          position: 'right',
+        },
+        {
+          href: 'https://github.com/authvane-dev/authvane',
+          label: 'GitHub',
           position: 'right',
         },
       ],

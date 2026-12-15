@@ -26,7 +26,7 @@ Compile the static website for production deployment:
 npm run build
 ```
 
-The output bundle is generated in the `build/` directory and is ready to be hosted by Nginx, Cloudflare Pages, AWS S3, or any static file server.
+The output bundle is generated in the `build/` directory and is ready to be hosted by any static file server. The public site at https://docs.authvane.dev is deployed to Cloudflare Workers (static assets) with the configuration in `wrangler.jsonc`.
 
 ## Content structure
 

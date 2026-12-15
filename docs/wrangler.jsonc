@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers static assets deployment for docs.authvane.dev.
+  // Build with `npm ci && npm run build`, then deploy with `npx wrangler deploy`.
+  "name": "authvane-docs",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./build",
+    "not_found_handling": "404-page"
+  }
+}

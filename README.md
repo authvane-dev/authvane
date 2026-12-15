@@ -11,7 +11,7 @@
   <a href="#tech-stack">Tech Stack</a> •
   <a href="#monorepo-architecture">Architecture</a> •
   <a href="#quick-start">Quick Start</a> •
-  <a href="#api-contracts--codegen">Contracts</a> •
+  <a href="#contract-driven-cycle">Contracts</a> •
   <a href="#documentation">Docs</a>
 </p>
 
@@ -85,60 +85,68 @@ authvane/
 
 ---
 
-## Quickstart with Docker Compose
+## Quick Start
 
-The fastest way to spin up the development Authvane stack (Database, Mail testing server, Backend API, and Frontend Console) is using Docker Compose:
+Run Authvane on your machine with the published images. No build and no email provider are needed. You need Docker with Docker Compose and `openssl`.
 
-### 1. Clone & Enter Docker Directory
+### 1. Get the compose files
+
 ```bash
 git clone https://github.com/authvane-dev/authvane.git
 cd authvane/docker
+cp .env.prod.example .env.prod
 ```
 
-### 2. Configure Environment Variables
-Copy the development environment configuration template:
-```bash
-cp .env.dev.example .env.dev
-```
-*(Optional: You can inspect or tweak ports, token durations, or database credentials inside `.env.dev`)*
+### 2. Set the required values
 
-### 3. Launch the Stack
-
-Run the development stack using Docker Compose:
+Open `.env.prod` and set these values. Leave everything else as it is.
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build
+AUTHVANE_VERSION=0.1.0
+FRONTEND_API_URL=http://localhost:8080
+AUTHVANE_PUBLIC_BASE_URL=http://localhost:8080
+AUTHVANE_CONSOLE_ORIGIN=http://localhost
+AUTHVANE_TRUSTED_PROXIES=127.0.0.1
+POSTGRES_PASSWORD=<any long random value>
+AUTHVANE_KEY_ENCRYPTION_KEY=<output of: openssl rand -base64 32>
 ```
 
-> **Tip (Running from Repository Root):**
-> If you run the command from the repository root:
-> ```bash
-> docker compose -f docker/docker-compose.yml -f docker/docker-compose.dev.yml --env-file docker/.env.dev up -d --build
-> ```
+`SPRING_MAIL_HOST` is empty by default. Without an SMTP server, Authvane writes the links of App Manager emails (verification, password reset, invitations) to the backend log.
 
-### 4. Running in Production
-For production deployments, `docker-compose.prod.yml` pulls the published multi-architecture images (`ghcr.io/authvane-dev/authvane-backend` and `ghcr.io/authvane-dev/authvane-frontend`) from GHCR. Copy `.env.prod.example` to `.env.prod`, pin `AUTHVANE_VERSION` (for example `0.1.0`), supply your required secrets and public URLs, and run:
+### 3. Start Authvane
+
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
 ```
-Add `--build` to the second command if you want to build the images from source instead. For detailed security guidance, port mappings, and reverse proxy settings, see the [Running in production documentation](docs/content/self-hosting/running-in-production.mdx).
 
-### 5. Access Services
+### 4. Create your App Manager account
 
-| Service | URL / Connection | Description |
+1. Open [http://localhost](http://localhost) and sign up.
+2. Copy the verification link from the backend log, open it in your browser, then sign in:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs backend | grep actionUrl
+   ```
+3. Close public sign-up: set `AUTHVANE_PLATFORM_SIGNUP=closed` in `.env.prod` and run the `up -d` command again. Existing accounts and invitations keep working.
+
+### 5. Access services
+
+| Service | URL | Description |
 | :--- | :--- | :--- |
-| **Management Console** | [http://localhost](http://localhost) | Angular Web Management UI (Port 80) |
-| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Headless API Root |
-| **Swagger UI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API Explorer & OpenAPI Docs |
-| **Actuator & Metrics** | [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health) | Health checks & Prometheus metrics |
-| **Mailpit Web UI** | [http://localhost:8025](http://localhost:8025) | Local SMTP mailbox testing interface |
-| **PostgreSQL** | `localhost:5432` (`authvane` / `authvane`) | Primary database |
+| **Management Console** | [http://localhost](http://localhost) | Angular management UI |
+| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Headless API root |
+| **Swagger UI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API explorer |
+| **Actuator & Metrics** | [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health) | Health checks and Prometheus metrics (bound to `127.0.0.1`) |
 
-To stop the services:
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev down
-```
+To stop Authvane, run the same command with `down` instead of `up -d`. Add `-v` to also delete the database volume.
+
+For a real deployment (TLS, reverse proxy, SMTP, Turnstile, backups), follow the [self-hosting guide](https://docs.authvane.dev/self-hosting/overview).
+
+---
+
+## Documentation
+
+The full documentation is available at [docs.authvane.dev](https://docs.authvane.dev), in English and Turkish. It covers self-hosting, authenticating users, protecting your services, the management console and the API reference. The sources live in [`docs/`](docs/).
 
 ---
 
@@ -248,4 +256,4 @@ When API endpoints or payload definitions change:
 
 ## License
 
-This project is licensed under the terms described in the [LICENSE](LICENSE) file.
+Authvane is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). The [Spring Boot connector](https://github.com/authvane-dev/authvane-connector-spring) is licensed under Apache-2.0 and the [examples](https://github.com/authvane-dev/authvane-examples) under MIT, so the code you embed in your own services is not covered by the AGPL.

@@ -37,3 +37,6 @@ GEMINI.md
 **/GEMINI.md
 CLAUDE.local.md
 
+
+# Cloudflare Wrangler local state
+.wrangler/
