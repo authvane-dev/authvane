@@ -1,5 +1,7 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { of } from 'rxjs';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LucideSquarePen as SquarePen, LucideTrash as Trash } from '@lucide/angular';
 import { RowActionsComponent, RowAction } from './row-actions.component';
 
@@ -13,8 +15,13 @@ describe('RowActionsComponent', () => {
   ];
 
   beforeEach(async () => {
+    const breakpointObserverMock = {
+      observe: vi.fn().mockReturnValue(of({ matches: false, breakpoints: {} } as BreakpointState)),
+    };
+
     await TestBed.configureTestingModule({
       imports: [RowActionsComponent],
+      providers: [{ provide: BreakpointObserver, useValue: breakpointObserverMock }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RowActionsComponent);
