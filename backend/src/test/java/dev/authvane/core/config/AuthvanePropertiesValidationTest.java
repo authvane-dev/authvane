@@ -203,4 +203,43 @@ class AuthvanePropertiesValidationTest {
                                     .hasStackTraceContaining(expectedEnvVar);
                         });
     }
+
+    @Test
+    void smtpConfiguredWithoutMailFromFailsStartup() {
+        contextRunner
+                .withPropertyValues("spring.mail.host=localhost", "authvane.mail.from=")
+                .run(
+                        context -> {
+                            assertThat(context).hasFailed();
+                            assertThat(context.getStartupFailure())
+                                    .hasStackTraceContaining("AUTHVANE_MAIL_FROM");
+                        });
+    }
+
+    @Test
+    void smtpNotConfiguredWithMailHealthEnabledFailsStartup() {
+        contextRunner
+                .withPropertyValues("spring.mail.host=", "management.health.mail.enabled=true")
+                .run(
+                        context -> {
+                            assertThat(context).hasFailed();
+                            assertThat(context.getStartupFailure())
+                                    .hasStackTraceContaining("MANAGEMENT_HEALTH_MAIL_ENABLED");
+                        });
+    }
+
+    @Test
+    void smtpNotConfiguredWithMailHealthDisabledPassesValidation() {
+        contextRunner
+                .withPropertyValues("spring.mail.host=", "management.health.mail.enabled=false")
+                .run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test
+    void smtpConfiguredWithMailFromPassesValidation() {
+        contextRunner
+                .withPropertyValues(
+                        "spring.mail.host=localhost", "authvane.mail.from=no-reply@example.com")
+                .run(context -> assertThat(context).hasNotFailed());
+    }
 }

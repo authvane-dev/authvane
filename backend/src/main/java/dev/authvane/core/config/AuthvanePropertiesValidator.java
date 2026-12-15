@@ -5,14 +5,17 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.env.Environment;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 @Component
 @RequiredArgsConstructor
 public class AuthvanePropertiesValidator {
 
     private final AuthvaneProperties properties;
+    private final Environment environment;
 
     @PostConstruct
     public void validate() {
@@ -23,6 +26,7 @@ public class AuthvanePropertiesValidator {
         validateMfa(properties.getMfa());
         validateTokens(properties.getTokens());
         validateOidc(properties.getOidc());
+        validateMail();
     }
 
     private void validateLoginLockout(AuthvaneProperties.LoginLockout lockout) {
@@ -147,6 +151,22 @@ public class AuthvanePropertiesValidator {
 
     private void validateOidc(AuthvaneProperties.Oidc oidc) {
         requirePositive(oidc.getDiscoveryCacheMaxAge(), "AUTHVANE_OIDC_DISCOVERY_CACHE_MAX_AGE");
+    }
+
+    private void validateMail() {
+        boolean smtpConfigured = StringUtils.hasText(environment.getProperty("spring.mail.host"));
+        if (smtpConfigured && !StringUtils.hasText(properties.getMail().getFrom())) {
+            throw new IllegalArgumentException(
+                    "AUTHVANE_MAIL_FROM must be set when SPRING_MAIL_HOST is set");
+        }
+        if (!smtpConfigured
+                && Boolean.TRUE.equals(
+                        environment.getProperty("management.health.mail.enabled", Boolean.class))) {
+            // Leaving the mail health indicator enabled without SMTP keeps health DOWN and causes
+            // container restart loops
+            throw new IllegalArgumentException(
+                    "MANAGEMENT_HEALTH_MAIL_ENABLED must be false when SPRING_MAIL_HOST is empty");
+        }
     }
 
     private void requirePositive(Duration value, String envVarName) {
