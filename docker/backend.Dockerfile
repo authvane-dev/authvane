@@ -5,7 +5,9 @@ ARG JRE_IMAGE=eclipse-temurin:21-jre-alpine
 # -------------------------------------------------------------
 # Stage 1: Build the Spring Boot application using Maven
 # -------------------------------------------------------------
-FROM ${MAVEN_IMAGE} AS builder
+FROM --platform=$BUILDPLATFORM ${MAVEN_IMAGE} AS builder
+
+ARG APP_VERSION=
 
 WORKDIR /app
 
@@ -17,7 +19,10 @@ RUN mvn dependency:go-offline -B
 COPY backend/src ./src
 
 # Build JAR package skipping unit & integration tests for fast image builds
-RUN mvn clean package -DskipTests -B
+RUN if [ -n "$APP_VERSION" ]; then \
+        mvn -B versions:set -DnewVersion="$APP_VERSION" -DgenerateBackupPoms=false; \
+    fi \
+    && mvn clean package -DskipTests -B
 
 # -------------------------------------------------------------
 # Stage 2: Minimal Production JRE Runtime

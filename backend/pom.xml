@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>dev.authvane</groupId>
 	<artifactId>core</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.1.0-SNAPSHOT</version>
 	<name>authvane</name>
 	<description>Authvane Identity &amp; Access Management Service</description>
 
