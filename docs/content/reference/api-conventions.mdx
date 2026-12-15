@@ -55,7 +55,7 @@ Collection endpoints return a standardized `PagedResponse` envelope:
 
 ## Sorting
 
-Sorting behavior is strictly enforced via `com.authvane.core.controller.PageRequests`:
+Sorting behavior is strictly enforced via `dev.authvane.core.controller.PageRequests`:
 
 - **Collections with configurable sorting**: Only the following collections accept a `sort` query parameter:
   - `GET /api/v1/platform/apps/{appId}/audit-events`: Allowed properties: `createdAt`.
@@ -78,7 +78,7 @@ Searching for `user_name` will match the exact string `user_name` rather than tr
 
 Application slugs are immutable identifiers that appear in URLs and token issuer strings. Slugs must consist exclusively of lowercase alphanumeric characters and hyphens (`^[a-z0-9-]+$`).
 
-The following slugs are reserved system identifiers defined in `com.authvane.core.service.ReservedNames` and cannot be registered as application slugs:
+The following slugs are reserved system identifiers defined in `dev.authvane.core.service.ReservedNames` and cannot be registered as application slugs:
 
 - `platform`
 - `admin`

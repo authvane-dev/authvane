@@ -55,7 +55,7 @@ Koleksiyon endpoint'leri standartlaştırılmış bir `PagedResponse` zarfı dö
 
 ## Sıralama (Sorting)
 
-Sıralama davranışı `com.authvane.core.controller.PageRequests` üzerinden sıkı biçimde uygulanır:
+Sıralama davranışı `dev.authvane.core.controller.PageRequests` üzerinden sıkı biçimde uygulanır:
 
 - **Yapılandırılabilir sıralamaya sahip koleksiyonlar**: Yalnızca aşağıdaki koleksiyonlar `sort` sorgu parametresini kabul eder:
   - `GET /api/v1/platform/apps/{appId}/audit-events`: İzin verilen alanlar: `createdAt`.
@@ -78,7 +78,7 @@ Joker karakterlerin (wildcard) arama hassasiyetini bozmasını önlemek için Au
 
 Uygulama slug'ları URL'lerde ve token issuer dizelerinde yer alan değiştirilemez tanımlayıcılardır. Slug'lar yalnızca küçük harf, rakam ve tire karakterlerinden oluşmalıdır (`^[a-z0-9-]+$`).
 
-Aşağıdaki slug'lar `com.authvane.core.service.ReservedNames` içinde tanımlanan ayrılmış sistem tanımlayıcılarıdır ve uygulama slug'ı olarak kaydedilemez:
+Aşağıdaki slug'lar `dev.authvane.core.service.ReservedNames` içinde tanımlanan ayrılmış sistem tanımlayıcılarıdır ve uygulama slug'ı olarak kaydedilemez:
 
 - `platform`
 - `admin`
