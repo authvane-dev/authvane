@@ -1,7 +1,9 @@
-# Production overrides: no Mailpit, no published database port,
+# Production overrides: published images, no Mailpit, no published database port,
 # actuator bound to the host loopback only, required values enforced.
-# Usage (from docker/):
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Usage (from docker/), with the published images:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+# Add --build to the second command to build the images from source instead.
 
 services:
   postgres:
@@ -9,6 +11,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
 
   backend:
+    image: ghcr.io/authvane-dev/authvane-backend:${AUTHVANE_VERSION:?AUTHVANE_VERSION must be set}
+    pull_policy: missing
     ports:
       - "${BACKEND_PORT}:${BACKEND_PORT}"
       - "127.0.0.1:${ACTUATOR_PORT}:${ACTUATOR_PORT}"
@@ -18,13 +22,18 @@ services:
       AUTHVANE_PUBLIC_BASE_URL: ${AUTHVANE_PUBLIC_BASE_URL:?AUTHVANE_PUBLIC_BASE_URL must be set}
       AUTHVANE_CONSOLE_ORIGIN: ${AUTHVANE_CONSOLE_ORIGIN:?AUTHVANE_CONSOLE_ORIGIN must be set}
       AUTHVANE_TRUSTED_PROXIES: ${AUTHVANE_TRUSTED_PROXIES:?AUTHVANE_TRUSTED_PROXIES must be set}
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:?SPRING_MAIL_HOST must be set}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:?SPRING_MAIL_USERNAME must be set}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:?SPRING_MAIL_PASSWORD must be set}
-      AUTHVANE_MAIL_FROM: ${AUTHVANE_MAIL_FROM:?AUTHVANE_MAIL_FROM must be set}
+      AUTHVANE_PLATFORM_SIGNUP: ${AUTHVANE_PLATFORM_SIGNUP:?AUTHVANE_PLATFORM_SIGNUP must be set}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      AUTHVANE_MAIL_FROM: ${AUTHVANE_MAIL_FROM:-}
 
   frontend:
+    image: ghcr.io/authvane-dev/authvane-frontend:${AUTHVANE_VERSION:?AUTHVANE_VERSION must be set}
+    pull_policy: missing
     ports:
       - "${FRONTEND_PORT}:80"
     environment:
       FRONTEND_API_URL: ${FRONTEND_API_URL:?FRONTEND_API_URL must be set}
+      AUTHVANE_PLATFORM_SIGNUP: ${AUTHVANE_PLATFORM_SIGNUP:?AUTHVANE_PLATFORM_SIGNUP must be set}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
