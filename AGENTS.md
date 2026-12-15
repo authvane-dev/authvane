@@ -1,0 +1,77 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude, Gemini, Codex, Cursor and others) working in this repository. Human contributors may find them useful too.
+
+## Project
+
+Authvane is a headless, multi-tenant identity and access management (IAM) server. This repository contains the server, the management console and the documentation site. The Spring Boot connector and the example applications live in separate repositories: `authvane-dev/authvane-connector-spring` and `authvane-dev/authvane-examples`.
+
+## Repository layout
+
+1. `backend/`: Spring Boot 4.1 API server, Java 21, PostgreSQL 16, Flyway. Package root: `dev.authvane.core`.
+2. `frontend/`: Angular 22 management console.
+3. `contracts/openapi.json`: the API contract, generated from the backend. Single source of truth for the console's API client.
+4. `docker/`: Dockerfiles, compose files (`docker-compose.yml`, `.dev.yml`, `.prod.yml`) and example environment files.
+5. `docs/`: Docusaurus documentation site. English pages in `docs/content/`, Turkish pages in `docs/i18n/tr/docusaurus-plugin-content-docs/current/`.
+6. `e2e/`: Playwright end-to-end tests.
+7. `.github/workflows/`: `ci.yml` (every pull request and push to `main`) and `release.yml` (`vX.Y.Z` tags publish the images to GHCR).
+
+## Commands
+
+1. Backend tests: `cd backend && ./mvnw -B test`
+2. Focused backend tests: `cd backend && ./mvnw -B test -Dtest='<TestNames>'`
+3. Backend formatting: `cd backend && ./mvnw spotless:apply`
+4. Refresh the API contract: `cd backend && ./mvnw clean verify` (writes `contracts/openapi.json`)
+5. Regenerate the console API client: `cd frontend && npm run api:generate`
+6. Console tests and build: `cd frontend && npm test -- --watch=false && npm run build`
+7. Documentation build (English and Turkish): `cd docs && npm ci && npm run build`
+8. End-to-end tests (PostgreSQL and Mailpit running, see `README.md`): `cd e2e && npm run typecheck && npm test`
+9. Local infrastructure: `cd docker && docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d postgres mailpit`
+
+## Contract-driven cycle
+
+1. Change backend controllers and DTOs.
+2. Run `./mvnw clean verify` in `backend/` to refresh `contracts/openapi.json`.
+3. Run `npm run api:generate` in `frontend/` to regenerate `frontend/src/app/core/api/`.
+4. Never write HTTP services or DTO types by hand in the console, and never edit files under `frontend/src/app/core/api/`. That folder is generated and not committed.
+
+## Backend conventions
+
+1. Layers live under `dev.authvane.core`: `controller`, `dto`, `mapper`, `model`, `repository`, `service` (interfaces) and `service/impl` (implementations), `config`, `cli`.
+2. Every service is an interface with an `...Impl` class. Use constructor injection with Lombok's `@RequiredArgsConstructor`.
+3. Read time from the injected `Clock`, never from `Instant.now()` or similar. Tests use `MutableClock`.
+4. Signal API errors with `ApiException` and a value from `ErrorCode`. Do not invent ad hoc status codes or response bodies.
+5. No hard-coded tunables. Every duration, limit, URL or toggle is a property in `AuthvaneProperties`, validated at startup in `AuthvanePropertiesValidator`, bound from an environment variable in `application.yml` with a default where one makes sense, passed through `docker/docker-compose.yml` as `${VAR:-default}`, and listed in the `.env.*.example` files and in `backend/.env.example`.
+6. Database changes go into a new Flyway migration `backend/src/main/resources/db/migration/V<n>__<description>.sql`. Never edit an existing migration.
+7. Integration tests use `@IntegrationTest` (Testcontainers PostgreSQL). Put reusable test helpers in `src/test/java/dev/authvane/core/support/`.
+8. Code is formatted by Spotless (Google Java Format, AOSP style). Run `./mvnw spotless:apply` before finishing.
+
+## Console conventions
+
+1. Standalone components, signals and `inject()`. Feature screens live under `src/app/features/platform/` and `src/app/features/tenant/`.
+2. Build screens from the shared components in `src/app/shared/ui/`. Icons come from `@lucide/angular`.
+3. Runtime configuration (`apiUrl`, Turnstile site key and feature flags) is read from `window.__env` through `src/environments/environment.ts`. In containers it is rendered by `docker/frontend-runtime-env.sh`; locally `frontend/public/env.js` is used.
+4. Tests run on Vitest through the Angular unit-test builder.
+
+## Documentation
+
+1. When an English page in `docs/content/` changes, update its Turkish counterpart under `docs/i18n/tr/` in the same change. Do not translate commands, variable names, image names, error codes or UI strings.
+2. Pages under `docs/content/api/` are generated from the contract. Do not edit them by hand.
+3. New environment variables are documented in `docs/content/self-hosting/configuration.mdx`.
+
+## Language
+
+Code, comments, log messages, error messages, commit messages and English documentation are written in English. Only the Turkish documentation under `docs/i18n/tr/` is written in Turkish.
+
+## Security
+
+1. Never commit `.env` files or real secrets, keys, tokens or passwords. Only `.env.example` and `.env.*.example` files are tracked, with placeholder values.
+2. Never log secrets, tokens, Turnstile secrets or full email addresses. Mask personal data with `PiiMasking`.
+3. Do not weaken authentication, authorization, tenant isolation or validation to make a test pass.
+
+## Working rules for agents
+
+1. Do not run `git commit`, `git push`, `git tag`, `git stash`, `git reset` or `git checkout`. Leave changes in the working tree for a human to review and commit.
+2. Do not log in to registries or push images. Images are published only by `release.yml`.
+3. Ask before adding a dependency, changing a public API contract in a breaking way, or editing CI workflows.
+4. Before finishing, run the checks that cover your change: focused backend tests, then `./mvnw -B test`; console tests and build if the console changed; the documentation build if docs changed.
