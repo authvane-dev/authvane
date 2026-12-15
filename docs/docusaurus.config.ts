@@ -7,6 +7,25 @@ const config: Config = {
   title: 'Authvane',
   tagline: 'Multi-tenant identity and access management for your apps',
   favicon: 'img/favicon.svg',
+  headTags: [
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'icon',
+        type: 'image/png',
+        sizes: '32x32',
+        href: '/img/favicon-32.png',
+      },
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'apple-touch-icon',
+        sizes: '192x192',
+        href: '/img/favicon-192.png',
+      },
+    },
+  ],
   url: 'https://docs.authvane.dev',
   baseUrl: '/',
   onBrokenLinks: 'throw',
@@ -81,6 +100,7 @@ const config: Config = {
     ],
   ],
   themeConfig: {
+    image: 'img/social-preview.png',
     colorMode: {
       respectPrefersColorScheme: true,
     },

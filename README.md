@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/authvane-banner.svg" alt="Authvane - Headless Identity & Access Management Platform" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/authvane-lockup-on-dark.svg">
+    <img src="docs/assets/authvane-lockup-on-light.svg" alt="Authvane" height="72">
+  </picture>
 </p>
 
 <p align="center">
