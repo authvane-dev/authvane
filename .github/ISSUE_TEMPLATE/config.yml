@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/authvane-dev/authvane/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue.
+  - name: Documentation
+    url: https://docs.authvane.dev
+    about: Installation, configuration and API reference.
+  - name: Spring Boot connector
+    url: https://github.com/authvane-dev/authvane-connector-spring/issues
+    about: Problems with the connector belong in its own repository.

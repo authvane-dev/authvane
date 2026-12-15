@@ -1,0 +1,41 @@
+---
+title: Operatör komutları
+description: Bakım ve kurtarma için tek seferlik komutları doğrudan Authvane backend jar dosyası veya konteyneri üzerinde çalıştırın.
+sidebar_position: 9
+---
+
+Authvane, backend konteyneri veya JAR dosyası üzerinde doğrudan çalıştırılan tek seferlik operatör komutlarını destekler. `--authvane.cli.command` (veya `AUTHVANE_CLI_COMMAND`) verildiğinde Authvane HTTP sunucusunu ve arka plan zamanlayıcılarını başlatmaz, komutu PostgreSQL üzerinde çalıştırır ve standart bir süreç çıkış koduyla hemen sonlanır.
+
+## Bir App Manager'ın MFA'sını sıfırlama (`reset-platform-mfa`)
+
+Bir App Manager hem doğrulayıcı uygulamasını hem de bütün kurtarma kodlarını kaybettiyse `reset-platform-mfa` komutunu kullanın. Komut, App Manager'ın etkin MFA faktörünü ve kurtarma kodlarını siler, `MFA_DISABLED` audit olayını (`reason: "OPERATOR_RESET"`) kaydeder ve hesaba bir bildirim e-postasını kuyruğa ekler.
+
+### Docker Compose
+
+Çalışan yığının yanında tek seferlik bir konteyner çalıştırın:
+
+```bash
+docker compose run --rm --no-deps backend \
+  --authvane.cli.command=reset-platform-mfa \
+  --authvane.cli.email=admin@example.com
+```
+
+### Bağımsız JAR
+
+```bash
+java -jar authvane-core.jar \
+  --authvane.cli.command=reset-platform-mfa \
+  --authvane.cli.email=admin@example.com
+```
+
+### Çıkış kodları
+
+| Çıkış kodu | Anlamı |
+| :--- | :--- |
+| `0` | MFA faktörü ve kurtarma kodları silindi, audit olayı kaydedildi ve bildirim e-postası kuyruğa eklendi. |
+| `1` | `--authvane.cli.email` verilmedi, e-postayla eşleşen bir App Manager yok veya hesapta MFA etkin değil. Hiçbir değişiklik yapılmadı. |
+| `2` | `--authvane.cli.command` değeri tanınmıyor. |
+
+:::note
+`AUTHVANE_MFA_PLATFORM_POLICY` değeri `REQUIRED` ise App Manager bir sonraki girişinde yeni bir doğrulayıcı uygulama kurmaya yönlendirilir.
+:::

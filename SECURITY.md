@@ -16,6 +16,8 @@ Report them privately through GitHub instead:
 2. Describe the issue, the affected version or commit, and the steps to reproduce it. A proof of concept, the impact you expect and any suggested fix help us respond faster.
 3. Do not include real user data, tokens or secrets from a production system in the report.
 
+If you cannot use GitHub's form, email [security@authvane.dev](mailto:security@authvane.dev) with the same information instead.
+
 ## What to expect
 
 1. We acknowledge your report within 5 business days.
