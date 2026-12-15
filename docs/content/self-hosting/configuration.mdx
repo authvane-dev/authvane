@@ -8,6 +8,12 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 
 ## Required settings
 
+### Release (production Compose)
+
+| Environment Variable | Property | Example / Required | Description |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_VERSION` | — | `0.1.0` (required in production) | Version tag of the published GHCR backend and frontend images pulled by `docker-compose.prod.yml`. Pin an exact `X.Y.Z` version in production. |
+
 ### Server & logging
 
 | Environment Variable | Property | Example / Required | Description |
@@ -38,17 +44,19 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 
 ### Email
 
-| Environment Variable | Property | Example / Required | Description |
+`SPRING_MAIL_HOST` is optional. Leave it empty to run without SMTP (see [Email](./email.mdx)). Both the backend and the frontend console read `SPRING_MAIL_HOST` — the console only checks whether it is non-empty to toggle email notices and never exposes the SMTP hostname to the browser. On platforms that do not use Docker Compose, pass the same `SPRING_MAIL_HOST` value to both services.
+
+| Environment Variable | Property | Default / Example | Description |
 | :--- | :--- | :--- | :--- |
-| `SPRING_MAIL_HOST` | `spring.mail.host` | `smtp.resend.com` | Outgoing SMTP server hostname. |
-| `SPRING_MAIL_PORT` | `spring.mail.port` | `465` | Outgoing SMTP server port. |
+| `SPRING_MAIL_HOST` | `spring.mail.host` | *(empty)* | Outgoing SMTP server hostname. Leave empty to disable SMTP and log App Manager email links instead. |
+| `SPRING_MAIL_PORT` | `spring.mail.port` | `587` | Outgoing SMTP server port (`465` for implicit SSL/TLS, `587` for STARTTLS). |
 | `SPRING_MAIL_PROTOCOL` | `spring.mail.protocol` | `smtp` | Protocol used by JavaMail. |
-| `SPRING_MAIL_USERNAME` | `spring.mail.username` | `resend` | SMTP username (optional in local development). |
-| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | `your_api_key` | SMTP password or API token (optional in local development). |
+| `SPRING_MAIL_USERNAME` | `spring.mail.username` | *(empty)* | SMTP username (required when using an authenticated SMTP provider). |
+| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | *(empty)* | SMTP password or API token (required when using an authenticated SMTP provider). |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.[mail.smtp.auth]` | `true` | Enables SMTP authentication. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `false` | Enables STARTTLS. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `false` | Requires STARTTLS. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `true` | Enables implicit SSL/TLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `true` | Enables STARTTLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `true` | Requires STARTTLS. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `false` | Enables implicit SSL/TLS. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` | `spring.mail.properties.[mail.smtp.connectiontimeout]` | `10000` | Connection timeout in milliseconds. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` | `spring.mail.properties.[mail.smtp.timeout]` | `10000` | Read timeout in milliseconds. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` | `spring.mail.properties.[mail.smtp.writetimeout]` | `10000` | Write timeout in milliseconds. |
@@ -65,7 +73,7 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 | :--- | :--- | :--- | :--- |
 | `AUTHVANE_MANAGEMENT_PORT` | `management.server.port` | `8090` | Dedicated private port for Spring Actuator endpoints. |
 | `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `management.endpoints.web.exposure.include` | `health,prometheus` | Comma-separated list of Actuator endpoints to expose. |
-| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` | Controls whether the mail health indicator opens an SMTP connection on `/health`. |
+| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` (default) | Controls whether the mail health indicator opens an SMTP connection on `/health`. Must be `false` when `SPRING_MAIL_HOST` is empty. |
 
 ### Authvane security & platform
 
@@ -75,6 +83,7 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 | `AUTHVANE_PUBLIC_BASE_URL` | `authvane.public-base-url` | `https://auth.example.com` | Public base URL of Authvane, used to construct canonical JWT issuer URLs. |
 | `AUTHVANE_CONSOLE_ORIGIN` | `authvane.console-origin` | `https://console.example.com` | Web origin allowed to call management APIs via CORS. |
 | `AUTHVANE_TRUSTED_PROXIES` | `authvane.trusted-proxies` | `10.0.0.1,10.0.0.2` | Comma-separated list of reverse proxy IP addresses or CIDRs trusted when parsing `X-Forwarded-For`. |
+| `AUTHVANE_PLATFORM_SIGNUP` | `authvane.platform.signup` | `open` or `closed` (required) | Controls public App Manager registration. When `closed`, `POST /v1/platform/auth/signup` returns `403 platform_signup_disabled`, while sign-in, password reset, and manager invitations continue to work. Read by both backend and console; on non-Compose platforms pass the same value to both services. |
 
 ### Token TTLs
 
@@ -92,7 +101,7 @@ Authvane uses standard Spring Boot externalized configuration. Required settings
 
 | Environment Variable | Property | Example / Required | Description |
 | :--- | :--- | :--- | :--- |
-| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | `no-reply@authvane.company.com` | From email address for system emails. |
+| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | *(empty; required when `SPRING_MAIL_HOST` is set)* | From email address for system emails (see [Email](./email.mdx)). |
 | `AUTHVANE_MAIL_PLATFORM_NAME` | `authvane.mail.platform-name` | `Authvane Platform` | Brand name used in platform emails. |
 | `AUTHVANE_AUDIT_RETENTION` | `authvane.audit.retention` | `365d` | Retention duration for audit logs before automated purge. |
 

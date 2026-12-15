@@ -8,13 +8,44 @@ Follow these production guidelines to deploy Authvane securely and reliably at s
 
 ## Running with Docker Compose in production
 
-To run Authvane in production using Docker Compose, use the production compose override file and environment configuration:
+The production Compose setup pulls the published multi-architecture images (`linux/amd64` and `linux/arm64`) from GHCR:
+
+- `ghcr.io/authvane-dev/authvane-backend`
+- `ghcr.io/authvane-dev/authvane-frontend`
+
+Each release publishes `X.Y.Z`, `X.Y`, and `latest` tags. Pin an exact version in `docker/.env.prod` (for example `AUTHVANE_VERSION=0.1.0`) rather than `latest`.
+
+From the `docker/` directory, pull the images and start the stack:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+`docker-compose.prod.yml` enforces that all required environment variables (`AUTHVANE_VERSION`, `POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `AUTHVANE_PLATFORM_SIGNUP`, `FRONTEND_API_URL`) are explicitly provided. If any required variable is empty, Docker Compose terminates immediately with a `<VARIABLE> must be set` error. SMTP variables are optional in Compose; when `SPRING_MAIL_HOST` is set, the backend requires `AUTHVANE_MAIL_FROM` at startup.
+
+### First-time setup and closing platform sign-up
+
+1. Start with `AUTHVANE_PLATFORM_SIGNUP=open` and create your first App Manager account in the console.
+2. If SMTP is not configured (`SPRING_MAIL_HOST` is empty), read the verification link from the backend log:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs backend | grep actionUrl
+   ```
+
+3. After verifying your account, set `AUTHVANE_PLATFORM_SIGNUP=closed` in `.env.prod` and run `up -d` again so new public App Manager sign-ups are disabled.
+
+### Upgrading
+
+Update `AUTHVANE_VERSION` in `.env.prod` and re-run `pull` and `up -d`. Flyway applies database migrations automatically on backend startup.
+
+### Building from source
+
+To build images from source instead of using the published GHCR images, add `--build` to the `up` command:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
-
-`docker-compose.prod.yml` enforces that all required environment variables (`POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `AUTHVANE_MAIL_FROM`, `FRONTEND_API_URL`) are explicitly provided. If any required variable is empty, Docker Compose terminates immediately with a `<VARIABLE> must be set` error.
 
 ### Port publish rules in production
 - **Frontend Console:** `${FRONTEND_PORT}:80` (publicly accessible).

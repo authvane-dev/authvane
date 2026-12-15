@@ -6,9 +6,19 @@ sidebar_position: 7
 
 Authvane dispatches transactional emails for email verification, password recovery, and user invitations.
 
+## Running without SMTP
+
+SMTP is optional so you can install and evaluate Authvane before configuring an email provider:
+
+- When `SPRING_MAIL_HOST` is empty, Authvane starts without an SMTP server and does not send emails.
+- For **App Manager emails** (email verification, password reset, manager invitations, added-to-app notices, and ownership transfers), Authvane writes the action links to the backend log at `WARN` level with masked recipient addresses.
+- For **app user emails** (end-user registration, verification, invitations, and password reset), emails are dropped and their links are **never** written to the log. Deployments serving application end users must configure SMTP.
+- Keep `MANAGEMENT_HEALTH_MAIL_ENABLED=false` when `SPRING_MAIL_HOST` is empty; otherwise the backend refuses to start so the mail health indicator does not keep the service marked `DOWN`.
+- When `SPRING_MAIL_HOST` is set, `AUTHVANE_MAIL_FROM` is required; if it is empty, the backend refuses to start.
+
 ## Configure SMTP
 
-Configure outgoing mail delivery using the required SMTP settings:
+Configure outgoing mail delivery using the following SMTP settings (required when SMTP delivery is enabled):
 
 - `SPRING_MAIL_HOST`: Outgoing SMTP server hostname (e.g. `smtp.resend.com` or `smtp.sendgrid.net`).
 - `SPRING_MAIL_PORT`: SMTP port (e.g. `465` for SSL/TLS, `587` for STARTTLS).

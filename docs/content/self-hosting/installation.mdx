@@ -1,14 +1,45 @@
 ---
 title: Installation
-description: Build container images, package the standalone jar, build the console, and start Authvane.
+description: Pull published container images, run first-time setup, upgrade versions, or build Authvane from source.
 sidebar_position: 3
 ---
 
-Authvane is distributed as source code in this monorepo. You can build OCI-compliant container images or package a standalone executable jar.
+Authvane publishes multi-architecture container images (`linux/amd64` and `linux/arm64`) to GitHub Container Registry (GHCR):
 
-## Build container images
+- `ghcr.io/authvane-dev/authvane-backend`
+- `ghcr.io/authvane-dev/authvane-frontend`
 
-Build the backend and frontend container images from the repository root:
+Each release publishes three tags: the exact version (`X.Y.Z`, e.g. `0.1.0`), the minor series (`X.Y`, e.g. `0.1`), and `latest`. Pin an exact `X.Y.Z` version in production using `AUTHVANE_VERSION`.
+
+## Install with published images
+
+Copy `docker/.env.prod.example` to `docker/.env.prod`, fill in the required values (including `AUTHVANE_VERSION=0.1.0`), and start Authvane from the `docker/` directory:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+## Upgrading
+
+To upgrade to a newer release, update `AUTHVANE_VERSION` in `docker/.env.prod` and re-run the pull and start commands:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+Flyway runs pending database migrations automatically when the backend starts.
+
+## Building from source
+
+To build the images locally from source instead of pulling from GHCR, add `--build` to the `up` command:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+You can also build the backend and frontend container images individually from the repository root:
 
 ```bash
 # Build backend image
@@ -104,6 +135,7 @@ export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus
 export AUTHVANE_KEY_ENCRYPTION_KEY='<your-base64-32-byte-key>'
 export AUTHVANE_PUBLIC_BASE_URL=https://auth.example.com
 export AUTHVANE_CONSOLE_ORIGIN=https://console.example.com
+export AUTHVANE_PLATFORM_SIGNUP=open
 export AUTHVANE_TRUSTED_PROXIES=10.0.0.1,10.0.0.2
 export AUTHVANE_TOKENS_ACCESS_TOKEN_TTL=10m
 export AUTHVANE_TOKENS_REFRESH_TOKEN_TTL=14d
@@ -130,4 +162,18 @@ java -jar target/authvane-server-0.1.0-SNAPSHOT.jar
 
 ## Create the first App Manager
 
-Open your deployed console URL (`https://console.example.com`), complete registration, verify your email, and sign in.
+1. Start Authvane with `AUTHVANE_PLATFORM_SIGNUP=open` and open your deployed console URL (`https://console.example.com`) to create your first App Manager account.
+2. If you have not configured SMTP yet (`SPRING_MAIL_HOST` is empty), retrieve the email verification link from the backend log:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs backend | grep actionUrl
+   ```
+
+   Open the link in your browser to verify the account, then sign in.
+3. Once your account is verified, set `AUTHVANE_PLATFORM_SIGNUP=closed` in `docker/.env.prod` and restart the services:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+   ```
+
+   Existing App Managers can still sign in, reset passwords, create new applications, and invite additional managers while sign-up is closed.
