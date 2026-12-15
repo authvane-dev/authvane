@@ -36,6 +36,8 @@ public class AuthvaneProperties {
 
     private Oidc oidc = new Oidc();
 
+    private Platform platform = new Platform();
+
     @Getter
     @Setter
     public static class Audit {
@@ -134,5 +136,11 @@ public class AuthvaneProperties {
     public static class Mail {
         private String from = "no-reply@authvane.company.com";
         private String platformName = "Authvane Platform";
+    }
+
+    @Getter
+    @Setter
+    public static class Platform {
+        private PlatformSignupMode signup = PlatformSignupMode.OPEN;
     }
 }

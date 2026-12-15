@@ -41,6 +41,7 @@ public class PlatformAuthController {
     @Operation(summary = "Register new App Manager and initial App")
     public ResponseEntity<Void> signup(
             @Valid @RequestBody PlatformSignupRequest request, HttpServletRequest servletRequest) {
+        platformSignupService.ensureSignupOpen();
         String clientIp = clientIpResolver.resolveClientIp(servletRequest);
         turnstileGuardService.verifyPlatform(
                 TurnstileAction.SIGNUP, request.getTurnstileToken(), clientIp);

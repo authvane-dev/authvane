@@ -70,6 +70,8 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN,
             "self_registration_disabled",
             "Self-registration is disabled for this tenant"),
+    PLATFORM_SIGNUP_DISABLED(
+            HttpStatus.FORBIDDEN, "platform_signup_disabled", "Platform Signup Disabled"),
     ACCOUNT_EXISTS_USE_PASSWORD(
             HttpStatus.CONFLICT, "account_exists_use_password", "Account Exists With Password"),
     REGISTRATION_REQUIRED(

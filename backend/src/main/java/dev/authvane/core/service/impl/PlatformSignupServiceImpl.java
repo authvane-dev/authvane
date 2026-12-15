@@ -1,6 +1,7 @@
 package dev.authvane.core.service.impl;
 
 import dev.authvane.core.config.AuthvaneProperties;
+import dev.authvane.core.config.PlatformSignupMode;
 import dev.authvane.core.controller.ApiException;
 import dev.authvane.core.controller.ErrorCode;
 import dev.authvane.core.dto.PlatformSignupRequest;
@@ -41,8 +42,19 @@ public class PlatformSignupServiceImpl implements PlatformSignupService {
     private final MailThrottleService mailThrottleService;
     private final AuthvaneProperties authvaneProperties;
 
+    @Override
+    public void ensureSignupOpen() {
+        if (authvaneProperties.getPlatform().getSignup() == PlatformSignupMode.CLOSED) {
+            throw new ApiException(
+                    ErrorCode.PLATFORM_SIGNUP_DISABLED,
+                    "Platform sign-up is disabled on this server");
+        }
+    }
+
     @Transactional
     public void signup(PlatformSignupRequest request, String clientIp) {
+        ensureSignupOpen();
+
         // 2. Validate slug syntax and availability
         slugValidator.validate(request.getAppSlug());
         if (appRepository.existsBySlug(request.getAppSlug())) {

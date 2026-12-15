@@ -68,6 +68,8 @@ authvane:
   key-encryption-key: ${AUTHVANE_KEY_ENCRYPTION_KEY}
   public-base-url: ${AUTHVANE_PUBLIC_BASE_URL}
   console-origin: ${AUTHVANE_CONSOLE_ORIGIN}
+  platform:
+    signup: ${AUTHVANE_PLATFORM_SIGNUP}
   trusted-proxies: ${AUTHVANE_TRUSTED_PROXIES}
   tokens:
     access-token-ttl: ${AUTHVANE_TOKENS_ACCESS_TOKEN_TTL}
