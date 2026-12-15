@@ -8,13 +8,44 @@ Authvane'i ölçekli, güvenli ve güvenilir biçimde dağıtmak için aşağıd
 
 ## Production'da Docker Compose ile çalıştırma
 
-Authvane'i production ortamında Docker Compose ile çalıştırmak için production override dosyasını ve ortam yapılandırmasını kullanın:
+Production Compose kurulumu, GHCR'da yayınlanan çok mimarili (`linux/amd64` ve `linux/arm64`) imajları çeker:
+
+- `ghcr.io/authvane-dev/authvane-backend`
+- `ghcr.io/authvane-dev/authvane-frontend`
+
+Her sürüm `X.Y.Z`, `X.Y` ve `latest` etiketleriyle yayınlanır. `docker/.env.prod` dosyasında `latest` yerine tam bir sürüm sabitleyin (ör. `AUTHVANE_VERSION=0.1.0`).
+
+`docker/` klasöründen imajları çekin ve yığını başlatın:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+`docker-compose.prod.yml` tüm zorunlu ortam değişkenlerinin (`AUTHVANE_VERSION`, `POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `AUTHVANE_PLATFORM_SIGNUP`, `FRONTEND_API_URL`) açıkça verilmesini zorunlu kılar. Zorunlu değişkenlerden herhangi biri boşsa Docker Compose `<VARIABLE> must be set` hatasıyla hemen durur. SMTP değişkenleri Compose'da isteğe bağlıdır; `SPRING_MAIL_HOST` dolu olduğunda backend açılışta `AUTHVANE_MAIL_FROM` değerini zorunlu tutar.
+
+### İlk kurulum ve platform kaydını kapatma
+
+1. `AUTHVANE_PLATFORM_SIGNUP=open` ile başlatın ve konsoldan ilk App Manager hesabınızı oluşturun.
+2. SMTP yapılandırılmamışsa (`SPRING_MAIL_HOST` boşsa), doğrulama bağlantısını backend logundan okuyun:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs backend | grep actionUrl
+   ```
+
+3. Hesabınızı doğruladıktan sonra `.env.prod` dosyasında `AUTHVANE_PLATFORM_SIGNUP=closed` yapın ve herkese açık yeni App Manager kayıtlarını kapatmak için `up -d` komutunu tekrar çalıştırın.
+
+### Sürüm yükseltme
+
+`.env.prod` dosyasında `AUTHVANE_VERSION` değerini güncelleyin ve `pull` ile `up -d` komutlarını tekrar çalıştırın. Flyway veritabanı migrasyonlarını backend başlarken otomatik olarak uygular.
+
+### Kaynaktan derleme
+
+Yayınlanmış GHCR imajları yerine kaynak koddan derleme yapmak için `up` komutuna `--build` ekleyin:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
-
-`docker-compose.prod.yml` tüm zorunlu ortam değişkenlerinin (`POSTGRES_PASSWORD`, `AUTHVANE_KEY_ENCRYPTION_KEY`, `AUTHVANE_PUBLIC_BASE_URL`, `AUTHVANE_CONSOLE_ORIGIN`, `AUTHVANE_TRUSTED_PROXIES`, `SPRING_MAIL_HOST`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `AUTHVANE_MAIL_FROM`, `FRONTEND_API_URL`) açıkça verilmesini zorunlu kılar. Zorunlu değişkenlerden herhangi biri boşsa Docker Compose `<VARIABLE> must be set` hatasıyla hemen durur.
 
 ### Production'da port yayınlama kuralları
 - **Frontend Console:** `${FRONTEND_PORT}:80` (herkese açık).

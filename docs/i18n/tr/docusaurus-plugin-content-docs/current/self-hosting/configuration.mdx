@@ -8,6 +8,12 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 
 ## Zorunlu ayarlar
 
+### Sürüm (production Compose)
+
+| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `AUTHVANE_VERSION` | — | `0.1.0` (production'da zorunlu) | `docker-compose.prod.yml` tarafından çekilen yayınlanmış GHCR backend ve frontend imajlarının sürüm etiketi. Production'da tam bir `X.Y.Z` sürümü sabitleyin. |
+
 ### Sunucu ve loglama
 
 | Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
@@ -38,17 +44,19 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 
 ### E-posta
 
-| Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
+`SPRING_MAIL_HOST` isteğe bağlıdır. SMTP olmadan çalışmak için boş bırakın (bkz. [E-posta](./email.mdx)). `SPRING_MAIL_HOST` değişkenini hem backend hem de frontend konsol okur; konsol yalnızca e-posta uyarılarını göstermek için değerin boş olup olmadığını kontrol eder ve SMTP sunucu adını asla tarayıcıya göndermez. Docker Compose kullanmayan platformlarda iki servise de aynı `SPRING_MAIL_HOST` değerini verin.
+
+| Ortam Değişkeni | Özellik | Varsayılan / Örnek | Açıklama |
 | :--- | :--- | :--- | :--- |
-| `SPRING_MAIL_HOST` | `spring.mail.host` | `smtp.resend.com` | Giden SMTP sunucusu ana bilgisayar adı. |
-| `SPRING_MAIL_PORT` | `spring.mail.port` | `465` | Giden SMTP sunucusu portu. |
+| `SPRING_MAIL_HOST` | `spring.mail.host` | *(boş)* | Giden SMTP sunucusu ana bilgisayar adı. SMTP'yi devre dışı bırakmak ve App Manager e-posta bağlantılarını loga yazmak için boş bırakın. |
+| `SPRING_MAIL_PORT` | `spring.mail.port` | `587` | Giden SMTP sunucusu portu (örtük SSL/TLS için `465`, STARTTLS için `587`). |
 | `SPRING_MAIL_PROTOCOL` | `spring.mail.protocol` | `smtp` | JavaMail tarafından kullanılan protokol. |
-| `SPRING_MAIL_USERNAME` | `spring.mail.username` | `resend` | SMTP kullanıcı adı (yerel geliştirmede isteğe bağlı). |
-| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | `your_api_key` | SMTP parolası veya API token'ı (yerel geliştirmede isteğe bağlı). |
+| `SPRING_MAIL_USERNAME` | `spring.mail.username` | *(boş)* | SMTP kullanıcı adı (kimlik doğrulamalı bir SMTP sağlayıcısı kullanılıyorsa zorunludur). |
+| `SPRING_MAIL_PASSWORD` | `spring.mail.password` | *(boş)* | SMTP parolası veya API token'ı (kimlik doğrulamalı bir SMTP sağlayıcısı kullanılıyorsa zorunludur). |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.[mail.smtp.auth]` | `true` | SMTP kimlik doğrulamasını etkinleştirir. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `false` | STARTTLS özelliğini etkinleştirir. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `false` | STARTTLS kullanımını zorunlu kılar. |
-| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `true` | Örtük (implicit) SSL/TLS bağlantısını etkinleştirir. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `spring.mail.properties.[mail.smtp.starttls.enable]` | `true` | STARTTLS özelliğini etkinleştirir. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.[mail.smtp.starttls.required]` | `true` | STARTTLS kullanımını zorunlu kılar. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE` | `spring.mail.properties.[mail.smtp.ssl.enable]` | `false` | Örtük (implicit) SSL/TLS bağlantısını etkinleştirir. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT` | `spring.mail.properties.[mail.smtp.connectiontimeout]` | `10000` | Milisaniye cinsinden bağlantı zaman aşımı. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT` | `spring.mail.properties.[mail.smtp.timeout]` | `10000` | Milisaniye cinsinden okuma zaman aşımı. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT` | `spring.mail.properties.[mail.smtp.writetimeout]` | `10000` | Milisaniye cinsinden yazma zaman aşımı. |
@@ -65,7 +73,7 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 | :--- | :--- | :--- | :--- |
 | `AUTHVANE_MANAGEMENT_PORT` | `management.server.port` | `8090` | Spring Actuator endpoint'leri için ayrılmış özel port. |
 | `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `management.endpoints.web.exposure.include` | `health,prometheus` | Dışa açılacak Actuator endpoint'lerinin virgülle ayrılmış listesi. |
-| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` | E-posta sağlık göstergesinin `/health` çağrısında SMTP bağlantısı açıp açmayacağını kontrol eder. |
+| `MANAGEMENT_HEALTH_MAIL_ENABLED` | `management.health.mail.enabled` | `false` (varsayılan) | E-posta sağlık göstergesinin `/health` çağrısında SMTP bağlantısı açıp açmayacağını kontrol eder. `SPRING_MAIL_HOST` boşken `false` olmalıdır. |
 
 ### Authvane güvenlik ve platform
 
@@ -75,6 +83,7 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 | `AUTHVANE_PUBLIC_BASE_URL` | `authvane.public-base-url` | `https://auth.example.com` | Kanonik JWT issuer URL'lerini oluşturmak için kullanılan herkese açık Authvane kök URL'si. |
 | `AUTHVANE_CONSOLE_ORIGIN` | `authvane.console-origin` | `https://console.example.com` | CORS üzerinden yönetim API'lerini çağırmasına izin verilen web origin'i. |
 | `AUTHVANE_TRUSTED_PROXIES` | `authvane.trusted-proxies` | `10.0.0.1,10.0.0.2` | `X-Forwarded-For` ayrıştırılırken güvenilen reverse proxy IP adresleri veya CIDR bloklarının virgülle ayrılmış listesi. |
+| `AUTHVANE_PLATFORM_SIGNUP` | `authvane.platform.signup` | `open` veya `closed` (zorunlu) | Herkese açık App Manager kaydını kontrol eder. `closed` iken `POST /v1/platform/auth/signup` isteği `403 platform_signup_disabled` ile reddedilir; giriş, parola sıfırlama ve yönetici davetleri çalışmaya devam eder. Hem backend hem de konsol okur; Compose kullanmayan platformlarda iki servise de aynı değer verilmelidir. |
 
 ### Token TTL süreleri
 
@@ -92,7 +101,7 @@ Authvane, standart Spring Boot dışsallaştırılmış yapılandırmasını kul
 
 | Ortam Değişkeni | Özellik | Örnek / Zorunlu | Açıklama |
 | :--- | :--- | :--- | :--- |
-| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | `no-reply@authvane.company.com` | Sistem e-postaları için gönderen (From) adresi. |
+| `AUTHVANE_MAIL_FROM` | `authvane.mail.from` | *(boş; `SPRING_MAIL_HOST` doluysa zorunlu)* | Sistem e-postaları için gönderen (From) adresi (bkz. [E-posta](./email.mdx)). |
 | `AUTHVANE_MAIL_PLATFORM_NAME` | `authvane.mail.platform-name` | `Authvane Platform` | Platform e-postalarında kullanılan marka adı. |
 | `AUTHVANE_AUDIT_RETENTION` | `authvane.audit.retention` | `365d` | Otomatik temizlik öncesinde audit loglarının saklanma süresi. |
 

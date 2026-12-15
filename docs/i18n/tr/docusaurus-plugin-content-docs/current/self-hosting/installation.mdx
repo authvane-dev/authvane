@@ -1,14 +1,45 @@
 ---
 title: Kurulum
-description: Konteyner imajlarını derleme, bağımsız JAR paketleme, konsolu derleme ve Authvane'i başlatma.
+description: Yayınlanmış konteyner imajlarını çekme, ilk kurulum, sürüm yükseltme veya Authvane'i kaynaktan derleme.
 sidebar_position: 3
 ---
 
-Authvane bu monorepo içinde kaynak kod olarak dağıtılır. OCI uyumlu konteyner imajları oluşturabilir veya bağımsız çalıştırılabilir bir JAR paketleyebilirsiniz.
+Authvane, GitHub Container Registry (GHCR) üzerinde çok mimarili (`linux/amd64` ve `linux/arm64`) konteyner imajları yayınlar:
 
-## Konteyner imajlarını derleme
+- `ghcr.io/authvane-dev/authvane-backend`
+- `ghcr.io/authvane-dev/authvane-frontend`
 
-Depo kök dizininden backend ve frontend konteyner imajlarını derleyin:
+Her sürüm üç etiketle yayınlanır: tam sürüm (`X.Y.Z`, ör. `0.1.0`), minör seri (`X.Y`, ör. `0.1`) ve `latest`. Production ortamında `AUTHVANE_VERSION` ile tam bir `X.Y.Z` sürümünü sabitleyin.
+
+## Yayınlanmış imajlarla kurulum
+
+`docker/.env.prod.example` dosyasını `docker/.env.prod` adıyla kopyalayın, zorunlu değerleri (`AUTHVANE_VERSION=0.1.0` dahil) doldurun ve `docker/` klasöründen Authvane'i başlatın:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+## Sürüm yükseltme
+
+Yeni bir sürüme yükseltmek için `docker/.env.prod` dosyasındaki `AUTHVANE_VERSION` değerini güncelleyin ve çekme ile başlatma komutlarını tekrar çalıştırın:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+```
+
+Flyway, bekleyen veritabanı migrasyonlarını backend başlarken otomatik olarak uygular.
+
+## Kaynaktan derleme
+
+GHCR'dan çekmek yerine imajları yerel kaynak koddan derlemek için `up` komutuna `--build` ekleyin:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+Backend ve frontend konteyner imajlarını depo kök dizininden tek tek de derleyebilirsiniz:
 
 ```bash
 # Backend imajını derle
@@ -104,6 +135,7 @@ export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus
 export AUTHVANE_KEY_ENCRYPTION_KEY='<your-base64-32-byte-key>'
 export AUTHVANE_PUBLIC_BASE_URL=https://auth.example.com
 export AUTHVANE_CONSOLE_ORIGIN=https://console.example.com
+export AUTHVANE_PLATFORM_SIGNUP=open
 export AUTHVANE_TRUSTED_PROXIES=10.0.0.1,10.0.0.2
 export AUTHVANE_TOKENS_ACCESS_TOKEN_TTL=10m
 export AUTHVANE_TOKENS_REFRESH_TOKEN_TTL=14d
@@ -130,4 +162,18 @@ java -jar target/authvane-server-0.1.0-SNAPSHOT.jar
 
 ## İlk App Manager'ı oluşturma
 
-Dağıttığınız konsol URL'sini (`https://console.example.com`) açın, kaydı tamamlayın, e-postanızı doğrulayın ve giriş yapın.
+1. Authvane'i `AUTHVANE_PLATFORM_SIGNUP=open` ile başlatın ve ilk App Manager hesabınızı oluşturmak için dağıttığınız konsol URL'sini (`https://console.example.com`) açın.
+2. Henüz SMTP yapılandırmadıysanız (`SPRING_MAIL_HOST` boşsa), e-posta doğrulama bağlantısını backend logundan alın:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs backend | grep actionUrl
+   ```
+
+   Hesabınızı doğrulamak için bağlantıyı tarayıcınızda açın ve ardından giriş yapın.
+3. Hesabınız doğrulandıktan sonra `docker/.env.prod` dosyasında `AUTHVANE_PLATFORM_SIGNUP=closed` yapın ve servisleri yeniden başlatın:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+   ```
+
+   Kayıt kapalıyken mevcut App Manager'lar giriş yapmaya, parola sıfırlamaya, yeni uygulama oluşturmaya ve yeni yöneticiler davet etmeye devam edebilir.

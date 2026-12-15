@@ -6,9 +6,19 @@ sidebar_position: 7
 
 Authvane; e-posta doğrulama, parola kurtarma ve kullanıcı davetleri için işlemsel e-postalar gönderir.
 
+## SMTP olmadan çalışma
+
+Bir e-posta sağlayıcısı kurmadan önce Authvane'i kurup deneyebilmeniz için SMTP isteğe bağlıdır:
+
+- `SPRING_MAIL_HOST` boş bırakıldığında Authvane bir SMTP sunucusu olmadan başlar ve e-posta göndermez.
+- **App Manager e-postaları** (e-posta doğrulama, parola sıfırlama, yönetici davetleri, uygulamaya eklenme bildirimleri ve sahiplik devri) için Authvane işlem bağlantılarını maskelenmiş alıcı adresleriyle birlikte `WARN` seviyesinde backend loguna yazar.
+- **Uygulama kullanıcılarına giden e-postalar** (son kullanıcı kaydı, doğrulama, davet ve parola sıfırlama) gönderilmez ve bağlantıları **asla** loga yazılmaz. Uygulama kullanıcılarına hizmet veren kurulumlarda SMTP yapılandırılmalıdır.
+- `SPRING_MAIL_HOST` boşken `MANAGEMENT_HEALTH_MAIL_ENABLED=false` olmalıdır; aksi halde sağlık kontrolünün servisi sürekli `DOWN` işaretlememesi için backend açılmaz.
+- `SPRING_MAIL_HOST` dolu olduğunda `AUTHVANE_MAIL_FROM` zorunludur; boşsa backend açılmaz.
+
 ## SMTP yapılandırması
 
-Zorunlu SMTP ayarlarını kullanarak giden e-posta gönderimini yapılandırın:
+SMTP üzerinden e-posta gönderimini etkinleştirmek için aşağıdaki SMTP ayarlarını yapılandırın (SMTP kullanılıyorsa zorunludur):
 
 - `SPRING_MAIL_HOST`: Giden SMTP sunucusu ana bilgisayar adı (ör. `smtp.resend.com` veya `smtp.sendgrid.net`).
 - `SPRING_MAIL_PORT`: SMTP portu (SSL/TLS için `465`, STARTTLS için `587` gibi).
