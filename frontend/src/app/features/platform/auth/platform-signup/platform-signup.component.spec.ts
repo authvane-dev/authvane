@@ -4,7 +4,8 @@ import { PlatformSignupComponent } from './platform-signup.component';
 import { PlatformAuthService } from '../../../../services/platform';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { environment } from '../../../../../environments/environment';
 
 describe('PlatformSignupComponent', () => {
   let fixture: ComponentFixture<PlatformSignupComponent>;
@@ -26,6 +27,11 @@ describe('PlatformSignupComponent', () => {
     fixture = TestBed.createComponent(PlatformSignupComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    environment.platformSignupEnabled = true;
+    environment.emailDeliveryEnabled = true;
   });
 
   it('should auto-derive slug from app name', () => {
@@ -113,5 +119,68 @@ describe('PlatformSignupComponent', () => {
 
     expect(component.signupForm.get('password')?.hasError('maxlength')).toBe(true);
     expect(component.signupForm.valid).toBe(false);
+  });
+
+  it('hides form and turnstile and shows disabled alert when platformSignupEnabled is false', () => {
+    environment.platformSignupEnabled = false;
+    const closedFixture = TestBed.createComponent(PlatformSignupComponent);
+    closedFixture.detectChanges();
+
+    const el = closedFixture.nativeElement as HTMLElement;
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('app-turnstile')).toBeNull();
+    expect(el.textContent).toContain('Sign-up is disabled');
+    expect(el.querySelector('a[href="/platform/login"]')).not.toBeNull();
+  });
+
+  it('shows disabled alert when backend responds with platform_signup_disabled', () => {
+    mockAuthService.signup.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 403,
+            error: { code: 'platform_signup_disabled' },
+          }),
+      ),
+    );
+
+    component.signupForm.setValue({
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john.doe@example.com',
+      password: 'StrongPassword123!',
+      appName: 'Demo App',
+      appSlug: 'demo-app',
+    });
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('Sign-up is disabled');
+  });
+
+  it('shows server log notice after signup when emailDeliveryEnabled is false', () => {
+    environment.emailDeliveryEnabled = false;
+    mockAuthService.signup.mockReturnValue(of(void 0));
+
+    component.signupForm.setValue({
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john.doe@example.com',
+      password: 'StrongPassword123!',
+      appName: 'Demo App',
+      appSlug: 'demo-app',
+    });
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Check the server log');
+    expect(el.textContent).toContain(
+      'Email delivery is not configured on this server. The verification link was written to the Authvane backend log.',
+    );
   });
 });

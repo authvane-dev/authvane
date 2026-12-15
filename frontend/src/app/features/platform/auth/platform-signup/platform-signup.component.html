@@ -6,12 +6,27 @@
     </p>
   </div>
 
-  @if (submitted()) {
+  @if (signupDisabled) {
     <div class="grid gap-4">
-      <app-alert tone="success" title="Check your email">
-        A verification link has been sent to <strong>{{ submittedEmail() }}</strong>. Open it to
-        activate your account.
+      <app-alert tone="info" title="Sign-up is disabled">
+        This Authvane server does not accept new App Manager accounts. Ask an existing App Manager
+        to invite you.
       </app-alert>
+      <a routerLink="/platform/login" hlmBtn variant="outline" class="w-full"> Go to sign in </a>
+    </div>
+  } @else if (submitted()) {
+    <div class="grid gap-4">
+      @if (emailDeliveryEnabled) {
+        <app-alert tone="success" title="Check your email">
+          A verification link has been sent to <strong>{{ submittedEmail() }}</strong>. Open it to
+          activate your account.
+        </app-alert>
+      } @else {
+        <app-alert tone="info" title="Check the server log">
+          Email delivery is not configured on this server. The verification link was written to the
+          Authvane backend log.
+        </app-alert>
+      }
       <a routerLink="/platform/login" hlmBtn variant="outline" class="w-full"> Go to sign in </a>
     </div>
   } @else {

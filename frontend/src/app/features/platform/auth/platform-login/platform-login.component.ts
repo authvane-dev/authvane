@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
-import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { environment, getTurnstileSiteKey } from '../../../../../environments/environment';
 import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   MfaCodeInputComponent,
@@ -49,6 +49,9 @@ export class PlatformLoginComponent {
   turnstileToken = signal<string | null>(null);
   turnstileError = signal<string | null>(null);
   readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  protected get platformSignupEnabled(): boolean {
+    return environment.platformSignupEnabled;
+  }
   private readonly turnstile = viewChild(TurnstileComponent);
 
   mfaToken = signal<string | null>(null);

@@ -2,9 +2,9 @@ import { Component, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
-import { problemMessage } from '../../../../core/errors/problem-message';
+import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
 import { PASSWORD_HINT, passwordValidators } from '../../../../shared/validators/password';
-import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { environment, getTurnstileSiteKey } from '../../../../../environments/environment';
 import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   AlertComponent,
@@ -44,10 +44,17 @@ export class PlatformSignupComponent {
   loading = signal(false);
   submitted = signal(false);
   submittedEmail = signal('');
+  signupDisabledByServer = signal(false);
   errorMessage = signal<string | null>(null);
   turnstileToken = signal<string | null>(null);
   turnstileError = signal<string | null>(null);
   readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  protected get signupDisabled(): boolean {
+    return !environment.platformSignupEnabled || this.signupDisabledByServer();
+  }
+  protected get emailDeliveryEnabled(): boolean {
+    return environment.emailDeliveryEnabled;
+  }
   private readonly turnstile = viewChild(TurnstileComponent);
   isSlugManuallyEdited = false;
 
@@ -102,6 +109,10 @@ export class PlatformSignupComponent {
       error: (err) => {
         this.loading.set(false);
         this.turnstile()?.reset();
+        if (problemCode(err) === 'platform_signup_disabled') {
+          this.signupDisabledByServer.set(true);
+          return;
+        }
         this.errorMessage.set(problemMessage(err, 'Signup failed. Please try again.'));
       },
     });

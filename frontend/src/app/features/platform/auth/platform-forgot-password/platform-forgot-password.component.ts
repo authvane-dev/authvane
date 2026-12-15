@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformAuthService } from '../../../../services/platform';
 import { problemCode, problemMessage } from '../../../../core/errors/problem-message';
-import { getTurnstileSiteKey } from '../../../../../environments/environment';
+import { environment, getTurnstileSiteKey } from '../../../../../environments/environment';
 import { TurnstileComponent } from '../../../../shared/turnstile/turnstile.component';
 import {
   AlertComponent,
@@ -41,6 +41,9 @@ export class PlatformForgotPasswordComponent {
   turnstileToken = signal<string | null>(null);
   turnstileError = signal<string | null>(null);
   readonly turnstileEnabled = () => getTurnstileSiteKey().length > 0;
+  protected get emailDeliveryEnabled(): boolean {
+    return environment.emailDeliveryEnabled;
+  }
   private readonly turnstile = viewChild(TurnstileComponent);
 
   form = this.fb.group({

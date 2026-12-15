@@ -102,11 +102,13 @@
       </button>
     </form>
 
-    <p class="mt-6 text-center text-[13px] text-muted-foreground">
-      No account yet?
-      <a routerLink="/platform/signup" class="font-medium text-primary underline underline-offset-4">
-        Create one
-      </a>
-    </p>
+    @if (platformSignupEnabled) {
+      <p class="mt-6 text-center text-[13px] text-muted-foreground">
+        No account yet?
+        <a routerLink="/platform/signup" class="font-medium text-primary underline underline-offset-4">
+          Create one
+        </a>
+      </p>
+    }
   }
 </section>

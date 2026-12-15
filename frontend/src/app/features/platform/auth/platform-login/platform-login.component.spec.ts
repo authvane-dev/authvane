@@ -6,8 +6,9 @@ import { SessionStore } from '../../../../core/auth/session-store';
 import { routes } from '../../../../app.routes';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { BASE_PATH } from '../../../../core/api';
+import { environment } from '../../../../../environments/environment';
 
 describe('PlatformLoginComponent Navigation Integration', () => {
   let component: PlatformLoginComponent;
@@ -43,6 +44,11 @@ describe('PlatformLoginComponent Navigation Integration', () => {
     fixture = TestBed.createComponent(PlatformLoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    environment.platformSignupEnabled = true;
+    environment.emailDeliveryEnabled = true;
   });
 
   it('should navigate to /admin/apps when platform session is set and returnUrl is not set', async () => {
@@ -149,5 +155,17 @@ describe('PlatformLoginComponent Navigation Integration', () => {
         state: expect.objectContaining({ mfaToken: 'enroll-tok-1', digits: 6 }),
       }),
     );
+  });
+
+  it('hides the signup link when platformSignupEnabled is false and shows it when true', () => {
+    environment.platformSignupEnabled = false;
+    const closedFixture = TestBed.createComponent(PlatformLoginComponent);
+    closedFixture.detectChanges();
+    expect(closedFixture.nativeElement.querySelector('a[href="/platform/signup"]')).toBeNull();
+
+    environment.platformSignupEnabled = true;
+    const openFixture = TestBed.createComponent(PlatformLoginComponent);
+    openFixture.detectChanges();
+    expect(openFixture.nativeElement.querySelector('a[href="/platform/signup"]')).not.toBeNull();
   });
 });
