@@ -14,6 +14,9 @@
 **/build
 **/.docusaurus
 
+# The console API client is generated inside the image
+frontend/src/app/core/api
+
 # Test reports
 e2e/test-results
 e2e/playwright-report

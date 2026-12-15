@@ -3,20 +3,36 @@ ARG NODE_IMAGE=node:22-alpine
 ARG NGINX_IMAGE=nginx:alpine
 
 # -------------------------------------------------------------
-# Stage 1: Build Angular application
+# Stage 1: Install dependencies and generate the API client
 # -------------------------------------------------------------
-FROM ${NODE_IMAGE} AS builder
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS source
+
+# The OpenAPI generator CLI needs a Java runtime
+RUN apk add --no-cache openjdk21-jre-headless
 
 WORKDIR /app
 
-# Copy package manifests first for caching npm install
 COPY frontend/package*.json ./
 RUN npm ci
 
-# Copy frontend source files
 COPY frontend/ ./
 
-# Build Angular production bundle
+# openapitools.json reads the contract from ../contracts/openapi.json
+COPY contracts/openapi.json /contracts/openapi.json
+RUN npm run api:generate
+
+# -------------------------------------------------------------
+# Stage 2: Unit tests (built only with --target test)
+# -------------------------------------------------------------
+FROM source AS test
+
+RUN npm test -- --watch=false
+
+# -------------------------------------------------------------
+# Stage 3: Build the Angular production bundle
+# -------------------------------------------------------------
+FROM source AS builder
+
 RUN npm run build -- --configuration production
 
 # -------------------------------------------------------------
