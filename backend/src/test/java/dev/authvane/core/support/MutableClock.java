@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 public class MutableClock extends Clock {
 
@@ -25,7 +26,7 @@ public class MutableClock extends Clock {
     }
 
     public static MutableClock now() {
-        return new MutableClock(Instant.now());
+        return new MutableClock(Instant.now().truncatedTo(ChronoUnit.MICROS));
     }
 
     public synchronized void advance(Duration duration) {

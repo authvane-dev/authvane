@@ -10,6 +10,7 @@ import dev.authvane.core.support.IntegrationTest;
 import dev.authvane.core.support.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,7 +35,8 @@ class MailOutboxTest {
         @Bean
         @Primary
         public MutableClock mutableClock() {
-            return new MutableClock(Instant.now());
+            // PostgreSQL TIMESTAMPTZ stores microsecond precision; truncate Linux nanosecond clocks
+            return new MutableClock(Instant.now().truncatedTo(ChronoUnit.MICROS));
         }
     }
 
