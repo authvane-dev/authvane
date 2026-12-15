@@ -2,6 +2,8 @@ export interface AppEnvironment {
   production: boolean;
   apiUrl: string;
   turnstileSiteKey: string;
+  platformSignupEnabled: boolean;
+  emailDeliveryEnabled: boolean;
 }
 
 declare global {
@@ -10,6 +12,8 @@ declare global {
       production?: boolean;
       apiUrl?: string;
       turnstileSiteKey?: string;
+      platformSignupEnabled?: boolean;
+      emailDeliveryEnabled?: boolean;
     };
   }
 }
@@ -28,4 +32,6 @@ export const environment: AppEnvironment = {
   production: env.production ?? false,
   apiUrl: env.apiUrl || 'http://localhost:8080',
   turnstileSiteKey: (env.turnstileSiteKey ?? '').trim(),
+  platformSignupEnabled: env.platformSignupEnabled ?? true,
+  emailDeliveryEnabled: env.emailDeliveryEnabled ?? true,
 };
