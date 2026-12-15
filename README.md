@@ -117,11 +117,12 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.d
 > ```
 
 ### 4. Running in Production
-For production deployments, use `docker-compose.prod.yml` and `.env.prod.example`. Copy the template to `.env.prod`, supply your real secrets (KEK, database password, SMTP credentials, public URLs), and run:
+For production deployments, `docker-compose.prod.yml` pulls the published multi-architecture images (`ghcr.io/authvane-dev/authvane-backend` and `ghcr.io/authvane-dev/authvane-frontend`) from GHCR. Copy `.env.prod.example` to `.env.prod`, pin `AUTHVANE_VERSION` (for example `0.1.0`), supply your required secrets and public URLs, and run:
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
 ```
-For detailed security guidance, port mappings, and reverse proxy settings, see the [Running in production documentation](docs/content/self-hosting/running-in-production.mdx).
+Add `--build` to the second command if you want to build the images from source instead. For detailed security guidance, port mappings, and reverse proxy settings, see the [Running in production documentation](docs/content/self-hosting/running-in-production.mdx).
 
 ### 5. Access Services
 
@@ -232,6 +233,16 @@ When API endpoints or payload definitions change:
 - **Zero In-Memory Plaintext Secrets**: Cryptographic key pairs and sensitive tokens are encrypted using AES-256 before persisting to PostgreSQL.
 - **Stateless Authentication**: Access tokens are stateless RS256 JWTs verified via public keys.
 - **Automated Database Evolutions**: All DDL and DML changes are versioned via Flyway migrations located under `backend/src/main/resources/db/migration/`.
+
+---
+
+## Releasing
+
+- The backend and management console are released together under a single product version.
+- The Maven version in `backend/pom.xml` always remains on the next `-SNAPSHOT` version; the release version is injected at image build time via `APP_VERSION`.
+- Every pull request and push to `main` runs `.github/workflows/ci.yml` (backend tests, console tests, documentation build, and `linux/amd64` image builds).
+- Pushing a `vX.Y.Z` Git tag on `main` triggers `.github/workflows/release.yml`, which runs the CI workflow as a gate and then publishes `ghcr.io/authvane-dev/authvane-backend` and `ghcr.io/authvane-dev/authvane-frontend` for `linux/amd64` and `linux/arm64`.
+- The Spring Boot connector is released independently from its own repository ([`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring)).
 
 ---
 
