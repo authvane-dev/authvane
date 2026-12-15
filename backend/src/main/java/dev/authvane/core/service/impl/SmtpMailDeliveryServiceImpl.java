@@ -1,5 +1,6 @@
 package dev.authvane.core.service.impl;
 
+import dev.authvane.core.config.SmtpConfiguredCondition;
 import dev.authvane.core.service.MailDeliveryService;
 import dev.authvane.core.service.MailMessage;
 import dev.authvane.core.service.MailTemplateService;
@@ -9,12 +10,14 @@ import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
+@Conditional(SmtpConfiguredCondition.class)
 @RequiredArgsConstructor
 public class SmtpMailDeliveryServiceImpl implements MailDeliveryService {
 
