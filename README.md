@@ -1,98 +1,99 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/authvane-lockup-on-dark.svg">
-    <img src="docs/assets/authvane-lockup-on-light.svg" alt="Authvane" height="72">
+    <img src="docs/assets/authvane-lockup-on-light.svg" alt="Authvane" height="88">
   </picture>
 </p>
 
+<h3 align="center">Headless, multi-tenant identity and access management you host yourself.</h3>
+
 <p align="center">
-  <strong>Headless Identity &amp; Access Management (IAM) Platform &amp; Management Console</strong>
+  <a href="https://github.com/authvane-dev/authvane/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/authvane-dev/authvane/ci.yml?branch=main&label=CI&style=flat-square" alt="CI status"></a>
+  <a href="https://github.com/authvane-dev/authvane/releases"><img src="https://img.shields.io/github/v/release/authvane-dev/authvane?label=release&color=2563eb&style=flat-square" alt="Latest release"></a>
+  <a href="https://github.com/orgs/authvane-dev/packages"><img src="https://img.shields.io/badge/images-ghcr.io-2563eb?style=flat-square&logo=docker&logoColor=white" alt="Container images on GHCR"></a>
+  <a href="https://docs.authvane.dev"><img src="https://img.shields.io/badge/docs-docs.authvane.dev-2563eb?style=flat-square" alt="Documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1e40af?style=flat-square" alt="License: AGPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="#highlights">Highlights</a> •
-  <a href="#tech-stack">Tech Stack</a> •
-  <a href="#monorepo-architecture">Architecture</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#contract-driven-cycle">Contracts</a> •
-  <a href="#documentation">Docs</a>
+  <a href="https://docs.authvane.dev"><strong>Documentation</strong></a> ·
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="https://docs.authvane.dev/self-hosting/overview"><strong>Self-hosting</strong></a> ·
+  <a href="https://github.com/authvane-dev/authvane-examples"><strong>Examples</strong></a> ·
+  <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
 </p>
 
----
+<br>
 
-Authvane is a modern, developer-first, headless IAM solution designed for multi-tenant, distributed SaaS architectures. It decouples identity workflows, authorization rules, and cryptographic token issuance from application layers while providing a modern management console.
+Authvane is an open-source IAM (Identity and Access Management) server for multi-tenant SaaS (Software as a Service) products. One Authvane server hosts many Apps; every App gets its own tenants, users, roles, permissions and signing keys, all managed from a built-in management console.
 
----
+Authvane is **headless**: it never renders a login page or keeps a server-side session. Your frontend builds its own sign-in experience and talks to a stateless REST API, and your backend services verify the issued JWTs (JSON Web Tokens) offline.
 
-## Highlights
+> [!NOTE]
+> Authvane is in its `0.x` self-hosted beta. It is ready to try and to run in your own infrastructure, but the API can still change between minor versions. Read the [release notes](https://github.com/authvane-dev/authvane/releases) before upgrading.
 
-- **Headless & Stateless**: Clean, RESTful APIs without server-side session cookies or server-rendered login templates.
-- **Asymmetric Signing & Multi-App Isolation**: Dedicated RS256 signing key pairs per App property with automatic key rotation.
-- **Refresh Token Rotation**: Single-use refresh tokens backed by automatic reuse detection and instantaneous cascade revocation.
-- **Strict Security Primitives**: Argon2id password hashing via Spring Security, AES-256 key encryption at rest, account lockout, per-recipient email throttling and Cloudflare Turnstile support.
-- **Contract-Driven Monorepo**: Code-first OpenAPI schema generation guarantees 100% type synchronization between backend and frontend.
-- **Complete Docker Orchestration**: One-command local setup powering PostgreSQL, Mailpit, Backend API, and Frontend Console.
+## How it works
 
----
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Your app UI
+    participant AV as Authvane
+    participant API as Your service
 
-## Tech Stack
-
-| Domain | Technologies |
-| :--- | :--- |
-| **Backend** | Java 21 LTS, Spring Boot 4.1+, Spring Security 7, Spring Data JPA, Flyway, PostgreSQL 16+ |
-| **Frontend** | Angular 22+, Standalone Components, Angular Signals, Tailwind CSS, Lucide Icons, Nginx |
-| **Contracts** | OpenAPI 3.0 (`openapi.json`), OpenAPI Generator CLI |
-| **Infrastructure** | Docker, Docker Compose, Mailpit (Local SMTP) |
-
----
-
-## Monorepo Architecture
-
-```text
-authvane/
-├── contracts/                        # Single source of truth for the API contract
-│   └── openapi.json                  # Generated from backend, consumed by frontend
-│
-├── backend/                          # Headless REST API (Spring Boot 4.1+)
-│   ├── src/main/java/                # Core controllers, services, security, and models
-│   ├── src/main/resources/           # Configuration and Flyway migrations (db/migration/)
-│   └── pom.xml                       # Maven build configuration
-│
-├── frontend/                         # Management Console (Angular 22+)
-│   ├── src/app/core/api/             # [GENERATED] Strongly-typed OpenAPI TypeScript clients
-│   ├── src/app/features/             # Platform admin & Tenant management modules
-│   └── package.json                  # Node dependencies and build scripts
-│
-├── e2e/                              # Playwright end-to-end tests (separate npm project)
-│   ├── playwright.config.ts          # Starts backend and console if they are not running
-│   ├── support/                      # API client, Mailpit client, scenario builders, browser helpers
-│   └── tests/                        # One spec file per area; each test starts with its scenario ID
-│
-└── docker/                           # Production-ready containerization setup
-    ├── docker-compose.yml            # Shared base for all environments
-    ├── docker-compose.dev.yml        # Development overrides (Mailpit, exposed ports)
-    ├── docker-compose.prod.yml       # Production overrides (strict requirements, hardened ports)
-    ├── .env.dev.example              # Development environment template
-    ├── .env.prod.example             # Production environment template
-    ├── backend.Dockerfile            # Multi-stage Java 21 build
-    ├── frontend.Dockerfile           # Multi-stage Angular 22 + Nginx build
-    ├── frontend-runtime-env.sh       # Runtime configuration entrypoint hook
-    └── nginx/default.conf            # Static files & SPA routing rules
+    UI->>AV: POST /v1/{appSlug}/auth/token
+    AV-->>UI: Access token (JWT) + refresh token
+    UI->>API: Authorization: Bearer <access token>
+    API->>AV: JWKS public keys (cached)
+    Note over API: Verify the token offline
+    API->>AV: Effective permissions of the user
+    API-->>UI: Protected resource
 ```
 
-### Related repositories
+The hierarchy is **Platform → App → Tenant → Users & Roles**. App Managers run the platform from the console, Tenant Managers manage the users of their own tenant, and end users sign in through your app. Read [Concepts](https://docs.authvane.dev/getting-started/concepts) for the full model.
 
-- [`authvane-dev/authvane`](https://github.com/authvane-dev/authvane) — Core Authvane server, Management Console, OpenAPI contracts, E2E tests, Docker setup, and documentation (this repository).
-- [`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring) — Spring Boot starter library for validating Authvane tokens and enforcing endpoint permissions.
-- [`authvane-dev/authvane-examples`](https://github.com/authvane-dev/authvane-examples) — Sample applications (`spring-boot-sample-service`, `sample-service-ui`, and `google-login-ui`).
+## Features
 
----
+**Authentication**
 
-## Quick Start
+- Email and password sign-up with email verification, password reset and user invitations.
+- MFA (Multi-Factor Authentication) with TOTP (Time-based One-Time Password) apps and recovery codes, configurable per App as off, optional or required.
+- Federated sign-in with Google or any OIDC (OpenID Connect) provider, completed by Authvane and returned to your UI as Authvane tokens.
+- ID tokens, a userinfo endpoint and a per-App OIDC discovery document for the standard `openid`, `email` and `profile` scopes.
+- Cloudflare Turnstile on sign-up, sign-in and password reset forms.
 
-Run Authvane on your machine with the published images. No build and no email provider are needed. You need Docker with Docker Compose and `openssl`.
+**Authorization**
 
-### 1. Get the compose files
+- RBAC (Role-Based Access Control) with an App-wide permission catalog and tenant-scoped roles.
+- Permissions declared in code by your services are registered automatically when they start.
+- Role templates that are copied into every new tenant.
+- A [Spring Boot connector](https://github.com/authvane-dev/authvane-connector-spring) that validates tokens and enforces `@AppPermission` on your endpoints.
+
+**Multi-tenancy and isolation**
+
+- Many Apps on one server, each with isolated tenants, users and clients.
+- A dedicated RS256 signing key pair per App, with key rotation and a public JWKS (JSON Web Key Set).
+- Tokens issued for one App are invalid in every other App.
+
+**Security**
+
+- Single-use refresh tokens with reuse detection that revokes the whole session chain.
+- Argon2id password hashing and AES-256 encryption of signing keys at rest.
+- Account lockout and per-recipient email throttling against brute-force and abuse.
+- Audit events for security-relevant actions.
+
+**Operations**
+
+- Published Docker images for `linux/amd64` and `linux/arm64` on GHCR (GitHub Container Registry).
+- PostgreSQL as the only dependency; SMTP (Simple Mail Transfer Protocol) is optional while you evaluate.
+- Health checks, Prometheus metrics and structured logs out of the box.
+- A responsive Angular management console for everything above.
+
+## Quick start
+
+Run Authvane on your machine with the published images. You need Docker with Docker Compose and `openssl`. No build and no email provider are required.
+
+**1. Get the compose files**
 
 ```bash
 git clone https://github.com/authvane-dev/authvane.git
@@ -100,9 +101,7 @@ cd authvane/docker
 cp .env.prod.example .env.prod
 ```
 
-### 2. Set the required values
-
-Open `.env.prod` and set these values. Leave everything else as it is.
+**2. Set the required values in `.env.prod`** and leave everything else as it is:
 
 ```bash
 AUTHVANE_VERSION=0.1.0
@@ -116,14 +115,14 @@ AUTHVANE_KEY_ENCRYPTION_KEY=<output of: openssl rand -base64 32>
 
 `SPRING_MAIL_HOST` is empty by default. Without an SMTP server, Authvane writes the links of App Manager emails (verification, password reset, invitations) to the backend log.
 
-### 3. Start Authvane
+**3. Start Authvane**
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod pull
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
 ```
 
-### 4. Create your App Manager account
+**4. Create your App Manager account**
 
 1. Open [http://localhost](http://localhost) and sign up.
 2. Copy the verification link from the backend log, open it in your browser, then sign in:
@@ -132,130 +131,42 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.
    ```
 3. Close public sign-up: set `AUTHVANE_PLATFORM_SIGNUP=closed` in `.env.prod` and run the `up -d` command again. Existing accounts and invitations keep working.
 
-### 5. Access services
+**5. Explore**
 
-| Service | URL | Description |
-| :--- | :--- | :--- |
-| **Management Console** | [http://localhost](http://localhost) | Angular management UI |
-| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Headless API root |
-| **Swagger UI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API explorer |
-| **Actuator & Metrics** | [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health) | Health checks and Prometheus metrics (bound to `127.0.0.1`) |
+- Management console: [http://localhost](http://localhost)
+- REST API: [http://localhost:8080](http://localhost:8080)
+- Interactive API reference (Swagger UI): [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- Health and metrics: [http://localhost:8090/actuator/health](http://localhost:8090/actuator/health), bound to `127.0.0.1` only
 
 To stop Authvane, run the same command with `down` instead of `up -d`. Add `-v` to also delete the database volume.
 
-For a real deployment (TLS, reverse proxy, SMTP, Turnstile, backups), follow the [self-hosting guide](https://docs.authvane.dev/self-hosting/overview).
-
----
+For a real deployment with TLS (Transport Layer Security), a reverse proxy, SMTP, Turnstile and backups, follow the [self-hosting guide](https://docs.authvane.dev/self-hosting/overview).
 
 ## Documentation
 
-The full documentation is available at [docs.authvane.dev](https://docs.authvane.dev), in English and Turkish. It covers self-hosting, authenticating users, protecting your services, the management console and the API reference. The sources live in [`docs/`](docs/).
+The documentation at [docs.authvane.dev](https://docs.authvane.dev) is available in English and Turkish.
 
----
+- [Getting started](https://docs.authvane.dev/getting-started/quickstart): first App, first user, first token.
+- [Authenticate users](https://docs.authvane.dev/authenticate-users/overview): sign-in, sessions, MFA, federated sign-in, ID tokens.
+- [Protect your services](https://docs.authvane.dev/protect-your-services/overview): validating access tokens and checking permissions.
+- [Self-hosting](https://docs.authvane.dev/self-hosting/overview): installation, configuration, email, observability and production checklist.
+- API reference: every endpoint, generated from the OpenAPI contract.
 
-## Local Development Workflow
+The documentation sources live in [`docs/`](docs/).
 
-If you are developing components locally, follow this step-by-step workflow:
+## Ecosystem
 
-### Prerequisites
-- **Java 21 LTS** (`java -version`)
-- **Node.js 22+** & **npm 11+**
-- **Docker & Docker Compose**
+- [`authvane-dev/authvane`](https://github.com/authvane-dev/authvane): the server, the management console, the OpenAPI contract, end-to-end tests, Docker setup and documentation (this repository).
+- [`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring): Spring Boot starter that validates Authvane tokens and enforces endpoint permissions, published on Maven Central as `dev.authvane:authvane-connector-spring-boot-starter`.
+- [`authvane-dev/authvane-examples`](https://github.com/authvane-dev/authvane-examples): sample applications, including a Spring Boot resource service, a sample UI and a Google sign-in UI.
 
-### Step 1: Start Supporting Infrastructure
-Run PostgreSQL and Mailpit in the background:
-```bash
-cd docker
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d postgres mailpit
-```
+## Contributing
 
-### Step 2: Run Backend & Generate Contracts
-1. Navigate to the backend directory:
-   ```bash
-   cd ../backend
-   cp .env.example .env
-   ```
-2. Run database migrations and verify the API schema:
-   ```bash
-   ./mvnw clean verify
-   ```
-   > **Note**: This automatically generates and updates the single source of truth at `contracts/openapi.json`.
-3. Start the Spring Boot application:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+Bug reports, documentation fixes and code contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the repository layout, the local development setup, the contract-driven workflow and the release process.
 
-### Step 3: Generate API Clients & Start Frontend
-1. Navigate to the frontend directory:
-   ```bash
-   cd ../frontend
-   npm install
-   ```
-2. Generate TypeScript models and services from `contracts/openapi.json`:
-   ```bash
-   npm run api:generate
-   ```
-3. Start the Angular development server:
-   ```bash
-   npm start
-   ```
-   Open [http://localhost:4200](http://localhost:4200) in your browser.
+## Security
 
-### Step 4: Run End-to-End Tests
-```bash
-cd docker
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d
-cd ../e2e
-npm install
-npx playwright install chromium
-npm test
-```
-- PostgreSQL and Mailpit must be running. Playwright starts the backend and the console when they are not already running.
-- Before every run, data from previous E2E runs (`@e2e.test` accounts and their applications) is deleted. Data created during manual testing is not touched.
-- Each test name starts with the ID of its scenario in the manual test list (for example `PLAT-01`).
-- Useful commands: `npm run test:headed`, `npm run test:ui`, `npm run report`, `npx playwright test tests/<file>.spec.ts`.
-
----
-
-## Contract-Driven Cycle
-
-Handwritten HTTP services and manual DTO mapping in the frontend are strictly prohibited. The repository follows a deterministic cycle:
-
-```
-[ Backend Controllers / DTOs ]
-            │
-            ▼ (./mvnw clean verify)
-[ contracts/openapi.json ]
-            │
-            ▼ (npm run api:generate)
-[ frontend/src/app/core/api/ ]
-```
-
-When API endpoints or payload definitions change:
-1. Update backend DTOs and Controller methods.
-2. Run `./mvnw clean verify` in `backend/` to refresh `contracts/openapi.json`.
-3. Run `npm run api:generate` in `frontend/` to generate updated TypeScript interfaces and services.
-
----
-
-## Security & Architectural Principles
-
-- **Strict Language Policy**: The entire codebase, documentation, logs, error messages, and commits are strictly English-only.
-- **Zero In-Memory Plaintext Secrets**: Cryptographic key pairs and sensitive tokens are encrypted using AES-256 before persisting to PostgreSQL.
-- **Stateless Authentication**: Access tokens are stateless RS256 JWTs verified via public keys.
-- **Automated Database Evolutions**: All DDL and DML changes are versioned via Flyway migrations located under `backend/src/main/resources/db/migration/`.
-
----
-
-## Releasing
-
-- The backend and management console are released together under a single product version.
-- The Maven version in `backend/pom.xml` always remains on the next `-SNAPSHOT` version; the release version is injected at image build time via `APP_VERSION`.
-- Every pull request and push to `main` runs `.github/workflows/ci.yml` (backend tests, console tests, documentation build, and `linux/amd64` image builds).
-- Pushing a `vX.Y.Z` Git tag on `main` triggers `.github/workflows/release.yml`, which runs the CI workflow as a gate and then publishes `ghcr.io/authvane-dev/authvane-backend` and `ghcr.io/authvane-dev/authvane-frontend` for `linux/amd64` and `linux/arm64`.
-- The Spring Boot connector is released independently from its own repository ([`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring)).
-
----
+Please do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) to report them privately.
 
 ## License
 

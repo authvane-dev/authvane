@@ -25,7 +25,7 @@ Authvane is a headless, multi-tenant identity and access management (IAM) server
 5. Regenerate the console API client: `cd frontend && npm run api:generate`
 6. Console tests and build: `cd frontend && npm test -- --watch=false && npm run build`
 7. Documentation build (English and Turkish): `cd docs && npm ci && npm run build`
-8. End-to-end tests (PostgreSQL and Mailpit running, see `README.md`): `cd e2e && npm run typecheck && npm test`
+8. End-to-end tests (PostgreSQL and Mailpit running, see `CONTRIBUTING.md`): `cd e2e && npm run typecheck && npm test`
 9. Local infrastructure: `cd docker && docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d postgres mailpit`
 
 ## Contract-driven cycle
