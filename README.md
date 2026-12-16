@@ -160,6 +160,10 @@ The documentation sources live in [`docs/`](docs/).
 - [`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring): Spring Boot starter that validates Authvane tokens and enforces endpoint permissions, published on Maven Central as `dev.authvane:authvane-connector-spring-boot-starter`.
 - [`authvane-dev/authvane-examples`](https://github.com/authvane-dev/authvane-examples): sample applications, including a Spring Boot resource service, a sample UI and a Google sign-in UI.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and breaking changes.
+
 ## Contributing
 
 Bug reports, documentation fixes and code contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the repository layout, the local development setup, the contract-driven workflow and the release process.
