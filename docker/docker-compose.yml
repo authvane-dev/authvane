@@ -139,6 +139,12 @@ services:
       SPRINGDOC_SWAGGER_UI_PATH: ${SPRINGDOC_SWAGGER_UI_PATH}
       SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER: ${SPRINGDOC_SWAGGER_UI_OPERATIONS_SORTER}
       SPRINGDOC_SWAGGER_UI_TAGS_SORTER: ${SPRINGDOC_SWAGGER_UI_TAGS_SORTER}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:$${AUTHVANE_MANAGEMENT_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   frontend:
     build:
@@ -158,6 +164,12 @@ services:
       AUTHVANE_TURNSTILE_SITE_KEY: ${AUTHVANE_TURNSTILE_SITE_KEY:-}
       AUTHVANE_PLATFORM_SIGNUP: ${AUTHVANE_PLATFORM_SIGNUP}
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
 
 volumes:
   postgres_data:
