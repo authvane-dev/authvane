@@ -22,7 +22,7 @@ Başlamadan önce aşağıdakilerin kurulu olduğundan emin olun:
 Authvane deposunu klonlayın ve `docker/` dizinine geçin:
 
 ```bash
-git clone https://github.com/authvane/authvane.git
+git clone https://github.com/authvane-dev/authvane.git
 cd authvane/docker
 ```
 
@@ -62,11 +62,11 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.d
 
 1. Tarayıcınızda `http://localhost` adresini açın.
 2. İlk kayıt formunu doldurun (`POST /v1/platform/auth/signup`). Bu işlem platform App Manager hesabınızı kaydeder ve ilk App'inizi oluşturur:
-   - **First Name & Last Name:** Adınız ve soyadınız
-   - **Email:** `jane@example.com`
-   - **Password:** Seçtiğiniz parola
-   - **App Name:** `Acme App`
-   - **App Slug:** `acme`
+    - **First Name & Last Name:** Adınız ve soyadınız
+    - **Email:** `jane@example.com`
+    - **Password:** Seçtiğiniz parola
+    - **App Name:** `Acme App`
+    - **App Slug:** `acme`
 3. `http://localhost:8025` adresinden Mailpit web arayüzünü açın.
 4. Doğrulama e-postasını açın ve App Manager hesabınızı etkinleştirmek için onay bağlantısına tıklayın.
 5. `http://localhost` adresinden yönetim konsoluna giriş yapın.
@@ -123,10 +123,10 @@ Yanıt, imzalanmış bir JWT access token ve bir refresh token döner:
 
 ```json
 {
-  "accessToken": "<access-token>",
-  "tokenType": "Bearer",
-  "expiresIn": 600,
-  "refreshToken": "<refresh-token>"
+    "accessToken": "<access-token>",
+    "tokenType": "Bearer",
+    "expiresIn": 600,
+    "refreshToken": "<refresh-token>"
 }
 ```
 

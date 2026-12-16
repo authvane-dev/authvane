@@ -22,7 +22,7 @@ Before starting, ensure you have installed:
 Clone the Authvane repository and navigate into the `docker/` directory:
 
 ```bash
-git clone https://github.com/authvane/authvane.git
+git clone https://github.com/authvane-dev/authvane.git
 cd authvane/docker
 ```
 
@@ -62,11 +62,11 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.d
 
 1. Open `http://localhost` in your browser.
 2. Complete the initial registration form (`POST /v1/platform/auth/signup`). This registers your platform App Manager account and provisions your first App:
-   - **First Name & Last Name:** Your name
-   - **Email:** `jane@example.com`
-   - **Password:** Your chosen password
-   - **App Name:** `Acme App`
-   - **App Slug:** `acme`
+    - **First Name & Last Name:** Your name
+    - **Email:** `jane@example.com`
+    - **Password:** Your chosen password
+    - **App Name:** `Acme App`
+    - **App Slug:** `acme`
 3. Open the Mailpit web interface at `http://localhost:8025`.
 4. Open the verification email and click the confirmation link to activate your App Manager account.
 5. Log in to the management console at `http://localhost`.
@@ -123,10 +123,10 @@ The response returns a signed JWT access token and a refresh token:
 
 ```json
 {
-  "accessToken": "<access-token>",
-  "tokenType": "Bearer",
-  "expiresIn": 600,
-  "refreshToken": "<refresh-token>"
+    "accessToken": "<access-token>",
+    "tokenType": "Bearer",
+    "expiresIn": 600,
+    "refreshToken": "<refresh-token>"
 }
 ```
 
