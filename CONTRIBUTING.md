@@ -168,6 +168,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optio
 - The backend and management console are released together under a single product version.
 - The Maven version in `backend/pom.xml` always remains on the next `-SNAPSHOT` version; the release version is injected at image build time via `APP_VERSION`.
 - Every pull request and push to `main` runs `.github/workflows/ci.yml` (backend tests, console tests, documentation build, and `linux/amd64` image builds).
+- Before opening the `development` → `main` release pull request, prepare `CHANGELOG.md` on a branch created from `development`: move the entries under `## [Unreleased]` into a new `## [X.Y.Z] - YYYY-MM-DD` section (leaving `## [Unreleased]` empty), update the comparison links at the bottom of the file so `[Unreleased]` points to `vX.Y.Z...HEAD` and add the `[X.Y.Z]` release tag link, and merge that branch into `development` via pull request. Then open and merge the `development` → `main` pull request before pushing the `vX.Y.Z` tag.
 - Pushing a `vX.Y.Z` Git tag on `main` triggers `.github/workflows/release.yml`, which runs the CI workflow as a gate and then publishes `ghcr.io/authvane-dev/authvane-backend` and `ghcr.io/authvane-dev/authvane-frontend` for `linux/amd64` and `linux/arm64`.
 - The Spring Boot connector is released independently from its own repository ([`authvane-dev/authvane-connector-spring`](https://github.com/authvane-dev/authvane-connector-spring)).
 
