@@ -78,6 +78,12 @@ Code, comments, log messages, error messages, commit messages and English docume
 2. Never log secrets, tokens, Turnstile secrets or full email addresses. Mask personal data with `PiiMasking`.
 3. Do not weaken authentication, authorization, tenant isolation or validation to make a test pass.
 
+## Branching
+
+1. Never push directly to `main`, under any circumstances.
+2. Do all development on a branch created from `development`.
+3. When the work is done, open a pull request (merge request) from that branch into `development`.
+
 ## Working rules for agents
 
 1. Do not run `git commit`, `git push`, `git tag`, `git stash`, `git reset` or `git checkout`. Leave changes in the working tree for a human to review and commit.
